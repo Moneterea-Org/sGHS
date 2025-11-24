@@ -1,0 +1,72 @@
+# Caddy Reverse Proxy Configuration (DEV ONLY)
+# This configuration is for local development with ngrok
+# DO NOT USE IN PRODUCTION/STAGING
+#
+# This file is kept for reference but should not be used in production deployments
+#
+# Ngrok Forwarding:
+# - Admin Backend: https://1631be04df1d.ngrok-free.app -> Backend Team Admin
+# - Client Backend: https://b5b4267df511.ngrok-free.app -> Backend Team Client
+# - Client Frontend: http://localhost:3000
+# - Admin Frontend: http://localhost:3001
+# - Caddy ngrok: https://ghastliest-disheartenedly-florencio.ngrok-free.dev -> http://localhost:80
+
+:80 {
+	# Handle Admin API requests - strip /api/admin and add /api back
+	# Backend expects /api/auth/login, so we transform /api/admin/auth/login -> /api/auth/login
+	handle_path /api/admin/* {
+		rewrite * /api{path}
+		reverse_proxy https://1631be04df1d.ngrok-free.app {
+			header_up Host {upstream_hostport}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {remote_host}
+			header_up ngrok-skip-browser-warning "1"
+			header_up User-Agent "Caddy-Proxy"
+		}
+	}
+
+	# Handle Client API requests - strip /api/client and add /api back
+	# Backend expects /api/auth/login, so we transform /api/client/auth/login -> /api/auth/login
+	handle_path /api/client/* {
+		rewrite * /api{path}
+		reverse_proxy https://b5b4267df511.ngrok-free.app {
+			header_up Host {upstream_hostport}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {remote_host}
+			header_up ngrok-skip-browser-warning "1"
+			header_up User-Agent "Caddy-Proxy"
+		}
+	}
+
+	# Handle generic API requests - keep /api prefix and default to client backend
+	# Backend expects /api/auth/login, so we forward as-is
+	handle /api/* {
+		reverse_proxy https://b5b4267df511.ngrok-free.app {
+			header_up Host {upstream_hostport}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {remote_host}
+			header_up ngrok-skip-browser-warning "1"
+			header_up User-Agent "Caddy-Proxy"
+		}
+	}
+
+	# Handle Admin Frontend - forward /admin* requests to Next.js
+	# Next.js has basePath: "/admin" configured, so it expects requests with /admin prefix
+	handle /admin* {
+		reverse_proxy http://localhost:3001 {
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Host {host}
+		}
+	}
+
+	# Handle all other requests - proxy to client frontend
+	handle {
+		reverse_proxy http://localhost:3000 {
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Host {host}
+		}
+	}
+}
+

@@ -1,0 +1,43 @@
+import { Guides } from '@/components/Guides'
+import { Resources } from '@/components/Resources'
+import { HeroPattern } from '@/components/HeroPattern'
+
+export const metadata = {
+  title: 'sGHS Internal API Documentation',
+  description:
+    'Internal API documentation for managing sGHS stablecoin operations, reserves, compliance, and transparency reporting.',
+}
+
+export const sections = [
+  { title: 'Guides', id: 'guides' },
+  { title: 'Resources', id: 'resources' },
+]
+
+<HeroPattern />
+
+# sGHS Internal API Documentation
+
+Use the sGHS Internal API to manage token operations, reserves, compliance controls, and transparency reporting. This API provides secure, authenticated access to all administrative functions required to operate the sGHS stablecoin platform. {{ className: 'lead' }}
+
+<div className="not-prose mt-6 mb-16 flex gap-3">
+  <Button href="/quickstart" arrow="right">
+    <>Get Started</>
+  </Button>
+  <Button href="/authentication" variant="outline">
+    <>View Authentication</>
+  </Button>
+</div>
+
+## Getting started {{ anchor: false }}
+
+The sGHS Internal API enables authorized administrators to manage all aspects of stablecoin operations. Start by authenticating with your credentials, then explore the API endpoints for minting and burning operations, reserve management, compliance workflows, and transparency reporting. All API requests require proper authentication and authorization to ensure security and regulatory compliance. {{ className: 'lead' }}
+
+<div className="not-prose">
+  <Button href="/authentication" variant="text" arrow="right">
+    <>Read Authentication Guide</>
+  </Button>
+</div>
+
+<Guides />
+
+<Resources />

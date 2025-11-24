@@ -1,0 +1,112 @@
+/* 
+label: Twenty Ghana Cedis
+value: Twenty Ghana Cedis 
+*/
+
+:root[data-theme-preset="twenty-ghana-cedis"] {
+  --background: oklch(0.9731 0.0069 304.2429);
+  --foreground: oklch(0.3167 0.0543 308.8702);
+  --card: oklch(1.0000 0 0);
+  --card-foreground: oklch(0.3167 0.0543 308.8702);
+  --popover: oklch(0.9731 0.0069 304.2429);
+  --popover-foreground: oklch(0.3167 0.0543 308.8702);
+  --primary: oklch(0.5483 0.1034 300.4838);
+  --primary-foreground: oklch(1.0000 0 0);
+  --secondary: oklch(0.7404 0.0452 306.3652);
+  --secondary-foreground: oklch(0.3167 0.0543 308.8702);
+  --muted: oklch(0.9334 0.0115 308.3237);
+  --muted-foreground: oklch(0.5003 0.0553 307.8921);
+  --accent: oklch(0.8288 0.0381 306.3331);
+  --accent-foreground: oklch(0.3167 0.0543 308.8702);
+  --destructive: oklch(0.5553 0.1633 14.1810);
+  --destructive-foreground: oklch(1.0000 0 0);
+  --border: oklch(0.8065 0.0430 307.1439);
+  --input: oklch(0.9334 0.0115 308.3237);
+  --ring: oklch(0.5483 0.1034 300.4838);
+  --chart-1: oklch(0.5483 0.1034 300.4838);
+  --chart-2: oklch(0.5553 0.1633 14.1810);
+  --chart-3: oklch(0.3167 0.0543 308.8702);
+  --chart-4: oklch(0.7404 0.0452 306.3652);
+  --chart-5: oklch(0.8288 0.0381 306.3331);
+  --sidebar: oklch(0.8288 0.0381 306.3331);
+  --sidebar-foreground: oklch(0.3167 0.0543 308.8702);
+  --sidebar-primary: oklch(0.5483 0.1034 300.4838);
+  --sidebar-primary-foreground: oklch(1.0000 0 0);
+  --sidebar-accent: oklch(0.7404 0.0452 306.3652);
+  --sidebar-accent-foreground: oklch(0.3167 0.0543 308.8702);
+  --sidebar-border: oklch(0.8065 0.0430 307.1439);
+  --sidebar-ring: oklch(0.5483 0.1034 300.4838);
+  --font-sans: "Roboto", sans-serif;
+  --font-serif: "Noto Serif", serif;
+  --font-mono: "Roboto Mono", monospace;
+  --radius: 0.4rem;
+  --shadow-x: 0rem;
+  --shadow-y: 0.2rem;
+  --shadow-blur: 0.4rem;
+  --shadow-spread: 0.1rem;
+  --shadow-opacity: 0.15;
+  --shadow-color: #3A2A47;
+  --shadow-2xs: 0rem 0.2rem 0.4rem 0.1rem hsl(273.1034 25.6637% 22.1569% / 0.07);
+  --shadow-xs: 0rem 0.2rem 0.4rem 0.1rem hsl(273.1034 25.6637% 22.1569% / 0.07);
+  --shadow-sm: 0rem 0.2rem 0.4rem 0.1rem hsl(273.1034 25.6637% 22.1569% / 0.15), 0rem 1px 2px -0.9px hsl(273.1034 25.6637% 22.1569% / 0.15);
+  --shadow: 0rem 0.2rem 0.4rem 0.1rem hsl(273.1034 25.6637% 22.1569% / 0.15), 0rem 1px 2px -0.9px hsl(273.1034 25.6637% 22.1569% / 0.15);
+  --shadow-md: 0rem 0.2rem 0.4rem 0.1rem hsl(273.1034 25.6637% 22.1569% / 0.15), 0rem 2px 4px -0.9px hsl(273.1034 25.6637% 22.1569% / 0.15);
+  --shadow-lg: 0rem 0.2rem 0.4rem 0.1rem hsl(273.1034 25.6637% 22.1569% / 0.15), 0rem 4px 6px -0.9px hsl(273.1034 25.6637% 22.1569% / 0.15);
+  --shadow-xl: 0rem 0.2rem 0.4rem 0.1rem hsl(273.1034 25.6637% 22.1569% / 0.15), 0rem 8px 10px -0.9px hsl(273.1034 25.6637% 22.1569% / 0.15);
+  --shadow-2xl: 0rem 0.2rem 0.4rem 0.1rem hsl(273.1034 25.6637% 22.1569% / 0.38);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+}
+
+.dark:root[data-theme-preset="twenty-ghana-cedis"] {
+  --background: oklch(0.2820 0.0417 304.7068);
+  --foreground: oklch(0.9337 0.0127 306.0225);
+  --card: oklch(0.3327 0.0470 303.3452);
+  --card-foreground: oklch(0.9337 0.0127 306.0225);
+  --popover: oklch(0.2820 0.0417 304.7068);
+  --popover-foreground: oklch(0.9337 0.0127 306.0225);
+  --primary: oklch(0.7404 0.0452 306.3652);
+  --primary-foreground: oklch(0.2820 0.0417 304.7068);
+  --secondary: oklch(0.5483 0.1034 300.4838);
+  --secondary-foreground: oklch(0.9337 0.0127 306.0225);
+  --muted: oklch(0.3934 0.0452 303.7270);
+  --muted-foreground: oklch(0.7916 0.0266 305.7650);
+  --accent: oklch(0.4494 0.0469 302.5109);
+  --accent-foreground: oklch(0.9337 0.0127 306.0225);
+  --destructive: oklch(0.7242 0.1748 12.2082);
+  --destructive-foreground: oklch(0.2820 0.0417 304.7068);
+  --border: oklch(0.5003 0.0553 307.8921);
+  --input: oklch(0.3934 0.0452 303.7270);
+  --ring: oklch(0.7404 0.0452 306.3652);
+  --chart-1: oklch(0.7404 0.0452 306.3652);
+  --chart-2: oklch(0.7242 0.1748 12.2082);
+  --chart-3: oklch(0.9337 0.0127 306.0225);
+  --chart-4: oklch(0.5483 0.1034 300.4838);
+  --chart-5: oklch(0.4494 0.0469 302.5109);
+  --sidebar: oklch(0.3934 0.0452 303.7270);
+  --sidebar-foreground: oklch(0.9337 0.0127 306.0225);
+  --sidebar-primary: oklch(0.7404 0.0452 306.3652);
+  --sidebar-primary-foreground: oklch(0.2820 0.0417 304.7068);
+  --sidebar-accent: oklch(0.5483 0.1034 300.4838);
+  --sidebar-accent-foreground: oklch(0.9337 0.0127 306.0225);
+  --sidebar-border: oklch(0.5003 0.0553 307.8921);
+  --sidebar-ring: oklch(0.7404 0.0452 306.3652);
+  --font-sans: "Roboto", sans-serif;
+  --font-serif: "Noto Serif", serif;
+  --font-mono: "Roboto Mono", monospace;
+  --radius: 0.4rem;
+  --shadow-x: 0rem;
+  --shadow-y: 0.2rem;
+  --shadow-blur: 0.4rem;
+  --shadow-spread: 0.1rem;
+  --shadow-opacity: 0.3;
+  --shadow-color: #1A1420;
+  --shadow-2xs: 0rem 0.2rem 0.4rem 0.1rem hsl(270 23.0769% 10.1961% / 0.15);
+  --shadow-xs: 0rem 0.2rem 0.4rem 0.1rem hsl(270 23.0769% 10.1961% / 0.15);
+  --shadow-sm: 0rem 0.2rem 0.4rem 0.1rem hsl(270 23.0769% 10.1961% / 0.30), 0rem 1px 2px -0.9px hsl(270 23.0769% 10.1961% / 0.30);
+  --shadow: 0rem 0.2rem 0.4rem 0.1rem hsl(270 23.0769% 10.1961% / 0.30), 0rem 1px 2px -0.9px hsl(270 23.0769% 10.1961% / 0.30);
+  --shadow-md: 0rem 0.2rem 0.4rem 0.1rem hsl(270 23.0769% 10.1961% / 0.30), 0rem 2px 4px -0.9px hsl(270 23.0769% 10.1961% / 0.30);
+  --shadow-lg: 0rem 0.2rem 0.4rem 0.1rem hsl(270 23.0769% 10.1961% / 0.30), 0rem 4px 6px -0.9px hsl(270 23.0769% 10.1961% / 0.30);
+  --shadow-xl: 0rem 0.2rem 0.4rem 0.1rem hsl(270 23.0769% 10.1961% / 0.30), 0rem 8px 10px -0.9px hsl(270 23.0769% 10.1961% / 0.30);
+  --shadow-2xl: 0rem 0.2rem 0.4rem 0.1rem hsl(270 23.0769% 10.1961% / 0.75);
+}

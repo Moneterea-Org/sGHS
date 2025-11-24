@@ -1,0 +1,533 @@
+export const metadata = {
+  title: 'Staff Management',
+  description:
+    'Learn how to manage staff accounts, roles, and permissions programmatically through the Staff API.',
+}
+
+# Staff Management
+
+Staff management is central to the sGHS Internal API. Staff members are the administrators and operators who run the platform with different roles and permissions. On this page, we'll explore how we can manage staff accounts, update roles and permissions, and query staff information through the Staff API endpoints. {{ className: 'lead' }}
+
+## The Staff Model
+
+The staff model contains all information about our internal staff members, including their roles, departments, permissions, employment details, and security information.
+
+### Core Properties
+
+<Properties>
+  <Property name="id" type="string">
+    Unique identifier for the staff member.
+  </Property>
+  <Property name="email" type="string">
+    Email address used for authentication and communication.
+  </Property>
+  <Property name="firstName" type="string">
+    Staff member's first name.
+  </Property>
+  <Property name="lastName" type="string">
+    Staff member's last name.
+  </Property>
+  <Property name="middleName" type="string">
+    Staff member's middle name (optional).
+  </Property>
+  <Property name="role" type="string">
+    Staff role: `super_admin`, `admin`, `manager`, `operator`, or `analyst`.
+  </Property>
+  <Property name="department" type="string">
+    Department assignment: `operations`, `compliance`, `finance`, `technology`, or `customer_support`.
+  </Property>
+  <Property name="status" type="string">
+    Account status: `active`, `inactive`, `suspended`, or `pending_approval`.
+  </Property>
+  <Property name="permissions" type="array">
+    Array of permission strings granted to the staff member.
+  </Property>
+  <Property name="phone" type="string">
+    Contact phone number.
+  </Property>
+  <Property name="address" type="string">
+    Physical address.
+  </Property>
+  <Property name="profileImage" type="string">
+    URL to profile image.
+  </Property>
+  <Property name="bio" type="string">
+    Short biography or description.
+  </Property>
+  <Property name="createdAt" type="string">
+    ISO 8601 timestamp of when the staff account was created.
+  </Property>
+  <Property name="updatedAt" type="string">
+    ISO 8601 timestamp of the last update.
+  </Property>
+  <Property name="lastLogin" type="string">
+    ISO 8601 timestamp of the last login.
+  </Property>
+</Properties>
+
+### Employment Properties
+
+<Properties>
+  <Property name="employeeId" type="string">
+    Human-readable employee identifier.
+  </Property>
+  <Property name="hireDate" type="string">
+    Date when the staff member was hired.
+  </Property>
+  <Property name="salary" type="string">
+    Salary information.
+  </Property>
+  <Property name="contractType" type="string">
+    Type of employment contract (e.g., "Full-time", "Part-time").
+  </Property>
+  <Property name="workLocation" type="string">
+    Primary work location.
+  </Property>
+</Properties>
+
+### Security Properties
+
+<Properties>
+  <Property name="twoFactorEnabled" type="boolean">
+    Whether two-factor authentication is enabled.
+  </Property>
+  <Property name="lastPasswordChange" type="string">
+    ISO 8601 timestamp of the last password change.
+  </Property>
+  <Property name="passwordExpiry" type="string">
+    ISO 8601 timestamp of password expiry (90 days from last change).
+  </Property>
+  <Property name="failedLoginAttempts" type="integer">
+    Number of consecutive failed login attempts.
+  </Property>
+  <Property name="accountLocked" type="boolean">
+    Whether the account is currently locked.
+  </Property>
+  <Property name="totalLogins" type="integer">
+    Total number of successful logins.
+  </Property>
+</Properties>
+
+---
+
+## List All Staff {{ tag: 'GET', label: '/api/staff' }}
+
+<Row>
+  <Col>
+
+    Retrieve a paginated list of all staff members in the system. By default, results are ordered by creation date and limited to 20 per page.
+
+    ### Optional Query Parameters
+
+    <Properties>
+      <Property name="cursor" type="string">
+        Pagination cursor for fetching the next page.
+      </Property>
+      <Property name="limit" type="integer">
+        Number of staff members to return (max 100, default 20).
+      </Property>
+      <Property name="role" type="string">
+        Filter by role (e.g., `admin`, `operator`).
+      </Property>
+      <Property name="department" type="string">
+        Filter by department (e.g., `operations`, `compliance`).
+      </Property>
+      <Property name="status" type="string">
+        Filter by account status (e.g., `active`, `suspended`).
+      </Property>
+    </Properties>
+
+  </Col>
+  <Col sticky>
+
+    <CodeGroup title="Request" tag="GET" label="/api/staff">
+
+    ```bash {{ title: 'cURL' }}
+    curl -X GET https://api.sghs.so/api/staff \
+      --cookie "accessToken=your_access_token" \
+      -d limit=20 \
+      -d role=admin
+    ```
+
+    ```javascript
+    const response = await fetch('https://api.sghs.so/api/staff?limit=20&role=admin', {
+      credentials: 'include'
+    });
+    const data = await response.json();
+    ```
+
+    ```python
+    import requests
+
+    response = requests.get(
+        'https://api.sghs.so/api/staff',
+        cookies={'accessToken': token},
+        params={'limit': 20, 'role': 'admin'}
+    )
+    data = response.json()
+    ```
+
+    </CodeGroup>
+
+    ```json {{ title: 'Response' }}
+    {
+      "data": [
+        {
+          "id": "staff_001",
+          "email": "kwame.sahabia@sghs.so",
+          "firstName": "Kwame",
+          "lastName": "Sahabia",
+          "middleName": "Abena",
+          "role": "admin",
+          "department": "operations",
+          "status": "active",
+          "permissions": ["user_management", "audit_logs"],
+          "employeeId": "EMP-001",
+          "hireDate": "2024-01-15T10:00:00Z",
+          "workLocation": "Head Office, Accra",
+          "profileImage": "/avatars/kwame.jpg",
+          "createdAt": "2024-01-15T10:00:00Z",
+          "lastLogin": "2025-01-28T08:30:00Z"
+        }
+      ],
+      "pagination": {
+        "hasMore": true,
+        "nextCursor": "eyJpZCI6InN0YWZmXzAwMSJ9",
+        "limit": 20,
+        "total": 156
+      }
+    }
+    ```
+
+  </Col>
+</Row>
+
+---
+
+## Get Staff by ID {{ tag: 'GET', label: '/api/staff/:id' }}
+
+<Row>
+  <Col>
+
+    Retrieve detailed information about a specific staff member by their ID. This includes all staff properties including employment details, security information, and performance metrics.
+
+  </Col>
+  <Col sticky>
+
+    <CodeGroup title="Request" tag="GET" label="/api/staff/staff_001">
+
+    ```bash {{ title: 'cURL' }}
+    curl -X GET https://api.sghs.so/api/staff/staff_001 \
+      --cookie "accessToken=your_access_token"
+    ```
+
+    ```javascript
+    const response = await fetch('https://api.sghs.so/api/staff/staff_001', {
+      credentials: 'include'
+    });
+    const staff = await response.json();
+    ```
+
+    ```python
+    import requests
+
+    response = requests.get(
+        'https://api.sghs.so/api/staff/staff_001',
+        cookies={'accessToken': token}
+    )
+    staff = response.json()
+    ```
+
+    </CodeGroup>
+
+    ```json {{ title: 'Response' }}
+    {
+      "id": "staff_001",
+      "email": "kwame.sahabia@sghs.so",
+      "firstName": "Kwame",
+      "lastName": "Sahabia",
+      "middleName": "Abena",
+      "role": "admin",
+      "department": "operations",
+      "status": "active",
+      "permissions": ["user_management", "audit_logs"],
+      "phone": "+233 24 123 4567",
+      "address": "123 Independence Avenue, Accra",
+      "emergencyContact": {
+        "name": "Akosua Asante",
+        "relationship": "Spouse",
+        "phone": "+233 24 987 6543"
+      },
+      "employmentDetails": {
+        "employeeId": "EMP-001",
+        "hireDate": "2024-01-15T10:00:00Z",
+        "salary": "GH₵15,000",
+        "contractType": "Full-time",
+        "workLocation": "Head Office, Accra"
+      },
+      "profileImage": "/avatars/kwame.jpg",
+      "bio": "Experienced operations administrator with 8+ years...",
+      "securityInfo": {
+        "twoFactorEnabled": true,
+        "lastPasswordChange": "2024-10-15T14:30:00Z",
+        "passwordExpiry": "2025-01-15T14:30:00Z",
+        "failedLoginAttempts": 0,
+        "accountLocked": false,
+        "securityQuestions": 3
+      },
+      "performanceMetrics": {
+        "totalLogins": 156,
+        "averageSessionDuration": "4h 23m",
+        "tasksCompleted": 89,
+        "complianceScore": 98,
+        "lastPerformanceReview": "2024-11-15T10:00:00Z",
+        "rating": "Excellent"
+      },
+      "lastLogin": "2025-01-28T08:30:00Z",
+      "createdAt": "2024-01-15T10:00:00Z",
+      "updatedAt": "2025-01-28T08:30:00Z",
+      "createdBy": "system"
+    }
+    ```
+
+  </Col>
+</Row>
+
+---
+
+## Update Staff {{ tag: 'PATCH', label: '/api/staff/:id' }}
+
+<Row>
+  <Col>
+
+    Update a staff member's information. This endpoint allows us to update role, department, status, permissions, and other editable fields. Only staff with appropriate permissions can update other staff members.
+
+    ### Updateable Attributes
+
+    <Properties>
+      <Property name="firstName" type="string">
+        Update first name.
+      </Property>
+      <Property name="lastName" type="string">
+        Update last name.
+      </Property>
+      <Property name="role" type="string">
+        Update staff role (super_admin, admin, manager, operator, analyst).
+      </Property>
+      <Property name="department" type="string">
+        Update department assignment.
+      </Property>
+      <Property name="status" type="string">
+        Update account status (active, inactive, suspended, pending_approval).
+      </Property>
+      <Property name="permissions" type="array">
+        Update array of permissions.
+      </Property>
+      <Property name="phone" type="string">
+        Update contact phone number.
+      </Property>
+      <Property name="address" type="string">
+        Update physical address.
+      </Property>
+    </Properties>
+
+  </Col>
+  <Col sticky>
+
+    <CodeGroup title="Request" tag="PATCH" label="/api/staff/staff_001">
+
+    ```bash {{ title: 'cURL' }}
+    curl -X PATCH https://api.sghs.so/api/staff/staff_001 \
+      --cookie "accessToken=your_access_token" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "role": "manager",
+        "department": "compliance",
+        "status": "active"
+      }'
+    ```
+
+    ```javascript
+    const response = await fetch('https://api.sghs.so/api/staff/staff_001', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        role: 'manager',
+        department: 'compliance',
+        status: 'active'
+      })
+    });
+    const updatedStaff = await response.json();
+    ```
+
+    ```python
+    import requests
+
+    response = requests.patch(
+        'https://api.sghs.so/api/staff/staff_001',
+        cookies={'accessToken': token},
+        json={
+            'role': 'manager',
+            'department': 'compliance',
+            'status': 'active'
+        }
+    )
+    updated_staff = response.json()
+    ```
+
+    </CodeGroup>
+
+    ```json {{ title: 'Response' }}
+    {
+      "id": "staff_001",
+      "email": "kwame.sahabia@sghs.so",
+      "firstName": "Kwame",
+      "lastName": "Sahabia",
+      "role": "manager",
+      "department": "compliance",
+      "status": "active",
+      "permissions": ["compliance_review", "audit_logs"],
+      "updatedAt": "2025-01-28T14:30:00Z"
+    }
+    ```
+
+  </Col>
+</Row>
+
+---
+
+## Roles and Permissions
+
+### Available Roles
+
+<Properties>
+  <Property name="super_admin">
+    Full system access with all permissions. Can manage other admins.
+  </Property>
+  <Property name="admin">
+    Administrative access to assigned departments. Can manage operators and analysts.
+  </Property>
+  <Property name="manager">
+    Management-level access for operations oversight. Can review and approve actions.
+  </Property>
+  <Property name="operator">
+    Day-to-day operational access. Can execute transactions and manage users.
+  </Property>
+  <Property name="analyst">
+    Read-only access for monitoring and analysis. Cannot modify data.
+  </Property>
+</Properties>
+
+### Available Permissions
+
+<Properties>
+  <Property name="all_permissions">
+    Grants all available permissions (super_admin only).
+  </Property>
+  <Property name="user_management">
+    Can create, update, and manage user accounts.
+  </Property>
+  <Property name="transaction_monitoring">
+    Can monitor and review transactions.
+  </Property>
+  <Property name="compliance_review">
+    Can perform compliance reviews and audits.
+  </Property>
+  <Property name="financial_operations">
+    Can perform financial operations (minting, burning, redemptions).
+  </Property>
+  <Property name="system_configuration">
+    Can modify system settings and configurations.
+  </Property>
+  <Property name="audit_logs">
+    Can view and export audit logs.
+  </Property>
+  <Property name="customer_support">
+    Can access customer support tools and issue resolution.
+  </Property>
+</Properties>
+
+### Departments
+
+<Properties>
+  <Property name="operations">
+    Handles day-to-day operations, user onboarding, and transaction processing.
+  </Property>
+  <Property name="compliance">
+    Manages AML/CFT compliance, KYC verification, and regulatory reporting.
+  </Property>
+  <Property name="finance">
+    Manages reserves, audits, attestations, and financial reporting.
+  </Property>
+  <Property name="technology">
+    Maintains technical infrastructure, security, and system operations.
+  </Property>
+  <Property name="customer_support">
+    Provides customer support and issue resolution.
+  </Property>
+</Properties>
+
+---
+
+## Common Use Cases
+
+### Promoting a Staff Member
+
+When we need to promote an operator to manager:
+
+```bash
+curl -X PATCH https://api.sghs.so/api/staff/staff_042 \
+  --cookie "accessToken=your_access_token" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "role": "manager",
+    "permissions": ["user_management", "transaction_monitoring", "audit_logs"]
+  }'
+```
+
+### Suspending an Account
+
+To temporarily suspend a staff account due to security concerns:
+
+```bash
+curl -X PATCH https://api.sghs.so/api/staff/staff_089 \
+  --cookie "accessToken=your_access_token" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "status": "suspended"
+  }'
+```
+
+### Finding All Compliance Staff
+
+To retrieve all staff in the compliance department:
+
+```bash
+curl -X GET https://api.sghs.so/api/staff?department=compliance \
+  --cookie "accessToken=your_access_token"
+```
+
+---
+
+## Security Considerations
+
+When managing staff accounts:
+
+- **Role changes**: Require SUPER_ADMIN or ADMIN role
+- **Permission updates**: Automatically logged to audit trail
+- **Status changes**: Trigger email notifications to affected staff
+- **Password management**: Handled separately through auth endpoints
+- **Profile images**: Must be uploaded through dedicated endpoint
+
+## Best Practices
+
+- **Principle of least privilege**: Grant only necessary permissions
+- **Regular audits**: Review staff permissions quarterly
+- **Department assignment**: Assign staff to appropriate departments
+- **Status management**: Keep inactive accounts as inactive, not deleted
+- **Emergency contacts**: Keep emergency contact info up to date
+- **Compliance logging**: All changes are automatically logged
+

@@ -1,0 +1,45 @@
+[
+    {
+    "id": "staff-001",
+    "firstName": "Kwame",
+    "lastName": "Asante",
+    "email": "kwame.asante@sghs.com",
+    "role": "admin",
+    "department": "operations",
+    "status": "active",
+    "permissions": ["user_management", "transaction_monitoring", "compliance_review", "financial_operations", "system_configuration", "audit_logs"],
+    "lastLogin": "2024-12-19T08:30:00Z",
+    "createdAt": "2024-01-15T10:00:00Z",
+    "updatedAt": "2024-12-19T08:30:00Z",
+    "createdBy": "system"
+  },
+  {
+    "id": "staff-002",
+    "firstName": "Ama",
+    "lastName": "Osei",
+    "email": "ama.osei@sghs.com",
+    "role": "manager",
+    "department": "compliance",
+    "status": "active",
+    "permissions": ["transaction_monitoring", "compliance_review", "audit_logs"],
+    "lastLogin": "2024-12-18T14:20:00Z",
+    "createdAt": "2024-02-01T09:15:00Z",
+    "updatedAt": "2024-12-18T14:20:00Z",
+    "createdBy": "staff-001"
+  },
+  {
+    "id": "staff-003",
+    "firstName": "Kofi",
+    "lastName": "Mensah",
+    "email": "kofi.mensah@sghs.com",
+    "role": "operator",
+    "department": "finance",
+    "status": "active",
+    "permissions": ["transaction_monitoring", "financial_operations"],
+    "lastLogin": "2024-12-19T07:45:00Z",
+    "createdAt": "2024-03-10T11:30:00Z",
+    "updatedAt": "2024-12-19T07:45:00Z",
+    "createdBy": "staff-001"
+    }
+  ]
+  

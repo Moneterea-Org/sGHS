@@ -1,0 +1,70 @@
+{
+  "depositMethods": [
+    {
+      "id": "mobile_money",
+      "name": "Mobile Money",
+      "description": "Transfer to sGHS platform mobile money accounts",
+      "icon": "Smartphone",
+      "isActive": true,
+      "minAmount": 1000,
+      "maxAmount": 10000000000,
+      "fee": 0,
+      "processingTime": "Instant",
+      "kycRequired": true,
+      "platformAccounts": [
+        {
+          "providerName": "MTN Mobile Money",
+          "providerCode": "MTN",
+          "accountName": "sGHS Platform",
+          "phoneNumber": "+233 24 123 4567",
+          "isActive": true
+        }
+      ]
+    }
+  ],
+  "recentDeposits": [
+    {
+      "id": "dep_001",
+      "method": "mobile_money",
+      "provider": "MTN Mobile Money",
+      "amount": 5000,
+      "currency": "GHS",
+      "status": "completed",
+      "timestamp": "2024-01-15T10:30:00Z",
+      "reference": "MTN123456789",
+      "sghsReceived": 5000,
+      "fee": 2.5,
+      "type": "deposit"
+    },
+    {
+      "id": "dep_002",
+      "method": "bank_transfer",
+      "provider": "Ghana Commercial Bank",
+      "amount": 15000,
+      "currency": "GHS",
+      "status": "completed",
+      "timestamp": "2024-01-14T14:20:00Z",
+      "reference": "GCB987654321",
+      "sghsReceived": 15000,
+      "fee": 0,
+      "type": "deposit"
+    }
+  ],
+  "userInfo": {
+    "kycStatus": "verified",
+    "dailyLimit": 50000,
+    "remainingDailyLimit": 35000,
+    "monthlyLimit": 500000,
+    "remainingMonthlyLimit": 450000,
+    "tier": "gold",
+    "verificationLevel": "full"
+  },
+  "complianceInfo": {
+    "amlRequired": true,
+    "kycRequired": true,
+    "sourceOfFundsRequired": true,
+    "maxDailyDeposit": 50000,
+    "maxMonthlyDeposit": 500000,
+    "reportingThreshold": 10000
+  }
+}

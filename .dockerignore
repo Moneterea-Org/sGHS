@@ -1,0 +1,65 @@
+# Root-level .dockerignore for Dokploy builds
+# This ensures the build context includes client/backend and shared-database
+
+# Exclude other client projects (not needed for backend build)
+client/frontend
+client/website
+admin
+
+# Exclude large directories that aren't needed
+node_modules
+**/node_modules
+**/dist
+**/build
+**/.next
+**/.turbo
+
+# Exclude build artifacts
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# Exclude test files
+**/test
+**/*.spec.ts
+**/*.e2e-spec.ts
+
+# Exclude documentation (keep only what's needed)
+**/docs
+**/README.md
+!shared-database/docs
+
+# Exclude IDE files
+.vscode
+.idea
+*.swp
+*.swo
+
+# Exclude OS files
+.DS_Store
+Thumbs.db
+
+# Exclude environment files (will be set in Dokploy)
+.env
+.env.*
+!.env.example
+
+# Exclude logs
+logs
+*.log
+
+# Exclude git
+.git
+.gitignore
+
+# Exclude contracts (not needed for backend)
+sghs-contracts
+
+# Exclude coverage
+coverage
+.nyc_output
+
+# Keep these (needed for build):
+# - client/backend/** (all backend files)
+# - shared-database/** (all shared database files)
+# - package-lock.json files
+

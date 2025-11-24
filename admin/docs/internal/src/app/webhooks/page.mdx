@@ -1,0 +1,322 @@
+export const metadata = {
+  title: 'Webhooks',
+  description:
+    'Learn how to configure and consume webhooks to integrate external systems with the sGHS Internal API.',
+}
+
+# Webhooks
+
+Webhooks allow our systems to receive real-time notifications when important events occur in the sGHS platform. By configuring webhooks, we can automatically trigger actions in our monitoring, compliance, or notification systems whenever critical events happen, such as user registrations, large transactions, or compliance alerts. {{ className: 'lead' }}
+
+## When to Use Webhooks
+
+Webhooks are ideal for:
+- **Real-time monitoring**: Get instant notifications of critical events
+- **Compliance automation**: Automatically trigger AML/CFT checks or reports
+- **Audit logging**: Sync events to external audit systems
+- **Customer notifications**: Send alerts via SMS or email to end users
+- **Integration**: Connect sGHS operations with external banking or compliance systems
+- **Analytics**: Stream events to data warehouses for real-time analysis
+
+## Event Delivery
+
+Webhooks use HTTP POST requests to deliver event payloads to our registered endpoints:
+
+- **Format**: JSON payloads
+- **Headers**: Include signature for verification
+- **Retry**: Automatic retries with exponential backoff
+- **Timeouts**: 5-second timeout for delivery
+- **Ordering**: Events may arrive out of order; use timestamps for sequencing
+
+## Registering Webhooks
+
+To register a webhook endpoint (coming soon):
+
+1. Navigate to **Settings** → **Webhooks** in the admin dashboard
+2. Click **Add Webhook Endpoint**
+3. Enter the webhook URL (must be HTTPS)
+4. Select the events we want to subscribe to
+5. Enter a secret key for signature verification
+6. Test the webhook with a test event
+7. Enable the webhook
+
+```bash
+# Example webhook registration (future API)
+curl -X POST https://api.sghs.so/api/webhooks \
+  --cookie "accessToken=your_access_token" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://internal.sghs.so/webhooks/sghs",
+    "events": ["transaction.created", "compliance.alert"],
+    "secret": "your_secret_key"
+  }'
+```
+
+## Consuming Webhooks
+
+When our webhook endpoint receives a request, it will contain:
+
+```json {{ title: 'Webhook event payload' }}
+{
+  "id": "evt_abc123xyz789",
+  "type": "transaction.minting.completed",
+  "created": "2025-01-28T14:30:00Z",
+  "data": {
+    "transactionId": "txn_123456",
+    "amount": "10000.00",
+    "currency": "GHS",
+    "userId": "user_789",
+    "status": "completed",
+    "timestamp": "2025-01-28T14:29:45Z"
+  }
+}
+```
+
+### Webhook Event Fields
+
+<Properties>
+  <Property name="id" type="string">
+    Unique identifier for the webhook event
+  </Property>
+  <Property name="type" type="string">
+    The event type (e.g., "user.kyc.approved", "transaction.suspicious")
+  </Property>
+  <Property name="created" type="string">
+    ISO 8601 timestamp when the webhook was created
+  </Property>
+  <Property name="data" type="object">
+    Event-specific payload data
+  </Property>
+</Properties>
+
+---
+
+## Event Types
+
+### User Events
+
+<Properties>
+  <Property name="user.registered">
+    Triggered when a new user registers for the platform
+  </Property>
+  <Property name="user.kyc.submitted">
+    A user has submitted their KYC documents for verification
+  </Property>
+  <Property name="user.kyc.approved">
+    User's KYC verification has been approved
+  </Property>
+  <Property name="user.kyc.rejected">
+    User's KYC verification has been rejected
+  </Property>
+  <Property name="user.account.locked">
+    User account has been locked due to security concerns
+  </Property>
+  <Property name="user.account.unlocked">
+    User account has been unlocked by an administrator
+  </Property>
+  <Property name="user.status.changed">
+    User account status has changed (e.g., active to suspended)
+  </Property>
+</Properties>
+
+### Transaction Events
+
+<Properties>
+  <Property name="transaction.minting.initiated">
+    A new sGHS minting transaction has been initiated
+  </Property>
+  <Property name="transaction.minting.completed">
+    sGHS minting transaction has been successfully completed
+  </Property>
+  <Property name="transaction.minting.failed">
+    sGHS minting transaction has failed
+  </Property>
+  <Property name="transaction.burning.initiated">
+    A new sGHS burning (redemption) transaction has been initiated
+  </Property>
+  <Property name="transaction.burning.completed">
+    sGHS burning transaction has been successfully completed
+  </Property>
+  <Property name="transaction.transfer.completed">
+    An sGHS transfer between users has been completed
+  </Property>
+  <Property name="transaction.large.amount">
+    A transaction exceeding threshold limits has been detected
+  </Property>
+</Properties>
+
+### Compliance Events
+
+<Properties>
+  <Property name="compliance.suspicious.flagged">
+    A suspicious transaction or activity has been flagged by AML monitoring
+  </Property>
+  <Property name="compliance.sanctions.match">
+    A potential sanctions list match has been detected
+  </Property>
+  <Property name="compliance.review.required">
+    A transaction requires manual compliance review
+  </Property>
+  <Property name="compliance.sar.filed">
+    A Suspicious Activity Report has been filed
+  </Property>
+  <Property name="compliance.audit.completed">
+    An audit or compliance check has been completed
+  </Property>
+</Properties>
+
+### Reserve Events
+
+<Properties>
+  <Property name="reserve.balance.updated">
+    Reserve account balance has been updated
+  </Property>
+  <Property name="reserve.attestation.completed">
+    Monthly reserve attestation has been completed
+  </Property>
+  <Property name="reserve.balance.low">
+    Reserve balance has fallen below threshold
+  </Property>
+  <Property name="reserve.audit.completed">
+    External reserve audit has been completed
+  </Property>
+</Properties>
+
+### Staff Events
+
+<Properties>
+  <Property name="staff.created">
+    A new staff member account has been created
+  </Property>
+  <Property name="staff.login.success">
+    A staff member has successfully logged in
+  </Property>
+  <Property name="staff.login.failed">
+    A failed login attempt has been recorded
+  </Property>
+  <Property name="staff.permission.changed">
+    Staff permissions have been updated
+  </Property>
+</Properties>
+
+---
+
+## Security: Verifying Webhooks
+
+All webhook requests include a signature header that we MUST verify to ensure the request came from sGHS.
+
+### Signature Header
+
+The `x-sghs-signature` header contains a SHA-256 HMAC hash of the request payload using our webhook secret.
+
+### Verification Implementation
+
+<CodeGroup title="Verifying webhook signatures">
+
+```javascript
+import crypto from 'crypto';
+
+function verifyWebhook(payload, signature, secret) {
+  const hash = crypto
+    .createHmac('sha256', secret)
+    .update(payload, 'utf8')
+    .digest('hex');
+  
+  return hash === signature;
+}
+
+// Example usage in Express
+app.post('/webhooks/sghs', express.raw({ type: 'application/json' }), (req, res) => {
+  const signature = req.headers['x-sghs-signature'];
+  const secret = process.env.WEBHOOK_SECRET;
+  
+  if (verifyWebhook(req.body, signature, secret)) {
+    const event = JSON.parse(req.body);
+    // Process event
+    res.status(200).send('OK');
+  } else {
+    res.status(401).send('Invalid signature');
+  }
+});
+```
+
+```python
+import hashlib
+import hmac
+from flask import request
+
+def verify_webhook(payload, signature, secret):
+    hash = hmac.new(
+        bytes(secret, 'utf-8'),
+        bytes(payload, 'utf-8'),
+        hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(hash, signature)
+
+# Example usage in Flask
+@app.route('/webhooks/sghs', methods=['POST'])
+def handle_webhook():
+    signature = request.headers.get('x-sghs-signature')
+    secret = os.environ['WEBHOOK_SECRET']
+    
+    if verify_webhook(request.data.decode('utf-8'), signature, secret):
+        event = request.json
+        # Process event
+        return 'OK', 200
+    else:
+        return 'Invalid signature', 401
+```
+
+```php
+function verifyWebhook($payload, $signature, $secret) {
+    $hash = hash_hmac('sha256', $payload, $secret);
+    return hash_equals($hash, $signature);
+}
+
+// Example usage
+$signature = $_SERVER['HTTP_X_SGHS_SIGNATURE'];
+$secret = getenv('WEBHOOK_SECRET');
+$payload = file_get_contents('php://input');
+
+if (verifyWebhook($payload, $signature, $secret)) {
+    $event = json_decode($payload, true);
+    // Process event
+    http_response_code(200);
+} else {
+    http_response_code(401);
+}
+```
+
+</CodeGroup>
+
+**⚠️ Important:** Never commit the webhook secret to version control. Always use environment variables or our secure secret management services.
+
+---
+
+## Best Practices
+
+### Endpoint Configuration
+- Use HTTPS only - sGHS will reject HTTP endpoints
+- Implement fast response times (respond within 5 seconds)
+- Return 2xx status codes to acknowledge receipt
+- Handle duplicate deliveries idempotently
+
+### Error Handling
+- Log all webhook events for auditing
+- Implement retry logic for processing failures
+- Store event IDs to prevent duplicate processing
+- Use message queues for async processing
+
+### Security
+- Always verify signatures
+- Use TLS/SSL for all webhook endpoints
+- Rotate secrets periodically
+- Monitor for unusual webhook activity
+- Rate limit incoming webhook requests
+
+### Development & Testing
+- Use staging webhooks for development
+- Test all event types we subscribe to
+- Validate payload structure
+- Test signature verification
+- Simulate failure scenarios

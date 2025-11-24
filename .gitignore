@@ -1,0 +1,72 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# testing
+/coverage
+
+# Admin Frontend
+/admin/frontend/node_modules
+/admin/frontend/.next/
+/admin/frontend/build
+/admin/frontend/out/
+
+# Admin Backend
+/admin/backend/node_modules
+/admin/backend/dist
+/admin/backend/out/
+/admin/backend/build
+
+# Client Frontend
+/client/frontend/node_modules
+/client/frontend/.next/
+/client/frontend/build
+/client/frontend/out/
+
+# Client Backend
+/client/backend/node_modules
+/client/backend/dist
+/client/backend/out/
+/client/backend/build
+
+# sGHS Contracts
+/sghs-contracts/node_modules
+/sghs-contracts/dist
+/sghs-contracts/out/
+/sghs-contracts/build
+
+# Shared Database
+/shared-database/node_modules
+/shared-database/dist
+/shared-database/out/
+/shared-database/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables
+/admin/frontend/.env
+/admin/backend/.env
+/client/frontend/.env
+/client/backend/.env
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Shared database copies in backend services (these ARE tracked in git)
+# We explicitly don't ignore them so they're committed
+# /client/backend/shared-database
+# /admin/backend/shared-database

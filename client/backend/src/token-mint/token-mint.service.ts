@@ -1,0 +1,577 @@
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  ethers,
+  JsonRpcProvider,
+  Wallet,
+  Contract,
+  ContractTransactionResponse,
+  Overrides,
+} from 'ethers';
+import { ChainConfigService } from 'src/accounts/wallet/config/chain-config.service';
+import { TokenConfigService } from 'src/accounts/wallet/config/token-config.service';
+import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
+import { FiatAccountService } from 'src/accounts/fiat-account/fiat-account.service';
+import { PrismaService } from 'src/prisma/prisma.service';
+import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
+import sGHSABI from '../accounts/wallet/config/StableGhanaCedis.json.json';
+
+export interface MintResult {
+  transactionHash: string;
+  blockNumber: number;
+  blockHash: string;
+  gasUsed: bigint;
+  gasPrice: bigint;
+  gasFee: string;
+  status: 'success' | 'failed';
+  amount: string;
+  recipient: string;
+  minterAllowanceUsed: string;
+  remainingAllowance: string;
+}
+
+export interface MinterInfo {
+  address: string;
+  isMinter: boolean;
+  currentAllowance: string;
+  isPaused: boolean;
+  isBlacklisted: boolean;
+}
+
+// Type for contract with our methods
+type SGHSContract = Contract & {
+  mint(
+    to: string,
+    amount: bigint,
+    overrides?: Overrides,
+  ): Promise<ContractTransactionResponse>;
+  burnFrom(from: string, amount: bigint): Promise<ContractTransactionResponse>;
+  isMinter(account: string): Promise<boolean>;
+  minterAllowance(minter: string): Promise<bigint>;
+  balanceOf(account: string): Promise<bigint>;
+  paused(): Promise<boolean>;
+  isBlacklisted(account: string): Promise<boolean>;
+};
+
+@Injectable()
+export class tokenMintService {
+  private readonly logger = new Logger(tokenMintService.name);
+  private providers: Map<string, JsonRpcProvider> = new Map();
+  private sghsContracts: Map<string, SGHSContract> = new Map();
+  private platformWallet: Wallet | null = null;
+  private isInitialized: boolean = false;
+
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
+    private readonly chainConfigService: ChainConfigService,
+    private readonly tokenConfigService: TokenConfigService,
+    private readonly auditLogsService: AuditLogsService,
+    private readonly fiatAccountService: FiatAccountService,
+  ) {
+    this.initializeBlockchainConnections();
+  }
+
+  /**
+   * Initialize blockchain providers, contracts, and platform wallet
+   */
+  private initializeBlockchainConnections(): void {
+    try {
+      const privateKey = this.configService.get<string>(
+        'PLATFORM_WALLET_PRIVATE_KEY',
+      );
+
+      if (!privateKey) {
+        this.logger.warn(
+          'PLATFORM_WALLET_PRIVATE_KEY not configured. Token minting functionality will be disabled.',
+        );
+        return;
+      }
+
+      const chains = this.chainConfigService.getActiveChains();
+
+      for (const chain of chains) {
+        const provider = new JsonRpcProvider(chain.rpcUrl);
+        this.providers.set(chain.chainId, provider);
+
+        if (!this.platformWallet) {
+          this.platformWallet = new Wallet(privateKey);
+        }
+
+        const sghsConfig = this.tokenConfigService.getSGHSConfig(chain.chainId);
+
+        if (sghsConfig.contractAddress) {
+          const contract = new Contract(
+            sghsConfig.contractAddress,
+            sGHSABI.abi,
+            provider,
+          ) as SGHSContract;
+
+          this.sghsContracts.set(chain.chainId, contract);
+
+          this.logger.log(
+            `Initialized sGHS contract on ${chain.name} (${chain.chainId}) at ${sghsConfig.contractAddress}`,
+          );
+        }
+      }
+
+      this.isInitialized = true;
+      this.logger.log(
+        `Platform wallet initialized: ${this.platformWallet?.address}`,
+      );
+      this.logger.log('Blockchain mint service initialized successfully');
+    } catch (error) {
+      this.logger.error('Failed to initialize blockchain mint service:', error);
+      this.logger.warn(
+        'Token minting functionality will be disabled due to initialization error.',
+      );
+    }
+  }
+
+  /**
+   * Check if the service is properly initialized
+   */
+  private ensureInitialized(): void {
+    if (!this.isInitialized || !this.platformWallet) {
+      throw new BadRequestException(
+        'Token minting service is not initialized. Please configure PLATFORM_WALLET_PRIVATE_KEY.',
+      );
+    }
+  }
+
+  /**
+   * Mint sGHS tokens to a user's wallet
+   */
+  async mintSGHS(
+    userId: string,
+    toAddress: string,
+    amount: number,
+    chainId: string,
+  ): Promise<MintResult> {
+    this.ensureInitialized();
+    try {
+      this.logger.log(
+        `🔄 Initiating mint: ${amount} sGHS to ${toAddress} on chain ${chainId}`,
+      );
+
+      // Validate User
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+      });
+
+      if (!user) {
+        throw new BadRequestException('User not found');
+      }
+
+      // Validate Inputs
+      if (!ethers.isAddress(toAddress)) {
+        throw new BadRequestException('Invalid recipient address');
+      }
+
+      if (amount <= 0) {
+        throw new BadRequestException('Amount must be greater than 0');
+      }
+
+      // Check User Type
+      // if (user.type === 'BUSINESS') {
+      //   throw new BadRequestException(
+      //     'BUSINESS users should use their own minter wallet. This endpoint is for regular users only.',
+      //   );
+      // }
+
+      this.logger.log(`✅ User validation passed for ${user.email}`);
+
+      // Get Provider & Contract
+      const provider = this.providers.get(chainId);
+      if (!provider) {
+        throw new BadRequestException(`Chain ${chainId} not configured`);
+      }
+
+      const contract = this.sghsContracts.get(chainId);
+      if (!contract) {
+        throw new BadRequestException(
+          `sGHS contract not deployed on chain ${chainId}`,
+        );
+      }
+
+      // Connect Wallet
+      const signer = this.platformWallet!.connect(provider);
+      const contractWithSigner = contract.connect(signer) as SGHSContract;
+
+      // Pre-flight Checks
+      await this.performPreflightChecks(contractWithSigner, toAddress, amount);
+
+      // Convert Amount
+      const amountInSmallestUnit = ethers.parseUnits(amount.toString(), 2);
+
+      this.logger.log(
+        `💰 Minting ${amountInSmallestUnit.toString()} units (${amount} sGHS)`,
+      );
+
+      // Get Gas Price
+      const feeData = await provider.getFeeData();
+      const gasPrice = feeData.gasPrice;
+
+      if (!gasPrice) {
+        throw new BadRequestException('Unable to determine gas price');
+      }
+
+      // Execute Mint
+      const tx = await contractWithSigner.mint(
+        toAddress,
+        amountInSmallestUnit,
+        {
+          gasPrice,
+        },
+      );
+
+      this.logger.log(`📤 Mint transaction sent: ${tx.hash}`);
+
+      // Wait for Confirmation
+      const receipt = await tx.wait(1);
+
+      if (!receipt) {
+        throw new BadRequestException('Transaction receipt not available');
+      }
+
+      if (receipt.status !== 1) {
+        throw new BadRequestException('Mint transaction failed on blockchain');
+      }
+
+      // Get Updated Allowance
+      const remainingAllowance = await contractWithSigner.minterAllowance(
+        signer.address,
+      );
+
+      const result: MintResult = {
+        transactionHash: receipt.hash,
+        blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
+        gasUsed: receipt.gasUsed,
+        gasPrice: receipt.gasPrice || 0n,
+        gasFee: ethers.formatEther(receipt.gasUsed * (receipt.gasPrice || 0n)),
+        status: 'success',
+        amount: amount.toString(),
+        recipient: toAddress,
+        minterAllowanceUsed: amount.toString(),
+        remainingAllowance: ethers.formatUnits(remainingAllowance, 2),
+      };
+
+      this.logger.log(
+        `✅ Mint successful! TxHash: ${result.transactionHash}, Block: ${result.blockNumber}`,
+      );
+      this.logger.log(
+        `📊 Remaining allowance: ${result.remainingAllowance} sGHS`,
+      );
+
+      // Audit Log
+      await this.auditLogsService.createAuditLog({
+        userId,
+        action: 'MINT_SGHS',
+        description: `Minted ${amount} sGHS to ${toAddress} on chain ${chainId}`,
+        resourceId: chainId,
+        status: AuditStatus.SUCCESS,
+        ipAddress: '',
+        userAgent: '',
+      });
+
+      // Check Low Allowance
+      this.checkAndAlertLowAllowance(chainId, remainingAllowance);
+
+      return result;
+    } catch (error) {
+      this.logger.error('❌ Mint failed:', error);
+
+      // Audit failed mint
+      await this.auditLogsService.createAuditLog({
+        userId,
+        action: 'MINT_SGHS_FAILED',
+        description: `Failed to mint ${amount} sGHS to ${toAddress} on chain ${chainId}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        resourceId: chainId,
+        status: AuditStatus.FAILED,
+        ipAddress: '',
+        userAgent: '',
+      });
+
+      if (error instanceof BadRequestException) {
+        throw error;
+      }
+
+      // Handle specific blockchain errors
+      if (error instanceof Error) {
+        if (error.message.includes('insufficient funds')) {
+          throw new BadRequestException(
+            'Platform wallet has insufficient funds for gas',
+          );
+        }
+
+        if (error.message.includes('nonce')) {
+          throw new BadRequestException('Nonce error. Please retry.');
+        }
+
+        if (error.message.includes('execution reverted')) {
+          throw new BadRequestException(
+            'Smart contract execution reverted. Check minter permissions or allowance.',
+          );
+        }
+
+        if (error.message.includes('exceeds allowance')) {
+          throw new BadRequestException(
+            'Minter allowance exhausted. Please contact support.',
+          );
+        }
+      }
+
+      throw new BadRequestException('Failed to mint sGHS on blockchain');
+    }
+  }
+
+  /**
+   * Pre-flight checks before minting
+   */
+  private async performPreflightChecks(
+    contract: SGHSContract,
+    toAddress: string,
+    amount: number,
+  ): Promise<void> {
+    const minterAddress = this.platformWallet!.address;
+
+    this.logger.log('🔍 Performing pre-flight checks...');
+
+    // Check if contract is paused
+    const isPaused = await contract.paused();
+    if (isPaused) {
+      throw new BadRequestException(
+        'Contract is currently paused. Minting is disabled.',
+      );
+    }
+    this.logger.log('✅ Contract not paused');
+
+    // Check if platform wallet is a minter
+    const isMinter = await contract.isMinter(minterAddress);
+    if (!isMinter) {
+      throw new BadRequestException(
+        `Platform wallet ${minterAddress} is not an authorized minter`,
+      );
+    }
+    this.logger.log('✅ Platform wallet is authorized minter');
+
+    // Check minter allowance
+    const allowance = await contract.minterAllowance(minterAddress);
+    const allowanceNum = parseFloat(ethers.formatUnits(allowance, 2));
+
+    this.logger.log(`📊 Current minter allowance: ${allowanceNum} sGHS`);
+
+    if (amount > allowanceNum) {
+      throw new BadRequestException(
+        `Insufficient minter allowance. Required: ${amount} sGHS, Available: ${allowanceNum} sGHS`,
+      );
+    }
+    this.logger.log('✅ Sufficient minter allowance');
+
+    // Check if recipient is blacklisted
+    const recipientBlacklisted = await contract.isBlacklisted(toAddress);
+    if (recipientBlacklisted) {
+      throw new BadRequestException(
+        `Recipient address ${toAddress} is blacklisted`,
+      );
+    }
+    this.logger.log('✅ Recipient not blacklisted');
+
+    // Check if minter is blacklisted
+    const minterBlacklisted = await contract.isBlacklisted(minterAddress);
+    if (minterBlacklisted) {
+      throw new BadRequestException(
+        `Platform wallet ${minterAddress} is blacklisted`,
+      );
+    }
+    this.logger.log('✅ Platform wallet not blacklisted');
+
+    this.logger.log('✅ All pre-flight checks passed');
+  }
+
+  /**
+   * Get minter information
+   */
+  async getMinterInfo(chainId: string): Promise<MinterInfo> {
+    this.ensureInitialized();
+    const contract = this.sghsContracts.get(chainId);
+    if (!contract) {
+      throw new BadRequestException(`Contract not found on chain ${chainId}`);
+    }
+
+    const minterAddress = this.platformWallet!.address;
+
+    const [isMinter, allowance, isPaused, isBlacklisted] = await Promise.all([
+      contract.isMinter(minterAddress),
+      contract.minterAllowance(minterAddress),
+      contract.paused(),
+      contract.isBlacklisted(minterAddress),
+    ]);
+
+    return {
+      address: minterAddress,
+      isMinter,
+      currentAllowance: ethers.formatUnits(allowance, 2),
+      isPaused,
+      isBlacklisted,
+    };
+  }
+
+  /**
+   * Check and alert if allowance is low
+   */
+  private checkAndAlertLowAllowance(
+    chainId: string,
+    remainingAllowance: bigint,
+  ): void {
+    const allowanceNum = parseFloat(ethers.formatUnits(remainingAllowance, 2));
+
+    if (allowanceNum < 1000) {
+      this.logger.error(
+        `🚨 CRITICAL: Minter allowance very low on chain ${chainId}: ${allowanceNum} sGHS`,
+      );
+    } else if (allowanceNum < 10000) {
+      this.logger.warn(
+        `⚠️  WARNING: Minter allowance below 10,000 sGHS on chain ${chainId}: ${allowanceNum} sGHS`,
+      );
+    } else if (allowanceNum < 100000) {
+      this.logger.log(
+        `ℹ️  INFO: Minter allowance on chain ${chainId}: ${allowanceNum} sGHS`,
+      );
+    }
+  }
+
+  /**
+   * Burn sGHS tokens (for redemption)
+   */
+  async burnSGHS(
+    fromAddress: string,
+    amount: number,
+    chainId: string,
+  ): Promise<MintResult> {
+    this.ensureInitialized();
+    try {
+      this.logger.log(
+        `🔥 Initiating burn: ${amount} sGHS from ${fromAddress} on chain ${chainId}`,
+      );
+
+      const provider = this.providers.get(chainId);
+      if (!provider) {
+        throw new BadRequestException(`Chain ${chainId} not available`);
+      }
+
+      const contract = this.sghsContracts.get(chainId);
+      if (!contract) {
+        throw new BadRequestException(
+          `sGHS contract not deployed on chain ${chainId}`,
+        );
+      }
+
+      const signer = this.platformWallet!.connect(provider);
+      const contractWithSigner = contract.connect(signer) as SGHSContract;
+
+      const amountInSmallestUnit = ethers.parseUnits(amount.toString(), 2);
+
+      const tx = await contractWithSigner.burnFrom(
+        fromAddress,
+        amountInSmallestUnit,
+      );
+
+      this.logger.log(`📤 Burn transaction sent: ${tx.hash}`);
+
+      const receipt = await tx.wait(1);
+
+      if (!receipt || receipt.status !== 1) {
+        throw new BadRequestException('Burn transaction failed');
+      }
+
+      const result: MintResult = {
+        transactionHash: receipt.hash,
+        blockNumber: receipt.blockNumber,
+        blockHash: receipt.blockHash,
+        gasUsed: receipt.gasUsed,
+        gasPrice: receipt.gasPrice || 0n,
+        gasFee: ethers.formatEther(receipt.gasUsed * (receipt.gasPrice || 0n)),
+        status: 'success',
+        amount: amount.toString(),
+        recipient: fromAddress,
+        minterAllowanceUsed: '0',
+        remainingAllowance: '0',
+      };
+
+      this.logger.log(`✅ Burn successful! TxHash: ${result.transactionHash}`);
+
+      return result;
+    } catch (error) {
+      this.logger.error('❌ Burn failed:', error);
+      throw new BadRequestException('Failed to burn sGHS on blockchain');
+    }
+  }
+
+  /**
+   * Get platform wallet balance
+   */
+  async getPlatformWalletBalance(chainId: string): Promise<{
+    nativeBalance: string;
+    sghsBalance: string;
+  }> {
+    try {
+      const provider = this.providers.get(chainId);
+      if (!provider) {
+        throw new BadRequestException(`Chain ${chainId} not available`);
+      }
+
+      const contract = this.sghsContracts.get(chainId);
+      const walletAddress = this.platformWallet!.address;
+
+      const nativeBalance = await provider.getBalance(walletAddress);
+
+      let sghsBalance = '0';
+      if (contract) {
+        const balance = await contract.balanceOf(walletAddress);
+        sghsBalance = ethers.formatUnits(balance, 2);
+      }
+
+      return {
+        nativeBalance: ethers.formatEther(nativeBalance),
+        sghsBalance,
+      };
+    } catch (error) {
+      this.logger.error('Failed to get platform wallet balance:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Check gas balance
+   */
+  async checkGasBalance(chainId: string): Promise<{
+    balance: string;
+    needsTopUp: boolean;
+    minimumRequired: string;
+  }> {
+    const provider = this.providers.get(chainId);
+    if (!provider) {
+      throw new BadRequestException(`Chain ${chainId} not available`);
+    }
+
+    const balance = await provider.getBalance(this.platformWallet!.address);
+    const balanceInEth = ethers.formatEther(balance);
+
+    const minimumRequired = '0.1';
+    const needsTopUp = parseFloat(balanceInEth) < parseFloat(minimumRequired);
+
+    if (needsTopUp) {
+      this.logger.warn(
+        `⚠️  Low gas balance on chain ${chainId}: ${balanceInEth} (minimum: ${minimumRequired})`,
+      );
+    }
+
+    return {
+      balance: balanceInEth,
+      needsTopUp,
+      minimumRequired,
+    };
+  }
+}

@@ -1,0 +1,1913 @@
+// SGHS PRISMA SCHEMA
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ADMIN MODEL
+model Staff {
+  id String @id @default(uuid())
+
+  // Personal Info 
+  firstName  String
+  middleName String?
+  lastName   String
+  email      String  @unique
+  phone      String?
+  address    String?
+
+  // Status
+  status StaffStatus @default(PENDING_APPROVAL)
+
+  // Emergency Contact
+  emergencyContactName         String?
+  emergencyContactRelationship String?
+  emergencyContactPhone        String?
+
+  // Employment Details
+  employeeId   String?   @unique
+  hireDate     DateTime?
+  salary       Decimal?  @db.Decimal(10, 2)
+  contractType String?
+  workLocation String?
+
+  // Profile
+  profileImage String?
+  bio          String? @db.Text
+
+  // Security Info
+  password            String // Should be bcrypt/argon2 hashed in code
+  twoFactorEnabled    Boolean   @default(false)
+  lastPasswordChange  DateTime?
+  passwordExpiry      DateTime?
+  failedLoginAttempts Int       @default(0)
+  accountLocked       Boolean   @default(false)
+  passwordHistory     String[]  @default([]) // Store bcrypt hashes, not plain passwords
+
+  // Performance Metrics
+  totalLogins            Int       @default(0)
+  averageSessionDuration String?
+  tasksCompleted         Int       @default(0)
+  complianceScore        Int       @default(0)
+  lastPerformanceReview  DateTime?
+  performanceRating      String?
+
+  // Tracking
+  lastLogin     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime? @updatedAt
+  createdBy     String
+  updatedBy     String?
+  deactivatedAt DateTime?
+  tokenVersion  Int       @default(0)
+
+  // MFA & Two-Factor Authentication Fields (SECURED)
+  totpSecretEncrypted  String? // Base64 encoded encrypted secret
+  totpSecretIV         String? // Base64 encoded initialization vector
+  totpSecretKeyVersion Int?      @default(1) // For key rotation
+  totpBackupCodes      Json? // Array of objects: [{hash, salt, usedAt}]
+  mfaEnforcedAt        DateTime?
+  lastMfaVerifiedAt    DateTime?
+
+  // Session & Location Tracking
+  lastIpAddress       String?
+  lastUserAgent       String?
+  lastLocationCountry String?
+  lastLocationCity    String?
+
+  // Super Admin Security
+  hardwareKeyId String?  @unique // Made unique
+  allowedIPs    String[] @default([]) // CIDR notation recommended
+
+  // Role Assignment Tracking
+  roleId         String?
+  roleAssignedAt DateTime?
+  roleAssignedBy String?
+
+  // Relations
+  recentActivities RecentActivity[]
+  auditLogs        AuditLog[]
+  refreshTokens    RefreshToken[]
+  documents        StaffDocument[]
+
+  apiKeys ApiKey[]
+
+  sessions StaffSession[]
+
+  role         Role?  @relation("StaffRole", fields: [roleId], references: [id])
+  rolesCreated Role[] @relation("RoleCreatedBy")
+  rolesUpdated Role[] @relation("RoleUpdatedBy")
+
+  roleAssigner  Staff?         @relation("RoleAssigner", fields: [roleAssignedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assignedRoles Staff[]        @relation("RoleAssigner")
+  loginAttempts LoginAttempt[]
+
+  @@index([email])
+  @@index([status])
+  @@index([employeeId])
+  @@index([roleId])
+  @@index([lastMfaVerifiedAt])
+  @@map("staff")
+}
+
+model ApiKey {
+  id                 String    @id @default(uuid())
+  publicKey          String    @unique
+  secretKeyHash      String    @unique // Hashed for validation
+  secretKeyEncrypted String // Encrypted for retrieval
+  staffId            String
+  staff              Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  service            String    @default("admin-client-api")
+  description        String?
+  permissions        String[]
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  lastUsedAt         DateTime?
+  expiresAt          DateTime?
+
+  @@index([staffId])
+  @@index([publicKey])
+  @@map("api_keys")
+}
+
+// STAFF DOCUMENTS MODEL
+model StaffDocument {
+  id      String @id @default(uuid())
+  staffId String
+
+  name       String
+  type       DocumentType
+  status     DocumentStatus
+  uploadDate DateTime       @default(now())
+  expiryDate DateTime?
+  fileSize   String // "2.3 MB"
+  fileType   String // "PDF", "DOC", etc.
+  fileUrl    String? // URL to the actual file
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+  @@index([type])
+  @@index([status])
+  @@map("staff_documents")
+}
+
+// STAFF Role
+
+model Role {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  description String?
+  type        systemType @default(Custom)
+  status      RoleStatus @default(Pending)
+
+  createdBy String? // Add this
+  updatedBy String? // Add this
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  permissions RoleOnPermission[]
+  staff       Staff[]            @relation("StaffRole")
+
+  // Add these relations
+  creator Staff? @relation("RoleCreatedBy", fields: [createdBy], references: [id])
+  updater Staff? @relation("RoleUpdatedBy", fields: [updatedBy], references: [id])
+
+  @@map("role")
+}
+
+enum systemType {
+  System
+  Custom
+
+  @@map("role_type")
+}
+
+enum RoleStatus {
+  Active
+  Inactive
+  Pending
+
+  @@map("role_status")
+}
+
+model Permission {
+  id          String     @id @default(uuid())
+  name        String     @unique
+  value       String     @unique
+  resource    String     @map("resource_name")
+  action      String
+  category    String     @default("General")
+  riskLevel   String     @default("Low")
+  usageCount  Int        @default(0)
+  lastUsed    DateTime?
+  description String     @default("")
+  type        systemType @default(Custom)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  status PermissionStatus @default(Active)
+
+  // Permissions can be assigned to many Roles
+  roles RoleOnPermission[]
+
+  @@map("permission")
+}
+
+enum PermissionStatus {
+  Active
+  Inactive
+  Deprecated
+
+  @@map("permission_status")
+}
+
+model RoleOnPermission {
+  roleId       String @map("role_id")
+  permissionId String @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  assignedAt DateTime @default(now())
+
+  @@id([roleId, permissionId])
+  @@index([roleId])
+  @@index([permissionId])
+  @@map("role_on_permission")
+}
+
+// Staff Status (matches frontend exactly)
+enum StaffStatus {
+  ACTIVE // active
+  INACTIVE // inactive
+  SUSPENDED // suspended
+  PENDING_APPROVAL // pending_approval
+
+  @@map("staff_status")
+}
+
+// Document Status
+enum DocumentStatus {
+  ACTIVE // active
+  VERIFIED // verified
+  COMPLETED // completed
+  EXPIRED // expired
+  PENDING // pending
+
+  @@map("document_status")
+}
+
+model PaymentAccount {
+  id            String        @id @default(uuid())
+  type          PaymentMethod // BANK_TRANSFER or MOBILE_MONEY
+  provider      String // e.g., "MTN", "Vodafone", "Access Bank", etc.
+  accountName   String
+  accountNumber String
+  isActive      Boolean       @default(true)
+  currency      String        @default("GHS")
+  instructions  String? // Optional instructions for users
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([type, isActive])
+}
+
+model NewStaffToken {
+  id        String    @id @default(uuid())
+  email     String
+  roleId    String
+  purpose   String
+  token     String    @unique
+  createdBy String
+  expiresAt DateTime
+  isUsed    Boolean   @default(false)
+  usedAt    DateTime?
+  ipAddress String?
+
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([token])
+  @@index([expiresAt])
+  @@map("new_staff_signup")
+}
+
+model StaffSession {
+  id                String   @id @default(uuid())
+  staffId           String
+  staff             Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  ipAddress         String
+  userAgent         String
+  deviceFingerprint String?
+  expiresAt         DateTime
+  lastActivityAt    DateTime @default(now())
+  createdAt         DateTime @default(now())
+  isActive          Boolean  @default(true)
+  metadata          Json?
+
+  @@index([staffId])
+  @@index([expiresAt])
+  @@map("staff_sessions")
+}
+
+// ======================
+//  USER MODEL - Stable Ghana Cedis (SGC)
+// ======================
+
+model User {
+  id String @id @default(uuid())
+
+  // AUTHENTICATION & CONTACT
+  // ==========================================
+  email    String  @unique
+  phone    String? @unique
+  password String
+
+  accountPicture Json?
+
+  emailVerified Boolean @default(false)
+  phoneVerified Boolean @default(false)
+
+  // Account type determines the flow
+  type AccountType @default(STANDARD) // STANDARD/BUSINESS
+
+  // POLYMORPHIC KYC REFERENCE
+  // ======================================
+  currentKycId   String?        @unique
+  currentKycType KycEntityType? // INDIVIDUAL | BUSINESS
+
+  // CACHED DATA FROM KYC (for performance)
+  // ======================================
+  firstName   String?
+  lastName    String?
+  middleName  String?
+  dateOfBirth DateTime?
+  nationality String?
+  gender      String?
+
+  // GHANA-SPECIFIC COMPLIANCE (cached)
+  // ============================================
+  ghanaCardNumber      String? @unique
+  ghanaCardVerified    Boolean @default(false)
+  niaBiometricVerified Boolean @default(false)
+
+  // For BUSINESS type: cached company name
+  businessName String?
+
+  // KYC & ACCOUNT STATUS
+  // ============================================
+  kycStatus     KycStatus @default(PENDING)
+  kycTier       KycTier   @default(TIER_1)
+  kycVerifiedAt DateTime?
+  kycExpiresAt  DateTime?
+
+  // ACCOUNT STATE
+  // ===========================================
+  status            AccountStatus @default(ACTIVE)
+  blacklisted       Boolean       @default(false)
+  blacklistedReason String?
+  blacklistedAt     DateTime?
+
+  // SECURITY & MFA
+  // ============================================
+  passwordChangedAt DateTime?
+  passwordHistory   String[]  @default([])
+
+  twoFactorEnabled     Boolean   @default(false)
+  totpSecretEncrypted  String?
+  totpSecretIV         String?
+  totpSecretKeyVersion Int       @default(1)
+  totpBackupCodes      Json?
+  mfaEnforcedAt        DateTime?
+  lastMfaVerifiedAt    DateTime?
+
+  // Account security
+  failedLoginCount   Int       @default(0)
+  lastFailedLoginAt  DateTime?
+  accountLocked      Boolean   @default(false)
+  accountLockedAt    DateTime?
+  accountLockedUntil DateTime?
+
+  // Password reset
+  passwordResetToken       String?   @unique
+  passwordResetExpiry      DateTime?
+  lastPasswordResetRequest DateTime?
+  passwordResetCount       Int       @default(0)
+
+  // SESSION & DEVICE TRACKING
+  // ============================================
+  lastLogin           DateTime?
+  lastIpAddress       String?
+  lastUserAgent       String?
+  lastLoginPlatform   String?
+  deviceFingerprint   String?
+  lastLocationCountry String?
+  lastLocationCity    String?
+
+  maxConcurrentSessions Int @default(3)
+
+  // USER PREFERENCES
+  // ============================================
+  preferredLanguage String  @default("en")
+  preferredCurrency String  @default("GHS")
+  timezone          String? @default("Africa/Accra")
+
+  emailNotifications Boolean @default(true)
+  smsNotifications   Boolean @default(true)
+  pushNotifications  Boolean @default(true)
+
+  consentToMarketing      Boolean   @default(false)
+  termsAccepted           Boolean
+  termsAcceptedAt         DateTime?
+  termsVersion            String?
+  privacyPolicyAccepted   Boolean
+  privacyPolicyAcceptedAt DateTime?
+  privacyPolicyVersion    String?
+
+  // ENGAGEMENT & GAMIFICATION
+  // ============================================
+  totalLogins            Int     @default(0)
+  averageSessionDuration Int?
+  lifetimeValue          Decimal @default(0) @db.Decimal(18, 2)
+  engagementScore        Float   @default(0)
+
+  referralCode       String?   @unique
+  referredBy         String?
+  referralRewardedAt DateTime?
+  totalReferrals     Int       @default(0)
+
+  // RISK & COMPLIANCE SCORING
+  // ============================================
+  riskScore          Int        @default(0)
+  riskRating         RiskRating @default(LOW)
+  lastRiskAssessment DateTime?
+  nextRiskReview     DateTime?
+
+  isPoliticallyExposed Boolean @default(false)
+  isPepRelative        Boolean @default(false)
+
+  sanctionsCheckStatus CheckStatus @default(CLEAR)
+  lastSanctionsCheck   DateTime?
+  watchlistMatch       Boolean     @default(false)
+
+  // COMPLIANCE & RISK
+  // ============================================
+  complianceStatus ComplianceStatus @default(PENDING)
+
+  eddRequired    Boolean   @default(false)
+  eddCompletedAt DateTime?
+  eddNextReview  DateTime?
+
+  highRiskIndustry   Boolean @default(false)
+  cashIntensive      Boolean @default(false)
+  internationalTrade Boolean @default(false)
+
+  // METADATA & AUDIT
+  // ============================================
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  createdBy          String
+  updatedBy          String?
+  deactivatedAt      DateTime?
+  deactivatedBy      String?
+  deactivationReason String?
+
+  profileCompleteness Int @default(0)
+
+  // RELATIONS
+  // ============================================
+  // Core - KYC (Individual KYC records only)
+  kycRecords      KycRecord[]
+  businessProfile BusinessProfile?
+
+  // KYC Tier Limits
+  kycTierLimit KycTierLimit? @relation(fields: [kycTier], references: [tier])
+
+  // Financial
+  fiatBalance         FiatBalance?
+  tokenBalance        TokenBalance?
+  wallets             Wallet[]
+  tokenTransactions   TokenTransaction[]
+  fiatAccounts        FiatAccount[]
+  depositTransactions DepositTransaction[]
+  redeemTransactions  RedeemTransaction[]
+  transactionLimits   TransactionLimits?
+
+  // Security
+  refreshTokens RefreshToken[]
+  loginAttempts LoginAttempt[]
+  sessions      Session[]
+  mfaSessions   MfaSession[]
+
+  // Compliance & Audit
+  auditLogs AuditLog[]
+
+  // Activity
+  recentActivities RecentActivity[]
+
+  // Referrals
+  referrer      User?  @relation("Referrals", fields: [referredBy], references: [id])
+  referredUsers User[] @relation("Referrals")
+
+  @@index([email])
+  @@index([phone])
+  @@index([ghanaCardNumber])
+  @@index([kycStatus])
+  @@index([kycTier])
+  @@index([status])
+  @@index([blacklisted])
+  @@index([riskRating])
+  @@index([isPoliticallyExposed])
+  @@index([createdAt])
+  @@index([referralCode])
+  @@index([currentKycType])
+  @@map("users")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum KycTier {
+  TIER_1
+  TIER_2
+  TIER_3
+  TIER_4
+  TIER_5
+  TIER_6
+  TIER_7
+  TIER_8
+  TIER_9
+  TIER_10
+}
+
+enum KycEntityType {
+  INDIVIDUAL
+  BUSINESS
+}
+
+enum AccountType {
+  STANDARD // Regular individual account
+  BUSINESS // Business account
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING_ACTIVATION
+  CLOSED
+  DORMANT
+}
+
+enum RiskRating {
+  LOW
+  MEDIUM
+  HIGH
+  PROHIBITED // Blocked from platform
+}
+
+enum CheckStatus {
+  PENDING
+  CLEAR
+  MATCH
+  FALSE_POSITIVE
+  UNDER_REVIEW
+  BLOCKED
+}
+
+// ============================
+// BUSINESS PROFILE
+// ============================
+
+model BusinessProfile {
+  id     String @id @default(uuid())
+  userId String @unique // Primary owner/creator
+
+  // ============================================
+  // BUSINESS IDENTITY
+  // ============================================
+  businessName String
+  tradingName  String?
+  legalName    String
+
+  accountPicture Json?
+
+  businessType        BusinessType
+  businessCategory    BusinessCategory
+  industry            String
+  industryCode        String?
+  businessDescription String
+
+  // ============================================
+  // GHANA BUSINESS REGISTRATION
+  // ============================================
+  registrationNumber    String           @unique
+  registrationType      RegistrationType
+  registrationDate      DateTime
+  registrationCountry   String           @default("Ghana")
+  registrationAuthority String           @default("Registrar General's Department")
+
+  // Tax & Compliance
+  tinNumber            String? @unique
+  vatNumber            String? @unique
+  socialSecurityNumber String?
+
+  // Business Licenses
+  tradingLicenseNumber String?
+  tradingLicenseExpiry DateTime?
+  sectorLicenseNumber  String?
+  sectorLicenseExpiry  DateTime?
+
+  // ============================================
+  // BUSINESS DETAILS
+  // ============================================
+  yearEstablished     Int
+  numberOfEmployees   String?
+  annualRevenue       String?
+  annualRevenueAmount Decimal? @db.Decimal(18, 2)
+
+  // Contact Information
+  businessEmail  String
+  businessPhone  String
+  businessMobile String?
+  websiteUrl     String?
+
+  // ============================================
+  // BUSINESS ADDRESS
+  // ============================================
+  registeredAddress    String
+  registeredCity       String
+  registeredRegion     String
+  registeredPostalCode String?
+  registeredCountry    String  @default("Ghana")
+  registeredGPSAddress String?
+
+  operatingAddress    String?
+  operatingCity       String?
+  operatingRegion     String?
+  operatingPostalCode String?
+  operatingGPSAddress String?
+
+  // ============================================
+  // BANKING INFORMATION
+  // ============================================
+  bankAccounts Json?
+  mobileMoney  Json?
+
+  // ============================================
+  // DIRECTORS & SHAREHOLDERS
+  // ============================================
+  directors         Json
+  numberOfDirectors Int
+
+  beneficialOwners Json
+  numberOfUBOs     Int
+
+  shareholders Json?
+
+  // Add KYC status fields (cached from BusinessKycRecord)
+  currentKycId   String?
+  kycStatus      KycStatus @default(PENDING)
+  kycTier        KycTier   @default(TIER_1)
+  kycVerifiedAt  DateTime?
+  kycExpiresAt   DateTime?
+  kycSubmittedAt DateTime?
+
+  businessKyc BusinessKycRecord?
+
+  registrationVerified     Boolean @default(false)
+  directorKycComplete      Boolean @default(false)
+  uboKycComplete           Boolean @default(false)
+  addressVerified          Boolean @default(false)
+  businessActivityVerified Boolean @default(false)
+
+  // ============================================
+  // STATUS & SETTINGS
+  // ============================================
+  status            AccountStatus @default(PENDING_ACTIVATION)
+  blacklisted       Boolean       @default(false)
+  blacklistedReason String?
+  blacklistedAt     DateTime?
+
+  requiresApproval   Boolean  @default(true)
+  approvalThreshold  Decimal? @db.Decimal(18, 2)
+  multiSigEnabled    Boolean  @default(false)
+  requiredSignatures Int      @default(1)
+
+  // ============================================
+  // METADATA
+  // ============================================
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  createdBy  String
+  verifiedBy String?
+
+  // ============================================
+  // RELATIONS
+  // ============================================
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  kycTierLimit KycTierLimit? @relation(fields: [kycTier], references: [tier])
+
+  // Financial
+  fiatBalance       FiatBalance?
+  wallets           Wallet[]
+  tokenTransactions TokenTransaction[]
+  fiatAccounts      FiatAccount[]
+
+  // Audit
+  auditLogs AuditLog[]
+
+  @@index([userId])
+  @@index([registrationNumber])
+  @@index([tinNumber])
+  @@index([kycStatus])
+  @@index([status])
+  @@index([businessType])
+  @@map("business_profiles")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum BusinessType {
+  SOLE_PROPRIETORSHIP
+  PARTNERSHIP
+  LIMITED_LIABILITY // Private Limited (Ltd)
+  PUBLIC_LIMITED_COMPANY // PLC
+  BRANCH_OF_FOREIGN_COMPANY
+  EXTERNAL_COMPANY
+  NGO
+  COOPERATIVE
+  TRUST
+  ASSOCIATION
+}
+
+enum RegistrationType {
+  COMPANIES_ACT_2019 // Act 992 (new companies)
+  COMPANIES_ACT_1963 // Act 179 (old companies)
+  INCORPORATED_TRUSTEES // For NGOs
+  BUSINESS_NAME_REGISTRATION // Sole proprietorship/partnership
+  EXTERNAL_COMPANY
+}
+
+enum BusinessCategory {
+  FINTECH
+  E_COMMERCE
+  RETAIL
+  WHOLESALE
+  MANUFACTURING
+  SERVICES
+  HOSPITALITY
+  AGRICULTURE
+  REAL_ESTATE
+  HEALTHCARE
+  EDUCATION
+  TRANSPORT_LOGISTICS
+  PROFESSIONAL_SERVICES
+  CONSTRUCTION
+  TECHNOLOGY
+  OTHER
+}
+
+enum ComplianceStatus {
+  PENDING
+  COMPLIANT
+  NON_COMPLIANT
+  UNDER_REVIEW
+  SUSPENDED
+}
+
+model SupportedBank {
+  id      Int      @id @default(autoincrement())
+  name    String // e.g. "Access Bank"
+  value   String   @unique // e.g. "access_bank"
+  addedAt DateTime @default(now())
+}
+
+enum RiskAdjustment {
+  NONE // No adjustment
+  INCREASED // Limits increased (trusted user)
+  REDUCED // Limits reduced (suspicious activity)
+  FROZEN // All transactions frozen
+}
+
+// ===================================
+// ACCOUNTS [TOKEN AND FIAT ACCOUNTS]
+// ===================================
+
+// CRYPTO WALLET (Multi-chain support)
+model Wallet {
+  id                String  @id @default(uuid())
+  userId            String
+  businessProfileId String?
+
+  address String @unique // User's existing wallet address
+
+  // Blockchain info
+  blockchain       String? // "Ethereum", "Arbitrum", "Polygon", etc.
+  preferredChainId String  @default("8453") // Default: Base
+  primaryChainId   String? // User's preferred chain for this wallet
+
+  isVerified         Boolean   @default(false) // Must verify ownership before use
+  verificationMethod String? // "SIGNATURE", "MICRO_TRANSACTION"
+  verifiedAt         DateTime?
+
+  verificationToken       String?   @unique // Token for signature verification
+  verificationTokenExpiry DateTime?
+  verificationAttempts    Int       @default(0)
+
+  isActive     Boolean   @default(true)
+  isDefault    Boolean   @default(false) // User's primary wallet
+  isFrozen     Boolean   @default(false) // Security freeze
+  frozenAt     DateTime?
+  frozenReason String?
+
+  // METADATA
+  label       String? // e.g., "My MetaMask Wallet", "Hardware Wallet"
+  description String?
+
+  // Security tracking
+  lastUsedAt        DateTime?
+  lastUsedIpAddress String?
+  lastUsedLocation  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Timestamps for transactions
+  lastTransactionAt DateTime?
+
+  // RELATIONS
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessProfile BusinessProfile? @relation(fields: [businessProfileId], references: [id])
+
+  tokenTransactions  TokenTransaction[]
+  redeemTransactions RedeemTransaction[]
+
+  @@unique([userId, address]) // One user can't add same address twice
+  @@index([userId])
+  @@index([address])
+  @@index([isVerified])
+  @@index([isActive])
+  @@index([isDefault])
+  @@map("wallets")
+}
+
+model BurnWallet {
+  id        String @id @default(uuid())
+  chainId   String
+  chainName String
+  address   String @unique
+
+  // Encrypted private key
+  encryptedPrivateKey String
+  keyVersion          Int    @default(1)
+
+  isActive Boolean @default(true)
+  purpose  String // "Burn wallet for processing redemptions"
+
+  // Tracking
+  totalReceived Decimal   @default(0) @db.Decimal(30, 2)
+  totalBurned   Decimal   @default(0) @db.Decimal(30, 2)
+  lastUsedAt    DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([address])
+  @@map("burn_wallets")
+}
+
+// -----------------------------
+// FIAT ACCOUNTS (Unified Model)
+// -----------------------------
+model FiatAccount {
+  id     String          @id @default(uuid())
+  userId String
+  type   FiatAccountType // BANK, MOMO
+
+  // Account details
+  accountName   String // Account holder name
+  accountNumber String // Account/phone number
+  provider      String // Bank name (e.g., "ABSA", "GCB") or MoMo provider (e.g., "MTN", "Vodafone")
+
+  // Financial info
+  currency String @default("GHS")
+
+  // Account status
+  isDefault  Boolean @default(false) // User's default account for this type
+  isActive   Boolean @default(true)
+  isVerified Boolean @default(false) // KYC/verification status
+
+  verificationToken       String?   @unique // Token for signature verification
+  verificationTokenExpiry DateTime?
+  verificationAttempts    Int       @default(0)
+
+  // Metadata
+  label       String? // User-defined label (e.g., "Business Account")
+  description String? // Optional description
+  metadata    Json? // Additional provider-specific data
+
+  // Verification
+  verifiedAt DateTime?
+
+  // Timestamps
+  lastTransactionAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  depositTransactions DepositTransaction[]
+  redeemTransactions  RedeemTransaction[]
+  BusinessProfile     BusinessProfile?     @relation(fields: [businessProfileId], references: [id])
+  businessProfileId   String?
+  tokenTransactions   TokenTransaction[]
+
+  @@unique([userId, accountNumber, type]) // Prevent duplicate accounts
+  @@index([userId])
+  @@index([userId, type, isDefault]) // Quick lookup for default account by type
+  @@index([userId, isActive])
+  @@index([accountNumber])
+  @@index([type])
+  @@map("fiat_accounts")
+}
+
+// ===========================================
+// FIAT BALANCE - Internal GHS Ledger
+// ===========================================
+// This tracks how much GHS the platform owes each user
+// Money users deposit and can hold before converting to sGHS
+
+model FiatBalance {
+  id                String  @id @default(uuid())
+  userId            String? @unique
+  businessProfileId String? @unique
+
+  // BALANCE TRACKING
+  // ==========================================
+  availableBalance Decimal @default(0) @db.Decimal(18, 2) // Can use immediately
+  pendingBalance   Decimal @default(0) @db.Decimal(18, 2) // Locked (processing)
+  reservedBalance  Decimal @default(0) @db.Decimal(18, 2) // Held for compliance/disputes
+
+  currency String @default("GHS")
+
+  // LIFETIME STATS (for reporting)
+  // ==========================================
+  lifetimeDeposits    Decimal @default(0) @db.Decimal(18, 2)
+  lifetimeRedemptions Decimal @default(0) @db.Decimal(18, 2)
+  lifetimeConverted   Decimal @default(0) @db.Decimal(18, 2)
+  lifetimeFees        Decimal @default(0) @db.Decimal(18, 2)
+
+  // AUDIT & RECONCILIATION
+  // ==========================================
+  lastTransactionId String?
+  lastTransactionAt DateTime?
+  balanceVersion    Int       @default(0) // Optimistic locking
+
+  lastReconciliation DateTime?
+  computedBalance    Decimal?  @db.Decimal(18, 2) // From ledger entries
+  balanceDiscrepancy Decimal?  @db.Decimal(18, 2) // If mismatch
+
+  // TIMESTAMPS
+  // ==========================================
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // RELATIONS
+  // ==========================================
+  user            User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessProfile BusinessProfile?  @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  ledgerEntries   FiatLedgerEntry[]
+
+  @@index([userId])
+  @@index([businessProfileId])
+  @@index([availableBalance])
+  @@index([lastTransactionAt])
+  @@map("fiat_balances")
+}
+
+// ===========================================
+// FIAT LEDGER ENTRY - Transaction Log
+// ===========================================
+// EVERY financial movement is recorded here
+// This is your IMMUTABLE audit trail
+
+model FiatLedgerEntry {
+  id String @id @default(uuid())
+
+  // ACCOUNT
+  // ==========================================
+  fiatBalanceId     String
+  userId            String
+  businessProfileId String?
+
+  // TRANSACTION TYPE
+  // ==========================================
+  type FiatLedgerType // DEPOSIT, REDEMPTION, MINT_SGHS, etc
+
+  // AMOUNT
+  // ==========================================
+  amount    Decimal @db.Decimal(18, 2)
+  currency  String  @default("GHS")
+  direction String // CREDIT or DEBIT
+
+  // BALANCE SNAPSHOTS (critical for audit)
+  // ==========================================
+  balanceBefore Decimal @db.Decimal(18, 2)
+  balanceAfter  Decimal @db.Decimal(18, 2)
+
+  // REFERENCE (what caused this entry)
+  // ==========================================
+  referenceType String // "DepositTransaction", "RedeemTransaction", etc
+  referenceId   String // ID of the related transaction
+
+  // METADATA
+  // ==========================================
+  description String
+  metadata    Json? // Additional context
+
+  // STATUS
+  // ==========================================
+  status FiatLedgerStatus @default(POSTED)
+
+  // REVERSAL (if this entry was cancelled)
+  // ==========================================
+  reversedAt      DateTime?
+  reversedBy      String? // Admin ID
+  reversalEntryId String?   @unique // Points to the reversal entry
+  reversalReason  String?
+
+  // AUDIT
+  // ==========================================
+  createdAt DateTime @default(now())
+  createdBy String? // System, Admin, or User ID
+
+  // RELATIONS
+  // ==========================================
+  fiatBalance FiatBalance @relation(fields: [fiatBalanceId], references: [id], onDelete: Cascade)
+
+  @@index([fiatBalanceId])
+  @@index([userId])
+  @@index([businessProfileId])
+  @@index([type])
+  @@index([status])
+  @@index([referenceType, referenceId])
+  @@index([createdAt(sort: Desc)])
+  @@index([direction])
+  @@map("fiat_ledger_entries")
+}
+
+enum FiatLedgerType {
+  DEPOSIT // Money coming in from bank/momo
+  REDEMPTION // Money going out to bank/momo
+  MINT_SGHS // Convert GHS → sGHS (deduct GHS)
+  BURN_SGHS // Convert sGHS → GHS (add GHS)
+  FEE // Platform fee charged
+  REFUND // Money returned to user
+  TRANSFER_IN // Received from another user (P2P GHS)
+  TRANSFER_OUT // Sent to another user (P2P GHS)
+  ADJUSTMENT // Manual correction by admin
+  REVERSAL // Cancellation of previous entry
+  INTEREST_EARNED // If you pay interest on balances
+  CHARGEBACK // Payment dispute/reversal
+  BONUS // Promotional credit
+  PENALTY // Compliance penalty
+}
+
+enum FiatLedgerStatus {
+  PENDING // Not yet finalized
+  POSTED // Confirmed and applied to balance
+  REVERSED // Cancelled/undone
+  FAILED // Transaction failed
+}
+
+// -----------------------------
+// TRANSACTION MODELS
+// -----------------------------
+model TokenTransaction {
+  id                String  @id @default(uuid())
+  walletId          String
+  userId            String?
+  businessProfileId String?
+
+  // Transaction type and direction
+  type      TransactionType
+  direction TransactionDirection // INBOUND, OUTBOUND, INTERNAL
+
+  // Amount details
+  amount       Decimal  @db.Decimal(30, 8)
+  currency     String   @default("sGHS")
+  amountInUSD  Decimal? @db.Decimal(18, 2) // USD equivalent at transaction time
+  exchangeRate Decimal? @db.Decimal(18, 8) // Exchange rate used
+
+  // Addresses
+  fromAddress String?
+  toAddress   String?
+
+  // Token information
+  tokenAddress  String? // Smart contract address for ERC20 tokens
+  tokenSymbol   String? // e.g., "sGHS", "USDC"
+  tokenDecimals Int?
+
+  // Blockchain details
+  chainId     String
+  txHash      String            @unique
+  status      TransactionStatus @default(PENDING)
+  blockNumber Int?
+  blockHash   String?
+
+  // Gas & Fees
+  gasUsed     String? // Gas units used
+  gasPrice    String? // Gas price in Gwei
+  gasFee      Decimal? @db.Decimal(18, 8) // Total gas fee in native token
+  platformFee Decimal? @db.Decimal(18, 2) // Platform fee charged
+  totalFee    Decimal? @db.Decimal(18, 2) // Total fees (gas + platform)
+
+  // Transaction context
+  description String? // User/system description
+  reference   String? @unique // External reference ID
+  metadata    Json? // Additional transaction data
+
+  // Counterparty information (if internal)
+  counterpartyUserId String?
+  counterpartyName   String?
+
+  // Timestamps
+  initiatedAt DateTime  @default(now())
+  confirmedAt DateTime?
+  failedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  user            User?            @relation(fields: [userId], references: [id])
+  fiatAccount     FiatAccount?     @relation(fields: [fiatAccountId], references: [id])
+  fiatAccountId   String?
+  BusinessProfile BusinessProfile? @relation(fields: [businessProfileId], references: [id])
+  wallet          Wallet           @relation(fields: [walletId], references: [id])
+
+  @@index([walletId])
+  @@index([userId])
+  @@index([chainId])
+  @@index([txHash])
+  @@index([status])
+  @@index([type])
+  @@index([createdAt(sort: Desc)])
+  @@index([userId, status])
+  @@index([reference])
+  @@map("transactions")
+}
+
+model TokenBalance {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  // PLATFORM-TRACKED BALANCE (only mints/burns via platform)
+  platformMinted     Decimal @default(0) @db.Decimal(30, 2) // Total minted via platform
+  platformBurned     Decimal @default(0) @db.Decimal(30, 2) // Total burned via platform
+  netPlatformBalance Decimal @default(0) @db.Decimal(30, 2) // minted - burned
+
+  // BLOCKCHAIN-SYNCED BALANCE (actual on-chain balance)
+  actualBalance     Decimal   @default(0) @db.Decimal(30, 2) // From blockchain
+  lastSyncedAt      DateTime?
+  lastSyncedBalance Decimal?  @db.Decimal(30, 2)
+
+  // DISCREPANCY TRACKING
+  balanceDiscrepancy Decimal @default(0) @db.Decimal(30, 2) // actual - net
+  // If discrepancy > 0: User received sGHS externally
+  // If discrepancy < 0: User sent sGHS externally
+
+  // AUDIT
+  balanceVersion    Int       @default(0)
+  lastTransactionAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // RELATIONS
+  user          User               @relation(fields: [userId], references: [id])
+  ledgerEntries TokenLedgerEntry[]
+
+  @@index([userId])
+  @@map("token_balances")
+}
+
+model TokenLedgerEntry {
+  id String @id @default(uuid())
+
+  tokenBalanceId String
+  userId         String
+
+  // ONLY PLATFORM TRANSACTIONS
+  type TokenLedgerType // MINT, BURN only (no transfers)
+
+  amount    Decimal @db.Decimal(30, 2)
+  direction String // CREDIT or DEBIT
+
+  balanceBefore Decimal @db.Decimal(30, 2)
+  balanceAfter  Decimal @db.Decimal(30, 2)
+
+  referenceType String // "TokenTransaction", "RedeemTransaction"
+  referenceId   String
+
+  chainId     String
+  txHash      String?
+  blockNumber Int?
+
+  description String
+  metadata    Json?
+
+  status TokenLedgerStatus @default(POSTED)
+
+  createdAt DateTime @default(now())
+  createdBy String?
+
+  tokenBalance TokenBalance @relation(fields: [tokenBalanceId], references: [id])
+
+  @@index([tokenBalanceId])
+  @@index([userId])
+  @@index([type])
+  @@index([createdAt(sort: Desc)])
+  @@map("token_ledger_entries")
+}
+
+enum TokenLedgerType {
+  MINT // Platform minted sGHS for user
+  BURN // Platform burned sGHS for redemption
+}
+
+enum TokenLedgerStatus {
+  PENDING
+  POSTED
+  FAILED
+}
+
+// -----------------------------
+// DEPOSIT TRANSACTIONS (Fiat → Crypto)
+// -----------------------------
+model DepositTransaction {
+  id            String @id @default(uuid())
+  userId        String
+  fiatAccountId String
+
+  // Amount details
+  fiatAmount   Decimal  @db.Decimal(18, 2) // Amount in GHS
+  fiatCurrency String   @default("GHS")
+  exchangeRate Decimal? @db.Decimal(18, 8)
+
+  // Payment details
+  paymentMethod    PaymentMethod
+  paymentReference String?       @unique // External payment reference
+
+  // Status tracking
+  status        TransactionStatus @default(PENDING)
+  failureReason String?
+
+  // Metadata
+  metadata    Json?
+  description String?
+
+  // Timestamps
+  initiatedAt DateTime  @default(now())
+  completedAt DateTime?
+  failedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fiatAccount FiatAccount @relation(fields: [fiatAccountId], references: [id])
+
+  @@index([userId])
+  @@index([fiatAccountId])
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+  @@index([paymentReference])
+  @@map("deposit_transactions")
+}
+
+// -----------------------------
+// REDEEM TRANSACTIONS (Crypto → Fiat)
+// -----------------------------
+model RedeemTransaction {
+  id            String @id @default(uuid())
+  userId        String
+  walletId      String // User's wallet that sent sGHS
+  fiatAccountId String // Where to send GHS
+
+  // Amount details
+  cryptoAmount  Decimal  @db.Decimal(30, 2) // sGHS amount received
+  fiatAmount    Decimal  @db.Decimal(18, 2) // GHS amount to send
+  fiatCurrency  String   @default("GHS")
+  exchangeRate  Decimal  @db.Decimal(18, 8)
+  processingFee Decimal  @default(0) @db.Decimal(18, 2)
+  gasFee        Decimal? @db.Decimal(18, 8)
+  totalFee      Decimal  @db.Decimal(18, 2)
+
+  // Redeem details
+  redeemMethod PaymentMethod // ← Was withdrawalMethod
+
+  // User's send transaction (sGHS → Platform)
+  userTxHash        String?   @unique
+  userTxBlockNumber Int?
+  userTxConfirmedAt DateTime?
+
+  // Platform's burn transaction
+  burnTxHash      String? @unique
+  burnBlockNumber Int?
+  burnBlockHash   String?
+
+  // Blockchain
+  chainId String
+
+  // Status tracking
+  status        RedeemStatus @default(PENDING) // ← Was WithdrawalStatus
+  failureReason String?
+
+  // Payout details
+  payoutReference String?   @unique
+  payoutProvider  String?
+  payoutDate      DateTime?
+
+  // Compliance
+  requiresApproval Boolean   @default(false)
+  approvedBy       String?
+  approvedAt       DateTime?
+  rejectedBy       String?
+  rejectedAt       DateTime?
+
+  // Metadata
+  metadata    Json?
+  description String?
+
+  // Timestamps
+  initiatedAt       DateTime  @default(now())
+  receivedAt        DateTime?
+  burnedAt          DateTime?
+  payoutInitiatedAt DateTime?
+  completedAt       DateTime?
+  failedAt          DateTime?
+  cancelledAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet      Wallet      @relation(fields: [walletId], references: [id])
+  fiatAccount FiatAccount @relation(fields: [fiatAccountId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+  @@index([userTxHash])
+  @@map("redeem_transactions") // ← Was withdrawal_transactions
+}
+
+model FeeStructure {
+  id      String @id @default(cuid())
+  version String @unique @default("v1")
+
+  // Fee rates
+  processingFeeRate Decimal @db.Decimal(5, 4) // e.g., 0.0100 for 1%
+  minimumFee        Decimal @db.Decimal(20, 2)
+  maximumFee        Decimal @db.Decimal(20, 2)
+
+  isActive Boolean @default(false)
+
+  effectiveFrom  DateTime  @default(now())
+  effectiveUntil DateTime?
+
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  notes String? @db.Text
+
+  @@index([isActive])
+  @@index([effectiveFrom])
+  @@map("fee_structures")
+}
+
+enum RedeemStatus {
+  PENDING // Waiting for admin confirmation
+  AWAITING_SGHS // (Optional) If you want to track before sGHS arrives
+  SGHS_RECEIVED // sGHS received, pending confirmation
+  PENDING_APPROVAL // Requires admin approval
+  APPROVED // Approved, ready to burn
+  BURNING // Burning sGHS
+  BURNED // sGHS burned successfully
+  PAYOUT_INITIATED // Sending GHS to bank
+  COMPLETED // All done
+  FAILED // Failed
+  REJECTED // Admin rejected
+  CANCELLED // User cancelled
+
+  @@map("redeem_status")
+}
+
+// -----------------------------
+// ENUMS
+// -----------------------------
+
+enum FiatAccountType {
+  BANK
+  MOMO
+}
+
+enum TransactionDirection {
+  INBOUND // Receiving
+  OUTBOUND // Sending
+  INTERNAL // Internal transfer
+}
+
+enum TransactionStatus {
+  PENDING // Initiated but not confirmed
+  PROCESSING // Being processed
+  CONFIRMED // Confirmed on blockchain
+  COMPLETED // Fully completed
+  FAILED // Failed
+  CANCELLED // Cancelled by user
+  EXPIRED // Expired (timeout)
+  REFUNDED // Refunded
+  AWAITING_PAYMENT
+}
+
+enum WithdrawalStatus {
+  PENDING // User initiated
+  PENDING_APPROVAL // Requires admin approval (large amounts)
+  APPROVED // Approved, ready to burn
+  BURNING // Burning sGHS
+  BURNED // sGHS burned
+  PAYOUT_INITIATED // Fiat payout initiated
+  COMPLETED // Fiat sent to account
+  FAILED // Failed
+  REJECTED // Rejected by admin
+  CANCELLED // Cancelled by user
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  MOBILE_MONEY
+  CARD
+}
+
+// -----------------------------
+// KYC RECORD MODEL
+// -----------------------------
+
+// This verifies INDIVIDUALS (users, directors, UBOs, representatives)
+model KycRecord {
+  id     String @id @default(uuid())
+  userId String
+
+  // Personal Information
+  firstName   String
+  lastName    String
+  middleName  String?
+  dateOfBirth DateTime
+  nationality String
+
+  // Document Information
+  idType       DocumentType
+  idNumber     String
+  idExpiryDate DateTime?
+
+  // Address Information
+  address String
+  city    String
+  country String
+
+  // Uploaded Files
+  documentFrontUrl  String
+  documentBackUrl   String?
+  selfieUrl         String
+  proofOfAddressUrl String?
+
+  // Overall Status
+  overallStatus   KycStatus @default(PENDING)
+  overallProgress Int       @default(0) // 0-6 representing completed steps
+  rejectionReason String?
+
+  // Individual Verification Steps (matching the screenshot)
+  documentValidationStatus      VerificationStepStatus @default(PENDING)
+  documentValidationCompletedAt DateTime?
+
+  faceMatchStatus      VerificationStepStatus @default(PENDING)
+  faceMatchCompletedAt DateTime?
+
+  sanctionsScreeningStatus      VerificationStepStatus @default(PENDING)
+  sanctionsScreeningCompletedAt DateTime?
+
+  addressValidationStatus      VerificationStepStatus @default(PENDING)
+  addressValidationCompletedAt DateTime?
+
+  riskScoringStatus      VerificationStepStatus @default(PENDING)
+  riskScoringCompletedAt DateTime?
+  riskScore              String? // low, medium, high
+
+  approvalAuditStatus      VerificationStepStatus @default(PENDING)
+  approvalAuditCompletedAt DateTime?
+
+  // Timestamps
+  submittedAt DateTime  @default(now())
+  reviewedAt  DateTime?
+  reviewedBy  String?
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([overallStatus])
+  @@map("kyc_verifications")
+}
+
+// This verifies the BUSINESS ENTITY itself (not individuals)
+model BusinessKycRecord {
+  id                String @id @default(uuid())
+  businessProfileId String @unique
+
+  // ============================================
+  // BUSINESS INFORMATION
+  // ============================================
+  legalEntityName            String?
+  businessRegistrationNumber String?
+  businessType               BusinessType?
+  taxIdentificationNumber    String?
+
+  // Address Information
+  registeredAddress  String?
+  operationalAddress String?
+
+  // Contact Information
+  contactEmail       String?
+  contactPhoneNumber String?
+
+  // Financial Information
+  sourceOfFunds String?
+
+  // ============================================
+  // BUSINESS PERSONNEL (as JSON arrays)
+  // ============================================
+  directorsData             Json? // Array of director information
+  shareholdersData          Json? // Array of shareholder information
+  authorizedSignatoriesData Json? // Array of authorized signatories
+
+  // ============================================
+  // SUBMITTED DOCUMENTS
+  // ============================================
+
+  // Business Registration Documents
+  certificateOfIncorporationUrl String
+  taxCertificateUrl             String
+  articlesOfAssociationUrl      String?
+  tradingLicenseUrl             String?
+  sectorLicenseUrl              String?
+
+  // Address Proof
+  proofOfBusinessAddressUrl String
+  utilityBillUrl            String?
+
+  // Banking Documents
+  bankStatementUrl String?
+
+  // Additional Documents
+  boardResolutionUrl     String?
+  shareholderRegisterUrl String?
+
+  // Representative Information
+  representativeName                String
+  representativePosition            String
+  representativeIdType              String
+  representativeIdNumber            String
+  representativeIdFrontUrl          String
+  representativeIdBackUrl           String?
+  representativeProofOfAuthorityUrl String?
+
+  // Beneficial Owners Data (as JSON)
+  beneficialOwnersData Json // Array of BeneficialOwnerDto
+
+  // ============================================
+  // VERIFICATION STEPS
+  // ============================================
+
+  // Step 1: Business Registration Verification
+  businessRegistrationStatus      VerificationStepStatus @default(PENDING)
+  businessRegistrationCompletedAt DateTime?
+  registrationVerified            Boolean                @default(false)
+
+  // Step 2: Company Documents Verification
+  companyDocumentsStatus      VerificationStepStatus @default(PENDING)
+  companyDocumentsCompletedAt DateTime?
+  documentsVerified           Boolean                @default(false)
+
+  // Step 3: Directors KYC Verification
+  directorsKycStatus      VerificationStepStatus @default(PENDING)
+  directorsKycCompletedAt DateTime?
+  directorKycComplete     Boolean                @default(false)
+
+  // Step 4: Beneficial Owners (UBO) Verification
+  uboVerificationStatus      VerificationStepStatus @default(PENDING)
+  uboVerificationCompletedAt DateTime?
+  uboKycComplete             Boolean                @default(false)
+
+  // Step 5: Business Address Verification
+  businessAddressStatus      VerificationStepStatus @default(PENDING)
+  businessAddressCompletedAt DateTime?
+  addressVerified            Boolean                @default(false)
+
+  // Step 6: Sanctions & AML Screening
+  sanctionsScreeningStatus      VerificationStepStatus @default(PENDING)
+  sanctionsScreeningCompletedAt DateTime?
+  sanctionsClean                Boolean                @default(false)
+
+  // Step 7: Business Activity Verification
+  businessActivityStatus      VerificationStepStatus @default(PENDING)
+  businessActivityCompletedAt DateTime?
+  activityVerified            Boolean                @default(false)
+
+  // Step 8: Risk Assessment & Final Approval
+  riskAssessmentStatus      VerificationStepStatus @default(PENDING)
+  riskAssessmentCompletedAt DateTime?
+  riskScore                 String? // low, medium, high, very_high
+
+  // Overall Status
+  overallStatus   KycStatus @default(PENDING)
+  overallProgress Int       @default(0)
+  rejectionReason String?
+
+  // Timestamps
+  submittedAt DateTime  @default(now())
+  reviewedAt  DateTime?
+  reviewedBy  String?
+
+  // Relation
+  businessProfile BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+
+  @@index([businessProfileId])
+  @@index([overallStatus])
+  @@map("business_kyc_records")
+}
+
+// Enums
+enum KycStatus {
+  PENDING
+  IN_PROGRESS
+  VERIFIED
+  REJECTED
+}
+
+enum VerificationStepStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum DocumentType {
+  PASSPORT
+  DRIVERS_LICENSE
+  NATIONAL_ID
+  RESIDENCE_PERMIT
+}
+
+model KycTierLimit {
+  id   String  @id @default(uuid())
+  tier KycTier @unique
+
+  // Transaction limits
+  singleTransaction  Decimal @db.Decimal(20, 2)
+  dailyTransaction   Decimal @db.Decimal(20, 2)
+  monthlyTransaction Decimal @db.Decimal(20, 2)
+
+  // Minting limits
+  singleMint  Decimal @db.Decimal(20, 2)
+  dailyMint   Decimal @db.Decimal(20, 2)
+  monthlyMint Decimal @db.Decimal(20, 2)
+
+  // Redemption limits
+  singleRedemption  Decimal @db.Decimal(20, 2)
+  dailyRedemption   Decimal @db.Decimal(20, 2)
+  monthlyRedemption Decimal @db.Decimal(20, 2)
+
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  users            User[]
+  businessProfiles BusinessProfile[]
+
+  @@map("kyc_tier_limits")
+}
+
+model TransactionLimits {
+  id     String @id @default(uuid())
+  userId String @unique
+
+  // Mint tracking
+  dailyMinted   Decimal  @default(0) @db.Decimal(20, 2)
+  monthlyMinted Decimal  @default(0) @db.Decimal(20, 2)
+  yearlyMinted  Decimal? @default(0) @db.Decimal(20, 2)
+
+  // Redemption tracking
+  dailyRedeemed   Decimal  @default(0) @db.Decimal(20, 2)
+  monthlyRedeemed Decimal  @default(0) @db.Decimal(20, 2)
+  yearlyRedeemed  Decimal? @default(0) @db.Decimal(20, 2)
+
+  // Transaction tracking
+  dailyTransactionCount   Int @default(0)
+  monthlyTransactionCount Int @default(0)
+
+  // Reset timestamps
+  lastDailyReset   DateTime @default(now())
+  lastMonthlyReset DateTime @default(now())
+  lastYearlyReset  DateTime @default(now())
+
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([lastDailyReset])
+  @@index([lastMonthlyReset])
+  @@map("transaction_limits")
+}
+
+// Add LoginAttempt Model
+model LoginAttempt {
+  id            String   @id @default(uuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email         String
+  ipAddress     String
+  userAgent     String?
+  success       Boolean
+  failureReason String?
+  mfaUsed       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  Staff         Staff?   @relation(fields: [staffId], references: [id])
+  staffId       String?
+
+  @@index([email])
+  @@index([ipAddress])
+  @@index([createdAt])
+  @@index([userId])
+}
+
+// RECENT ACTIVITY
+model RecentActivity {
+  id          String   @id @default(uuid())
+  type        String
+  description String
+  timestamp   DateTime @default(now())
+  icon        String?
+  user        User?    @relation(fields: [userId], references: [id])
+  userId      String?
+  Staff       Staff?   @relation(fields: [staffId], references: [id])
+  staffId     String?
+}
+
+// AUDIT LOGS (Track user actions)
+model AuditLog {
+  id     String  @id @default(uuid())
+  userId String?
+
+  action      String // e.g., "login", "user_management"
+  description String
+  resource    String? // e.g., "user", "transaction"
+  resourceId  String?
+  severity    String? // e.g., "low", "medium", "high"
+
+  // Request details
+  ipAddress String
+  userAgent String?
+  status    String // "success", "failed"
+
+  // Flexible contextual data
+  metadata Json? // e.g., { "loginMethod": "password", "twoFactorEnabled": true }
+
+  timestamp DateTime @default(now())
+
+  user              User?            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Staff             Staff?           @relation(fields: [staffId], references: [id])
+  staffId           String?
+  BusinessProfile   BusinessProfile? @relation(fields: [businessProfileId], references: [id])
+  businessProfileId String?
+
+  @@index([userId])
+  @@index([action])
+  @@index([timestamp])
+  @@index([status])
+  @@map("audit_logs")
+}
+
+model SignupToken {
+  id        String    @id @default(uuid())
+  email     String
+  token     String    @unique
+  expiresAt DateTime
+  isUsed    Boolean   @default(false)
+  usedAt    DateTime?
+  ipAddress String?
+
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([token])
+  @@index([expiresAt])
+  @@map("signup_tokens")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  isRevoked  Boolean   @default(false)
+  revokedAt  DateTime?
+  deviceInfo String?
+  ipAddress  String?
+  userAgent  String?
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Staff   Staff?  @relation(fields: [staffId], references: [id])
+  staffId String?
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model Session {
+  id                String  @id // Use generateSecureSessionId() instead of @default(uuid())
+  userId            String
+  ipAddress         String
+  userAgent         String
+  deviceFingerprint String?
+
+  // Session lifecycle
+  createdAt         DateTime  @default(now())
+  lastActivityAt    DateTime  @default(now())
+  expiresAt         DateTime
+  isActive          Boolean   @default(true)
+  terminatedAt      DateTime?
+  terminationReason String? // "logout", "timeout", "security_violation", etc.
+
+  // Security metadata
+  metadata Json? // Store additional context like location, device type
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([isActive])
+  @@index([ipAddress])
+  @@map("sessions")
+}
+
+model MfaSession {
+  id        String   @unique @default(uuid())
+  token     String
+  userId    String
+  ipAddress String
+  userAgent String
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// -----------------------------
+// ENUMS
+// -----------------------------
+
+enum TransactionType {
+  DEPOSIT
+  REDEMPTION
+  TRANSFER
+  MINT
+  BURN
+  FEE
+  REFUND
+  ADJUSTMENT
+}

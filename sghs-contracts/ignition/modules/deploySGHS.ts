@@ -1,5 +1,4 @@
 // ignition/modules/deploySGHS.ts
-
 import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
 
 const StableGhanaCedisModule = buildModule("StableGhanaCedisModule", (m) => {
@@ -11,12 +10,16 @@ const StableGhanaCedisModule = buildModule("StableGhanaCedisModule", (m) => {
   const tokenCurrency = m.getParameter("tokenCurrency", "GHS");
   const tokenDecimals = m.getParameter("tokenDecimals", 2);
   
-  const deployer = m.getAccount(0);
+  // Account 0: Proxy Admin (can only upgrade, cannot call functions)
+  const proxyAdmin = m.getAccount(0);
   
-  const masterMinter = m.getParameter("masterMinter", deployer);
-  const pauser = m.getParameter("pauser", deployer);
-  const blacklister = m.getParameter("blacklister", deployer);
-  const owner = m.getParameter("owner", deployer);
+  // Account 1: Platform wallet (owner, master minter, pauser, blacklister)
+  const platformWallet = m.getAccount(1);
+  
+  const masterMinter = m.getParameter("masterMinter", platformWallet);
+  const pauser = m.getParameter("pauser", platformWallet);
+  const blacklister = m.getParameter("blacklister", platformWallet);
+  const owner = m.getParameter("owner", platformWallet);
 
   // ==========================================
   // Deploy SignatureChecker Library
@@ -34,20 +37,21 @@ const StableGhanaCedisModule = buildModule("StableGhanaCedisModule", (m) => {
   });
 
   // ==========================================
-  // Deploy Proxy
+  // Deploy Proxy (Account 0 becomes admin)
   // ==========================================
   const proxy = m.contract("FiatTokenProxy", [implementation], {
     id: "FiatTokenProxy",
+    from: proxyAdmin,
   });
 
   // ==========================================
-  // Initialize Token (attach implementation ABI to proxy address)
+  // Initialize Token (from platform wallet - Account 1)
   // ==========================================
   const tokenAtProxy = m.contractAt("StableGhanaCedis", proxy, {
     id: "StableGhanaCedis_Proxy",
   });
 
-  m.call(tokenAtProxy, "initialize", [
+  const initializeCall = m.call(tokenAtProxy, "initialize", [
     tokenName,
     tokenSymbol,
     tokenCurrency,
@@ -58,6 +62,22 @@ const StableGhanaCedisModule = buildModule("StableGhanaCedisModule", (m) => {
     owner,
   ], {
     id: "Initialize_StableGhanaCedis",
+    from: platformWallet,
+  });
+
+  // ==========================================
+  // Configure Platform Wallet as Minter
+  // MUST happen AFTER initialization
+  // ==========================================
+  const mintAllowance = "1000000000"; // 10M sGHS with 2 decimals
+  
+  m.call(tokenAtProxy, "configureMinter", [
+    platformWallet,
+    mintAllowance,
+  ], {
+    id: "Configure_Platform_Minter",
+    from: platformWallet,
+    after: [initializeCall], // 👈 Wait for initialization to complete first
   });
 
   // ==========================================

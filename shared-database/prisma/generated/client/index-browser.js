@@ -292,6 +292,7 @@ exports.Prisma.UserScalarFieldEnum = {
   phoneVerified: 'phoneVerified',
   type: 'type',
   currentKycId: 'currentKycId',
+  currentKycType: 'currentKycType',
   firstName: 'firstName',
   lastName: 'lastName',
   middleName: 'middleName',
@@ -366,6 +367,13 @@ exports.Prisma.UserScalarFieldEnum = {
   sanctionsCheckStatus: 'sanctionsCheckStatus',
   lastSanctionsCheck: 'lastSanctionsCheck',
   watchlistMatch: 'watchlistMatch',
+  complianceStatus: 'complianceStatus',
+  eddRequired: 'eddRequired',
+  eddCompletedAt: 'eddCompletedAt',
+  eddNextReview: 'eddNextReview',
+  highRiskIndustry: 'highRiskIndustry',
+  cashIntensive: 'cashIntensive',
+  internationalTrade: 'internationalTrade',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   createdBy: 'createdBy',
@@ -426,34 +434,17 @@ exports.Prisma.BusinessProfileScalarFieldEnum = {
   beneficialOwners: 'beneficialOwners',
   numberOfUBOs: 'numberOfUBOs',
   shareholders: 'shareholders',
+  currentKycId: 'currentKycId',
   kycStatus: 'kycStatus',
   kycTier: 'kycTier',
-  kycSubmittedAt: 'kycSubmittedAt',
   kycVerifiedAt: 'kycVerifiedAt',
   kycExpiresAt: 'kycExpiresAt',
-  kycRejectionReason: 'kycRejectionReason',
+  kycSubmittedAt: 'kycSubmittedAt',
   registrationVerified: 'registrationVerified',
   directorKycComplete: 'directorKycComplete',
   uboKycComplete: 'uboKycComplete',
   addressVerified: 'addressVerified',
   businessActivityVerified: 'businessActivityVerified',
-  riskRating: 'riskRating',
-  complianceStatus: 'complianceStatus',
-  eddRequired: 'eddRequired',
-  eddCompletedAt: 'eddCompletedAt',
-  eddNextReview: 'eddNextReview',
-  sanctionsCheckStatus: 'sanctionsCheckStatus',
-  lastSanctionsCheck: 'lastSanctionsCheck',
-  pepExposure: 'pepExposure',
-  highRiskIndustry: 'highRiskIndustry',
-  cashIntensive: 'cashIntensive',
-  internationalTrade: 'internationalTrade',
-  dailyTransactionLimit: 'dailyTransactionLimit',
-  monthlyTransactionLimit: 'monthlyTransactionLimit',
-  singleTransactionLimit: 'singleTransactionLimit',
-  dailySpent: 'dailySpent',
-  monthlySpent: 'monthlySpent',
-  limitsLastReset: 'limitsLastReset',
   status: 'status',
   blacklisted: 'blacklisted',
   blacklistedReason: 'blacklistedReason',
@@ -468,69 +459,54 @@ exports.Prisma.BusinessProfileScalarFieldEnum = {
   verifiedBy: 'verifiedBy'
 };
 
-exports.Prisma.TransactionLimitsScalarFieldEnum = {
+exports.Prisma.SupportedBankScalarFieldEnum = {
   id: 'id',
-  userId: 'userId',
-  singleTransactionLimit: 'singleTransactionLimit',
-  dailyTransactionLimit: 'dailyTransactionLimit',
-  monthlyTransactionLimit: 'monthlyTransactionLimit',
-  singleMintLimit: 'singleMintLimit',
-  dailyMintLimit: 'dailyMintLimit',
-  monthlyMintLimit: 'monthlyMintLimit',
-  singleWithdrawalLimit: 'singleWithdrawalLimit',
-  dailyWithdrawalLimit: 'dailyWithdrawalLimit',
-  monthlyWithdrawalLimit: 'monthlyWithdrawalLimit',
-  dailyTransactionSpent: 'dailyTransactionSpent',
-  monthlyTransactionSpent: 'monthlyTransactionSpent',
-  transactionLastReset: 'transactionLastReset',
-  dailyMinted: 'dailyMinted',
-  monthlyMinted: 'monthlyMinted',
-  mintLastReset: 'mintLastReset',
-  dailyWithdrawn: 'dailyWithdrawn',
-  monthlyWithdrawn: 'monthlyWithdrawn',
-  withdrawalLastReset: 'withdrawalLastReset',
-  limitsType: 'limitsType',
-  basedOnKycTier: 'basedOnKycTier',
-  customReason: 'customReason',
-  setBy: 'setBy',
-  setAt: 'setAt',
-  expiresAt: 'expiresAt',
-  riskAdjustment: 'riskAdjustment',
-  adjustmentNotes: 'adjustmentNotes',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  name: 'name',
+  value: 'value',
+  addedAt: 'addedAt'
 };
 
 exports.Prisma.WalletScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
-  blockchain: 'blockchain',
+  businessProfileId: 'businessProfileId',
   address: 'address',
-  encryptedPrivateKey: 'encryptedPrivateKey',
-  encryptedMnemonic: 'encryptedMnemonic',
-  totalBalance: 'totalBalance',
+  blockchain: 'blockchain',
+  preferredChainId: 'preferredChainId',
   primaryChainId: 'primaryChainId',
+  isVerified: 'isVerified',
+  verificationMethod: 'verificationMethod',
+  verifiedAt: 'verifiedAt',
+  verificationToken: 'verificationToken',
+  verificationTokenExpiry: 'verificationTokenExpiry',
+  verificationAttempts: 'verificationAttempts',
   isActive: 'isActive',
+  isDefault: 'isDefault',
   isFrozen: 'isFrozen',
+  frozenAt: 'frozenAt',
+  frozenReason: 'frozenReason',
   label: 'label',
   description: 'description',
-  lastBalanceSync: 'lastBalanceSync',
-  lastTransactionAt: 'lastTransactionAt',
+  lastUsedAt: 'lastUsedAt',
+  lastUsedIpAddress: 'lastUsedIpAddress',
+  lastUsedLocation: 'lastUsedLocation',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  businessProfileId: 'businessProfileId'
+  lastTransactionAt: 'lastTransactionAt'
 };
 
-exports.Prisma.WalletChainBalanceScalarFieldEnum = {
+exports.Prisma.BurnWalletScalarFieldEnum = {
   id: 'id',
-  walletId: 'walletId',
   chainId: 'chainId',
   chainName: 'chainName',
-  nativeBalance: 'nativeBalance',
-  tokenBalance: 'tokenBalance',
+  address: 'address',
+  encryptedPrivateKey: 'encryptedPrivateKey',
+  keyVersion: 'keyVersion',
   isActive: 'isActive',
-  lastSync: 'lastSync',
-  lastTxAt: 'lastTxAt',
+  purpose: 'purpose',
+  totalReceived: 'totalReceived',
+  totalBurned: 'totalBurned',
+  lastUsedAt: 'lastUsedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -543,26 +519,73 @@ exports.Prisma.FiatAccountScalarFieldEnum = {
   accountNumber: 'accountNumber',
   provider: 'provider',
   currency: 'currency',
-  balance: 'balance',
   isDefault: 'isDefault',
   isActive: 'isActive',
   isVerified: 'isVerified',
-  isFrozen: 'isFrozen',
+  verificationToken: 'verificationToken',
+  verificationTokenExpiry: 'verificationTokenExpiry',
+  verificationAttempts: 'verificationAttempts',
   label: 'label',
   description: 'description',
   metadata: 'metadata',
   verifiedAt: 'verifiedAt',
-  verificationMethod: 'verificationMethod',
   lastTransactionAt: 'lastTransactionAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   businessProfileId: 'businessProfileId'
 };
 
+exports.Prisma.FiatBalanceScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  businessProfileId: 'businessProfileId',
+  availableBalance: 'availableBalance',
+  pendingBalance: 'pendingBalance',
+  reservedBalance: 'reservedBalance',
+  currency: 'currency',
+  lifetimeDeposits: 'lifetimeDeposits',
+  lifetimeRedemptions: 'lifetimeRedemptions',
+  lifetimeConverted: 'lifetimeConverted',
+  lifetimeFees: 'lifetimeFees',
+  lastTransactionId: 'lastTransactionId',
+  lastTransactionAt: 'lastTransactionAt',
+  balanceVersion: 'balanceVersion',
+  lastReconciliation: 'lastReconciliation',
+  computedBalance: 'computedBalance',
+  balanceDiscrepancy: 'balanceDiscrepancy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.FiatLedgerEntryScalarFieldEnum = {
+  id: 'id',
+  fiatBalanceId: 'fiatBalanceId',
+  userId: 'userId',
+  businessProfileId: 'businessProfileId',
+  type: 'type',
+  amount: 'amount',
+  currency: 'currency',
+  direction: 'direction',
+  balanceBefore: 'balanceBefore',
+  balanceAfter: 'balanceAfter',
+  referenceType: 'referenceType',
+  referenceId: 'referenceId',
+  description: 'description',
+  metadata: 'metadata',
+  status: 'status',
+  reversedAt: 'reversedAt',
+  reversedBy: 'reversedBy',
+  reversalEntryId: 'reversalEntryId',
+  reversalReason: 'reversalReason',
+  createdAt: 'createdAt',
+  createdBy: 'createdBy'
+};
+
 exports.Prisma.TokenTransactionScalarFieldEnum = {
   id: 'id',
   walletId: 'walletId',
   userId: 'userId',
+  businessProfileId: 'businessProfileId',
   type: 'type',
   direction: 'direction',
   amount: 'amount',
@@ -594,40 +617,67 @@ exports.Prisma.TokenTransactionScalarFieldEnum = {
   failedAt: 'failedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  fiatAccountId: 'fiatAccountId',
-  businessProfileId: 'businessProfileId'
+  fiatAccountId: 'fiatAccountId'
+};
+
+exports.Prisma.TokenBalanceScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  platformMinted: 'platformMinted',
+  platformBurned: 'platformBurned',
+  netPlatformBalance: 'netPlatformBalance',
+  actualBalance: 'actualBalance',
+  lastSyncedAt: 'lastSyncedAt',
+  lastSyncedBalance: 'lastSyncedBalance',
+  balanceDiscrepancy: 'balanceDiscrepancy',
+  balanceVersion: 'balanceVersion',
+  lastTransactionAt: 'lastTransactionAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.TokenLedgerEntryScalarFieldEnum = {
+  id: 'id',
+  tokenBalanceId: 'tokenBalanceId',
+  userId: 'userId',
+  type: 'type',
+  amount: 'amount',
+  direction: 'direction',
+  balanceBefore: 'balanceBefore',
+  balanceAfter: 'balanceAfter',
+  referenceType: 'referenceType',
+  referenceId: 'referenceId',
+  chainId: 'chainId',
+  txHash: 'txHash',
+  blockNumber: 'blockNumber',
+  description: 'description',
+  metadata: 'metadata',
+  status: 'status',
+  createdAt: 'createdAt',
+  createdBy: 'createdBy'
 };
 
 exports.Prisma.DepositTransactionScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   fiatAccountId: 'fiatAccountId',
-  walletId: 'walletId',
   fiatAmount: 'fiatAmount',
   fiatCurrency: 'fiatCurrency',
-  cryptoAmount: 'cryptoAmount',
   exchangeRate: 'exchangeRate',
-  processingFee: 'processingFee',
-  totalAmount: 'totalAmount',
   paymentMethod: 'paymentMethod',
   paymentReference: 'paymentReference',
   status: 'status',
   failureReason: 'failureReason',
-  txHash: 'txHash',
-  chainId: 'chainId',
-  blockNumber: 'blockNumber',
   metadata: 'metadata',
   description: 'description',
   initiatedAt: 'initiatedAt',
-  paidAt: 'paidAt',
-  mintedAt: 'mintedAt',
   completedAt: 'completedAt',
   failedAt: 'failedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.WithdrawalTransactionScalarFieldEnum = {
+exports.Prisma.RedeemTransactionScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   walletId: 'walletId',
@@ -639,47 +689,50 @@ exports.Prisma.WithdrawalTransactionScalarFieldEnum = {
   processingFee: 'processingFee',
   gasFee: 'gasFee',
   totalFee: 'totalFee',
-  withdrawalMethod: 'withdrawalMethod',
+  redeemMethod: 'redeemMethod',
+  userTxHash: 'userTxHash',
+  userTxBlockNumber: 'userTxBlockNumber',
+  userTxConfirmedAt: 'userTxConfirmedAt',
+  burnTxHash: 'burnTxHash',
+  burnBlockNumber: 'burnBlockNumber',
+  burnBlockHash: 'burnBlockHash',
+  chainId: 'chainId',
   status: 'status',
   failureReason: 'failureReason',
-  txHash: 'txHash',
-  chainId: 'chainId',
-  blockNumber: 'blockNumber',
   payoutReference: 'payoutReference',
   payoutProvider: 'payoutProvider',
+  payoutDate: 'payoutDate',
   requiresApproval: 'requiresApproval',
   approvedBy: 'approvedBy',
   approvedAt: 'approvedAt',
+  rejectedBy: 'rejectedBy',
+  rejectedAt: 'rejectedAt',
   metadata: 'metadata',
   description: 'description',
   initiatedAt: 'initiatedAt',
+  receivedAt: 'receivedAt',
   burnedAt: 'burnedAt',
   payoutInitiatedAt: 'payoutInitiatedAt',
   completedAt: 'completedAt',
   failedAt: 'failedAt',
+  cancelledAt: 'cancelledAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
 
-exports.Prisma.FiatTransactionScalarFieldEnum = {
+exports.Prisma.FeeStructureScalarFieldEnum = {
   id: 'id',
-  fiatAccountId: 'fiatAccountId',
-  userId: 'userId',
-  type: 'type',
-  amount: 'amount',
-  currency: 'currency',
-  paymentMethod: 'paymentMethod',
-  balanceBefore: 'balanceBefore',
-  balanceAfter: 'balanceAfter',
-  reference: 'reference',
-  description: 'description',
-  status: 'status',
-  metadata: 'metadata',
+  version: 'version',
+  processingFeeRate: 'processingFeeRate',
+  minimumFee: 'minimumFee',
+  maximumFee: 'maximumFee',
+  isActive: 'isActive',
+  effectiveFrom: 'effectiveFrom',
+  effectiveUntil: 'effectiveUntil',
+  createdBy: 'createdBy',
   createdAt: 'createdAt',
-  completedAt: 'completedAt',
-  failedAt: 'failedAt',
-  cancelledAt: 'cancelledAt',
-  businessProfileId: 'businessProfileId'
+  updatedAt: 'updatedAt',
+  notes: 'notes'
 };
 
 exports.Prisma.KycRecordScalarFieldEnum = {
@@ -786,14 +839,37 @@ exports.Prisma.BusinessKycRecordScalarFieldEnum = {
   reviewedBy: 'reviewedBy'
 };
 
-exports.Prisma.ReserveAccountScalarFieldEnum = {
+exports.Prisma.KycTierLimitScalarFieldEnum = {
   id: 'id',
-  name: 'name',
-  accountNumber: 'accountNumber',
-  bankName: 'bankName',
-  balance: 'balance',
-  currency: 'currency',
+  tier: 'tier',
+  singleTransaction: 'singleTransaction',
+  dailyTransaction: 'dailyTransaction',
+  monthlyTransaction: 'monthlyTransaction',
+  singleMint: 'singleMint',
+  dailyMint: 'dailyMint',
+  monthlyMint: 'monthlyMint',
+  singleRedemption: 'singleRedemption',
+  dailyRedemption: 'dailyRedemption',
+  monthlyRedemption: 'monthlyRedemption',
   isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.TransactionLimitsScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  dailyMinted: 'dailyMinted',
+  monthlyMinted: 'monthlyMinted',
+  yearlyMinted: 'yearlyMinted',
+  dailyRedeemed: 'dailyRedeemed',
+  monthlyRedeemed: 'monthlyRedeemed',
+  yearlyRedeemed: 'yearlyRedeemed',
+  dailyTransactionCount: 'dailyTransactionCount',
+  monthlyTransactionCount: 'monthlyTransactionCount',
+  lastDailyReset: 'lastDailyReset',
+  lastMonthlyReset: 'lastMonthlyReset',
+  lastYearlyReset: 'lastYearlyReset',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -967,6 +1043,11 @@ exports.AccountType = exports.$Enums.AccountType = {
   BUSINESS: 'BUSINESS'
 };
 
+exports.KycEntityType = exports.$Enums.KycEntityType = {
+  INDIVIDUAL: 'INDIVIDUAL',
+  BUSINESS: 'BUSINESS'
+};
+
 exports.KycStatus = exports.$Enums.KycStatus = {
   PENDING: 'PENDING',
   IN_PROGRESS: 'IN_PROGRESS',
@@ -977,7 +1058,14 @@ exports.KycStatus = exports.$Enums.KycStatus = {
 exports.KycTier = exports.$Enums.KycTier = {
   TIER_1: 'TIER_1',
   TIER_2: 'TIER_2',
-  TIER_3: 'TIER_3'
+  TIER_3: 'TIER_3',
+  TIER_4: 'TIER_4',
+  TIER_5: 'TIER_5',
+  TIER_6: 'TIER_6',
+  TIER_7: 'TIER_7',
+  TIER_8: 'TIER_8',
+  TIER_9: 'TIER_9',
+  TIER_10: 'TIER_10'
 };
 
 exports.AccountStatus = exports.$Enums.AccountStatus = {
@@ -1003,6 +1091,14 @@ exports.CheckStatus = exports.$Enums.CheckStatus = {
   FALSE_POSITIVE: 'FALSE_POSITIVE',
   UNDER_REVIEW: 'UNDER_REVIEW',
   BLOCKED: 'BLOCKED'
+};
+
+exports.ComplianceStatus = exports.$Enums.ComplianceStatus = {
+  PENDING: 'PENDING',
+  COMPLIANT: 'COMPLIANT',
+  NON_COMPLIANT: 'NON_COMPLIANT',
+  UNDER_REVIEW: 'UNDER_REVIEW',
+  SUSPENDED: 'SUSPENDED'
 };
 
 exports.BusinessType = exports.$Enums.BusinessType = {
@@ -1045,43 +1141,38 @@ exports.RegistrationType = exports.$Enums.RegistrationType = {
   EXTERNAL_COMPANY: 'EXTERNAL_COMPANY'
 };
 
-exports.BusinessKycTier = exports.$Enums.BusinessKycTier = {
-  TIER_1: 'TIER_1',
-  TIER_2: 'TIER_2',
-  TIER_3: 'TIER_3',
-  TIER_4: 'TIER_4'
-};
-
-exports.ComplianceStatus = exports.$Enums.ComplianceStatus = {
-  PENDING: 'PENDING',
-  COMPLIANT: 'COMPLIANT',
-  NON_COMPLIANT: 'NON_COMPLIANT',
-  UNDER_REVIEW: 'UNDER_REVIEW',
-  SUSPENDED: 'SUSPENDED'
-};
-
-exports.LimitsType = exports.$Enums.LimitsType = {
-  DEFAULT: 'DEFAULT',
-  CUSTOM: 'CUSTOM',
-  ENHANCED: 'ENHANCED',
-  RESTRICTED: 'RESTRICTED'
-};
-
-exports.RiskAdjustment = exports.$Enums.RiskAdjustment = {
-  NONE: 'NONE',
-  INCREASED: 'INCREASED',
-  REDUCED: 'REDUCED',
-  FROZEN: 'FROZEN'
-};
-
 exports.FiatAccountType = exports.$Enums.FiatAccountType = {
   BANK: 'BANK',
   MOMO: 'MOMO'
 };
 
+exports.FiatLedgerType = exports.$Enums.FiatLedgerType = {
+  DEPOSIT: 'DEPOSIT',
+  REDEMPTION: 'REDEMPTION',
+  MINT_SGHS: 'MINT_SGHS',
+  BURN_SGHS: 'BURN_SGHS',
+  FEE: 'FEE',
+  REFUND: 'REFUND',
+  TRANSFER_IN: 'TRANSFER_IN',
+  TRANSFER_OUT: 'TRANSFER_OUT',
+  ADJUSTMENT: 'ADJUSTMENT',
+  REVERSAL: 'REVERSAL',
+  INTEREST_EARNED: 'INTEREST_EARNED',
+  CHARGEBACK: 'CHARGEBACK',
+  BONUS: 'BONUS',
+  PENALTY: 'PENALTY'
+};
+
+exports.FiatLedgerStatus = exports.$Enums.FiatLedgerStatus = {
+  PENDING: 'PENDING',
+  POSTED: 'POSTED',
+  REVERSED: 'REVERSED',
+  FAILED: 'FAILED'
+};
+
 exports.TransactionType = exports.$Enums.TransactionType = {
   DEPOSIT: 'DEPOSIT',
-  WITHDRAWAL: 'WITHDRAWAL',
+  REDEMPTION: 'REDEMPTION',
   TRANSFER: 'TRANSFER',
   MINT: 'MINT',
   BURN: 'BURN',
@@ -1108,19 +1199,21 @@ exports.TransactionStatus = exports.$Enums.TransactionStatus = {
   AWAITING_PAYMENT: 'AWAITING_PAYMENT'
 };
 
-exports.DepositStatus = exports.$Enums.DepositStatus = {
-  PENDING: 'PENDING',
-  AWAITING_PAYMENT: 'AWAITING_PAYMENT',
-  PAYMENT_RECEIVED: 'PAYMENT_RECEIVED',
-  MINTING: 'MINTING',
-  COMPLETED: 'COMPLETED',
-  FAILED: 'FAILED',
-  CANCELLED: 'CANCELLED',
-  EXPIRED: 'EXPIRED'
+exports.TokenLedgerType = exports.$Enums.TokenLedgerType = {
+  MINT: 'MINT',
+  BURN: 'BURN'
 };
 
-exports.WithdrawalStatus = exports.$Enums.WithdrawalStatus = {
+exports.TokenLedgerStatus = exports.$Enums.TokenLedgerStatus = {
   PENDING: 'PENDING',
+  POSTED: 'POSTED',
+  FAILED: 'FAILED'
+};
+
+exports.RedeemStatus = exports.$Enums.RedeemStatus = {
+  PENDING: 'PENDING',
+  AWAITING_SGHS: 'AWAITING_SGHS',
+  SGHS_RECEIVED: 'SGHS_RECEIVED',
   PENDING_APPROVAL: 'PENDING_APPROVAL',
   APPROVED: 'APPROVED',
   BURNING: 'BURNING',
@@ -1151,17 +1244,22 @@ exports.Prisma.ModelName = {
   StaffSession: 'StaffSession',
   User: 'User',
   BusinessProfile: 'BusinessProfile',
-  TransactionLimits: 'TransactionLimits',
+  SupportedBank: 'SupportedBank',
   Wallet: 'Wallet',
-  WalletChainBalance: 'WalletChainBalance',
+  BurnWallet: 'BurnWallet',
   FiatAccount: 'FiatAccount',
+  FiatBalance: 'FiatBalance',
+  FiatLedgerEntry: 'FiatLedgerEntry',
   TokenTransaction: 'TokenTransaction',
+  TokenBalance: 'TokenBalance',
+  TokenLedgerEntry: 'TokenLedgerEntry',
   DepositTransaction: 'DepositTransaction',
-  WithdrawalTransaction: 'WithdrawalTransaction',
-  FiatTransaction: 'FiatTransaction',
+  RedeemTransaction: 'RedeemTransaction',
+  FeeStructure: 'FeeStructure',
   KycRecord: 'KycRecord',
   BusinessKycRecord: 'BusinessKycRecord',
-  ReserveAccount: 'ReserveAccount',
+  KycTierLimit: 'KycTierLimit',
+  TransactionLimits: 'TransactionLimits',
   LoginAttempt: 'LoginAttempt',
   RecentActivity: 'RecentActivity',
   AuditLog: 'AuditLog',

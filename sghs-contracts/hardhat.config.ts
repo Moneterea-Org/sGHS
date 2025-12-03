@@ -7,12 +7,17 @@ import * as dotenv from "dotenv";
 dotenv.config();
 
 const ALCHEMY_API_KEY = process.env.ALCHEMY_API_KEY;
-const DEPLOYER_PRIVATE_KEY = process.env.DEPLOYER_PRIVATE_KEY;
+const DEPLOYER_PRIVATE_KEY_ONE = process.env.DEPLOYER_PRIVATE_KEY_ONE;
+const DEPLOYER_PRIVATE_KEY_TWO = process.env.DEPLOYER_PRIVATE_KEY_TWO;
 
-if (!DEPLOYER_PRIVATE_KEY) {
-  throw new Error("DEPLOYER_PRIVATE_KEY not set in .env");
+if (!DEPLOYER_PRIVATE_KEY_ONE) {
+  throw new Error("DEPLOYER_PRIVATE_KEY_ONE not set in .env");
 }
 
+if (!DEPLOYER_PRIVATE_KEY_TWO) {
+  throw new Error("DEPLOYER_PRIVATE_KEY_TWO not set in .env");
+}
+  
 const config: HardhatUserConfig = {
   solidity: {
     version: "0.6.12",
@@ -35,7 +40,7 @@ const config: HardhatUserConfig = {
       url: ALCHEMY_API_KEY
         ? `https://arb-sepolia.g.alchemy.com/v2/${ALCHEMY_API_KEY}`
         : "https://sepolia-rollup.arbitrum.io/rpc",
-      accounts: [DEPLOYER_PRIVATE_KEY],
+      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
       chainId: 421614,
       gasPrice: 100000000, // 0.1 gwei
     },
@@ -44,7 +49,7 @@ const config: HardhatUserConfig = {
       url: ALCHEMY_API_KEY
         ? `https://arb-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`
         : "https://arb1.arbitrum.io/rpc",
-      accounts: [DEPLOYER_PRIVATE_KEY],
+      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
       chainId: 42161,
     },
     
@@ -54,8 +59,8 @@ const config: HardhatUserConfig = {
     "base-sepolia": {
       url: ALCHEMY_API_KEY
         ? `https://base-sepolia.g.alchemy.com/v2/${ALCHEMY_API_KEY}`
-        : "https://sepolia.base.org",
-      accounts: [DEPLOYER_PRIVATE_KEY],
+        : "https://sepolia.base.org", 
+      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
       chainId: 84532,
       gasPrice: 1000000000, // 1 gwei
     },
@@ -64,7 +69,7 @@ const config: HardhatUserConfig = {
       url: ALCHEMY_API_KEY
         ? `https://base-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`
         : "https://mainnet.base.org",
-      accounts: [DEPLOYER_PRIVATE_KEY],
+      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
       chainId: 8453,
     },
     
@@ -74,13 +79,13 @@ const config: HardhatUserConfig = {
     // ==========================================
     "bsc-testnet": {
       url: "https://data-seed-prebsc-1-s1.binance.org:8545",
-      accounts: [DEPLOYER_PRIVATE_KEY],
+      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
       chainId: 97,
     },
     
     bsc: {
       url: "https://bsc-dataseed1.binance.org",
-      accounts: [DEPLOYER_PRIVATE_KEY],
+      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
       chainId: 56,
     },
   },

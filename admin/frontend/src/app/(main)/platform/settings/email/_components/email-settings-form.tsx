@@ -56,14 +56,6 @@ import { Save, RotateCcw, Mail, Palette, Bell, Plus, Trash2, FileText, Eye } fro
 import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import {
-  EmailSettings,
-  UpdateEmailSettingsDto,
-  EmailProvider,
-  EmailProviderConfig,
-  EmailTemplateType,
-  EmailTemplate,
-} from "@/types/settings/email";
 
 // Provider display names
 const providerNames: Record<EmailProvider, string> = {

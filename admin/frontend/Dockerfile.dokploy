@@ -18,14 +18,18 @@ RUN bun install --no-save --frozen-lockfile
 FROM base AS builder
 WORKDIR /app
 
+# Set NODE_ENV to production for build
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
 # Copy installed node_modules from deps
 COPY --from=deps /app/node_modules ./node_modules
 
 # Copy the rest of the frontend code
 COPY . .
 
-# Build Next.js app
-RUN bun run build
+# Build Next.js app with NODE_ENV=production
+RUN NODE_ENV=production bun run build
 
 ########################################
 # Runtime stage

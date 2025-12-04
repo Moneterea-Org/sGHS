@@ -2,33 +2,39 @@
 FROM oven/bun:1 AS base
 WORKDIR /app
 
+########################################
 # Dependencies stage
+########################################
 FROM base AS deps
 
-# Copy only relevant package files from admin/frontend
-COPY admin/frontend/package.json admin/frontend/bun.lock* ./admin/frontend/
+# Copy only package files FROM THE CURRENT FOLDER (admin/frontend)
+COPY package.json bun.lock* ./
 
-WORKDIR /app/admin/frontend
 RUN bun install --no-save --frozen-lockfile
 
+########################################
 # Build stage
+########################################
 FROM base AS builder
-WORKDIR /app/admin/frontend
+WORKDIR /app
 
 # Copy node_modules from deps
-COPY --from=deps /app/admin/frontend/node_modules ./node_modules
+COPY --from=deps /app/node_modules ./node_modules
 
-# Copy entire frontend folder
-COPY admin/frontend ./
+# Copy entire frontend folder (you are already in admin/frontend)
+COPY . .
 
-# Copy shared content/scripts (your old Dockerfile required this!)
-COPY content ../../content
-COPY scripts ../../scripts
+# Copy shared folders FROM ROOT OF PROJECT
+# These paths assume Dokploy build context = repo root
+COPY ../content ./content
+COPY ../scripts ./scripts
 
 # Build Next.js app
 RUN bun run build
 
-# Runtime image
+########################################
+# Runtime stage
+########################################
 FROM base AS runner
 WORKDIR /app
 
@@ -37,14 +43,14 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-# Create user
-RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nextjs
+# Create runtime user
+RUN addgroup --system --gid 1001 nodejs \
+    && adduser --system --uid 1001 nextjs
 
-# Copy built app
-COPY --from=builder --chown=nextjs:nodejs /app/admin/frontend/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/admin/frontend/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/admin/frontend/.next/static ./.next/static
+# Copy the built standalone app
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
 USER nextjs
 EXPOSE 3000

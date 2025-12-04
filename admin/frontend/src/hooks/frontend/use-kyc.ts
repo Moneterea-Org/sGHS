@@ -19,13 +19,17 @@ const kycQueryKeys = {
 };
 
 // Get all KYC/AML Overview data
-export function useKycAmlOverview(initialData?: KycAmlOverview) {
+export function useKycAmlOverview(
+  initialData?: KycAmlOverview,
+  initialDataUpdatedAt?: number
+) {
   return useQuery<KycAmlOverview>({
     queryKey: kycQueryKeys.overview(),
     queryFn: kycService.getKycAmlOverview,
     initialData,
-    initialDataUpdatedAt: initialData ? Date.now() : undefined,
-    staleTime: 5 * 60 * 1000,
+    initialDataUpdatedAt,
+    staleTime: 30 * 1000, // 30 seconds
+    refetchInterval: 60 * 1000, // Poll every 60 seconds for real-time updates
   });
 }
 

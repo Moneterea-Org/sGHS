@@ -4,15 +4,14 @@ import { KYCALMPageClient } from "./_components/kyc-aml-page-client";
 
 export default async function KYCALMPage() {
   // Fetch KYC/AML overview data server-side on page load
-  let initialData: KycAmlOverview | undefined = undefined;
+  // Server service returns null for 401/500 errors, throws for other client errors
+  const initialData = await kycServerService.getKycAmlOverview();
+  const initialDataUpdatedAt = initialData ? Date.now() : undefined;
 
-  try {
-    initialData = await kycServerService.getKycAmlOverview();
-  } catch (error) {
-    console.error("Failed to fetch KYC/AML overview server-side:", error);
-    // If server-side fetch fails, initialData will be undefined
-    // Client-side React Query will handle retry
-  }
-
-  return <KYCALMPageClient initialData={initialData} />;
+  return (
+    <KYCALMPageClient
+      initialData={initialData ?? undefined}
+      initialDataUpdatedAt={initialDataUpdatedAt}
+    />
+  );
 }

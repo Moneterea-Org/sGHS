@@ -12,10 +12,17 @@ import { KycAmlOverview } from "./schema";
 
 interface KYCALMPageClientProps {
   initialData?: KycAmlOverview;
+  initialDataUpdatedAt?: number;
 }
 
-export function KYCALMPageClient({ initialData }: KYCALMPageClientProps) {
-  const { data, isLoading, isError, error } = useKycAmlOverview(initialData);
+export function KYCALMPageClient({
+  initialData,
+  initialDataUpdatedAt,
+}: KYCALMPageClientProps) {
+  const { data, isLoading, isError, error } = useKycAmlOverview(
+    initialData,
+    initialDataUpdatedAt
+  );
 
   // Use data from query or fallback to initialData - ensures data is always available
   const currentData = data ?? initialData;

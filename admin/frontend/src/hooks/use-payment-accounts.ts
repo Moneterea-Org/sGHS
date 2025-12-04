@@ -16,11 +16,18 @@ const paymentAccountsQueryKeys = {
 };
 
 // Get all payment accounts
-export function useAllPaymentAccounts(paymentMethod?: PaymentMethod, includeInactive?: boolean) {
+export function useAllPaymentAccounts(
+  paymentMethod?: PaymentMethod,
+  includeInactive?: boolean,
+  initialData?: PaymentAccount[]
+) {
   return useQuery<PaymentAccount[]>({
     queryKey: paymentAccountsQueryKeys.list(paymentMethod, includeInactive),
     queryFn: () => paymentAccountsService.getAll(paymentMethod, includeInactive),
-    staleTime: 5 * 60 * 1000,
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
   });
 }
 

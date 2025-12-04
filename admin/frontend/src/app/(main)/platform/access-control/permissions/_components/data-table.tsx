@@ -94,6 +94,9 @@ export function DataTable() {
     data: filteredData,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      lastUsed: false,
+    },
   });
 
   const resources = Array.from(
@@ -214,7 +217,7 @@ export function DataTable() {
               <SelectItem value="all">All Resources</SelectItem>
               {resources.map((resource) => (
                 <SelectItem key={resource} value={resource}>
-                  {resource.replace("_", " ")}
+                  {resource?.replace("_", " ") || resource}
                 </SelectItem>
               ))}
             </SelectContent>

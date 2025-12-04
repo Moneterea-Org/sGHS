@@ -29,5 +29,5 @@ export const pendingVerificationSchema = z.object({
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional(),
 });
 
-export type Verification = z.infer<typeof pendingVerificationSchema>;
+export type PendingVerification = z.infer<typeof pendingVerificationSchema>;
 

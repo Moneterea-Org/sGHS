@@ -186,49 +186,56 @@ export const pendingDepositColumns: ColumnDef<PendingDeposit>[] = [
   },
   {
     id: "actions",
+    header: "Actions",
     cell: ({ row }) => {
       const deposit = row.original;
       
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <div className="flex items-center gap-2">
+          {/* Core action buttons - visible */}
+          <ApproveDepositDialog deposit={deposit}>
             <Button
-              variant="ghost"
-              className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-              size="icon"
+              variant="outline"
+              size="sm"
+              className="h-8 text-green-600 border-green-200 hover:bg-green-50 hover:text-green-700 dark:border-green-800 dark:text-green-400 dark:hover:bg-green-950"
             >
-              <EllipsisVertical />
-              <span className="sr-only">Open menu</span>
+              <CheckCircle className="mr-1.5 h-3.5 w-3.5" />
+              Approve
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <ViewDepositDialog deposit={deposit}>
-              <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                <Eye className="mr-2 h-4 w-4" />
-                View Details
-              </DropdownMenuItem>
-            </ViewDepositDialog>
-            <DropdownMenuSeparator />
-            <ApproveDepositDialog deposit={deposit}>
-              <DropdownMenuItem
-                onSelect={(e) => e.preventDefault()}
-                className="text-green-600 focus:text-green-600"
+          </ApproveDepositDialog>
+          <RejectDepositDialog deposit={deposit}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950"
+            >
+              <XCircle className="mr-1.5 h-3.5 w-3.5" />
+              Reject
+            </Button>
+          </RejectDepositDialog>
+          
+          {/* Additional actions - in dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+                size="icon"
               >
-                <CheckCircle className="mr-2 h-4 w-4" />
-                Approve
-              </DropdownMenuItem>
-            </ApproveDepositDialog>
-            <RejectDepositDialog deposit={deposit}>
-              <DropdownMenuItem
-                onSelect={(e) => e.preventDefault()}
-                className="text-red-600 focus:text-red-600"
-              >
-                <XCircle className="mr-2 h-4 w-4" />
-                Reject
-              </DropdownMenuItem>
-            </RejectDepositDialog>
-          </DropdownMenuContent>
-        </DropdownMenu>
+                <EllipsisVertical />
+                <span className="sr-only">More actions</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <ViewDepositDialog deposit={deposit}>
+                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                  <Eye className="mr-2 h-4 w-4" />
+                  View Details
+                </DropdownMenuItem>
+              </ViewDepositDialog>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       );
     },
     enableSorting: false,

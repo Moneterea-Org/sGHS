@@ -1,0 +1,19 @@
+{
+  "provider": {
+    "provider": "dojah",
+    "apiKey": "••••••••••••••••••••••••••••••••",
+    "apiUrl": "https://api.dojah.io",
+    "enabled": true
+  },
+  "verification": {
+    "documentVerification": true,
+    "livenessCheck": true,
+    "addressVerification": true,
+    "sanctionsScreening": true
+  },
+  "thresholds": {
+    "minimumConfidenceScore": 80,
+    "manualReviewThreshold": 60
+  }
+}
+

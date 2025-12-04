@@ -26,14 +26,24 @@ export function DataTable({
 }: {
   data: PendingVerification[];
 }) {
-  // Ensure data is always an array
+  // Ensure data is always an array - use initialData directly to prevent empty state flash
   const safeData = Array.isArray(initialData) ? initialData : [];
-  const [data, setData] = React.useState(() => safeData);
+  const [data, setData] = React.useState<PendingVerification[]>(safeData);
+
+  // Update data when initialData changes (from React Query)
+  React.useEffect(() => {
+    if (Array.isArray(initialData)) {
+      setData(initialData);
+    }
+  }, [initialData]);
   const columns = pendingVerificationColumns;
   const table = useDataTableInstance({
     data,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      submittedAt: false,
+    },
   });
 
   const onTabChange = (value: string) => {

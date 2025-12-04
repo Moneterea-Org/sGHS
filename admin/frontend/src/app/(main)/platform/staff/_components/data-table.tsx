@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDataTableInstance } from "@/hooks/use-data-table-instance";
+import { useAllStaff } from "@/hooks/use-staff";
 import { StaffListItem } from "@/types/staff";
 
 import { DataTable as DataTableNew } from "../../../../../components/data-table/data-table";
@@ -23,12 +24,29 @@ import { staffColumns } from "./columns";
 import InitiateStaffDialog from "./create-staff-dialog";
 
 export function DataTable({ data: initialData }: { data: StaffListItem[] }) {
-  const [data, setData] = React.useState(() => initialData);
+  // Use the query hook for real-time updates
+  const { data: queryData } = useAllStaff(initialData);
+
+  // Use query data if available, otherwise fall back to initialData
+  const currentData = React.useMemo(() => {
+    return queryData ?? initialData ?? [];
+  }, [queryData, initialData]);
+
+  // Use currentData for the table, but maintain local state for drag-and-drop reordering
+  const [data, setData] = React.useState(() => currentData);
+
+  // Update local state when currentData changes (from server or React Query)
+  React.useEffect(() => {
+    setData(currentData);
+  }, [currentData]);
   const columns = staffColumns;
   const table = useDataTableInstance({
     data,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      lastLogin: false,
+    },
   });
 
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
@@ -76,14 +94,14 @@ export function DataTable({ data: initialData }: { data: StaffListItem[] }) {
           <TabsTrigger value="active-staff">
             Active Staff{" "}
             <Badge variant="secondary">
-              {data.filter((staff) => staff.status === "active").length}
+              {currentData.filter((staff) => staff.status === "active").length}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="pending-approval">
             Pending{" "}
             <Badge variant="secondary">
               {
-                data.filter((staff) => staff.status === "pending_approval")
+                currentData.filter((staff) => staff.status === "pending_approval")
                   .length
               }
             </Badge>

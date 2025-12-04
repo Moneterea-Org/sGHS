@@ -2,6 +2,7 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useClientDetails } from "@/hooks/use-clients";
+import { ClientDetails } from "@/types/client-details";
 import { Loader2 } from "lucide-react";
 
 import { AuditLogsTab } from "./audit-logs-tab";
@@ -15,12 +16,24 @@ import { TransactionsTab } from "./transactions-tab";
 
 interface ClientDetailsWrapperProps {
   uuid: string;
+  initialData?: ClientDetails;
 }
 
-export function ClientDetailsWrapper({ uuid }: ClientDetailsWrapperProps) {
-  const { data: clientDetails, isLoading, error } = useClientDetails(uuid);
+export function ClientDetailsWrapper({
+  uuid,
+  initialData,
+}: ClientDetailsWrapperProps) {
+  const { data: clientDetails, isLoading, error } = useClientDetails(
+    uuid,
+    true,
+    initialData
+  );
 
-  if (isLoading) {
+  // Use data from query or fallback to initialData - ensures data is always available
+  const currentClientDetails = clientDetails ?? initialData;
+
+  // Show loading state only if we don't have initialData
+  if (isLoading && !initialData) {
     return (
       <div className="flex items-center justify-center p-8">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -28,7 +41,7 @@ export function ClientDetailsWrapper({ uuid }: ClientDetailsWrapperProps) {
     );
   }
 
-  if (error) {
+  if (error && !currentClientDetails) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-destructive">
@@ -38,7 +51,7 @@ export function ClientDetailsWrapper({ uuid }: ClientDetailsWrapperProps) {
     );
   }
 
-  if (!clientDetails) {
+  if (!currentClientDetails) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-muted-foreground">Client not found</div>
@@ -50,49 +63,49 @@ export function ClientDetailsWrapper({ uuid }: ClientDetailsWrapperProps) {
   // Note: Some tabs may need empty arrays if data is not available
   const transformedData = {
     clientDetails: {
-      firstName: clientDetails.firstName,
-      lastName: clientDetails.lastName,
-      email: clientDetails.email,
-      phone: clientDetails.phone,
-      dateOfBirth: clientDetails.dateOfBirth
-        ? new Date(clientDetails.dateOfBirth).toLocaleDateString("en-US")
+      firstName: currentClientDetails.firstName,
+      lastName: currentClientDetails.lastName,
+      email: currentClientDetails.email,
+      phone: currentClientDetails.phone,
+      dateOfBirth: currentClientDetails.dateOfBirth
+        ? new Date(currentClientDetails.dateOfBirth).toLocaleDateString("en-US")
         : "N/A",
-      nationalId: clientDetails.businessProfile?.registrationNumber || "N/A",
-      address: clientDetails.address || "N/A",
+      nationalId: currentClientDetails.businessProfile?.registrationNumber || "N/A",
+      address: currentClientDetails.address || "N/A",
       annualIncome: "N/A", // Not in API
-      occupation: clientDetails.businessProfile?.businessName || "N/A",
-      employer: clientDetails.businessProfile?.businessName || "N/A",
-      verificationStatus: clientDetails.verificationStatus,
-      kycLevel: clientDetails.kycLevel,
-      createdAt: clientDetails.createdAt,
-      lastLogin: clientDetails.lastLogin,
+      occupation: currentClientDetails.businessProfile?.businessName || "N/A",
+      employer: currentClientDetails.businessProfile?.businessName || "N/A",
+      verificationStatus: currentClientDetails.verificationStatus,
+      kycLevel: currentClientDetails.kycLevel,
+      createdAt: currentClientDetails.createdAt,
+      lastLogin: currentClientDetails.lastLogin,
     },
     sghsWallet: {
-      balance: clientDetails.tokenDetails.balance,
-      transactionCount: clientDetails.tokenDetails.transactionCount,
+      balance: currentClientDetails.tokenDetails.balance,
+      transactionCount: currentClientDetails.tokenDetails.transactionCount,
       walletAddress: "N/A", // Not in API response
     },
     complianceInfo: {
-      riskLevel: clientDetails.complianceInfo.riskLevel,
-      amlRiskScore: clientDetails.complianceInfo.amlRiskScore,
-      flaggedTransactions: clientDetails.complianceInfo.flaggedTransactions,
+      riskLevel: currentClientDetails.complianceInfo.riskLevel,
+      amlRiskScore: currentClientDetails.complianceInfo.amlRiskScore,
+      flaggedTransactions: currentClientDetails.complianceInfo.flaggedTransactions,
     },
     performanceMetrics: {
-      totalVolume: `GH₵${clientDetails.fiatDetails.lifetimeDeposits.toLocaleString()}`,
+      totalVolume: `GH₵${currentClientDetails.fiatDetails.lifetimeDeposits.toLocaleString()}`,
       averageTransactionSize: "N/A", // Calculate if needed
       successRate: 100, // Calculate if needed
-      complianceScore: clientDetails.complianceInfo.amlRiskScore,
-      accountAge: calculateAccountAge(clientDetails.createdAt),
+      complianceScore: currentClientDetails.complianceInfo.amlRiskScore,
+      accountAge: calculateAccountAge(currentClientDetails.createdAt),
     },
     recentActivity: [], // Empty for now - can be fetched separately if endpoint exists
     transactionHistory: [], // Empty for now - can be fetched separately if endpoint exists
     kycDocuments: [], // Empty for now - can be fetched separately if endpoint exists
     auditLogs: [], // Empty for now - can be fetched separately if endpoint exists
     securityInfo: {
-      twoFactorEnabled: clientDetails.securityInfo.twoFactorEnabled,
+      twoFactorEnabled: currentClientDetails.securityInfo.twoFactorEnabled,
       biometricEnabled: false, // Not in API
       backupPhrase: "secured", // Not in API
-      failedLoginAttempts: clientDetails.securityInfo.failedLoginCount,
+      failedLoginAttempts: currentClientDetails.securityInfo.failedLoginCount,
       deviceTrust: [], // Not in API
     },
     supportTickets: [], // Empty for now - can be fetched separately if endpoint exists
@@ -102,7 +115,7 @@ export function ClientDetailsWrapper({ uuid }: ClientDetailsWrapperProps) {
   return (
     <div className="@container/main flex flex-col gap-4 md:gap-6">
       {/* Header */}
-      <ClientHeader clientDetails={clientDetails} uuid={uuid} />
+      <ClientHeader clientDetails={currentClientDetails} uuid={uuid} />
 
       {/* Client Overview Card */}
       <ClientOverviewCard

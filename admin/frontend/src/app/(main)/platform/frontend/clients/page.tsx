@@ -1,6 +1,19 @@
+import { clientsServerService } from "@/services/clients.server";
+import { Client } from "./_components/schema";
 import { DataTable } from "./_components/data-table";
 
-export default function Page() {
+export default async function Page() {
+  // Fetch clients server-side on page load
+  let initialData: Client[] = [];
+  
+  try {
+    initialData = await clientsServerService.getAll();
+  } catch (error) {
+    console.error("Failed to fetch clients server-side:", error);
+    // If server-side fetch fails, initialData will be empty array
+    // Client-side React Query will handle retry
+  }
+
   return (
     <div className="@container/main flex flex-col gap-4 md:gap-6">
       <div className="flex items-center justify-between">
@@ -12,7 +25,7 @@ export default function Page() {
           </p>
         </div>
       </div>
-      <DataTable />
+      <DataTable initialData={initialData} />
     </div>
   );
 }

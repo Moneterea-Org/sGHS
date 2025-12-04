@@ -61,7 +61,7 @@ export const authService = {
     } finally {
       // Always redirect to login, even if API call fails
       // basePath is "/admin" so we need to include it
-      window.location.href = "/admin/auth/login";
+      window.location.href = "/auth/login";
     }
   },
 

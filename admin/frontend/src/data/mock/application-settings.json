@@ -1,0 +1,27 @@
+{
+  "server": {
+    "apiPrefix": "api",
+    "port": 40000,
+    "nodeEnv": "production"
+  },
+  "cors": {
+    "frontendUrl": "https://admin.sghs.io",
+    "credentials": true,
+    "additionalOrigins": [
+      "https://www.sghs.io",
+      "https://app.sghs.io"
+    ]
+  },
+  "validation": {
+    "whitelist": true,
+    "forbidNonWhitelisted": true,
+    "transform": true
+  },
+  "cookie": {
+    "secure": true,
+    "sameSite": "strict",
+    "domain": null,
+    "maxAge": 604800
+  }
+}
+

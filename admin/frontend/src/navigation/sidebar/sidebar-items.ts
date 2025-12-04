@@ -9,6 +9,7 @@ import {
   Wallet,
   FileEdit,
   UserCog,
+  Settings,
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -131,8 +132,21 @@ export const sidebarItems: NavGroup[] = [
         comingSoon: false,
         subItems: [
           {
-            title: "Pending Deposits",
+            title: "Pending",
             url: "/platform/payments/pending-deposits",
+            newTab: false,
+          },
+        ],
+      },
+      {
+        title: "Redemptions",
+        url: "/platform/redemptions",
+        icon: Wallet,
+        comingSoon: false,
+        subItems: [
+          {
+            title: "Pending",
+            url: "/platform/redemptions/pending",
             newTab: false,
           },
         ],
@@ -176,6 +190,17 @@ export const sidebarItems: NavGroup[] = [
             newTab: false,
           },
         ],
+      },
+    ],
+  },
+  {
+    id: 5,
+    label: "Settings",
+    items: [
+      {
+        title: "General",
+        url: "/platform/settings",
+        icon: Settings,
       },
     ],
   },

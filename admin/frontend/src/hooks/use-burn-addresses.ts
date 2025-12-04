@@ -20,10 +20,12 @@ const burnAddressesQueryKeys = {
 };
 
 // Get all burn addresses (public addresses for users)
-export function useBurnAddresses() {
+export function useBurnAddresses(initialData?: BurnAddressesResponse) {
   return useQuery<BurnAddressesResponse>({
     queryKey: burnAddressesQueryKeys.burnAddresses(),
     queryFn: () => burnAddressesService.getBurnAddresses(),
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 30 * 1000, // 30 seconds
     refetchInterval: 60 * 1000, // Refetch every minute
   });

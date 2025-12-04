@@ -18,12 +18,19 @@ const tierLimitsQueryKeys = {
 };
 
 // Get tier details
-export function useTierDetails(tier: TierLevel, enabled: boolean = true) {
+export function useTierDetails(
+  tier: TierLevel,
+  enabled: boolean = true,
+  initialData?: TierDetails
+) {
   return useQuery<TierDetails, AxiosError<ApiErrorResponse>>({
     queryKey: tierLimitsQueryKeys.tier(tier),
     queryFn: () => tierLimitsService.getTierDetails(tier),
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     enabled: enabled && !!tier,
     staleTime: 30 * 1000, // 30 seconds
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
   });
 }
 

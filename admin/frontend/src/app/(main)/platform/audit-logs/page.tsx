@@ -1,6 +1,19 @@
+import { auditlogsServerService } from "@/services/auditlogs.server";
+import { AuditLogPayload } from "@/types/auditlogs";
 import { AuditLogsDataTable } from "./_components/data-table";
 
-export default function Page() {
+export default async function Page() {
+  // Fetch audit logs server-side on page load
+  let initialData: AuditLogPayload[] = [];
+  
+  try {
+    initialData = await auditlogsServerService.getAllAuditLogs();
+  } catch (error) {
+    console.error("Failed to fetch audit logs server-side:", error);
+    // If server-side fetch fails, initialData will be empty array
+    // Client-side React Query will handle retry
+  }
+
   return (
     <div className="@container/main flex flex-col gap-4 md:gap-6">
       <div className="flex items-center justify-between">
@@ -13,7 +26,7 @@ export default function Page() {
           </p>
         </div>
       </div>
-      <AuditLogsDataTable />
+      <AuditLogsDataTable initialData={initialData} />
     </div>
   );
 }

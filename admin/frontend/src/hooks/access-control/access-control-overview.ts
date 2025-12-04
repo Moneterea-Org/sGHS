@@ -97,7 +97,7 @@ function calculateStats(
 }
 
 // Fetch all user assignments (staff with roles)
-export function useUserAssignments() {
+export function useUserAssignments(initialData?: UserAssignment[]) {
   return useQuery({
     queryKey: ["user-assignments"],
     queryFn: async () => {
@@ -106,13 +106,21 @@ export function useUserAssignments() {
       );
       return response.data;
     },
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
   });
 }
 
-export function useAccessControlOverview() {
-  const rolesQuery = useAllRoles();
-  const permissionsQuery = useAllPermissions();
-  const userAssignmentsQuery = useUserAssignments();
+export function useAccessControlOverview(
+  initialRoles?: RoleResponseDto[],
+  initialPermissions?: PermissionResponseDto[],
+  initialUserAssignments?: UserAssignment[]
+) {
+  const rolesQuery = useAllRoles(initialRoles);
+  const permissionsQuery = useAllPermissions(initialPermissions);
+  const userAssignmentsQuery = useUserAssignments(initialUserAssignments);
 
   // Fixed: Use logical OR (||) instead of nullish coalescing (??)
   const isLoading =

@@ -12,6 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { requireAuth } from "@/middleware/auth-middleware";
 import { getPreference } from "@/server/server-actions";
+import { authServerService } from "@/services/auth.server";
 import {
   SIDEBAR_VARIANT_VALUES,
   SIDEBAR_COLLAPSIBLE_VALUES,
@@ -34,14 +35,22 @@ export default async function Layout({
   await requireAuth();
 
   const cookieStore = await cookies();
-  const defaultOpen = cookieStore.get("sidebar_state")?.value === "true";
+  const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false"; // Default to true (open)
+
+  // Fetch current staff data server-side
+  let staff = null;
+  try {
+    staff = await authServerService.getCurrentStaff();
+  } catch (error) {
+    console.error("Failed to fetch current staff server-side:", error);
+  }
 
   const [sidebarVariant, sidebarCollapsible, contentLayout, navbarStyle] =
     await Promise.all([
       getPreference<SidebarVariant>(
         "sidebar_variant",
         SIDEBAR_VARIANT_VALUES,
-        "inset"
+        "sidebar"
       ),
       getPreference<SidebarCollapsible>(
         "sidebar_collapsible",
@@ -51,14 +60,28 @@ export default async function Layout({
       getPreference<ContentLayout>(
         "content_layout",
         CONTENT_LAYOUT_VALUES,
-        "centered"
+        "full-width"
       ),
       getPreference<NavbarStyle>("navbar_style", NAVBAR_STYLE_VALUES, "sticky"),
     ]);
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen}>
-      <AppSidebar variant={sidebarVariant} collapsible={sidebarCollapsible} />
+    <>
+      {/* Preload profile image to prevent fallback flash */}
+      {staff?.profileImage && (
+        <link
+          rel="preload"
+          as="image"
+          href={staff.profileImage}
+          crossOrigin="anonymous"
+        />
+      )}
+      <SidebarProvider defaultOpen={defaultOpen}>
+        <AppSidebar
+          variant={sidebarVariant}
+          collapsible={sidebarCollapsible}
+          staff={staff}
+        />
       <SidebarInset
         data-content-layout={contentLayout}
         className={cn(
@@ -83,7 +106,7 @@ export default async function Layout({
         >
           <div className="flex w-full items-center justify-between px-4 lg:px-6">
             <div className="flex items-center gap-1 lg:gap-2">
-              <SidebarTrigger className="-ml-1" />
+              <SidebarTrigger className="-ml-1 animate-attention-pulse" />
               <Separator
                 orientation="vertical"
                 className="mx-2 data-[orientation=vertical]:h-4"
@@ -99,5 +122,6 @@ export default async function Layout({
         <div className="h-full p-4 md:p-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>
+    </>
   );
 }

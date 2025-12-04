@@ -15,10 +15,12 @@ const pendingDepositsQueryKeys = {
 };
 
 // Get all pending deposits
-export function usePendingDeposits() {
+export function usePendingDeposits(initialData?: PendingDeposit[]) {
   return useQuery<PendingDeposit[]>({
     queryKey: pendingDepositsQueryKeys.list(),
     queryFn: () => pendingDepositsService.getAll(),
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 30 * 1000, // 30 seconds - shorter for real-time updates
     refetchInterval: 60 * 1000, // Refetch every minute
   });

@@ -56,7 +56,7 @@ export const permissionColumns: ColumnDef<PermissionResponseDto>[] = [
           variant="outline"
           className="text-muted-foreground px-1.5 capitalize"
         >
-          {row.original.resource.replace("_", " ")}
+          {row.original.resource?.replace("_", " ") || "N/A"}
         </Badge>
       </div>
     ),
@@ -155,6 +155,7 @@ export const permissionColumns: ColumnDef<PermissionResponseDto>[] = [
   },
   {
     id: "actions",
+    header: "Actions",
     cell: ({ row }) => <ActionsCell permission={row.original} />,
     enableSorting: false,
   },

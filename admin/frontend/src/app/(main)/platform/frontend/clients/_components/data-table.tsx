@@ -24,10 +24,22 @@ import { useDataTableInstance } from "@/hooks/use-data-table-instance";
 import { clientColumns } from "./columns";
 import { clientSchema } from "./schema";
 import { useClients } from "@/hooks/use-clients";
+import { Client } from "./schema";
 
-export function DataTable() {
-  const { data: clientsData, isLoading, error } = useClients();
-  const data = React.useMemo(() => clientsData || [], [clientsData]);
+interface DataTableProps {
+  initialData?: Client[];
+}
+
+export function DataTable({ initialData }: DataTableProps) {
+  const { data: clientsData, isLoading, error } = useClients(initialData);
+  
+  // Use data from query or fallback to initialData - ensures data is always available
+  const currentData = React.useMemo(
+    () => clientsData ?? initialData ?? [],
+    [clientsData, initialData]
+  );
+  
+  const data = currentData;
   const columns = clientColumns;
 
   // Filter data by client type
@@ -62,31 +74,49 @@ export function DataTable() {
     data,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      createdAt: false,
+    },
   });
   const individualTable = useDataTableInstance({
     data: individualClients,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      createdAt: false,
+    },
   });
   const businessTable = useDataTableInstance({
     data: businessClients,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      createdAt: false,
+    },
   });
   const financialInstitutionTable = useDataTableInstance({
     data: financialInstitutionClients,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      createdAt: false,
+    },
   });
   const merchantTable = useDataTableInstance({
     data: merchantClients,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      createdAt: false,
+    },
   });
   const governmentTable = useDataTableInstance({
     data: governmentClients,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      createdAt: false,
+    },
   });
 
   // Calculate statistics
@@ -106,8 +136,8 @@ export function DataTable() {
       client.complianceInfo.riskLevel === "critical",
   ).length;
 
-  // Show loading state (after all hooks are called)
-  if (isLoading) {
+  // Show loading state only if we don't have initialData (after all hooks are called)
+  if (isLoading && !initialData) {
     return (
       <div className="flex items-center justify-center p-8">
         <div className="text-muted-foreground">Loading clients...</div>

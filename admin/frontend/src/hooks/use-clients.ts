@@ -22,10 +22,12 @@ const clientsQueryKeys = {
 };
 
 // Get all clients
-export function useClients() {
+export function useClients(initialData?: Client[]) {
   return useQuery<Client[], AxiosError<ApiErrorResponse>>({
     queryKey: clientsQueryKeys.clients(),
     queryFn: () => clientsService.getAll(),
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 30 * 1000, // 30 seconds
     refetchInterval: 60 * 1000, // Refetch every minute
   });
@@ -42,11 +44,17 @@ export function useClient(id: string, enabled: boolean = true) {
 }
 
 // Get client details (full profile)
-export function useClientDetails(clientId: string, enabled: boolean = true) {
+export function useClientDetails(
+  clientId: string,
+  enabled: boolean = true,
+  initialData?: ClientDetails
+) {
   return useQuery<ClientDetails, AxiosError<ApiErrorResponse>>({
     queryKey: clientsQueryKeys.clientDetails(clientId),
     queryFn: () => clientsService.getClientDetails(clientId),
     enabled: enabled && !!clientId,
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 30 * 1000, // 30 seconds
   });
 }

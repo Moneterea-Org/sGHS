@@ -5,11 +5,13 @@ import { ColumnDef } from "@tanstack/react-table";
 import {
   CircleCheck,
   Loader,
-  EllipsisVertical,
+  Eye,
   Mail,
   Shield,
   Calendar,
   GripVertical,
+  FileText,
+  EllipsisVertical,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -203,31 +205,44 @@ export const staffColumns: ColumnDef<StaffListItem>[] = [
   },
   {
     id: "actions",
+    header: "Actions",
     cell: ({ row }) => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-            size="icon"
-          >
-            <EllipsisVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40">
-          <DropdownMenuItem asChild>
-            <Link href={`/platform/staff/details/${row.original.id}`}>
-              View Details
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href={`/platform/staff/audit-logs/${row.original.id}`}>
-              Audit Logs
-            </Link>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <div className="flex items-center gap-2">
+        {/* Core action button - visible */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8"
+          asChild
+        >
+          <Link href={`/platform/staff/details/${row.original.id}`}>
+            <Eye className="mr-1.5 h-3.5 w-3.5" />
+            View
+          </Link>
+        </Button>
+        
+        {/* Additional actions - in dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+              size="icon"
+            >
+              <EllipsisVertical className="h-4 w-4" />
+              <span className="sr-only">More actions</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem asChild>
+              <Link href={`/platform/audit-logs/details/${row.original.id}`}>
+                <FileText className="h-4 w-4 mr-2" />
+                Audit Logs
+              </Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     ),
     enableSorting: false,
   },

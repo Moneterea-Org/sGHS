@@ -3,16 +3,20 @@ import { AxiosError } from "axios";
 import { toast } from "sonner";
 
 import { accessControlService } from "@/services/access-control.service";
+import { PermissionResponseDto } from "@/types/access-control";
 import { ApiErrorResponse } from "@/types/staff";
 
 import { accessControlQueryKeys } from "./query-keys";
 
 // Get all permissions
-export function useAllPermissions() {
+export function useAllPermissions(initialData?: PermissionResponseDto[]) {
   return useQuery({
     queryKey: accessControlQueryKeys.permissionsList(),
     queryFn: accessControlService.getAllPermissions,
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
   });
 }
 

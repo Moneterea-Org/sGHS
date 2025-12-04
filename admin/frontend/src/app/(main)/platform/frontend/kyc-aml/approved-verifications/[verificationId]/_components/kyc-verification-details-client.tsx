@@ -39,11 +39,12 @@ import { Progress } from "@/components/ui/progress";
 import { useApproveRejectKyc, useReviewStep } from "@/hooks/frontend/use-kyc";
 import type { KycDetails } from "@/services/frontend/kyc.service";
 import type { ApprovedVerification } from "../../_components/schema";
+import type { PendingVerification } from "@/app/(main)/platform/frontend/kyc-aml/pending-verifications/_components/schema";
 import { ComplianceTracker } from "./compliance-tracker";
 import { DocumentStatus } from "./document-status";
 
 interface KYCVerificationDetailsClientProps {
-  verification: ApprovedVerification;
+  verification: ApprovedVerification | PendingVerification;
   kycDetails: KycDetails;
 }
 

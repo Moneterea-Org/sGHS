@@ -274,38 +274,57 @@ export const clientColumns: ColumnDef<z.infer<typeof clientSchema>>[] = [
     header: "Actions",
     cell: ({ row }) => {
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link
-                href={`/platform/frontend/clients/details/${row.original.id}`}
+        <div className="flex items-center gap-2">
+          {/* Core action buttons - visible */}
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8"
+            asChild
+          >
+            <Link
+              href={`/platform/frontend/clients/details/${row.original.id}`}
+            >
+              <Eye className="mr-1.5 h-3.5 w-3.5" />
+              View
+            </Link>
+          </Button>
+          {/* <Button
+            variant="outline"
+            size="sm"
+            className="h-8"
+            asChild
+          >
+            <Link href={`/platform/frontend/clients/edit/${row.original.id}`}>
+              <User className="mr-1.5 h-3.5 w-3.5" />
+              Edit
+            </Link>
+          </Button> */}
+          
+          {/* Additional actions - in dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+                size="icon"
               >
-                <Eye className="h-4 w-4 mr-2" />
-                View Details
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href={`/platform/frontend/clients/edit/${row.original.id}`}>
-                <User className="h-4 w-4 mr-2" />
-                Edit Client
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Wallet className="h-4 w-4 mr-2" />
-              View Wallet
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Download className="h-4 w-4 mr-2" />
-              Export Data
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+                <MoreHorizontal className="h-4 w-4" />
+                <span className="sr-only">More actions</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem>
+                <Wallet className="h-4 w-4 mr-2" />
+                View Wallet
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Download className="h-4 w-4 mr-2" />
+                Export Data
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       );
     },
   },

@@ -1,4 +1,5 @@
-import { EditForm } from "./_components/edit-form";
+import { staffServerService } from "@/services/staff.server";
+import { EditStaffPageClient } from "./_components/edit-staff-page-client";
 
 interface PageProps {
   params: Promise<{ uuid: string }>;
@@ -6,6 +7,17 @@ interface PageProps {
 
 export default async function Page({ params }: PageProps) {
   const { uuid } = await params;
+
+  // Fetch staff data server-side on page load
+  let initialStaffDetails = null;
+
+  try {
+    initialStaffDetails = await staffServerService.getStaffById(uuid);
+  } catch (error) {
+    console.error("Failed to fetch staff details server-side:", error);
+    // If server-side fetch fails, initialData will be null
+    // Client-side React Query will handle retry
+  }
 
   return (
     <div className="@container/main flex flex-col gap-4 md:gap-6">
@@ -19,7 +31,7 @@ export default async function Page({ params }: PageProps) {
           </p>
         </div>
       </div>
-      <EditForm uuid={uuid} />
+      <EditStaffPageClient uuid={uuid} initialStaffDetails={initialStaffDetails} />
     </div>
   );
 }

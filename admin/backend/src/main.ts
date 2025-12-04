@@ -11,7 +11,7 @@ async function bootstrap() {
 
   // Enable CORS with credentials
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: process.env.FRONTEND_URL || 'http://localhost:40000',
     credentials: true,
   });
 
@@ -27,7 +27,7 @@ async function bootstrap() {
     }),
   );
 
-  const port = 3000;
+  const port = 40000;
   await app.listen(port);
 
   console.log(`Application is running on: http://localhost:${port}`);

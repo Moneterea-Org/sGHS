@@ -14,7 +14,6 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { Badge } from "@/components/ui/badge";
 import { KycAmlOverview } from "./schema";
 
 interface RiskRatingChartProps {
@@ -26,13 +25,6 @@ const chartConfig = {
     label: "Users",
     color: "hsl(var(--chart-1))",
   },
-};
-
-const riskColors = {
-  LOW: "bg-green-500",
-  MEDIUM: "bg-yellow-500",
-  HIGH: "bg-orange-500",
-  PROHIBITED: "bg-red-500",
 };
 
 export function RiskRatingChart({ data }: RiskRatingChartProps) {
@@ -85,7 +77,7 @@ export function RiskRatingChart({ data }: RiskRatingChartProps) {
             <ChartTooltip content={<ChartTooltipContent />} />
             <Bar
               dataKey="count"
-              fill="var(--color-count)"
+              fill="var(--primary)"
               radius={[4, 4, 0, 0]}
             />
           </BarChart>

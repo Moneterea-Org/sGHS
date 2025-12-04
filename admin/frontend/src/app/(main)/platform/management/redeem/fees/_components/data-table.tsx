@@ -13,13 +13,13 @@ import { DataTableViewOptions } from "@/components/data-table/data-table-view-op
 import { redeemFeeColumns } from "./columns";
 import { CreateRedeemFeeDialog } from "./create-redeem-fee-dialog";
 
-export function DataTable({ data: initialData }: { data: RedeemFee[] }) {
+export function DataTable({ data: initialData }: { data?: RedeemFee[] }) {
   // Use the query hook for real-time updates
-  const { data: queryData, isLoading } = useRedeemFees();
-  
+  const { data: queryData } = useRedeemFees(initialData);
+
   // Use query data if available, otherwise fall back to initialData
   const data = React.useMemo(() => {
-    return queryData ?? initialData;
+    return queryData ?? initialData ?? [];
   }, [queryData, initialData]);
 
   const columns = redeemFeeColumns;
@@ -30,14 +30,6 @@ export function DataTable({ data: initialData }: { data: RedeemFee[] }) {
   });
 
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <p className="text-sm text-muted-foreground">Loading redeem fees...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="w-full flex-col justify-start gap-6">

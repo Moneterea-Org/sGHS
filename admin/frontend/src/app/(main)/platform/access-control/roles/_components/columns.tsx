@@ -221,47 +221,62 @@ export const roleColumns: ColumnDef<RoleResponseDto>[] = [
   },
   {
     id: "actions",
+    header: "Actions",
     cell: ({ row }) => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-            size="icon"
+      <div className="flex items-center gap-2">
+        {/* Core action buttons - visible */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8"
+          asChild
+        >
+          <Link
+            href={`/platform/access-control/roles/details/${row.original.id}`}
           >
-            <MoreVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40">
-          <DropdownMenuItem asChild>
-            <Link
-              href={`/platform/access-control/roles/details/${row.original.id}`}
+            <Eye className="mr-1.5 h-3.5 w-3.5" />
+            View
+          </Link>
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8"
+          asChild
+        >
+          <Link
+            href={`/platform/access-control/roles/edit/${row.original.id}`}
+          >
+            <Edit className="mr-1.5 h-3.5 w-3.5" />
+            Edit
+          </Link>
+        </Button>
+        
+        {/* Additional actions - in dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+              size="icon"
             >
-              <Eye className="mr-2 h-4 w-4" />
-              View Details
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link
-              href={`/platform/access-control/roles/edit/${row.original.id}`}
-            >
-              <Edit className="mr-2 h-4 w-4" />
-              Edit Role
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DeleteRoleDialog role={row.original}>
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={(e) => e.preventDefault()}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Delete Role
-            </DropdownMenuItem>
-          </DeleteRoleDialog>
-        </DropdownMenuContent>
-      </DropdownMenu>
+              <MoreVertical className="h-4 w-4" />
+              <span className="sr-only">More actions</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DeleteRoleDialog role={row.original}>
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={(e) => e.preventDefault()}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete Role
+              </DropdownMenuItem>
+            </DeleteRoleDialog>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     ),
     enableSorting: false,
   },

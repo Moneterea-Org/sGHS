@@ -1,3 +1,4 @@
+import { contentServerService } from "@/services/content.server";
 import { ContentEditor } from "./_components/content-editor";
 
 interface PageProps {
@@ -20,6 +21,17 @@ export default async function Page({ params }: PageProps) {
     );
   }
 
+  // Fetch initial content server-side on page load (default locale: "en")
+  let initialContent = {};
+
+  try {
+    initialContent = await contentServerService.getContent(contentType, "en");
+  } catch (error) {
+    console.error("Failed to fetch content server-side:", error);
+    // If server-side fetch fails, initialContent will be empty object
+    // Client-side will handle retry
+  }
+
   return (
     <div className="@container/main flex flex-col gap-6 md:gap-8">
       <div className="w-full max-w-full lg:max-w-6xl mx-auto px-4 pb-8">
@@ -32,7 +44,7 @@ export default async function Page({ params }: PageProps) {
           </p>
         </div>
         <div className="mt-8">
-          <ContentEditor contentType={contentType} />
+          <ContentEditor contentType={contentType} initialContent={initialContent} />
         </div>
       </div>
     </div>

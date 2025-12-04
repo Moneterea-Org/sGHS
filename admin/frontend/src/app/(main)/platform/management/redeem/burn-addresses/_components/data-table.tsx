@@ -13,16 +13,16 @@ import { DataTableViewOptions } from "@/components/data-table/data-table-view-op
 import { burnAddressColumns } from "./columns";
 import { AddBurnWalletDialog } from "./add-burn-wallet-dialog";
 
-export function DataTable({ data: initialData }: { data: BurnAddress[] }) {
+export function DataTable({ data: initialData }: { data?: BurnAddress[] }) {
   // Use the query hook for real-time updates
-  const { data: queryData, isLoading } = useBurnAddresses();
-  
+  const { data: queryData } = useBurnAddresses();
+
   // Use query data if available, otherwise fall back to initialData
   const data = React.useMemo(() => {
     if (queryData?.burnAddresses) {
       return queryData.burnAddresses;
     }
-    return initialData;
+    return initialData ?? [];
   }, [queryData, initialData]);
 
   const columns = burnAddressColumns;
@@ -33,14 +33,6 @@ export function DataTable({ data: initialData }: { data: BurnAddress[] }) {
   });
 
   const [isDialogOpen, setIsDialogOpen] = React.useState(false);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <p className="text-sm text-muted-foreground">Loading burn addresses...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="w-full flex-col justify-start gap-6">

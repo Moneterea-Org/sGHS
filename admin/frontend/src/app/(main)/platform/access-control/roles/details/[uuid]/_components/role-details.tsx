@@ -1,7 +1,8 @@
 "use client";
 
-import { Users, Shield, Calendar, Activity } from "lucide-react";
+import { Users, Shield, Calendar, Activity, Loader2, AlertCircle } from "lucide-react";
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,16 +15,53 @@ import { RoleOverview } from "./role-overview";
 
 interface RoleDetailsProps {
   roleId: string;
+  initialRole?: RoleResponseDto | null;
 }
 
-export function RoleDetails({ roleId }: RoleDetailsProps) {
-  const { data } = useRoleById(roleId);
+export function RoleDetails({ roleId, initialRole }: RoleDetailsProps) {
+  const { data, isLoading, isError, error } = useRoleById(
+    roleId,
+    initialRole ?? undefined
+  );
 
-  if (!data) {
-    return <div>Loading...</div>;
+  // Use data from query or fallback to initialRole - ensures data is always available
+  const role = data ?? initialRole;
+
+  // Show loading state only if we don't have initialRole
+  if (isLoading && !initialRole) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="flex flex-col items-center gap-2">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">
+            Loading role details...
+          </p>
+        </div>
+      </div>
+    );
   }
 
-  const role: RoleResponseDto = data;
+  if (isError && !role) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertTitle>Error</AlertTitle>
+        <AlertDescription>
+          {error?.message || "Failed to load role details. Please try again."}
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (!role) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px] border rounded-lg border-dashed">
+        <div className="text-center">
+          <p className="text-muted-foreground">Role not found.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="@container/main flex flex-col gap-4 md:gap-6">

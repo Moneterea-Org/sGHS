@@ -7,26 +7,34 @@ import {
   CreateRoleDto,
   UpdateRoleDto,
   UpdateRolePermissionsDto,
+  RoleResponseDto,
 } from "@/types/access-control";
 import { ApiErrorResponse } from "@/types/staff";
 
 import { accessControlQueryKeys } from "./query-keys";
 
 // Get all roles
-export function useAllRoles() {
+export function useAllRoles(initialData?: RoleResponseDto[]) {
   return useQuery({
     queryKey: accessControlQueryKeys.rolesList(),
     queryFn: accessControlService.getAllRoles,
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
   });
 }
 
 // Get single role by ID
-export function useRoleById(id: string) {
+export function useRoleById(id: string, initialData?: RoleResponseDto) {
   return useQuery({
     queryKey: accessControlQueryKeys.roleDetail(id),
     queryFn: () => accessControlService.getRoleById(id),
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     enabled: !!id,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
   });
 }
 

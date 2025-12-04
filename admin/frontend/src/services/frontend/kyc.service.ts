@@ -1,4 +1,6 @@
-import { Verification } from "@/app/(main)/platform/frontend/kyc-aml/pending-verifications/_components/schema";
+import { PendingVerification } from "@/app/(main)/platform/frontend/kyc-aml/pending-verifications/_components/schema";
+import { ApprovedVerification } from "@/app/(main)/platform/frontend/kyc-aml/approved-verifications/_components/schema";
+import { FailedVerification } from "@/app/(main)/platform/frontend/kyc-aml/failed-verifications/_components/schema";
 import { KycAmlOverview } from "@/app/(main)/platform/frontend/kyc-aml/overview/_components/schema";
 import api from "@/lib/axios";
 
@@ -123,7 +125,7 @@ export const kycService = {
   },
   // Get all pending verifications
   // This calls the admin backend API endpoint /kyc/staff/pending
-  getPendingVerifications: async (): Promise<Verification[]> => {
+  getPendingVerifications: async (): Promise<PendingVerification[]> => {
     try {
       const { data } = await api.get("/kyc/staff/pending", {
         params: {
@@ -133,7 +135,7 @@ export const kycService = {
       });
       
       // The API returns { data: [...], pagination: {...}, filters: {...} }
-      let result: Verification[] = [];
+      let result: PendingVerification[] = [];
       
       if (Array.isArray(data)) {
         result = data;
@@ -165,18 +167,18 @@ export const kycService = {
     }
   },
 
-  // This calls the admin backend API endpoint /kyc/staff/pending
-  getApprovedVerifications: async (): Promise<Verification[]> => {
+  // This calls the admin backend API endpoint /kyc/staff/approved
+  getApprovedVerifications: async (): Promise<ApprovedVerification[]> => {
     try {
       const { data } = await api.get("/kyc/staff/approved", {
         params: {
           page: 1,
-          limit: 100, // Get all pending verifications
+          limit: 100, // Get all approved verifications
         },
       });
       
       // The API returns { data: [...], pagination: {...}, filters: {...} }
-      let result: Verification[] = [];
+      let result: ApprovedVerification[] = [];
       
       if (Array.isArray(data)) {
         result = data;
@@ -208,18 +210,18 @@ export const kycService = {
     }
   },
 
-  // This calls the admin backend API endpoint /kyc/staff/pending
-  getFailedVerifications: async (): Promise<Verification[]> => {
+  // This calls the admin backend API endpoint /kyc/staff/failed
+  getFailedVerifications: async (): Promise<FailedVerification[]> => {
     try {
       const { data } = await api.get("/kyc/staff/failed", {
         params: {
           page: 1,
-          limit: 100, // Get all pending verifications
+          limit: 100, // Get all failed verifications
         },
       });
       
       // The API returns { data: [...], pagination: {...}, filters: {...} }
-      let result: Verification[] = [];
+      let result: FailedVerification[] = [];
       
       if (Array.isArray(data)) {
         result = data;

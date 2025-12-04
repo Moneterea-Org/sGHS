@@ -7,7 +7,6 @@
     "dev": "next dev --turbopack --port 40001",
     "dev:https": "next dev --turbopack --experimental-https --port 40001",
     "sync:content": "node ../../scripts/sync-content.js",
-    "prebuild": "npm run sync:content",
     "build": "next build",
     "start": "next start --port 40001",
     "test": "bun test",

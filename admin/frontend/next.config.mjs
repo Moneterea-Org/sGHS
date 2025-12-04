@@ -12,11 +12,6 @@ const nextConfig = {
   compiler: {
     removeConsole: process.env.NODE_ENV === "production",
   },
-  // Experimental: Skip static optimization for certain routes
-  experimental: {
-    // Skip static generation for error pages
-    skipTrailingSlashRedirect: true,
-  },
   async redirects() {
     return [
       {

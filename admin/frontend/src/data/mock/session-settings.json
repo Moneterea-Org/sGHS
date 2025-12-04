@@ -1,0 +1,55 @@
+{
+  "superAdmin": {
+    "mfa": {
+      "mfaRequired": false,
+      "requireHardwareKey": false
+    },
+    "ipRestrictions": {
+      "ipWhitelistEnabled": false,
+      "allowedIPs": ["127.0.0.1"]
+    },
+    "geographicRestrictions": {
+      "geoRestrictionEnabled": true,
+      "allowedCountries": ["GH", "US", "GB"],
+      "blockVPNs": false,
+      "vpnCheckEnabled": false
+    },
+    "sessionManagement": {
+      "maxSessionDuration": 30,
+      "idleTimeout": 10,
+      "maxConcurrentSessions": 2
+    },
+    "securityFeatures": {
+      "requireReauthForCritical": true,
+      "reauthValidityWindow": 5,
+      "trustedProxies": ["127.0.0.1"]
+    }
+  },
+  "staff": {
+    "businessHoursOnly": false,
+    "allowedHours": {
+      "start": 8,
+      "end": 18
+    },
+    "allowedDays": [1, 2, 3, 4, 5],
+    "timezone": "Africa/Accra",
+    "mfaRequired": false
+  },
+  "sessionPolicies": {
+    "regularStaff": {
+      "accessTokenExpiry": "15m",
+      "refreshTokenExpiry": "7d",
+      "maxSessionDuration": 120,
+      "idleTimeout": 15,
+      "maxConcurrentSessions": 5
+    },
+    "superAdmin": {
+      "accessTokenExpiry": "30m",
+      "refreshTokenExpiry": "1d",
+      "maxSessionDuration": 30,
+      "idleTimeout": 10,
+      "maxConcurrentSessions": 1
+    }
+  }
+}
+

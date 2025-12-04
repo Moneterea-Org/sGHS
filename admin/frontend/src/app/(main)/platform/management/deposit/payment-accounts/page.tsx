@@ -1,102 +1,20 @@
-"use client";
+import { paymentAccountsServerService } from "@/services/payment-accounts.server";
+import { PaymentAccountsPageClient } from "./_components/payment-accounts-page-client";
 
-import { Loader2, AlertCircle } from "lucide-react";
+export default async function Page() {
+  // Fetch payment accounts data server-side on page load
+  let initialPaymentAccounts: any[] = [];
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useAllPaymentAccounts } from "@/hooks/use-payment-accounts";
-
-import { DataTable } from "./_components/data-table";
-
-export default function Page() {
-  const { data, isLoading, isError, error } = useAllPaymentAccounts(undefined, true);
-
-  if (isLoading) {
-    return (
-      <div className="@container/main flex flex-col gap-4 md:gap-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              Fiat Accounts
-            </h1>
-            <p className="text-muted-foreground">
-              Manage fiat accounts for processing transactions.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center justify-center py-20">
-          <div className="flex flex-col items-center gap-2">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">
-              Loading fiat accounts...
-            </p>
-          </div>
-        </div>
-      </div>
+  try {
+    initialPaymentAccounts = await paymentAccountsServerService.getAll(
+      undefined,
+      true
     );
+  } catch (error) {
+    console.error("Failed to fetch payment accounts server-side:", error);
+    // If server-side fetch fails, initialPaymentAccounts will be empty array
+    // Client-side React Query will handle retry
   }
 
-  if (isError) {
-    return (
-      <div className="@container/main flex flex-col gap-4 md:gap-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              Fiat Accounts
-            </h1>
-            <p className="text-muted-foreground">
-              Manage fiat accounts for processing transactions.
-            </p>
-          </div>
-        </div>
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error</AlertTitle>
-          <AlertDescription>
-            {error?.message || "Failed to load fiat accounts. Please try again."}
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
-
-  if (!data || data.length === 0) {
-    return (
-      <div className="@container/main flex flex-col gap-4 md:gap-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              Fiat Accounts
-            </h1>
-            <p className="text-muted-foreground">
-              Manage fiat accounts for processing transactions.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center justify-center py-20 border rounded-lg border-dashed">
-          <div className="text-center">
-            <p className="text-muted-foreground">No fiat accounts found.</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Click &quot;Add Fiat Account&quot; to create your first fiat account.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="@container/main flex flex-col gap-4 md:gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Fiat Accounts
-          </h1>
-          <p className="text-muted-foreground">
-            Manage fiat accounts for processing transactions.
-          </p>
-        </div>
-      </div>
-      <DataTable data={data} />
-    </div>
-  );
+  return <PaymentAccountsPageClient initialPaymentAccounts={initialPaymentAccounts} />;
 }

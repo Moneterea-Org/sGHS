@@ -104,8 +104,9 @@ export function PermissionViewer({
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Resource</span>
               <Badge variant="outline" className="capitalize">
-                {permission.resource.replaceAll("_", " ") ??
-                  permission.resource.split("_").join(" ")}
+                {permission.resource?.replaceAll("_", " ") ||
+                  permission.resource?.split("_").join(" ") ||
+                  "N/A"}
               </Badge>
             </div>
             <div className="flex items-center justify-between">

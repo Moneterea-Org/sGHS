@@ -3,7 +3,13 @@ import { AxiosError } from "axios";
 import { toast } from "sonner";
 
 import { staffService } from "@/services/staff.service";
-import { ApiErrorResponse, UpdateStaffDto, StaffFilters } from "@/types/staff";
+import {
+  ApiErrorResponse,
+  UpdateStaffDto,
+  StaffFilters,
+  StaffListItem,
+  Staff,
+} from "@/types/staff";
 
 // Centralized query keys
 const staffQueryKeys = {
@@ -16,20 +22,27 @@ const staffQueryKeys = {
 };
 
 // Get all staff
-export function useAllStaff() {
+export function useAllStaff(initialData?: StaffListItem[]) {
   return useQuery({
     queryKey: staffQueryKeys.list(),
     queryFn: staffService.getAll,
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 5 * 60 * 1000,
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
   });
 }
 
 // Get single staff details
-export function useStaffById(id: string) {
+export function useStaffById(id: string, initialData?: Staff) {
   return useQuery({
     queryKey: staffQueryKeys.detail(id),
     queryFn: () => staffService.getById(id),
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     enabled: !!id,
+    staleTime: 5 * 60 * 1000,
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
   });
 }
 

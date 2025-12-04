@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { ColumnDef } from "@tanstack/react-table";
 import {
-  MoreHorizontal,
+  EllipsisVertical,
   Eye,
   Download,
   AlertTriangle,
@@ -216,7 +216,7 @@ export const auditLogColumns: ColumnDef<AuditLogPayload, unknown>[] = [
     accessorKey: "resource",
     header: "Resource",
     cell: ({ row }) => {
-      const resource = String(row.getValue("resource"));
+      const resource = row.original.resource;
       const resourceId = row.original.resourceId;
 
       return (
@@ -238,34 +238,36 @@ export const auditLogColumns: ColumnDef<AuditLogPayload, unknown>[] = [
     header: "Actions",
     cell: ({ row }) => {
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link href={`/platform/audit-logs/details/${row.original.id}`}>
-                <Eye className="h-4 w-4 mr-2" />
-                View Details
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-              <Download className="h-4 w-4 mr-2" />
-              Export Log
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link
-                href={`/platform/audit-logs/user-activity/${row.original.id}`}
-              >
-                <Activity className="h-4 w-4 mr-2" />
-                View User Activity
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/platform/audit-logs/details/${row.original.id}`}>
+              <Eye className="h-4 w-4 mr-2" />
+              View Details
+            </Link>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <EllipsisVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem>
+                <Download className="h-4 w-4 mr-2" />
+                Export Log
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  href={`/platform/audit-logs/user-activity/${row.original.id}`}
+                >
+                  <Activity className="h-4 w-4 mr-2" />
+                  View User Activity
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       );
     },
   },

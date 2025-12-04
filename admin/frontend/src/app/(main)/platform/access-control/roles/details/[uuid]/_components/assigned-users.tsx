@@ -19,7 +19,10 @@ interface AssignedUsersProps {
 }
 
 export function AssignedUsers({ users }: AssignedUsersProps) {
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string | undefined) => {
+    if (!status) {
+      return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300";
+    }
     switch (status.toLowerCase()) {
       case "active":
         return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300";
@@ -35,8 +38,10 @@ export function AssignedUsers({ users }: AssignedUsersProps) {
     }
   };
 
-  const getInitials = (firstName: string, lastName: string) => {
-    return `${firstName[0]}${lastName[0]}`.toUpperCase();
+  const getInitials = (firstName: string | undefined, lastName: string | undefined) => {
+    const first = firstName?.[0] || "";
+    const last = lastName?.[0] || "";
+    return `${first}${last}`.toUpperCase() || "??";
   };
 
   if (users.length === 0) {
@@ -74,10 +79,10 @@ export function AssignedUsers({ users }: AssignedUsersProps) {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-medium">
-                      {user.firstName} {user.lastName}
+                      {user.firstName || ""} {user.lastName || ""}
                     </p>
                     <Badge className={getStatusColor(user.status)}>
-                      {user.status.replace("_", " ")}
+                      {user.status?.replace("_", " ") || "Unknown"}
                     </Badge>
                   </div>
                   <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -86,16 +91,18 @@ export function AssignedUsers({ users }: AssignedUsersProps) {
                       {user.email}
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground capitalize">
-                    {user.department.replace("_", " ")}
-                  </p>
+                  {user.department && (
+                    <p className="text-xs text-muted-foreground capitalize">
+                      {user.department.replace("_", " ")}
+                    </p>
+                  )}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              {/* <div className="flex items-center gap-2">
                 <Button variant="ghost" size="sm">
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
-              </div>
+              </div> */}
             </div>
           ))}
         </div>

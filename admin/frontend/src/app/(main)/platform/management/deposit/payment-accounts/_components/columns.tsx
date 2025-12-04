@@ -5,7 +5,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EllipsisVertical, Building2, Smartphone, CreditCard, Pencil, Trash2, CircleCheck, Loader, Power } from "lucide-react";
@@ -124,50 +123,64 @@ export const paymentAccountColumns: ColumnDef<PaymentAccount>[] = [
   },
   {
     id: "actions",
+    header: "Actions",
     cell: ({ row }) => {
       const account = row.original;
       
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <div className="flex items-center gap-2">
+          {/* Core action buttons - visible */}
+          <EditPaymentAccountDialog account={account}>
             <Button
-              variant="ghost"
-              className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-              size="icon"
+              variant="outline"
+              size="sm"
+              className="h-8"
             >
-              <EllipsisVertical />
-              <span className="sr-only">Open menu</span>
+              <Pencil className="mr-1.5 h-3.5 w-3.5" />
+              Edit
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <EditPaymentAccountDialog account={account}>
-              <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                <Pencil className="mr-2 h-4 w-4" />
-                Edit
-              </DropdownMenuItem>
-            </EditPaymentAccountDialog>
-            <DropdownMenuSeparator />
-            <ToggleStatusDialog account={account}>
-              <DropdownMenuItem
-                onSelect={(e) => e.preventDefault()}
-                className={account.isActive ? "text-orange-600 focus:text-orange-600" : "text-green-600 focus:text-green-600"}
+          </EditPaymentAccountDialog>
+          
+          <ToggleStatusDialog account={account}>
+            <Button
+              variant="outline"
+              size="sm"
+              className={`h-8 ${
+                account.isActive 
+                  ? "text-orange-600 hover:text-orange-700" 
+                  : "text-green-600 hover:text-green-700"
+              }`}
+            >
+              <Power className="mr-1.5 h-3.5 w-3.5" />
+              {account.isActive ? "Deactivate" : "Activate"}
+            </Button>
+          </ToggleStatusDialog>
+          
+          {/* Additional actions - in dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+                size="icon"
               >
-                <Power className="mr-2 h-4 w-4" />
-                {account.isActive ? "Deactivate" : "Activate"}
-              </DropdownMenuItem>
-            </ToggleStatusDialog>
-            <DropdownMenuSeparator />
-            <DeletePaymentAccountDialog account={account}>
-              <DropdownMenuItem
-                onSelect={(e) => e.preventDefault()}
-                className="text-red-600 focus:text-red-600"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete
-              </DropdownMenuItem>
-            </DeletePaymentAccountDialog>
-          </DropdownMenuContent>
-        </DropdownMenu>
+                <EllipsisVertical className="h-4 w-4" />
+                <span className="sr-only">More actions</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DeletePaymentAccountDialog account={account}>
+                <DropdownMenuItem
+                  onSelect={(e) => e.preventDefault()}
+                  className="text-red-600 focus:text-red-600 focus:bg-red-50 dark:focus:bg-red-950"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </DropdownMenuItem>
+              </DeletePaymentAccountDialog>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       );
     },
     enableSorting: false,

@@ -11,20 +11,13 @@ import {
   CheckCircle2,
   Clock,
   XCircle,
-  EllipsisVertical,
+  Eye,
   TrendingUp,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
 import { PendingVerification } from "./schema";
 
@@ -249,28 +242,21 @@ export const pendingVerificationColumns: ColumnDef<PendingVerification>[] = [
   },
   {
     id: "actions",
+    header: "Actions",
     cell: ({ row }) => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-            size="icon"
-          >
-            <EllipsisVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40">
-          <DropdownMenuItem asChild>
-            <Link
-              href={`/platform/frontend/kyc-aml/pending-verifications/${row.original.id}`}
-            >
-              View Details
-            </Link>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-8"
+        asChild
+      >
+        <Link
+          href={`/platform/frontend/kyc-aml/pending-verifications/${row.original.id}`}
+        >
+          <Eye className="mr-1.5 h-3.5 w-3.5" />
+          View
+        </Link>
+      </Button>
     ),
     enableSorting: false,
   },

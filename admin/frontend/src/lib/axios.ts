@@ -63,7 +63,7 @@ api.interceptors.response.use(
       // We force a redirect to the login page to clear local state and force re-auth.
       // basePath is "/admin" so we need to include it
       if (typeof window !== "undefined") {
-        window.location.href = "/admin/auth/login";
+        window.location.href = "/auth/login";
       }
 
       // Reject the original promise to prevent the calling function from proceeding

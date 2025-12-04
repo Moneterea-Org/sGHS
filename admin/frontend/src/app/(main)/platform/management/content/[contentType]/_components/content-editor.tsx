@@ -14,25 +14,31 @@ import { cn } from "@/lib/utils";
 
 interface ContentEditorProps {
   contentType: string;
+  initialContent?: ContentNode;
 }
 
 interface ContentNode {
   [key: string]: string | ContentNode;
 }
 
-export function ContentEditor({ contentType }: ContentEditorProps) {
-  const [content, setContent] = useState<ContentNode>({});
+export function ContentEditor({ contentType, initialContent }: ContentEditorProps) {
+  const [content, setContent] = useState<ContentNode>(initialContent || {});
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [locale, setLocale] = useState("en");
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editValue, setEditValue] = useState("");
 
-  // Load content on mount
+  // Load content when locale changes (skip initial load if we have initialContent for "en")
   useEffect(() => {
-    loadContent();
+    // If we have initialContent and locale is "en", we already have the data
+    // Only load if locale is not "en" or if we don't have initialContent
+    if (locale !== "en" || !initialContent) {
+      loadContent();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contentType, locale]);
 
   const loadContent = async () => {
@@ -40,7 +46,7 @@ export function ContentEditor({ contentType }: ContentEditorProps) {
       setIsLoading(true);
       // Use absolute path since we're in a client component
       const basePath = typeof window !== "undefined" ? window.location.origin : "";
-      const response = await fetch(`${basePath}/admin/api/content/${contentType}?locale=${locale}`);
+      const response = await fetch(`${basePath}/api/content/${contentType}?locale=${locale}`);
       const data = await response.json();
       
       if (data.success) {
@@ -63,7 +69,7 @@ export function ContentEditor({ contentType }: ContentEditorProps) {
       setIsSaving(true);
       // Use absolute path since we're in a client component
       const basePath = typeof window !== "undefined" ? window.location.origin : "";
-      const response = await fetch(`${basePath}/admin/api/content/${contentType}`, {
+      const response = await fetch(`${basePath}/api/content/${contentType}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

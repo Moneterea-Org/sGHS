@@ -14,11 +14,11 @@ import { pendingDepositColumns } from "./columns";
 
 export function DataTable({ data: initialData }: { data: PendingDeposit[] }) {
   // Use the query hook for real-time updates
-  const { data: queryData, isLoading } = usePendingDeposits();
+  const { data: queryData, isLoading } = usePendingDeposits(initialData);
   
   // Use query data if available, otherwise fall back to initialData
   const data = React.useMemo(() => {
-    return queryData ?? initialData;
+    return queryData ?? initialData ?? [];
   }, [queryData, initialData]);
 
   const columns = pendingDepositColumns;
@@ -26,6 +26,9 @@ export function DataTable({ data: initialData }: { data: PendingDeposit[] }) {
     data,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      createdAt: false,
+    },
   });
 
   return (

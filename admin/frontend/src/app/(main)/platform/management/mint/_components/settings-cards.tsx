@@ -24,12 +24,13 @@ const settingsCards: SettingsCard[] = [{
   title: "Fees",
   description: "Manage our fees for minting. Fees are charged to the user/client for each mint transaction.",
   icon: Wallet,
-  href: "/platform/management/mint/fees",
-  badge: "Active",
+  // href: "/platform/management/mint/fees",
+  href: "#",
+  badge: "Coming Soon",
   badgeVariant: "default",
   isNew: true,
-  isComingSoon: false,
-  isDisabled: false
+  isComingSoon: true,
+  isDisabled: true
 }];
 interface SettingsCardsProps {
   className?: string;

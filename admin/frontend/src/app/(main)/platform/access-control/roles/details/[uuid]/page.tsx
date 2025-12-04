@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { accessControlServerService } from "@/services/access-control.server";
 
-import { RoleDetails } from "./_components/role-details";
-import roleData from "./data.json";
+import { RoleDetailsPageClient } from "./_components/role-details-page-client";
 
 interface PageProps {
   params: Promise<{ uuid: string }>;
@@ -13,6 +13,17 @@ interface PageProps {
 
 export default async function Page({ params }: PageProps) {
   const { uuid: roleId } = await params;
+
+  // Fetch role data server-side on page load
+  let initialRole = null;
+
+  try {
+    initialRole = await accessControlServerService.getRoleById(roleId);
+  } catch (error) {
+    console.error("Failed to fetch role server-side:", error);
+    // If server-side fetch fails, initialRole will be null
+    // Client-side React Query will handle retry
+  }
 
   return (
     <div className="@container/main flex flex-col gap-4 md:gap-6">
@@ -26,7 +37,7 @@ export default async function Page({ params }: PageProps) {
           </Button>
         </div>
       </div>
-      <RoleDetails roleId={roleId} />
+      <RoleDetailsPageClient roleId={roleId} initialRole={initialRole} />
     </div>
   );
 }

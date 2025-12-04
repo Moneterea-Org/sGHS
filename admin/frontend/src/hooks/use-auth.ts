@@ -116,10 +116,12 @@ export function useStaffLogin() {
  * Get current authenticated staff
  * This is the primary source of truth for auth state
  */
-export function useStaff() {
+export function useStaff(initialData?: AuthStaff) {
   return useQuery<AuthStaff>({
     queryKey: ["currentUser"],
     queryFn: authService.me,
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
     retry: false, // Don't retry on 401 - let interceptor handle it

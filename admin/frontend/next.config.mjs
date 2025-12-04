@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  basePath: "/admin",
+  // basePath: "/admin",
   trailingSlash: false,
   compiler: {
     removeConsole: process.env.NODE_ENV === "production",

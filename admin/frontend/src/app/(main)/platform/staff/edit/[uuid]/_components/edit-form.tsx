@@ -14,7 +14,7 @@ import {
   useStaffById,
   useUpdateStaffProfile,
 } from "@/hooks/use-staff";
-import { UpdateStaffDto } from "@/types/staff";
+import { Staff, UpdateStaffDto } from "@/types/staff";
 
 import { BioForm } from "./bio-form";
 import { EmergencyContactForm } from "./emergency-contact-form";
@@ -24,14 +24,21 @@ import { editStaffSchema, type EditStaffFormData } from "./types";
 
 interface EditFormProps {
   uuid: string;
+  initialStaffDetails?: Staff | null;
 }
 
-export function EditForm({ uuid }: EditFormProps) {
+export function EditForm({ uuid, initialStaffDetails }: EditFormProps) {
   const { staff } = useAuth();
 
-  const { data, isLoading, isError, error } = useStaffById(uuid);
+  const { data, isLoading, isError, error } = useStaffById(
+    uuid,
+    initialStaffDetails ?? undefined
+  );
   const updateStaffMutation = useUpdateStaffProfile();
   const updateStaffMutationByAdmin = useAdminUpdateStaffProfile(uuid);
+
+  // Use data from query or fallback to initialData - ensures data is always available
+  const currentStaffDetails = data ?? initialStaffDetails;
 
   const form = useForm<EditStaffFormData>({
     resolver: zodResolver(editStaffSchema),
@@ -57,31 +64,32 @@ export function EditForm({ uuid }: EditFormProps) {
   });
 
   useEffect(() => {
-    if (data) {
+    if (currentStaffDetails) {
       form.reset({
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
-        phone: data.phone ?? "",
-        address: data.address ?? "",
+        firstName: currentStaffDetails.firstName,
+        lastName: currentStaffDetails.lastName,
+        email: currentStaffDetails.email,
+        phone: currentStaffDetails.phone ?? "",
+        address: currentStaffDetails.address ?? "",
         emergencyContact: {
-          name: data.emergencyContact?.name ?? "",
-          relationship: data.emergencyContact?.relationship ?? "",
-          phone: data.emergencyContact?.phone ?? "",
+          name: currentStaffDetails.emergencyContact?.name ?? "",
+          relationship: currentStaffDetails.emergencyContact?.relationship ?? "",
+          phone: currentStaffDetails.emergencyContact?.phone ?? "",
         },
         employmentDetails: {
-          employeeId: data.employmentDetails.employeeId ?? "",
-          hireDate: data.employmentDetails.hireDate ?? "",
-          salary: data.employmentDetails.salary ?? 0,
-          contractType: data.employmentDetails.contractType ?? "",
-          workLocation: data.employmentDetails.workLocation ?? "",
+          employeeId: currentStaffDetails.employmentDetails.employeeId ?? "",
+          hireDate: currentStaffDetails.employmentDetails.hireDate ?? "",
+          salary: currentStaffDetails.employmentDetails.salary ?? 0,
+          contractType: currentStaffDetails.employmentDetails.contractType ?? "",
+          workLocation: currentStaffDetails.employmentDetails.workLocation ?? "",
         },
-        bio: data.bio ?? "",
+        bio: currentStaffDetails.bio ?? "",
       });
     }
-  }, [data, form]);
+  }, [currentStaffDetails, form]);
 
-  if (isLoading) {
+  // Show loading state only if we don't have initialData
+  if (isLoading && !initialStaffDetails) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
@@ -92,7 +100,7 @@ export function EditForm({ uuid }: EditFormProps) {
     );
   }
 
-  if (!staff || !data) {
+  if (!staff || !currentStaffDetails) {
     return null;
   }
 
@@ -113,7 +121,7 @@ export function EditForm({ uuid }: EditFormProps) {
       workLocation: values.employmentDetails.workLocation,
     };
 
-    if (staff.role === "Super Administrator" && data.id !== staff.id) {
+    if (staff.role === "Super Administrator" && currentStaffDetails.id !== staff.id) {
       // Update other staff profile
       updateStaffMutationByAdmin.mutate(payload);
     } else {
@@ -122,12 +130,14 @@ export function EditForm({ uuid }: EditFormProps) {
     }
   };
 
-  if (isError) {
+  if (isError && !currentStaffDetails) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <p className="text-destructive mb-2">Failed to load staff details</p>
-          <p className="text-sm text-muted-foreground">{error.message}</p>
+          <p className="text-sm text-muted-foreground">
+            {error?.message || "An error occurred while loading staff details"}
+          </p>
         </div>
       </div>
     );

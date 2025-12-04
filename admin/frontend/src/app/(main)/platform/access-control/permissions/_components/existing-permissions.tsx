@@ -119,7 +119,7 @@ export function ExistingPermissions({
               <SelectItem value="all">All Resources</SelectItem>
               {resources.map((resource) => (
                 <SelectItem key={resource} value={resource}>
-                  {resource.replace("_", " ")}
+                  {resource?.replace("_", " ") || resource}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -197,7 +197,7 @@ export function ExistingPermissions({
                       {permission.value}
                     </Badge>
                     <Badge variant="outline" className="text-xs capitalize">
-                      {permission.resource.replace("_", " ")}
+                      {permission.resource?.replace("_", " ") || "N/A"}
                     </Badge>
                     <Badge variant="outline" className="text-xs">
                       {permission.action}

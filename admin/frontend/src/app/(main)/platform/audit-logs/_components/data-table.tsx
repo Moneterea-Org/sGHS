@@ -65,14 +65,22 @@ const EXPORT_FORMATS: ExportOption[] = [
   },
 ];
 
-export function AuditLogsDataTable() {
-  const { data, refetch, isLoading } = useAllStaffAuditLogs() as {
+interface AuditLogsDataTableProps {
+  initialData?: AuditLogPayload[];
+}
+
+export function AuditLogsDataTable({ initialData }: AuditLogsDataTableProps) {
+  const { data, refetch, isLoading } = useAllStaffAuditLogs(initialData) as {
     data: AuditLogPayload[] | undefined;
     refetch: () => void;
     isLoading: boolean;
   };
 
-  const [filteredData, setFilteredData] = useState<AuditLogPayload[]>([]);
+  // Use data from query or fallback to initialData - ensures data is always available
+  const currentData = data ?? initialData ?? [];
+
+  // Initialize filteredData with currentData to prevent empty state flash
+  const [filteredData, setFilteredData] = useState<AuditLogPayload[]>(currentData);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [severityFilter, setSeverityFilter] = useState<string>("all");
@@ -85,12 +93,17 @@ export function AuditLogsDataTable() {
     data: filteredData,
     columns: auditLogColumns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: { description: false, ipAddress: false, resource: false },
   });
 
   useEffect(() => {
-    if (!data) return;
+    // Use currentData which already handles data ?? initialData
+    if (!currentData || currentData.length === 0) {
+      setFilteredData([]);
+      return;
+    }
 
-    let filtered = [...data];
+    let filtered = [...currentData];
 
     if (searchTerm) {
       const lowerSearchTerm = searchTerm.toLowerCase();
@@ -123,7 +136,7 @@ export function AuditLogsDataTable() {
     }
 
     setFilteredData(filtered);
-  }, [data, searchTerm, statusFilter, severityFilter, dateFrom, dateTo]);
+  }, [currentData, searchTerm, statusFilter, severityFilter, dateFrom, dateTo]);
 
   const handleTabChange = useCallback((value: string) => {
     setStatusFilter("all");
@@ -157,7 +170,7 @@ export function AuditLogsDataTable() {
   }, []);
 
   const handleExport = async (format: ExportFormat): Promise<void> => {
-    if (!data || data.length === 0) {
+    if (!currentData || currentData.length === 0) {
       toast.error("No data available to export");
       return;
     }
@@ -224,7 +237,7 @@ export function AuditLogsDataTable() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={isLoading || !data || data.length === 0}
+                disabled={isLoading || !currentData || currentData.length === 0}
               >
                 <Download className="h-4 w-4 mr-2" />
                 Export All
@@ -234,7 +247,7 @@ export function AuditLogsDataTable() {
               <DialogHeader>
                 <DialogTitle>Export Audit Logs</DialogTitle>
                 <DialogDescription>
-                  Choose a format to export {data?.length ?? 0} audit log entries
+                  Choose a format to export {currentData?.length ?? 0} audit log entries
                 </DialogDescription>
               </DialogHeader>
 
@@ -279,7 +292,7 @@ export function AuditLogsDataTable() {
               <div className="flex items-start gap-2 p-3 bg-muted rounded-md text-sm">
                 <div className="text-muted-foreground mt-0.5">ℹ️</div>
                 <p className="text-muted-foreground">
-                  The export will include all {data?.length ?? 0} records with
+                  The export will include all {currentData?.length ?? 0} records with
                   complete metadata and filtering information.
                 </p>
               </div>
@@ -324,10 +337,10 @@ export function AuditLogsDataTable() {
       />
 
       {/* Summary Cards */}
-      <SummaryCards data={data} />
+      <SummaryCards data={currentData} />
 
       {/* Filter Tabs */}
-      <FilterTabs data={data} table={table} handleTabChange={handleTabChange} />
+      <FilterTabs data={currentData} table={table} handleTabChange={handleTabChange} />
     </div>
   );
 }

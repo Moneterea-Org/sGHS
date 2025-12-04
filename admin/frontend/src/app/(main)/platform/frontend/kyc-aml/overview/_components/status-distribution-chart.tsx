@@ -87,17 +87,17 @@ export function StatusDistributionChart({
             <ChartTooltip content={<ChartTooltipContent />} />
             <Bar
               dataKey="count"
-              fill="var(--color-count)"
+              fill="var(--primary)"
               radius={[4, 4, 0, 0]}
             />
             <Bar
               dataKey="individual"
-              fill="var(--color-individual)"
+              fill="var(--chart-4)"
               radius={[4, 4, 0, 0]}
             />
             <Bar
               dataKey="business"
-              fill="var(--color-business)"
+              fill="var(--chart-3)"
               radius={[4, 4, 0, 0]}
             />
           </BarChart>

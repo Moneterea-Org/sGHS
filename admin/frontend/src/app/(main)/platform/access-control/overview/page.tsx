@@ -1,140 +1,33 @@
-"use client";
+import { accessControlServerService } from "@/services/access-control.server";
+import { AccessControlPageClient } from "./_components/access-control-page-client";
 
-import { Shield, Users, Key, UserCheck } from "lucide-react";
+export default async function AccessControlPage() {
+  // Fetch all data server-side in parallel
+  let initialRoles: any[] = [];
+  let initialPermissions: any[] = [];
+  let initialUserAssignments: any[] = [];
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAccessControlOverview } from "@/hooks/access-control/access-control-overview";
+  try {
+    const [roles, permissions, userAssignments] = await Promise.all([
+      accessControlServerService.getAllRoles().catch(() => []),
+      accessControlServerService.getAllPermissions().catch(() => []),
+      accessControlServerService.getUserAssignments().catch(() => []),
+    ]);
 
-import { DataTable } from "./_components/data-table";
-
-export default function AccessControlPage() {
-  const { data, stats, isLoading, isError, refetch } =
-    useAccessControlOverview();
-
-  if (isLoading) {
-    return (
-      <div className="@container/main flex flex-col gap-4 md:gap-6">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-4 text-muted-foreground">
-              Loading access control data...
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="@container/main flex flex-col gap-4 md:gap-6">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <p className="text-destructive">
-              Error loading access control data
-            </p>
-            <Button
-              variant="outline"
-              className="mt-4"
-              onClick={() => refetch()}
-            >
-              Retry
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
+    initialRoles = roles;
+    initialPermissions = permissions;
+    initialUserAssignments = userAssignments;
+  } catch (error) {
+    console.error("Failed to fetch access control data server-side:", error);
+    // If server-side fetch fails, initialData will be empty arrays
+    // Client-side React Query will handle retry
   }
 
   return (
-    <div className="@container/main flex flex-col gap-4 md:gap-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            sGHS Platform Access Control
-          </h1>
-          <p className="text-muted-foreground">
-            Manage roles, permissions, and user access control for the sGHS
-            platform. Configure RBAC policies to ensure secure and compliant
-            operations.
-          </p>
-        </div>
-      </div>
-
-      {/* Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Shield className="h-4 w-4" />
-              All Access Control
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
-            <p className="text-xs text-muted-foreground">
-              Total items across all categories
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              Roles
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
-              {stats.roles}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {stats.systemRoles} system, {stats.customRoles} custom
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Key className="h-4 w-4" />
-              Permissions
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">
-              {stats.permissions}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {stats.activePermissions} active
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <UserCheck className="h-4 w-4" />
-              User Assignments
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-purple-600">
-              {stats.userAssignments}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Staff with role assignments
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Data Table with built-in tabs */}
-      <DataTable data={data} />
-    </div>
+    <AccessControlPageClient
+      initialRoles={initialRoles}
+      initialPermissions={initialPermissions}
+      initialUserAssignments={initialUserAssignments}
+    />
   );
 }

@@ -13,13 +13,17 @@ import { DataTableViewOptions } from "@/components/data-table/data-table-view-op
 import { paymentAccountColumns } from "./columns";
 import CreatePaymentAccountDialog from "./create-payment-account-dialog";
 
-export function DataTable({ data: initialData }: { data: PaymentAccount[] }) {
+export function DataTable({ data: initialData }: { data?: PaymentAccount[] }) {
   // Use the query hook for real-time updates
-  const { data: queryData, isLoading } = useAllPaymentAccounts(undefined, true);
-  
+  const { data: queryData } = useAllPaymentAccounts(
+    undefined,
+    true,
+    initialData
+  );
+
   // Use query data if available, otherwise fall back to initialData
   const data = React.useMemo(() => {
-    return queryData ?? initialData;
+    return queryData ?? initialData ?? [];
   }, [queryData, initialData]);
 
   const columns = paymentAccountColumns;

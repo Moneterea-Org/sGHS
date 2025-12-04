@@ -17,11 +17,11 @@ export type ThemeMode = (typeof THEME_MODE_VALUES)[number];
 
 export const THEME_PRESET_OPTIONS = [
   {
-    label: "Default ( Two Ghana Cedis )",
+    label: "Tumtum",
     value: "default",
     primary: {
-      light: "oklch(0.4967 0.1235 54.6866)",
-      dark: "oklch(0.7954 0.1244 82.0351)",
+      light: "oklch(0 0 0)",
+      dark: "oklch(1 0 0)"
     },
   },
   {
@@ -55,7 +55,7 @@ export const THEME_PRESET_OPTIONS = [
       light: "oklch(0.5483 0.1034 300.4838)",
       dark: "oklch(0.7404 0.0452 306.3652)",
     },
-  },
+  }
 ] as const;
 
 export const THEME_PRESET_VALUES = THEME_PRESET_OPTIONS.map((p) => p.value);

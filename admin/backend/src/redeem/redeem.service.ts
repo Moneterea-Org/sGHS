@@ -18,7 +18,7 @@ import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
 import { Request } from 'express';
 import * as crypto from 'crypto';
 import { AddBurnWalletDto } from './dto/burn-wallet.dto';
-import { Decimal } from '@prisma/client/runtime/binary';
+import { Decimal } from '@prisma/client/runtime/library';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 
 @Injectable()

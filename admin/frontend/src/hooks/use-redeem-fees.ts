@@ -18,11 +18,14 @@ export const redeemFeesQueryKeys = {
 };
 
 // Get all redeem fees
-export function useRedeemFees() {
+export function useRedeemFees(initialData?: RedeemFee[]) {
   return useQuery<RedeemFee[]>({
     queryKey: redeemFeesQueryKeys.fees(),
     queryFn: () => redeemFeesService.getFees(),
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 30 * 1000, // 30 seconds
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
   });
 }
 

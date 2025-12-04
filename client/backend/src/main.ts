@@ -31,7 +31,7 @@ async function bootstrap() {
     }),
   );
 
-  const port = 3001;
+  const port = 40003;
   await app.listen(port, '0.0.0.0');
 
   console.log(

@@ -26,18 +26,23 @@ import { RoleResponseDto } from "@/types/access-control";
 import { AddRoleDialog } from "./add-role-dialog";
 import { roleColumns } from "./columns";
 
-export function DataTable() {
-  const { data: initialData } = useAllRoles();
+export function DataTable({ data: initialDataProp }: { data?: RoleResponseDto[] }) {
+  // Use the query hook for real-time updates
+  const { data: queryData } = useAllRoles(initialDataProp);
+
+  // Use query data if available, otherwise fall back to initialDataProp
+  const currentData = React.useMemo(() => {
+    return queryData ?? initialDataProp ?? [];
+  }, [queryData, initialDataProp]);
 
   const [data, setData] = React.useState<RoleResponseDto[]>(
-    () => initialData ?? []
+    () => currentData
   );
 
+  // Update local state when currentData changes (from server or React Query)
   React.useEffect(() => {
-    if (initialData) {
-      setData(initialData);
-    }
-  }, [initialData]);
+    setData(currentData);
+  }, [currentData]);
 
   const handleDeleteRole = (roleId: string) => {
     setData((prev) => prev.filter((role) => role.id !== roleId));
@@ -60,16 +65,28 @@ export function DataTable() {
     data,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      updatedAt: false,
+    },
   });
 
   const handleRoleAdded = (newRole: RoleResponseDto) => {
     setData((prev) => [newRole, ...prev]);
   };
 
-  // Filter data by status for tabs
-  const activeRoles = data.filter((role) => role.status === "Active");
-  const systemRoles = data.filter((role) => role.type === "System");
-  const customRoles = data.filter((role) => role.type === "Custom");
+  // Filter data by status for tabs - use currentData for accurate counts
+  const activeRoles = React.useMemo(
+    () => currentData.filter((role) => role.status === "Active"),
+    [currentData]
+  );
+  const systemRoles = React.useMemo(
+    () => currentData.filter((role) => role.type === "System"),
+    [currentData]
+  );
+  const customRoles = React.useMemo(
+    () => currentData.filter((role) => role.type === "Custom"),
+    [currentData]
+  );
 
   return (
     <Tabs defaultValue="all" className="w-full flex-col justify-start gap-6">
@@ -94,7 +111,7 @@ export function DataTable() {
         </Select>
         <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 @4xl/main:flex">
           <TabsTrigger value="all">
-            All Roles <Badge variant="secondary">{data.length}</Badge>
+            All Roles <Badge variant="secondary">{currentData.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="active">
             <Shield className="mr-2 h-4 w-4" />
@@ -149,7 +166,7 @@ export function DataTable() {
                 const activeIds = new Set(newRoles.map((r) => r.id));
 
                 // Preserve other roles in their existing order
-                const otherRoles = prev.filter((r) => !activeIds.has(r.id));
+                const otherRoles = currentData.filter((r) => !activeIds.has(r.id));
 
                 // Merge: keep non-active roles in place, append reordered actives
                 return [...otherRoles, ...newRoles];
@@ -180,7 +197,7 @@ export function DataTable() {
             })}
             columns={columns}
             onReorder={(newRoles) => {
-              const otherRoles = data.filter((role) => role.type !== "System");
+              const otherRoles = currentData.filter((role) => role.type !== "System");
               setData([...otherRoles, ...newRoles]);
             }}
           />
@@ -208,7 +225,7 @@ export function DataTable() {
             })}
             columns={columns}
             onReorder={(newRoles) => {
-              const otherRoles = data.filter((role) => role.type !== "Custom");
+              const otherRoles = currentData.filter((role) => role.type !== "Custom");
               setData([...otherRoles, ...newRoles]);
             }}
           />

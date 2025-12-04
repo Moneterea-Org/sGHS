@@ -12,6 +12,7 @@ import { Loader2 } from "lucide-react";
 
 interface TierCardProps {
   tier: "TIER_1" | "TIER_2" | "TIER_3";
+  initialTierDetails?: TierDetails | null;
 }
 
 const tierConfig = {
@@ -35,13 +36,21 @@ const tierConfig = {
   },
 };
 
-export function TierCard({ tier }: TierCardProps) {
+export function TierCard({ tier, initialTierDetails }: TierCardProps) {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const { data: tierDetails, isLoading, error } = useTierDetails(tier);
+  const { data: queryTierDetails, isLoading, error } = useTierDetails(
+    tier,
+    true,
+    initialTierDetails ?? undefined
+  );
   const config = tierConfig[tier];
   const Icon = config.icon;
 
-  if (isLoading) {
+  // Use data from query or fallback to initialTierDetails - ensures data is always available
+  const tierDetails = queryTierDetails ?? initialTierDetails;
+
+  // Show loading state only if we don't have initialTierDetails
+  if (isLoading && !initialTierDetails) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[1, 2, 3].map((i) => (

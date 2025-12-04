@@ -38,12 +38,13 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useApproveRejectKyc, useReviewStep } from "@/hooks/frontend/use-kyc";
 import type { KycDetails } from "@/services/frontend/kyc.service";
-import type { PendingVerification } from "../../_components/schema";
+import type { FailedVerification } from "../../_components/schema";
+import type { PendingVerification } from "@/app/(main)/platform/frontend/kyc-aml/pending-verifications/_components/schema";
 import { ComplianceTracker } from "./compliance-tracker";
 import { DocumentStatus } from "./document-status";
 
 interface KYCVerificationDetailsClientProps {
-  verification: PendingVerification;
+  verification: FailedVerification | PendingVerification;
   kycDetails: KycDetails;
 }
 

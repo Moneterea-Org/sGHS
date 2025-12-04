@@ -17,7 +17,7 @@ export const kycServerService = {
   /**
    * Get KYC/AML Overview data (server-side)
    */
-  getKycAmlOverview: async (): Promise<KycAmlOverview> => {
+  getKycAmlOverview: async (): Promise<KycAmlOverview | null> => {
     const cookieStore = await cookies();
     const cookieHeader = cookieStore
       .getAll()
@@ -34,7 +34,22 @@ export const kycServerService = {
     });
 
     if (!response.ok) {
-      throw new Error(`Failed to fetch KYC/AML overview: ${response.statusText}`);
+      // Handle 401 (Unauthorized) gracefully - return null instead of throwing
+      if (response.status === 401) {
+        console.warn("Unauthorized: Failed to fetch KYC/AML overview (401)");
+        return null;
+      }
+      // For server errors (500+), log and return null to prevent page crash
+      if (response.status >= 500) {
+        console.error(
+          `Server error: Failed to fetch KYC/AML overview (${response.status}): ${response.statusText}`
+        );
+        return null;
+      }
+      // For client errors (400-499, excluding 401), throw to surface the issue
+      throw new Error(
+        `Failed to fetch KYC/AML overview: ${response.status} ${response.statusText}`
+      );
     }
 
     return response.json();

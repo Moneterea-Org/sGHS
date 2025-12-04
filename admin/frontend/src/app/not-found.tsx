@@ -1,13 +1,27 @@
-// Prevent static generation - this page must be rendered dynamically
+// Force runtime rendering - prevent static generation
 export const dynamic = 'force-dynamic';
 export const dynamicParams = true;
 export const revalidate = 0;
 
-export default function NotFound() {
+// Prevent static generation by making it async
+export default async function NotFound() {
+  // Ensure this is always rendered at runtime, not statically
+  await Promise.resolve();
+  
+  // Use a simple div with minimal styling to avoid any component dependencies
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: '0.5rem', textAlign: 'center' }}>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 600 }}>Page not found.</h1>
-      <p style={{ color: '#666' }}>
+    <div style={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      alignItems: 'center', 
+      justifyContent: 'center', 
+      minHeight: '100vh', 
+      gap: '0.5rem', 
+      textAlign: 'center',
+      fontFamily: 'system-ui, -apple-system, sans-serif'
+    }}>
+      <h1 style={{ fontSize: '1.5rem', fontWeight: 600, margin: 0 }}>Page not found.</h1>
+      <p style={{ color: '#666', margin: 0 }}>
         The page you are looking for could not be found.
       </p>
       <a
@@ -24,6 +38,7 @@ export default function NotFound() {
           textDecoration: 'none',
           fontSize: '0.875rem',
           fontWeight: 500,
+          marginTop: '0.5rem',
         }}
       >
         Go back home

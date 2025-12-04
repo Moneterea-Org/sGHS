@@ -7,7 +7,7 @@ WORKDIR /app
 ########################################
 FROM base AS deps
 
-# Copy only package files FROM THE CURRENT FOLDER (admin/frontend)
+# Copy only package files from *frontend* folder (this is the context root)
 COPY package.json bun.lock* ./
 
 RUN bun install --no-save --frozen-lockfile
@@ -18,16 +18,11 @@ RUN bun install --no-save --frozen-lockfile
 FROM base AS builder
 WORKDIR /app
 
-# Copy node_modules from deps
+# Copy installed node_modules from deps
 COPY --from=deps /app/node_modules ./node_modules
 
-# Copy entire frontend folder (you are already in admin/frontend)
+# Copy the rest of the frontend code
 COPY . .
-
-# Copy shared folders FROM ROOT OF PROJECT
-# These paths assume Dokploy build context = repo root
-COPY ../content ./content
-COPY ../scripts ./scripts
 
 # Build Next.js app
 RUN bun run build
@@ -43,11 +38,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-# Create runtime user
+# Create a non-root user
 RUN addgroup --system --gid 1001 nodejs \
     && adduser --system --uid 1001 nextjs
 
-# Copy the built standalone app
+# Copy standalone Next.js output
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static

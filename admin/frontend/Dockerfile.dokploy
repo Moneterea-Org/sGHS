@@ -1,6 +1,6 @@
 # Dokploy-optimized Dockerfile for Admin Next.js frontend
-# This Dockerfile is designed to work with Dokploy's deployment system
-# Build context should be set to admin/frontend (service directory) in Dokploy
+# Build context: . (repository root)
+# This Dockerfile is located at: admin/frontend/Dockerfile.dokploy
 
 # Build stage
 FROM node:20-alpine AS build
@@ -10,17 +10,46 @@ WORKDIR /app
 # Install build dependencies
 RUN apk add --no-cache git
 
-# Copy package files
-COPY package*.json ./
+# Set up directory structure to match package.json expectations
+# The sync:content script expects to run from admin/frontend/ with ../../scripts
+RUN mkdir -p admin/frontend
+
+# Copy content and scripts directories to root (needed for sync script)
+COPY content ./content
+COPY scripts ./scripts
+
+# Copy package files for frontend
+COPY admin/frontend/package*.json ./admin/frontend/
+
+# Copy frontend source code and configuration files
+COPY admin/frontend/src ./admin/frontend/src
+COPY admin/frontend/public ./admin/frontend/public
+COPY admin/frontend/next.config.mjs ./admin/frontend/
+COPY admin/frontend/postcss.config.mjs ./admin/frontend/
+COPY admin/frontend/tsconfig.json ./admin/frontend/
+COPY admin/frontend/components.json ./admin/frontend/
+COPY admin/frontend/eslint.config.mjs ./admin/frontend/
+
+# Change to frontend directory for npm commands
+WORKDIR /app/admin/frontend
 
 # Install all dependencies (including dev dependencies for build)
 RUN npm ci && npm cache clean --force
 
-# Copy source code and configuration files
-COPY . .
+# Run content sync manually before build
+# The sync script expects to run from root with proper directory structure
+WORKDIR /app
+RUN node scripts/sync-content.js || \
+    (mkdir -p admin/frontend/src/content && cp content/backend/*.json admin/frontend/src/content/ 2>/dev/null || true)
+
+# Change back to frontend directory for build
+WORKDIR /app/admin/frontend
+
+# Modify package.json to use absolute path for sync:content script
+# This ensures the script can be found regardless of working directory
+RUN node -e "const fs=require('fs'); const pkg=JSON.parse(fs.readFileSync('package.json')); pkg.scripts['sync:content']='node /app/scripts/sync-content.js'; fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));"
 
 # Build the Next.js application
-# This creates the .next folder with optimized production build
 RUN npm run build
 
 # Production stage
@@ -32,16 +61,20 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# Set up directory structure
+RUN mkdir -p admin/frontend
+
 # Install production dependencies only
 # Skip scripts (prepare hook runs husky which is a dev dependency)
-COPY package*.json ./
+COPY admin/frontend/package*.json ./admin/frontend/
+WORKDIR /app/admin/frontend
 RUN npm ci --only=production --ignore-scripts && npm cache clean --force
 
 # Copy built application from build stage
-COPY --from=build /app/.next ./.next
-COPY --from=build /app/public ./public
-COPY --from=build /app/next.config.mjs ./
-COPY --from=build /app/package.json ./
+COPY --from=build /app/admin/frontend/.next ./.next
+COPY --from=build /app/admin/frontend/public ./public
+COPY --from=build /app/admin/frontend/next.config.mjs ./
+COPY --from=build /app/admin/frontend/package.json ./
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S nodejs && \
@@ -61,4 +94,3 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
 
 # Start the Next.js production server
 CMD ["npm", "start"]
-

@@ -1,8 +1,4 @@
-"use client";
-
-import Link from "next/link";
-
-import { Button } from "@/components/ui/button";
+import { NotFoundButton } from "./not-found-button";
 
 export default function NotFound() {
   return (
@@ -11,9 +7,7 @@ export default function NotFound() {
       <p className="text-muted-foreground">
         The page you are looking for could not be found.
       </p>
-      <Link replace href="/dashboard/default">
-        <Button variant="outline">Go back home</Button>
-      </Link>
+      <NotFoundButton />
     </div>
   );
 }

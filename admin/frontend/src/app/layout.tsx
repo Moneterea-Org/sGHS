@@ -15,7 +15,8 @@ import {
 
 import "./globals.css";
 import { Providers } from "./providers";
-import { TopLoader } from "./top-loader";
+// Temporarily disabled to fix build error
+// import { TopLoader } from "./top-loader";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -49,7 +50,8 @@ export default async function RootLayout({
         className={`${inter.className} min-h-screen antialiased`}
         suppressHydrationWarning
       >
-        <TopLoader />
+        {/* Temporarily disabled to fix build error */}
+        {/* <TopLoader /> */}
         <Providers>
           <PreferencesStoreProvider
             themeMode={themeMode}

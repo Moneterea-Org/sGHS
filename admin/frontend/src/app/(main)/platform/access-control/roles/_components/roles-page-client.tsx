@@ -110,7 +110,7 @@ export function RolesPageClient({ initialRoles }: RolesPageClientProps) {
         </Card>
       </div>
 
-      <DataTable initialData={currentData} />
+      <DataTable data={currentData} />
     </div>
   );
 }

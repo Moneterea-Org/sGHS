@@ -104,9 +104,12 @@ model Staff {
   rolesCreated Role[] @relation("RoleCreatedBy")
   rolesUpdated Role[] @relation("RoleUpdatedBy")
 
-  roleAssigner  Staff?         @relation("RoleAssigner", fields: [roleAssignedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  assignedRoles Staff[]        @relation("RoleAssigner")
-  loginAttempts LoginAttempt[]
+  roleAssigner     Staff?            @relation("RoleAssigner", fields: [roleAssignedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  assignedRoles    Staff[]           @relation("RoleAssigner")
+  loginAttempts    LoginAttempt[]
+  securityPolicies SecurityPolicy[]
+  staffMfaSessions StaffMfaSession[]
+  emailTemplates   EmailTemplate[]
 
   @@index([email])
   @@index([status])
@@ -320,6 +323,79 @@ model StaffSession {
   @@index([staffId])
   @@index([expiresAt])
   @@map("staff_sessions")
+}
+
+model StaffMfaSession {
+  id        String   @unique @default(uuid())
+  token     String
+  staffId   String
+  ipAddress String
+  userAgent String
+  expiresAt DateTime
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+}
+
+// SECURITY POLICY MODEL
+model SecurityPolicy {
+  id   String @id @default(uuid())
+  type String @unique // 'SUPER_ADMIN' or 'NORMAL_STAFF'
+
+  // MFA
+  mfaRequired        Boolean @default(false)
+  requireHardwareKey Boolean @default(false)
+
+  // IP Restrictions
+  ipWhitelistEnabled Boolean  @default(false)
+  allowedIPs         String[] @default([])
+
+  // Geographic Restrictions
+  geoRestrictionEnabled Boolean  @default(false)
+  allowedCountries      String[] @default([])
+  blockVPNs             Boolean  @default(false)
+
+  // Session Management
+  maxSessionDuration    Int @default(1800000) // 30 minutes in ms
+  idleTimeout           Int @default(600000) // 10 minutes in ms
+  maxConcurrentSessions Int @default(2)
+
+  // Security
+  requireReauthForCritical Boolean @default(true)
+  reauthValidityWindow     Int     @default(300000) // 5 minutes in ms
+
+  // Proxies & VPN
+  trustedProxies  String[] @default([])
+  vpnCheckEnabled Boolean  @default(false)
+
+  // Password policies
+  // Configure password complexity requirements and lockout policies
+  maxFailedLoginAttempts     Int     @default(5) // Number of failed login attempts before lockout
+  accountLockDurationMinutes Int     @default(30) // How long accounts remain locked (in minutes, max 1440)
+  autoUnlockAfterLockout     Boolean @default(true) // Automatically unlock accounts after lockout duration expires
+  notifyOnAccountLockout     Boolean @default(true) // Send notifications to security team when accounts are locked
+  minPasswordLength          Int     @default(8) // Minimum password length (6-32)
+  passwordExpiryDays         Int     @default(90) // Days until password expires (0 = no expiry)
+  requireUppercase           Boolean @default(true) // Passwords must contain at least one uppercase letter
+  requireLowercase           Boolean @default(true) // Passwords must contain at least one lowercase letter
+  requireNumber              Boolean @default(true) // Passwords must contain at least one number
+  requireSpecialChar         Boolean @default(true) // Passwords must contain at least one special character (!@#$%^&*)
+
+  // Business Hours (Normal Staff)
+  businessHoursOnly Boolean @default(false)
+  allowedHoursStart Int?    @default(8)
+  allowedHoursEnd   Int?    @default(18)
+  allowedDays       Int[]   @default([1, 2, 3, 4, 5])
+  timezone          String? @default("Africa/Accra")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String
+
+  creator Staff @relation(fields: [createdBy], references: [id])
+
+  @@index([type])
 }
 
 // ======================
@@ -1910,4 +1986,34 @@ enum TransactionType {
   FEE
   REFUND
   ADJUSTMENT
+}
+
+enum EmailTemplateType {
+  SIGNUP
+  WELCOME
+  PASSWORD_RESET
+  ACCOUNT_LOCKED
+  PASSWORD_CHANGED
+  PASSWORD_RESET_CONFIRMATION
+  PASSWORD_EXPIRY_WARNING
+  SECURITY_ALERT_INFO
+  SECURITY_ALERT_WARNING
+  SECURITY_ALERT_CRITICAL
+  SUPER_ADMIN_LOGIN_NOTIFICATION
+  SUSPICIOUS_ACTIVITY_ALERT
+  MFA_SETUP_REMINDER
+}
+
+model EmailTemplate {
+  id           String             @id @default(cuid())
+  title        String
+  subject      String
+  content      String             @db.Text
+  templateType EmailTemplateType? @unique
+  isEnabled    Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  createdBy    String
+
+  creator Staff @relation(fields: [createdBy], references: [id])
 }

@@ -59,6 +59,16 @@ export type NewStaffToken = $Result.DefaultSelection<Prisma.$NewStaffTokenPayloa
  */
 export type StaffSession = $Result.DefaultSelection<Prisma.$StaffSessionPayload>
 /**
+ * Model StaffMfaSession
+ * 
+ */
+export type StaffMfaSession = $Result.DefaultSelection<Prisma.$StaffMfaSessionPayload>
+/**
+ * Model SecurityPolicy
+ * 
+ */
+export type SecurityPolicy = $Result.DefaultSelection<Prisma.$SecurityPolicyPayload>
+/**
  * Model User
  * 
  */
@@ -183,6 +193,11 @@ export type Session = $Result.DefaultSelection<Prisma.$SessionPayload>
  * 
  */
 export type MfaSession = $Result.DefaultSelection<Prisma.$MfaSessionPayload>
+/**
+ * Model EmailTemplate
+ * 
+ */
+export type EmailTemplate = $Result.DefaultSelection<Prisma.$EmailTemplatePayload>
 
 /**
  * Enums
@@ -536,6 +551,25 @@ export const TransactionType: {
 
 export type TransactionType = (typeof TransactionType)[keyof typeof TransactionType]
 
+
+export const EmailTemplateType: {
+  SIGNUP: 'SIGNUP',
+  WELCOME: 'WELCOME',
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
+  PASSWORD_CHANGED: 'PASSWORD_CHANGED',
+  PASSWORD_RESET_CONFIRMATION: 'PASSWORD_RESET_CONFIRMATION',
+  PASSWORD_EXPIRY_WARNING: 'PASSWORD_EXPIRY_WARNING',
+  SECURITY_ALERT_INFO: 'SECURITY_ALERT_INFO',
+  SECURITY_ALERT_WARNING: 'SECURITY_ALERT_WARNING',
+  SECURITY_ALERT_CRITICAL: 'SECURITY_ALERT_CRITICAL',
+  SUPER_ADMIN_LOGIN_NOTIFICATION: 'SUPER_ADMIN_LOGIN_NOTIFICATION',
+  SUSPICIOUS_ACTIVITY_ALERT: 'SUSPICIOUS_ACTIVITY_ALERT',
+  MFA_SETUP_REMINDER: 'MFA_SETUP_REMINDER'
+};
+
+export type EmailTemplateType = (typeof EmailTemplateType)[keyof typeof EmailTemplateType]
+
 }
 
 export type systemType = $Enums.systemType
@@ -657,6 +691,10 @@ export const DocumentType: typeof $Enums.DocumentType
 export type TransactionType = $Enums.TransactionType
 
 export const TransactionType: typeof $Enums.TransactionType
+
+export type EmailTemplateType = $Enums.EmailTemplateType
+
+export const EmailTemplateType: typeof $Enums.EmailTemplateType
 
 /**
  * ##  Prisma Client ʲˢ
@@ -865,6 +903,26 @@ export class PrismaClient<
     * ```
     */
   get staffSession(): Prisma.StaffSessionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.staffMfaSession`: Exposes CRUD operations for the **StaffMfaSession** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StaffMfaSessions
+    * const staffMfaSessions = await prisma.staffMfaSession.findMany()
+    * ```
+    */
+  get staffMfaSession(): Prisma.StaffMfaSessionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.securityPolicy`: Exposes CRUD operations for the **SecurityPolicy** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more SecurityPolicies
+    * const securityPolicies = await prisma.securityPolicy.findMany()
+    * ```
+    */
+  get securityPolicy(): Prisma.SecurityPolicyDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.user`: Exposes CRUD operations for the **User** model.
@@ -1115,6 +1173,16 @@ export class PrismaClient<
     * ```
     */
   get mfaSession(): Prisma.MfaSessionDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.emailTemplate`: Exposes CRUD operations for the **EmailTemplate** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EmailTemplates
+    * const emailTemplates = await prisma.emailTemplate.findMany()
+    * ```
+    */
+  get emailTemplate(): Prisma.EmailTemplateDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -1565,6 +1633,8 @@ export namespace Prisma {
     PaymentAccount: 'PaymentAccount',
     NewStaffToken: 'NewStaffToken',
     StaffSession: 'StaffSession',
+    StaffMfaSession: 'StaffMfaSession',
+    SecurityPolicy: 'SecurityPolicy',
     User: 'User',
     BusinessProfile: 'BusinessProfile',
     SupportedBank: 'SupportedBank',
@@ -1589,7 +1659,8 @@ export namespace Prisma {
     SignupToken: 'SignupToken',
     RefreshToken: 'RefreshToken',
     Session: 'Session',
-    MfaSession: 'MfaSession'
+    MfaSession: 'MfaSession',
+    EmailTemplate: 'EmailTemplate'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1608,7 +1679,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "staff" | "apiKey" | "staffDocument" | "role" | "permission" | "roleOnPermission" | "paymentAccount" | "newStaffToken" | "staffSession" | "user" | "businessProfile" | "supportedBank" | "wallet" | "burnWallet" | "fiatAccount" | "fiatBalance" | "fiatLedgerEntry" | "tokenTransaction" | "tokenBalance" | "tokenLedgerEntry" | "depositTransaction" | "redeemTransaction" | "feeStructure" | "kycRecord" | "businessKycRecord" | "kycTierLimit" | "transactionLimits" | "loginAttempt" | "recentActivity" | "auditLog" | "signupToken" | "refreshToken" | "session" | "mfaSession"
+      modelProps: "staff" | "apiKey" | "staffDocument" | "role" | "permission" | "roleOnPermission" | "paymentAccount" | "newStaffToken" | "staffSession" | "staffMfaSession" | "securityPolicy" | "user" | "businessProfile" | "supportedBank" | "wallet" | "burnWallet" | "fiatAccount" | "fiatBalance" | "fiatLedgerEntry" | "tokenTransaction" | "tokenBalance" | "tokenLedgerEntry" | "depositTransaction" | "redeemTransaction" | "feeStructure" | "kycRecord" | "businessKycRecord" | "kycTierLimit" | "transactionLimits" | "loginAttempt" | "recentActivity" | "auditLog" | "signupToken" | "refreshToken" | "session" | "mfaSession" | "emailTemplate"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -2275,6 +2346,154 @@ export namespace Prisma {
           count: {
             args: Prisma.StaffSessionCountArgs<ExtArgs>
             result: $Utils.Optional<StaffSessionCountAggregateOutputType> | number
+          }
+        }
+      }
+      StaffMfaSession: {
+        payload: Prisma.$StaffMfaSessionPayload<ExtArgs>
+        fields: Prisma.StaffMfaSessionFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StaffMfaSessionFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StaffMfaSessionFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload>
+          }
+          findFirst: {
+            args: Prisma.StaffMfaSessionFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StaffMfaSessionFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload>
+          }
+          findMany: {
+            args: Prisma.StaffMfaSessionFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload>[]
+          }
+          create: {
+            args: Prisma.StaffMfaSessionCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload>
+          }
+          createMany: {
+            args: Prisma.StaffMfaSessionCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StaffMfaSessionCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload>[]
+          }
+          delete: {
+            args: Prisma.StaffMfaSessionDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload>
+          }
+          update: {
+            args: Prisma.StaffMfaSessionUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload>
+          }
+          deleteMany: {
+            args: Prisma.StaffMfaSessionDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StaffMfaSessionUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StaffMfaSessionUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload>[]
+          }
+          upsert: {
+            args: Prisma.StaffMfaSessionUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StaffMfaSessionPayload>
+          }
+          aggregate: {
+            args: Prisma.StaffMfaSessionAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStaffMfaSession>
+          }
+          groupBy: {
+            args: Prisma.StaffMfaSessionGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StaffMfaSessionGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StaffMfaSessionCountArgs<ExtArgs>
+            result: $Utils.Optional<StaffMfaSessionCountAggregateOutputType> | number
+          }
+        }
+      }
+      SecurityPolicy: {
+        payload: Prisma.$SecurityPolicyPayload<ExtArgs>
+        fields: Prisma.SecurityPolicyFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.SecurityPolicyFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.SecurityPolicyFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload>
+          }
+          findFirst: {
+            args: Prisma.SecurityPolicyFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.SecurityPolicyFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload>
+          }
+          findMany: {
+            args: Prisma.SecurityPolicyFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload>[]
+          }
+          create: {
+            args: Prisma.SecurityPolicyCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload>
+          }
+          createMany: {
+            args: Prisma.SecurityPolicyCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.SecurityPolicyCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload>[]
+          }
+          delete: {
+            args: Prisma.SecurityPolicyDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload>
+          }
+          update: {
+            args: Prisma.SecurityPolicyUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload>
+          }
+          deleteMany: {
+            args: Prisma.SecurityPolicyDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.SecurityPolicyUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.SecurityPolicyUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload>[]
+          }
+          upsert: {
+            args: Prisma.SecurityPolicyUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SecurityPolicyPayload>
+          }
+          aggregate: {
+            args: Prisma.SecurityPolicyAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateSecurityPolicy>
+          }
+          groupBy: {
+            args: Prisma.SecurityPolicyGroupByArgs<ExtArgs>
+            result: $Utils.Optional<SecurityPolicyGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.SecurityPolicyCountArgs<ExtArgs>
+            result: $Utils.Optional<SecurityPolicyCountAggregateOutputType> | number
           }
         }
       }
@@ -4128,6 +4347,80 @@ export namespace Prisma {
           }
         }
       }
+      EmailTemplate: {
+        payload: Prisma.$EmailTemplatePayload<ExtArgs>
+        fields: Prisma.EmailTemplateFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EmailTemplateFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EmailTemplateFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          findFirst: {
+            args: Prisma.EmailTemplateFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EmailTemplateFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          findMany: {
+            args: Prisma.EmailTemplateFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>[]
+          }
+          create: {
+            args: Prisma.EmailTemplateCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          createMany: {
+            args: Prisma.EmailTemplateCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EmailTemplateCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>[]
+          }
+          delete: {
+            args: Prisma.EmailTemplateDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          update: {
+            args: Prisma.EmailTemplateUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          deleteMany: {
+            args: Prisma.EmailTemplateDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EmailTemplateUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EmailTemplateUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>[]
+          }
+          upsert: {
+            args: Prisma.EmailTemplateUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          aggregate: {
+            args: Prisma.EmailTemplateAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEmailTemplate>
+          }
+          groupBy: {
+            args: Prisma.EmailTemplateGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EmailTemplateGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EmailTemplateCountArgs<ExtArgs>
+            result: $Utils.Optional<EmailTemplateCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -4233,6 +4526,8 @@ export namespace Prisma {
     paymentAccount?: PaymentAccountOmit
     newStaffToken?: NewStaffTokenOmit
     staffSession?: StaffSessionOmit
+    staffMfaSession?: StaffMfaSessionOmit
+    securityPolicy?: SecurityPolicyOmit
     user?: UserOmit
     businessProfile?: BusinessProfileOmit
     supportedBank?: SupportedBankOmit
@@ -4258,6 +4553,7 @@ export namespace Prisma {
     refreshToken?: RefreshTokenOmit
     session?: SessionOmit
     mfaSession?: MfaSessionOmit
+    emailTemplate?: EmailTemplateOmit
   }
 
   /* Types for Logging */
@@ -4348,6 +4644,9 @@ export namespace Prisma {
     rolesUpdated: number
     assignedRoles: number
     loginAttempts: number
+    securityPolicies: number
+    staffMfaSessions: number
+    emailTemplates: number
   }
 
   export type StaffCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -4361,6 +4660,9 @@ export namespace Prisma {
     rolesUpdated?: boolean | StaffCountOutputTypeCountRolesUpdatedArgs
     assignedRoles?: boolean | StaffCountOutputTypeCountAssignedRolesArgs
     loginAttempts?: boolean | StaffCountOutputTypeCountLoginAttemptsArgs
+    securityPolicies?: boolean | StaffCountOutputTypeCountSecurityPoliciesArgs
+    staffMfaSessions?: boolean | StaffCountOutputTypeCountStaffMfaSessionsArgs
+    emailTemplates?: boolean | StaffCountOutputTypeCountEmailTemplatesArgs
   }
 
   // Custom InputTypes
@@ -4442,6 +4744,27 @@ export namespace Prisma {
    */
   export type StaffCountOutputTypeCountLoginAttemptsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: LoginAttemptWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountSecurityPoliciesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SecurityPolicyWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountStaffMfaSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StaffMfaSessionWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountEmailTemplatesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EmailTemplateWhereInput
   }
 
 
@@ -5514,6 +5837,9 @@ export namespace Prisma {
     roleAssigner?: boolean | Staff$roleAssignerArgs<ExtArgs>
     assignedRoles?: boolean | Staff$assignedRolesArgs<ExtArgs>
     loginAttempts?: boolean | Staff$loginAttemptsArgs<ExtArgs>
+    securityPolicies?: boolean | Staff$securityPoliciesArgs<ExtArgs>
+    staffMfaSessions?: boolean | Staff$staffMfaSessionsArgs<ExtArgs>
+    emailTemplates?: boolean | Staff$emailTemplatesArgs<ExtArgs>
     _count?: boolean | StaffCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["staff"]>
 
@@ -5703,6 +6029,9 @@ export namespace Prisma {
     roleAssigner?: boolean | Staff$roleAssignerArgs<ExtArgs>
     assignedRoles?: boolean | Staff$assignedRolesArgs<ExtArgs>
     loginAttempts?: boolean | Staff$loginAttemptsArgs<ExtArgs>
+    securityPolicies?: boolean | Staff$securityPoliciesArgs<ExtArgs>
+    staffMfaSessions?: boolean | Staff$staffMfaSessionsArgs<ExtArgs>
+    emailTemplates?: boolean | Staff$emailTemplatesArgs<ExtArgs>
     _count?: boolean | StaffCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type StaffIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5729,6 +6058,9 @@ export namespace Prisma {
       roleAssigner: Prisma.$StaffPayload<ExtArgs> | null
       assignedRoles: Prisma.$StaffPayload<ExtArgs>[]
       loginAttempts: Prisma.$LoginAttemptPayload<ExtArgs>[]
+      securityPolicies: Prisma.$SecurityPolicyPayload<ExtArgs>[]
+      staffMfaSessions: Prisma.$StaffMfaSessionPayload<ExtArgs>[]
+      emailTemplates: Prisma.$EmailTemplatePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -6190,6 +6522,9 @@ export namespace Prisma {
     roleAssigner<T extends Staff$roleAssignerArgs<ExtArgs> = {}>(args?: Subset<T, Staff$roleAssignerArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     assignedRoles<T extends Staff$assignedRolesArgs<ExtArgs> = {}>(args?: Subset<T, Staff$assignedRolesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     loginAttempts<T extends Staff$loginAttemptsArgs<ExtArgs> = {}>(args?: Subset<T, Staff$loginAttemptsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$LoginAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    securityPolicies<T extends Staff$securityPoliciesArgs<ExtArgs> = {}>(args?: Subset<T, Staff$securityPoliciesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    staffMfaSessions<T extends Staff$staffMfaSessionsArgs<ExtArgs> = {}>(args?: Subset<T, Staff$staffMfaSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    emailTemplates<T extends Staff$emailTemplatesArgs<ExtArgs> = {}>(args?: Subset<T, Staff$emailTemplatesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6943,6 +7278,78 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: LoginAttemptScalarFieldEnum | LoginAttemptScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.securityPolicies
+   */
+  export type Staff$securityPoliciesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    where?: SecurityPolicyWhereInput
+    orderBy?: SecurityPolicyOrderByWithRelationInput | SecurityPolicyOrderByWithRelationInput[]
+    cursor?: SecurityPolicyWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SecurityPolicyScalarFieldEnum | SecurityPolicyScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.staffMfaSessions
+   */
+  export type Staff$staffMfaSessionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    where?: StaffMfaSessionWhereInput
+    orderBy?: StaffMfaSessionOrderByWithRelationInput | StaffMfaSessionOrderByWithRelationInput[]
+    cursor?: StaffMfaSessionWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: StaffMfaSessionScalarFieldEnum | StaffMfaSessionScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.emailTemplates
+   */
+  export type Staff$emailTemplatesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    where?: EmailTemplateWhereInput
+    orderBy?: EmailTemplateOrderByWithRelationInput | EmailTemplateOrderByWithRelationInput[]
+    cursor?: EmailTemplateWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EmailTemplateScalarFieldEnum | EmailTemplateScalarFieldEnum[]
   }
 
   /**
@@ -15982,6 +16389,2570 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: StaffSessionInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model StaffMfaSession
+   */
+
+  export type AggregateStaffMfaSession = {
+    _count: StaffMfaSessionCountAggregateOutputType | null
+    _min: StaffMfaSessionMinAggregateOutputType | null
+    _max: StaffMfaSessionMaxAggregateOutputType | null
+  }
+
+  export type StaffMfaSessionMinAggregateOutputType = {
+    id: string | null
+    token: string | null
+    staffId: string | null
+    ipAddress: string | null
+    userAgent: string | null
+    expiresAt: Date | null
+  }
+
+  export type StaffMfaSessionMaxAggregateOutputType = {
+    id: string | null
+    token: string | null
+    staffId: string | null
+    ipAddress: string | null
+    userAgent: string | null
+    expiresAt: Date | null
+  }
+
+  export type StaffMfaSessionCountAggregateOutputType = {
+    id: number
+    token: number
+    staffId: number
+    ipAddress: number
+    userAgent: number
+    expiresAt: number
+    _all: number
+  }
+
+
+  export type StaffMfaSessionMinAggregateInputType = {
+    id?: true
+    token?: true
+    staffId?: true
+    ipAddress?: true
+    userAgent?: true
+    expiresAt?: true
+  }
+
+  export type StaffMfaSessionMaxAggregateInputType = {
+    id?: true
+    token?: true
+    staffId?: true
+    ipAddress?: true
+    userAgent?: true
+    expiresAt?: true
+  }
+
+  export type StaffMfaSessionCountAggregateInputType = {
+    id?: true
+    token?: true
+    staffId?: true
+    ipAddress?: true
+    userAgent?: true
+    expiresAt?: true
+    _all?: true
+  }
+
+  export type StaffMfaSessionAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StaffMfaSession to aggregate.
+     */
+    where?: StaffMfaSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StaffMfaSessions to fetch.
+     */
+    orderBy?: StaffMfaSessionOrderByWithRelationInput | StaffMfaSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StaffMfaSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StaffMfaSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StaffMfaSessions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StaffMfaSessions
+    **/
+    _count?: true | StaffMfaSessionCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StaffMfaSessionMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StaffMfaSessionMaxAggregateInputType
+  }
+
+  export type GetStaffMfaSessionAggregateType<T extends StaffMfaSessionAggregateArgs> = {
+        [P in keyof T & keyof AggregateStaffMfaSession]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStaffMfaSession[P]>
+      : GetScalarType<T[P], AggregateStaffMfaSession[P]>
+  }
+
+
+
+
+  export type StaffMfaSessionGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StaffMfaSessionWhereInput
+    orderBy?: StaffMfaSessionOrderByWithAggregationInput | StaffMfaSessionOrderByWithAggregationInput[]
+    by: StaffMfaSessionScalarFieldEnum[] | StaffMfaSessionScalarFieldEnum
+    having?: StaffMfaSessionScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StaffMfaSessionCountAggregateInputType | true
+    _min?: StaffMfaSessionMinAggregateInputType
+    _max?: StaffMfaSessionMaxAggregateInputType
+  }
+
+  export type StaffMfaSessionGroupByOutputType = {
+    id: string
+    token: string
+    staffId: string
+    ipAddress: string
+    userAgent: string
+    expiresAt: Date
+    _count: StaffMfaSessionCountAggregateOutputType | null
+    _min: StaffMfaSessionMinAggregateOutputType | null
+    _max: StaffMfaSessionMaxAggregateOutputType | null
+  }
+
+  type GetStaffMfaSessionGroupByPayload<T extends StaffMfaSessionGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StaffMfaSessionGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StaffMfaSessionGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StaffMfaSessionGroupByOutputType[P]>
+            : GetScalarType<T[P], StaffMfaSessionGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StaffMfaSessionSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    token?: boolean
+    staffId?: boolean
+    ipAddress?: boolean
+    userAgent?: boolean
+    expiresAt?: boolean
+    staff?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["staffMfaSession"]>
+
+  export type StaffMfaSessionSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    token?: boolean
+    staffId?: boolean
+    ipAddress?: boolean
+    userAgent?: boolean
+    expiresAt?: boolean
+    staff?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["staffMfaSession"]>
+
+  export type StaffMfaSessionSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    token?: boolean
+    staffId?: boolean
+    ipAddress?: boolean
+    userAgent?: boolean
+    expiresAt?: boolean
+    staff?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["staffMfaSession"]>
+
+  export type StaffMfaSessionSelectScalar = {
+    id?: boolean
+    token?: boolean
+    staffId?: boolean
+    ipAddress?: boolean
+    userAgent?: boolean
+    expiresAt?: boolean
+  }
+
+  export type StaffMfaSessionOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "token" | "staffId" | "ipAddress" | "userAgent" | "expiresAt", ExtArgs["result"]["staffMfaSession"]>
+  export type StaffMfaSessionInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    staff?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type StaffMfaSessionIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    staff?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type StaffMfaSessionIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    staff?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+
+  export type $StaffMfaSessionPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StaffMfaSession"
+    objects: {
+      staff: Prisma.$StaffPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      token: string
+      staffId: string
+      ipAddress: string
+      userAgent: string
+      expiresAt: Date
+    }, ExtArgs["result"]["staffMfaSession"]>
+    composites: {}
+  }
+
+  type StaffMfaSessionGetPayload<S extends boolean | null | undefined | StaffMfaSessionDefaultArgs> = $Result.GetResult<Prisma.$StaffMfaSessionPayload, S>
+
+  type StaffMfaSessionCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StaffMfaSessionFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StaffMfaSessionCountAggregateInputType | true
+    }
+
+  export interface StaffMfaSessionDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StaffMfaSession'], meta: { name: 'StaffMfaSession' } }
+    /**
+     * Find zero or one StaffMfaSession that matches the filter.
+     * @param {StaffMfaSessionFindUniqueArgs} args - Arguments to find a StaffMfaSession
+     * @example
+     * // Get one StaffMfaSession
+     * const staffMfaSession = await prisma.staffMfaSession.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StaffMfaSessionFindUniqueArgs>(args: SelectSubset<T, StaffMfaSessionFindUniqueArgs<ExtArgs>>): Prisma__StaffMfaSessionClient<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StaffMfaSession that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StaffMfaSessionFindUniqueOrThrowArgs} args - Arguments to find a StaffMfaSession
+     * @example
+     * // Get one StaffMfaSession
+     * const staffMfaSession = await prisma.staffMfaSession.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StaffMfaSessionFindUniqueOrThrowArgs>(args: SelectSubset<T, StaffMfaSessionFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StaffMfaSessionClient<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StaffMfaSession that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StaffMfaSessionFindFirstArgs} args - Arguments to find a StaffMfaSession
+     * @example
+     * // Get one StaffMfaSession
+     * const staffMfaSession = await prisma.staffMfaSession.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StaffMfaSessionFindFirstArgs>(args?: SelectSubset<T, StaffMfaSessionFindFirstArgs<ExtArgs>>): Prisma__StaffMfaSessionClient<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StaffMfaSession that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StaffMfaSessionFindFirstOrThrowArgs} args - Arguments to find a StaffMfaSession
+     * @example
+     * // Get one StaffMfaSession
+     * const staffMfaSession = await prisma.staffMfaSession.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StaffMfaSessionFindFirstOrThrowArgs>(args?: SelectSubset<T, StaffMfaSessionFindFirstOrThrowArgs<ExtArgs>>): Prisma__StaffMfaSessionClient<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StaffMfaSessions that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StaffMfaSessionFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StaffMfaSessions
+     * const staffMfaSessions = await prisma.staffMfaSession.findMany()
+     * 
+     * // Get first 10 StaffMfaSessions
+     * const staffMfaSessions = await prisma.staffMfaSession.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const staffMfaSessionWithIdOnly = await prisma.staffMfaSession.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends StaffMfaSessionFindManyArgs>(args?: SelectSubset<T, StaffMfaSessionFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StaffMfaSession.
+     * @param {StaffMfaSessionCreateArgs} args - Arguments to create a StaffMfaSession.
+     * @example
+     * // Create one StaffMfaSession
+     * const StaffMfaSession = await prisma.staffMfaSession.create({
+     *   data: {
+     *     // ... data to create a StaffMfaSession
+     *   }
+     * })
+     * 
+     */
+    create<T extends StaffMfaSessionCreateArgs>(args: SelectSubset<T, StaffMfaSessionCreateArgs<ExtArgs>>): Prisma__StaffMfaSessionClient<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StaffMfaSessions.
+     * @param {StaffMfaSessionCreateManyArgs} args - Arguments to create many StaffMfaSessions.
+     * @example
+     * // Create many StaffMfaSessions
+     * const staffMfaSession = await prisma.staffMfaSession.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StaffMfaSessionCreateManyArgs>(args?: SelectSubset<T, StaffMfaSessionCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StaffMfaSessions and returns the data saved in the database.
+     * @param {StaffMfaSessionCreateManyAndReturnArgs} args - Arguments to create many StaffMfaSessions.
+     * @example
+     * // Create many StaffMfaSessions
+     * const staffMfaSession = await prisma.staffMfaSession.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StaffMfaSessions and only return the `id`
+     * const staffMfaSessionWithIdOnly = await prisma.staffMfaSession.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StaffMfaSessionCreateManyAndReturnArgs>(args?: SelectSubset<T, StaffMfaSessionCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StaffMfaSession.
+     * @param {StaffMfaSessionDeleteArgs} args - Arguments to delete one StaffMfaSession.
+     * @example
+     * // Delete one StaffMfaSession
+     * const StaffMfaSession = await prisma.staffMfaSession.delete({
+     *   where: {
+     *     // ... filter to delete one StaffMfaSession
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StaffMfaSessionDeleteArgs>(args: SelectSubset<T, StaffMfaSessionDeleteArgs<ExtArgs>>): Prisma__StaffMfaSessionClient<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StaffMfaSession.
+     * @param {StaffMfaSessionUpdateArgs} args - Arguments to update one StaffMfaSession.
+     * @example
+     * // Update one StaffMfaSession
+     * const staffMfaSession = await prisma.staffMfaSession.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StaffMfaSessionUpdateArgs>(args: SelectSubset<T, StaffMfaSessionUpdateArgs<ExtArgs>>): Prisma__StaffMfaSessionClient<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StaffMfaSessions.
+     * @param {StaffMfaSessionDeleteManyArgs} args - Arguments to filter StaffMfaSessions to delete.
+     * @example
+     * // Delete a few StaffMfaSessions
+     * const { count } = await prisma.staffMfaSession.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StaffMfaSessionDeleteManyArgs>(args?: SelectSubset<T, StaffMfaSessionDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StaffMfaSessions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StaffMfaSessionUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StaffMfaSessions
+     * const staffMfaSession = await prisma.staffMfaSession.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StaffMfaSessionUpdateManyArgs>(args: SelectSubset<T, StaffMfaSessionUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StaffMfaSessions and returns the data updated in the database.
+     * @param {StaffMfaSessionUpdateManyAndReturnArgs} args - Arguments to update many StaffMfaSessions.
+     * @example
+     * // Update many StaffMfaSessions
+     * const staffMfaSession = await prisma.staffMfaSession.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StaffMfaSessions and only return the `id`
+     * const staffMfaSessionWithIdOnly = await prisma.staffMfaSession.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StaffMfaSessionUpdateManyAndReturnArgs>(args: SelectSubset<T, StaffMfaSessionUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StaffMfaSession.
+     * @param {StaffMfaSessionUpsertArgs} args - Arguments to update or create a StaffMfaSession.
+     * @example
+     * // Update or create a StaffMfaSession
+     * const staffMfaSession = await prisma.staffMfaSession.upsert({
+     *   create: {
+     *     // ... data to create a StaffMfaSession
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StaffMfaSession we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StaffMfaSessionUpsertArgs>(args: SelectSubset<T, StaffMfaSessionUpsertArgs<ExtArgs>>): Prisma__StaffMfaSessionClient<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StaffMfaSessions.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StaffMfaSessionCountArgs} args - Arguments to filter StaffMfaSessions to count.
+     * @example
+     * // Count the number of StaffMfaSessions
+     * const count = await prisma.staffMfaSession.count({
+     *   where: {
+     *     // ... the filter for the StaffMfaSessions we want to count
+     *   }
+     * })
+    **/
+    count<T extends StaffMfaSessionCountArgs>(
+      args?: Subset<T, StaffMfaSessionCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StaffMfaSessionCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StaffMfaSession.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StaffMfaSessionAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StaffMfaSessionAggregateArgs>(args: Subset<T, StaffMfaSessionAggregateArgs>): Prisma.PrismaPromise<GetStaffMfaSessionAggregateType<T>>
+
+    /**
+     * Group by StaffMfaSession.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StaffMfaSessionGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StaffMfaSessionGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StaffMfaSessionGroupByArgs['orderBy'] }
+        : { orderBy?: StaffMfaSessionGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StaffMfaSessionGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStaffMfaSessionGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StaffMfaSession model
+   */
+  readonly fields: StaffMfaSessionFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StaffMfaSession.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StaffMfaSessionClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    staff<T extends StaffDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StaffDefaultArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StaffMfaSession model
+   */
+  interface StaffMfaSessionFieldRefs {
+    readonly id: FieldRef<"StaffMfaSession", 'String'>
+    readonly token: FieldRef<"StaffMfaSession", 'String'>
+    readonly staffId: FieldRef<"StaffMfaSession", 'String'>
+    readonly ipAddress: FieldRef<"StaffMfaSession", 'String'>
+    readonly userAgent: FieldRef<"StaffMfaSession", 'String'>
+    readonly expiresAt: FieldRef<"StaffMfaSession", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StaffMfaSession findUnique
+   */
+  export type StaffMfaSessionFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which StaffMfaSession to fetch.
+     */
+    where: StaffMfaSessionWhereUniqueInput
+  }
+
+  /**
+   * StaffMfaSession findUniqueOrThrow
+   */
+  export type StaffMfaSessionFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which StaffMfaSession to fetch.
+     */
+    where: StaffMfaSessionWhereUniqueInput
+  }
+
+  /**
+   * StaffMfaSession findFirst
+   */
+  export type StaffMfaSessionFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which StaffMfaSession to fetch.
+     */
+    where?: StaffMfaSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StaffMfaSessions to fetch.
+     */
+    orderBy?: StaffMfaSessionOrderByWithRelationInput | StaffMfaSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StaffMfaSessions.
+     */
+    cursor?: StaffMfaSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StaffMfaSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StaffMfaSessions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StaffMfaSessions.
+     */
+    distinct?: StaffMfaSessionScalarFieldEnum | StaffMfaSessionScalarFieldEnum[]
+  }
+
+  /**
+   * StaffMfaSession findFirstOrThrow
+   */
+  export type StaffMfaSessionFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which StaffMfaSession to fetch.
+     */
+    where?: StaffMfaSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StaffMfaSessions to fetch.
+     */
+    orderBy?: StaffMfaSessionOrderByWithRelationInput | StaffMfaSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StaffMfaSessions.
+     */
+    cursor?: StaffMfaSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StaffMfaSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StaffMfaSessions.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StaffMfaSessions.
+     */
+    distinct?: StaffMfaSessionScalarFieldEnum | StaffMfaSessionScalarFieldEnum[]
+  }
+
+  /**
+   * StaffMfaSession findMany
+   */
+  export type StaffMfaSessionFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    /**
+     * Filter, which StaffMfaSessions to fetch.
+     */
+    where?: StaffMfaSessionWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StaffMfaSessions to fetch.
+     */
+    orderBy?: StaffMfaSessionOrderByWithRelationInput | StaffMfaSessionOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StaffMfaSessions.
+     */
+    cursor?: StaffMfaSessionWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StaffMfaSessions from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StaffMfaSessions.
+     */
+    skip?: number
+    distinct?: StaffMfaSessionScalarFieldEnum | StaffMfaSessionScalarFieldEnum[]
+  }
+
+  /**
+   * StaffMfaSession create
+   */
+  export type StaffMfaSessionCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    /**
+     * The data needed to create a StaffMfaSession.
+     */
+    data: XOR<StaffMfaSessionCreateInput, StaffMfaSessionUncheckedCreateInput>
+  }
+
+  /**
+   * StaffMfaSession createMany
+   */
+  export type StaffMfaSessionCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StaffMfaSessions.
+     */
+    data: StaffMfaSessionCreateManyInput | StaffMfaSessionCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StaffMfaSession createManyAndReturn
+   */
+  export type StaffMfaSessionCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * The data used to create many StaffMfaSessions.
+     */
+    data: StaffMfaSessionCreateManyInput | StaffMfaSessionCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StaffMfaSession update
+   */
+  export type StaffMfaSessionUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    /**
+     * The data needed to update a StaffMfaSession.
+     */
+    data: XOR<StaffMfaSessionUpdateInput, StaffMfaSessionUncheckedUpdateInput>
+    /**
+     * Choose, which StaffMfaSession to update.
+     */
+    where: StaffMfaSessionWhereUniqueInput
+  }
+
+  /**
+   * StaffMfaSession updateMany
+   */
+  export type StaffMfaSessionUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StaffMfaSessions.
+     */
+    data: XOR<StaffMfaSessionUpdateManyMutationInput, StaffMfaSessionUncheckedUpdateManyInput>
+    /**
+     * Filter which StaffMfaSessions to update
+     */
+    where?: StaffMfaSessionWhereInput
+    /**
+     * Limit how many StaffMfaSessions to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StaffMfaSession updateManyAndReturn
+   */
+  export type StaffMfaSessionUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * The data used to update StaffMfaSessions.
+     */
+    data: XOR<StaffMfaSessionUpdateManyMutationInput, StaffMfaSessionUncheckedUpdateManyInput>
+    /**
+     * Filter which StaffMfaSessions to update
+     */
+    where?: StaffMfaSessionWhereInput
+    /**
+     * Limit how many StaffMfaSessions to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * StaffMfaSession upsert
+   */
+  export type StaffMfaSessionUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    /**
+     * The filter to search for the StaffMfaSession to update in case it exists.
+     */
+    where: StaffMfaSessionWhereUniqueInput
+    /**
+     * In case the StaffMfaSession found by the `where` argument doesn't exist, create a new StaffMfaSession with this data.
+     */
+    create: XOR<StaffMfaSessionCreateInput, StaffMfaSessionUncheckedCreateInput>
+    /**
+     * In case the StaffMfaSession was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StaffMfaSessionUpdateInput, StaffMfaSessionUncheckedUpdateInput>
+  }
+
+  /**
+   * StaffMfaSession delete
+   */
+  export type StaffMfaSessionDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+    /**
+     * Filter which StaffMfaSession to delete.
+     */
+    where: StaffMfaSessionWhereUniqueInput
+  }
+
+  /**
+   * StaffMfaSession deleteMany
+   */
+  export type StaffMfaSessionDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StaffMfaSessions to delete
+     */
+    where?: StaffMfaSessionWhereInput
+    /**
+     * Limit how many StaffMfaSessions to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StaffMfaSession without action
+   */
+  export type StaffMfaSessionDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StaffMfaSession
+     */
+    select?: StaffMfaSessionSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StaffMfaSession
+     */
+    omit?: StaffMfaSessionOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffMfaSessionInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model SecurityPolicy
+   */
+
+  export type AggregateSecurityPolicy = {
+    _count: SecurityPolicyCountAggregateOutputType | null
+    _avg: SecurityPolicyAvgAggregateOutputType | null
+    _sum: SecurityPolicySumAggregateOutputType | null
+    _min: SecurityPolicyMinAggregateOutputType | null
+    _max: SecurityPolicyMaxAggregateOutputType | null
+  }
+
+  export type SecurityPolicyAvgAggregateOutputType = {
+    maxSessionDuration: number | null
+    idleTimeout: number | null
+    maxConcurrentSessions: number | null
+    reauthValidityWindow: number | null
+    maxFailedLoginAttempts: number | null
+    accountLockDurationMinutes: number | null
+    minPasswordLength: number | null
+    passwordExpiryDays: number | null
+    allowedHoursStart: number | null
+    allowedHoursEnd: number | null
+    allowedDays: number | null
+  }
+
+  export type SecurityPolicySumAggregateOutputType = {
+    maxSessionDuration: number | null
+    idleTimeout: number | null
+    maxConcurrentSessions: number | null
+    reauthValidityWindow: number | null
+    maxFailedLoginAttempts: number | null
+    accountLockDurationMinutes: number | null
+    minPasswordLength: number | null
+    passwordExpiryDays: number | null
+    allowedHoursStart: number | null
+    allowedHoursEnd: number | null
+    allowedDays: number[]
+  }
+
+  export type SecurityPolicyMinAggregateOutputType = {
+    id: string | null
+    type: string | null
+    mfaRequired: boolean | null
+    requireHardwareKey: boolean | null
+    ipWhitelistEnabled: boolean | null
+    geoRestrictionEnabled: boolean | null
+    blockVPNs: boolean | null
+    maxSessionDuration: number | null
+    idleTimeout: number | null
+    maxConcurrentSessions: number | null
+    requireReauthForCritical: boolean | null
+    reauthValidityWindow: number | null
+    vpnCheckEnabled: boolean | null
+    maxFailedLoginAttempts: number | null
+    accountLockDurationMinutes: number | null
+    autoUnlockAfterLockout: boolean | null
+    notifyOnAccountLockout: boolean | null
+    minPasswordLength: number | null
+    passwordExpiryDays: number | null
+    requireUppercase: boolean | null
+    requireLowercase: boolean | null
+    requireNumber: boolean | null
+    requireSpecialChar: boolean | null
+    businessHoursOnly: boolean | null
+    allowedHoursStart: number | null
+    allowedHoursEnd: number | null
+    timezone: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+  }
+
+  export type SecurityPolicyMaxAggregateOutputType = {
+    id: string | null
+    type: string | null
+    mfaRequired: boolean | null
+    requireHardwareKey: boolean | null
+    ipWhitelistEnabled: boolean | null
+    geoRestrictionEnabled: boolean | null
+    blockVPNs: boolean | null
+    maxSessionDuration: number | null
+    idleTimeout: number | null
+    maxConcurrentSessions: number | null
+    requireReauthForCritical: boolean | null
+    reauthValidityWindow: number | null
+    vpnCheckEnabled: boolean | null
+    maxFailedLoginAttempts: number | null
+    accountLockDurationMinutes: number | null
+    autoUnlockAfterLockout: boolean | null
+    notifyOnAccountLockout: boolean | null
+    minPasswordLength: number | null
+    passwordExpiryDays: number | null
+    requireUppercase: boolean | null
+    requireLowercase: boolean | null
+    requireNumber: boolean | null
+    requireSpecialChar: boolean | null
+    businessHoursOnly: boolean | null
+    allowedHoursStart: number | null
+    allowedHoursEnd: number | null
+    timezone: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+  }
+
+  export type SecurityPolicyCountAggregateOutputType = {
+    id: number
+    type: number
+    mfaRequired: number
+    requireHardwareKey: number
+    ipWhitelistEnabled: number
+    allowedIPs: number
+    geoRestrictionEnabled: number
+    allowedCountries: number
+    blockVPNs: number
+    maxSessionDuration: number
+    idleTimeout: number
+    maxConcurrentSessions: number
+    requireReauthForCritical: number
+    reauthValidityWindow: number
+    trustedProxies: number
+    vpnCheckEnabled: number
+    maxFailedLoginAttempts: number
+    accountLockDurationMinutes: number
+    autoUnlockAfterLockout: number
+    notifyOnAccountLockout: number
+    minPasswordLength: number
+    passwordExpiryDays: number
+    requireUppercase: number
+    requireLowercase: number
+    requireNumber: number
+    requireSpecialChar: number
+    businessHoursOnly: number
+    allowedHoursStart: number
+    allowedHoursEnd: number
+    allowedDays: number
+    timezone: number
+    createdAt: number
+    updatedAt: number
+    createdBy: number
+    _all: number
+  }
+
+
+  export type SecurityPolicyAvgAggregateInputType = {
+    maxSessionDuration?: true
+    idleTimeout?: true
+    maxConcurrentSessions?: true
+    reauthValidityWindow?: true
+    maxFailedLoginAttempts?: true
+    accountLockDurationMinutes?: true
+    minPasswordLength?: true
+    passwordExpiryDays?: true
+    allowedHoursStart?: true
+    allowedHoursEnd?: true
+    allowedDays?: true
+  }
+
+  export type SecurityPolicySumAggregateInputType = {
+    maxSessionDuration?: true
+    idleTimeout?: true
+    maxConcurrentSessions?: true
+    reauthValidityWindow?: true
+    maxFailedLoginAttempts?: true
+    accountLockDurationMinutes?: true
+    minPasswordLength?: true
+    passwordExpiryDays?: true
+    allowedHoursStart?: true
+    allowedHoursEnd?: true
+    allowedDays?: true
+  }
+
+  export type SecurityPolicyMinAggregateInputType = {
+    id?: true
+    type?: true
+    mfaRequired?: true
+    requireHardwareKey?: true
+    ipWhitelistEnabled?: true
+    geoRestrictionEnabled?: true
+    blockVPNs?: true
+    maxSessionDuration?: true
+    idleTimeout?: true
+    maxConcurrentSessions?: true
+    requireReauthForCritical?: true
+    reauthValidityWindow?: true
+    vpnCheckEnabled?: true
+    maxFailedLoginAttempts?: true
+    accountLockDurationMinutes?: true
+    autoUnlockAfterLockout?: true
+    notifyOnAccountLockout?: true
+    minPasswordLength?: true
+    passwordExpiryDays?: true
+    requireUppercase?: true
+    requireLowercase?: true
+    requireNumber?: true
+    requireSpecialChar?: true
+    businessHoursOnly?: true
+    allowedHoursStart?: true
+    allowedHoursEnd?: true
+    timezone?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+  }
+
+  export type SecurityPolicyMaxAggregateInputType = {
+    id?: true
+    type?: true
+    mfaRequired?: true
+    requireHardwareKey?: true
+    ipWhitelistEnabled?: true
+    geoRestrictionEnabled?: true
+    blockVPNs?: true
+    maxSessionDuration?: true
+    idleTimeout?: true
+    maxConcurrentSessions?: true
+    requireReauthForCritical?: true
+    reauthValidityWindow?: true
+    vpnCheckEnabled?: true
+    maxFailedLoginAttempts?: true
+    accountLockDurationMinutes?: true
+    autoUnlockAfterLockout?: true
+    notifyOnAccountLockout?: true
+    minPasswordLength?: true
+    passwordExpiryDays?: true
+    requireUppercase?: true
+    requireLowercase?: true
+    requireNumber?: true
+    requireSpecialChar?: true
+    businessHoursOnly?: true
+    allowedHoursStart?: true
+    allowedHoursEnd?: true
+    timezone?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+  }
+
+  export type SecurityPolicyCountAggregateInputType = {
+    id?: true
+    type?: true
+    mfaRequired?: true
+    requireHardwareKey?: true
+    ipWhitelistEnabled?: true
+    allowedIPs?: true
+    geoRestrictionEnabled?: true
+    allowedCountries?: true
+    blockVPNs?: true
+    maxSessionDuration?: true
+    idleTimeout?: true
+    maxConcurrentSessions?: true
+    requireReauthForCritical?: true
+    reauthValidityWindow?: true
+    trustedProxies?: true
+    vpnCheckEnabled?: true
+    maxFailedLoginAttempts?: true
+    accountLockDurationMinutes?: true
+    autoUnlockAfterLockout?: true
+    notifyOnAccountLockout?: true
+    minPasswordLength?: true
+    passwordExpiryDays?: true
+    requireUppercase?: true
+    requireLowercase?: true
+    requireNumber?: true
+    requireSpecialChar?: true
+    businessHoursOnly?: true
+    allowedHoursStart?: true
+    allowedHoursEnd?: true
+    allowedDays?: true
+    timezone?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    _all?: true
+  }
+
+  export type SecurityPolicyAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SecurityPolicy to aggregate.
+     */
+    where?: SecurityPolicyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SecurityPolicies to fetch.
+     */
+    orderBy?: SecurityPolicyOrderByWithRelationInput | SecurityPolicyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: SecurityPolicyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SecurityPolicies from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SecurityPolicies.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned SecurityPolicies
+    **/
+    _count?: true | SecurityPolicyCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: SecurityPolicyAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: SecurityPolicySumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: SecurityPolicyMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: SecurityPolicyMaxAggregateInputType
+  }
+
+  export type GetSecurityPolicyAggregateType<T extends SecurityPolicyAggregateArgs> = {
+        [P in keyof T & keyof AggregateSecurityPolicy]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateSecurityPolicy[P]>
+      : GetScalarType<T[P], AggregateSecurityPolicy[P]>
+  }
+
+
+
+
+  export type SecurityPolicyGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SecurityPolicyWhereInput
+    orderBy?: SecurityPolicyOrderByWithAggregationInput | SecurityPolicyOrderByWithAggregationInput[]
+    by: SecurityPolicyScalarFieldEnum[] | SecurityPolicyScalarFieldEnum
+    having?: SecurityPolicyScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: SecurityPolicyCountAggregateInputType | true
+    _avg?: SecurityPolicyAvgAggregateInputType
+    _sum?: SecurityPolicySumAggregateInputType
+    _min?: SecurityPolicyMinAggregateInputType
+    _max?: SecurityPolicyMaxAggregateInputType
+  }
+
+  export type SecurityPolicyGroupByOutputType = {
+    id: string
+    type: string
+    mfaRequired: boolean
+    requireHardwareKey: boolean
+    ipWhitelistEnabled: boolean
+    allowedIPs: string[]
+    geoRestrictionEnabled: boolean
+    allowedCountries: string[]
+    blockVPNs: boolean
+    maxSessionDuration: number
+    idleTimeout: number
+    maxConcurrentSessions: number
+    requireReauthForCritical: boolean
+    reauthValidityWindow: number
+    trustedProxies: string[]
+    vpnCheckEnabled: boolean
+    maxFailedLoginAttempts: number
+    accountLockDurationMinutes: number
+    autoUnlockAfterLockout: boolean
+    notifyOnAccountLockout: boolean
+    minPasswordLength: number
+    passwordExpiryDays: number
+    requireUppercase: boolean
+    requireLowercase: boolean
+    requireNumber: boolean
+    requireSpecialChar: boolean
+    businessHoursOnly: boolean
+    allowedHoursStart: number | null
+    allowedHoursEnd: number | null
+    allowedDays: number[]
+    timezone: string | null
+    createdAt: Date
+    updatedAt: Date
+    createdBy: string
+    _count: SecurityPolicyCountAggregateOutputType | null
+    _avg: SecurityPolicyAvgAggregateOutputType | null
+    _sum: SecurityPolicySumAggregateOutputType | null
+    _min: SecurityPolicyMinAggregateOutputType | null
+    _max: SecurityPolicyMaxAggregateOutputType | null
+  }
+
+  type GetSecurityPolicyGroupByPayload<T extends SecurityPolicyGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<SecurityPolicyGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof SecurityPolicyGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], SecurityPolicyGroupByOutputType[P]>
+            : GetScalarType<T[P], SecurityPolicyGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type SecurityPolicySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: boolean
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: boolean
+    blockVPNs?: boolean
+    maxSessionDuration?: boolean
+    idleTimeout?: boolean
+    maxConcurrentSessions?: boolean
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: boolean
+    trustedProxies?: boolean
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: boolean
+    accountLockDurationMinutes?: boolean
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: boolean
+    passwordExpiryDays?: boolean
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: boolean
+    allowedHoursEnd?: boolean
+    allowedDays?: boolean
+    timezone?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["securityPolicy"]>
+
+  export type SecurityPolicySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: boolean
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: boolean
+    blockVPNs?: boolean
+    maxSessionDuration?: boolean
+    idleTimeout?: boolean
+    maxConcurrentSessions?: boolean
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: boolean
+    trustedProxies?: boolean
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: boolean
+    accountLockDurationMinutes?: boolean
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: boolean
+    passwordExpiryDays?: boolean
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: boolean
+    allowedHoursEnd?: boolean
+    allowedDays?: boolean
+    timezone?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["securityPolicy"]>
+
+  export type SecurityPolicySelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    type?: boolean
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: boolean
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: boolean
+    blockVPNs?: boolean
+    maxSessionDuration?: boolean
+    idleTimeout?: boolean
+    maxConcurrentSessions?: boolean
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: boolean
+    trustedProxies?: boolean
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: boolean
+    accountLockDurationMinutes?: boolean
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: boolean
+    passwordExpiryDays?: boolean
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: boolean
+    allowedHoursEnd?: boolean
+    allowedDays?: boolean
+    timezone?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["securityPolicy"]>
+
+  export type SecurityPolicySelectScalar = {
+    id?: boolean
+    type?: boolean
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: boolean
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: boolean
+    blockVPNs?: boolean
+    maxSessionDuration?: boolean
+    idleTimeout?: boolean
+    maxConcurrentSessions?: boolean
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: boolean
+    trustedProxies?: boolean
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: boolean
+    accountLockDurationMinutes?: boolean
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: boolean
+    passwordExpiryDays?: boolean
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: boolean
+    allowedHoursEnd?: boolean
+    allowedDays?: boolean
+    timezone?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+  }
+
+  export type SecurityPolicyOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "type" | "mfaRequired" | "requireHardwareKey" | "ipWhitelistEnabled" | "allowedIPs" | "geoRestrictionEnabled" | "allowedCountries" | "blockVPNs" | "maxSessionDuration" | "idleTimeout" | "maxConcurrentSessions" | "requireReauthForCritical" | "reauthValidityWindow" | "trustedProxies" | "vpnCheckEnabled" | "maxFailedLoginAttempts" | "accountLockDurationMinutes" | "autoUnlockAfterLockout" | "notifyOnAccountLockout" | "minPasswordLength" | "passwordExpiryDays" | "requireUppercase" | "requireLowercase" | "requireNumber" | "requireSpecialChar" | "businessHoursOnly" | "allowedHoursStart" | "allowedHoursEnd" | "allowedDays" | "timezone" | "createdAt" | "updatedAt" | "createdBy", ExtArgs["result"]["securityPolicy"]>
+  export type SecurityPolicyInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type SecurityPolicyIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type SecurityPolicyIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+
+  export type $SecurityPolicyPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "SecurityPolicy"
+    objects: {
+      creator: Prisma.$StaffPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      type: string
+      mfaRequired: boolean
+      requireHardwareKey: boolean
+      ipWhitelistEnabled: boolean
+      allowedIPs: string[]
+      geoRestrictionEnabled: boolean
+      allowedCountries: string[]
+      blockVPNs: boolean
+      maxSessionDuration: number
+      idleTimeout: number
+      maxConcurrentSessions: number
+      requireReauthForCritical: boolean
+      reauthValidityWindow: number
+      trustedProxies: string[]
+      vpnCheckEnabled: boolean
+      maxFailedLoginAttempts: number
+      accountLockDurationMinutes: number
+      autoUnlockAfterLockout: boolean
+      notifyOnAccountLockout: boolean
+      minPasswordLength: number
+      passwordExpiryDays: number
+      requireUppercase: boolean
+      requireLowercase: boolean
+      requireNumber: boolean
+      requireSpecialChar: boolean
+      businessHoursOnly: boolean
+      allowedHoursStart: number | null
+      allowedHoursEnd: number | null
+      allowedDays: number[]
+      timezone: string | null
+      createdAt: Date
+      updatedAt: Date
+      createdBy: string
+    }, ExtArgs["result"]["securityPolicy"]>
+    composites: {}
+  }
+
+  type SecurityPolicyGetPayload<S extends boolean | null | undefined | SecurityPolicyDefaultArgs> = $Result.GetResult<Prisma.$SecurityPolicyPayload, S>
+
+  type SecurityPolicyCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<SecurityPolicyFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: SecurityPolicyCountAggregateInputType | true
+    }
+
+  export interface SecurityPolicyDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['SecurityPolicy'], meta: { name: 'SecurityPolicy' } }
+    /**
+     * Find zero or one SecurityPolicy that matches the filter.
+     * @param {SecurityPolicyFindUniqueArgs} args - Arguments to find a SecurityPolicy
+     * @example
+     * // Get one SecurityPolicy
+     * const securityPolicy = await prisma.securityPolicy.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends SecurityPolicyFindUniqueArgs>(args: SelectSubset<T, SecurityPolicyFindUniqueArgs<ExtArgs>>): Prisma__SecurityPolicyClient<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one SecurityPolicy that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {SecurityPolicyFindUniqueOrThrowArgs} args - Arguments to find a SecurityPolicy
+     * @example
+     * // Get one SecurityPolicy
+     * const securityPolicy = await prisma.securityPolicy.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends SecurityPolicyFindUniqueOrThrowArgs>(args: SelectSubset<T, SecurityPolicyFindUniqueOrThrowArgs<ExtArgs>>): Prisma__SecurityPolicyClient<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SecurityPolicy that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SecurityPolicyFindFirstArgs} args - Arguments to find a SecurityPolicy
+     * @example
+     * // Get one SecurityPolicy
+     * const securityPolicy = await prisma.securityPolicy.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends SecurityPolicyFindFirstArgs>(args?: SelectSubset<T, SecurityPolicyFindFirstArgs<ExtArgs>>): Prisma__SecurityPolicyClient<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SecurityPolicy that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SecurityPolicyFindFirstOrThrowArgs} args - Arguments to find a SecurityPolicy
+     * @example
+     * // Get one SecurityPolicy
+     * const securityPolicy = await prisma.securityPolicy.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends SecurityPolicyFindFirstOrThrowArgs>(args?: SelectSubset<T, SecurityPolicyFindFirstOrThrowArgs<ExtArgs>>): Prisma__SecurityPolicyClient<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more SecurityPolicies that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SecurityPolicyFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all SecurityPolicies
+     * const securityPolicies = await prisma.securityPolicy.findMany()
+     * 
+     * // Get first 10 SecurityPolicies
+     * const securityPolicies = await prisma.securityPolicy.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const securityPolicyWithIdOnly = await prisma.securityPolicy.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends SecurityPolicyFindManyArgs>(args?: SelectSubset<T, SecurityPolicyFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a SecurityPolicy.
+     * @param {SecurityPolicyCreateArgs} args - Arguments to create a SecurityPolicy.
+     * @example
+     * // Create one SecurityPolicy
+     * const SecurityPolicy = await prisma.securityPolicy.create({
+     *   data: {
+     *     // ... data to create a SecurityPolicy
+     *   }
+     * })
+     * 
+     */
+    create<T extends SecurityPolicyCreateArgs>(args: SelectSubset<T, SecurityPolicyCreateArgs<ExtArgs>>): Prisma__SecurityPolicyClient<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many SecurityPolicies.
+     * @param {SecurityPolicyCreateManyArgs} args - Arguments to create many SecurityPolicies.
+     * @example
+     * // Create many SecurityPolicies
+     * const securityPolicy = await prisma.securityPolicy.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends SecurityPolicyCreateManyArgs>(args?: SelectSubset<T, SecurityPolicyCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many SecurityPolicies and returns the data saved in the database.
+     * @param {SecurityPolicyCreateManyAndReturnArgs} args - Arguments to create many SecurityPolicies.
+     * @example
+     * // Create many SecurityPolicies
+     * const securityPolicy = await prisma.securityPolicy.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many SecurityPolicies and only return the `id`
+     * const securityPolicyWithIdOnly = await prisma.securityPolicy.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends SecurityPolicyCreateManyAndReturnArgs>(args?: SelectSubset<T, SecurityPolicyCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a SecurityPolicy.
+     * @param {SecurityPolicyDeleteArgs} args - Arguments to delete one SecurityPolicy.
+     * @example
+     * // Delete one SecurityPolicy
+     * const SecurityPolicy = await prisma.securityPolicy.delete({
+     *   where: {
+     *     // ... filter to delete one SecurityPolicy
+     *   }
+     * })
+     * 
+     */
+    delete<T extends SecurityPolicyDeleteArgs>(args: SelectSubset<T, SecurityPolicyDeleteArgs<ExtArgs>>): Prisma__SecurityPolicyClient<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one SecurityPolicy.
+     * @param {SecurityPolicyUpdateArgs} args - Arguments to update one SecurityPolicy.
+     * @example
+     * // Update one SecurityPolicy
+     * const securityPolicy = await prisma.securityPolicy.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends SecurityPolicyUpdateArgs>(args: SelectSubset<T, SecurityPolicyUpdateArgs<ExtArgs>>): Prisma__SecurityPolicyClient<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more SecurityPolicies.
+     * @param {SecurityPolicyDeleteManyArgs} args - Arguments to filter SecurityPolicies to delete.
+     * @example
+     * // Delete a few SecurityPolicies
+     * const { count } = await prisma.securityPolicy.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends SecurityPolicyDeleteManyArgs>(args?: SelectSubset<T, SecurityPolicyDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SecurityPolicies.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SecurityPolicyUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many SecurityPolicies
+     * const securityPolicy = await prisma.securityPolicy.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends SecurityPolicyUpdateManyArgs>(args: SelectSubset<T, SecurityPolicyUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SecurityPolicies and returns the data updated in the database.
+     * @param {SecurityPolicyUpdateManyAndReturnArgs} args - Arguments to update many SecurityPolicies.
+     * @example
+     * // Update many SecurityPolicies
+     * const securityPolicy = await prisma.securityPolicy.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more SecurityPolicies and only return the `id`
+     * const securityPolicyWithIdOnly = await prisma.securityPolicy.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends SecurityPolicyUpdateManyAndReturnArgs>(args: SelectSubset<T, SecurityPolicyUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one SecurityPolicy.
+     * @param {SecurityPolicyUpsertArgs} args - Arguments to update or create a SecurityPolicy.
+     * @example
+     * // Update or create a SecurityPolicy
+     * const securityPolicy = await prisma.securityPolicy.upsert({
+     *   create: {
+     *     // ... data to create a SecurityPolicy
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the SecurityPolicy we want to update
+     *   }
+     * })
+     */
+    upsert<T extends SecurityPolicyUpsertArgs>(args: SelectSubset<T, SecurityPolicyUpsertArgs<ExtArgs>>): Prisma__SecurityPolicyClient<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of SecurityPolicies.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SecurityPolicyCountArgs} args - Arguments to filter SecurityPolicies to count.
+     * @example
+     * // Count the number of SecurityPolicies
+     * const count = await prisma.securityPolicy.count({
+     *   where: {
+     *     // ... the filter for the SecurityPolicies we want to count
+     *   }
+     * })
+    **/
+    count<T extends SecurityPolicyCountArgs>(
+      args?: Subset<T, SecurityPolicyCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], SecurityPolicyCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a SecurityPolicy.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SecurityPolicyAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends SecurityPolicyAggregateArgs>(args: Subset<T, SecurityPolicyAggregateArgs>): Prisma.PrismaPromise<GetSecurityPolicyAggregateType<T>>
+
+    /**
+     * Group by SecurityPolicy.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SecurityPolicyGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends SecurityPolicyGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: SecurityPolicyGroupByArgs['orderBy'] }
+        : { orderBy?: SecurityPolicyGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, SecurityPolicyGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetSecurityPolicyGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the SecurityPolicy model
+   */
+  readonly fields: SecurityPolicyFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for SecurityPolicy.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__SecurityPolicyClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    creator<T extends StaffDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StaffDefaultArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the SecurityPolicy model
+   */
+  interface SecurityPolicyFieldRefs {
+    readonly id: FieldRef<"SecurityPolicy", 'String'>
+    readonly type: FieldRef<"SecurityPolicy", 'String'>
+    readonly mfaRequired: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly requireHardwareKey: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly ipWhitelistEnabled: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly allowedIPs: FieldRef<"SecurityPolicy", 'String[]'>
+    readonly geoRestrictionEnabled: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly allowedCountries: FieldRef<"SecurityPolicy", 'String[]'>
+    readonly blockVPNs: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly maxSessionDuration: FieldRef<"SecurityPolicy", 'Int'>
+    readonly idleTimeout: FieldRef<"SecurityPolicy", 'Int'>
+    readonly maxConcurrentSessions: FieldRef<"SecurityPolicy", 'Int'>
+    readonly requireReauthForCritical: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly reauthValidityWindow: FieldRef<"SecurityPolicy", 'Int'>
+    readonly trustedProxies: FieldRef<"SecurityPolicy", 'String[]'>
+    readonly vpnCheckEnabled: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly maxFailedLoginAttempts: FieldRef<"SecurityPolicy", 'Int'>
+    readonly accountLockDurationMinutes: FieldRef<"SecurityPolicy", 'Int'>
+    readonly autoUnlockAfterLockout: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly notifyOnAccountLockout: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly minPasswordLength: FieldRef<"SecurityPolicy", 'Int'>
+    readonly passwordExpiryDays: FieldRef<"SecurityPolicy", 'Int'>
+    readonly requireUppercase: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly requireLowercase: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly requireNumber: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly requireSpecialChar: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly businessHoursOnly: FieldRef<"SecurityPolicy", 'Boolean'>
+    readonly allowedHoursStart: FieldRef<"SecurityPolicy", 'Int'>
+    readonly allowedHoursEnd: FieldRef<"SecurityPolicy", 'Int'>
+    readonly allowedDays: FieldRef<"SecurityPolicy", 'Int[]'>
+    readonly timezone: FieldRef<"SecurityPolicy", 'String'>
+    readonly createdAt: FieldRef<"SecurityPolicy", 'DateTime'>
+    readonly updatedAt: FieldRef<"SecurityPolicy", 'DateTime'>
+    readonly createdBy: FieldRef<"SecurityPolicy", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * SecurityPolicy findUnique
+   */
+  export type SecurityPolicyFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which SecurityPolicy to fetch.
+     */
+    where: SecurityPolicyWhereUniqueInput
+  }
+
+  /**
+   * SecurityPolicy findUniqueOrThrow
+   */
+  export type SecurityPolicyFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which SecurityPolicy to fetch.
+     */
+    where: SecurityPolicyWhereUniqueInput
+  }
+
+  /**
+   * SecurityPolicy findFirst
+   */
+  export type SecurityPolicyFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which SecurityPolicy to fetch.
+     */
+    where?: SecurityPolicyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SecurityPolicies to fetch.
+     */
+    orderBy?: SecurityPolicyOrderByWithRelationInput | SecurityPolicyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SecurityPolicies.
+     */
+    cursor?: SecurityPolicyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SecurityPolicies from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SecurityPolicies.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SecurityPolicies.
+     */
+    distinct?: SecurityPolicyScalarFieldEnum | SecurityPolicyScalarFieldEnum[]
+  }
+
+  /**
+   * SecurityPolicy findFirstOrThrow
+   */
+  export type SecurityPolicyFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which SecurityPolicy to fetch.
+     */
+    where?: SecurityPolicyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SecurityPolicies to fetch.
+     */
+    orderBy?: SecurityPolicyOrderByWithRelationInput | SecurityPolicyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SecurityPolicies.
+     */
+    cursor?: SecurityPolicyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SecurityPolicies from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SecurityPolicies.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SecurityPolicies.
+     */
+    distinct?: SecurityPolicyScalarFieldEnum | SecurityPolicyScalarFieldEnum[]
+  }
+
+  /**
+   * SecurityPolicy findMany
+   */
+  export type SecurityPolicyFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    /**
+     * Filter, which SecurityPolicies to fetch.
+     */
+    where?: SecurityPolicyWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SecurityPolicies to fetch.
+     */
+    orderBy?: SecurityPolicyOrderByWithRelationInput | SecurityPolicyOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing SecurityPolicies.
+     */
+    cursor?: SecurityPolicyWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SecurityPolicies from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SecurityPolicies.
+     */
+    skip?: number
+    distinct?: SecurityPolicyScalarFieldEnum | SecurityPolicyScalarFieldEnum[]
+  }
+
+  /**
+   * SecurityPolicy create
+   */
+  export type SecurityPolicyCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    /**
+     * The data needed to create a SecurityPolicy.
+     */
+    data: XOR<SecurityPolicyCreateInput, SecurityPolicyUncheckedCreateInput>
+  }
+
+  /**
+   * SecurityPolicy createMany
+   */
+  export type SecurityPolicyCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many SecurityPolicies.
+     */
+    data: SecurityPolicyCreateManyInput | SecurityPolicyCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * SecurityPolicy createManyAndReturn
+   */
+  export type SecurityPolicyCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * The data used to create many SecurityPolicies.
+     */
+    data: SecurityPolicyCreateManyInput | SecurityPolicyCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SecurityPolicy update
+   */
+  export type SecurityPolicyUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    /**
+     * The data needed to update a SecurityPolicy.
+     */
+    data: XOR<SecurityPolicyUpdateInput, SecurityPolicyUncheckedUpdateInput>
+    /**
+     * Choose, which SecurityPolicy to update.
+     */
+    where: SecurityPolicyWhereUniqueInput
+  }
+
+  /**
+   * SecurityPolicy updateMany
+   */
+  export type SecurityPolicyUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update SecurityPolicies.
+     */
+    data: XOR<SecurityPolicyUpdateManyMutationInput, SecurityPolicyUncheckedUpdateManyInput>
+    /**
+     * Filter which SecurityPolicies to update
+     */
+    where?: SecurityPolicyWhereInput
+    /**
+     * Limit how many SecurityPolicies to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * SecurityPolicy updateManyAndReturn
+   */
+  export type SecurityPolicyUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * The data used to update SecurityPolicies.
+     */
+    data: XOR<SecurityPolicyUpdateManyMutationInput, SecurityPolicyUncheckedUpdateManyInput>
+    /**
+     * Filter which SecurityPolicies to update
+     */
+    where?: SecurityPolicyWhereInput
+    /**
+     * Limit how many SecurityPolicies to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SecurityPolicy upsert
+   */
+  export type SecurityPolicyUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    /**
+     * The filter to search for the SecurityPolicy to update in case it exists.
+     */
+    where: SecurityPolicyWhereUniqueInput
+    /**
+     * In case the SecurityPolicy found by the `where` argument doesn't exist, create a new SecurityPolicy with this data.
+     */
+    create: XOR<SecurityPolicyCreateInput, SecurityPolicyUncheckedCreateInput>
+    /**
+     * In case the SecurityPolicy was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<SecurityPolicyUpdateInput, SecurityPolicyUncheckedUpdateInput>
+  }
+
+  /**
+   * SecurityPolicy delete
+   */
+  export type SecurityPolicyDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
+    /**
+     * Filter which SecurityPolicy to delete.
+     */
+    where: SecurityPolicyWhereUniqueInput
+  }
+
+  /**
+   * SecurityPolicy deleteMany
+   */
+  export type SecurityPolicyDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SecurityPolicies to delete
+     */
+    where?: SecurityPolicyWhereInput
+    /**
+     * Limit how many SecurityPolicies to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * SecurityPolicy without action
+   */
+  export type SecurityPolicyDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SecurityPolicy
+     */
+    select?: SecurityPolicySelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SecurityPolicy
+     */
+    omit?: SecurityPolicyOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SecurityPolicyInclude<ExtArgs> | null
   }
 
 
@@ -50586,6 +53557,1116 @@ export namespace Prisma {
 
 
   /**
+   * Model EmailTemplate
+   */
+
+  export type AggregateEmailTemplate = {
+    _count: EmailTemplateCountAggregateOutputType | null
+    _min: EmailTemplateMinAggregateOutputType | null
+    _max: EmailTemplateMaxAggregateOutputType | null
+  }
+
+  export type EmailTemplateMinAggregateOutputType = {
+    id: string | null
+    title: string | null
+    subject: string | null
+    content: string | null
+    templateType: $Enums.EmailTemplateType | null
+    isEnabled: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+  }
+
+  export type EmailTemplateMaxAggregateOutputType = {
+    id: string | null
+    title: string | null
+    subject: string | null
+    content: string | null
+    templateType: $Enums.EmailTemplateType | null
+    isEnabled: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+  }
+
+  export type EmailTemplateCountAggregateOutputType = {
+    id: number
+    title: number
+    subject: number
+    content: number
+    templateType: number
+    isEnabled: number
+    createdAt: number
+    updatedAt: number
+    createdBy: number
+    _all: number
+  }
+
+
+  export type EmailTemplateMinAggregateInputType = {
+    id?: true
+    title?: true
+    subject?: true
+    content?: true
+    templateType?: true
+    isEnabled?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+  }
+
+  export type EmailTemplateMaxAggregateInputType = {
+    id?: true
+    title?: true
+    subject?: true
+    content?: true
+    templateType?: true
+    isEnabled?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+  }
+
+  export type EmailTemplateCountAggregateInputType = {
+    id?: true
+    title?: true
+    subject?: true
+    content?: true
+    templateType?: true
+    isEnabled?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    _all?: true
+  }
+
+  export type EmailTemplateAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailTemplate to aggregate.
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailTemplates to fetch.
+     */
+    orderBy?: EmailTemplateOrderByWithRelationInput | EmailTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EmailTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailTemplates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EmailTemplates
+    **/
+    _count?: true | EmailTemplateCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EmailTemplateMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EmailTemplateMaxAggregateInputType
+  }
+
+  export type GetEmailTemplateAggregateType<T extends EmailTemplateAggregateArgs> = {
+        [P in keyof T & keyof AggregateEmailTemplate]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEmailTemplate[P]>
+      : GetScalarType<T[P], AggregateEmailTemplate[P]>
+  }
+
+
+
+
+  export type EmailTemplateGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EmailTemplateWhereInput
+    orderBy?: EmailTemplateOrderByWithAggregationInput | EmailTemplateOrderByWithAggregationInput[]
+    by: EmailTemplateScalarFieldEnum[] | EmailTemplateScalarFieldEnum
+    having?: EmailTemplateScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EmailTemplateCountAggregateInputType | true
+    _min?: EmailTemplateMinAggregateInputType
+    _max?: EmailTemplateMaxAggregateInputType
+  }
+
+  export type EmailTemplateGroupByOutputType = {
+    id: string
+    title: string
+    subject: string
+    content: string
+    templateType: $Enums.EmailTemplateType | null
+    isEnabled: boolean
+    createdAt: Date
+    updatedAt: Date
+    createdBy: string
+    _count: EmailTemplateCountAggregateOutputType | null
+    _min: EmailTemplateMinAggregateOutputType | null
+    _max: EmailTemplateMaxAggregateOutputType | null
+  }
+
+  type GetEmailTemplateGroupByPayload<T extends EmailTemplateGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EmailTemplateGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EmailTemplateGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EmailTemplateGroupByOutputType[P]>
+            : GetScalarType<T[P], EmailTemplateGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EmailTemplateSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    subject?: boolean
+    content?: boolean
+    templateType?: boolean
+    isEnabled?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["emailTemplate"]>
+
+  export type EmailTemplateSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    subject?: boolean
+    content?: boolean
+    templateType?: boolean
+    isEnabled?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["emailTemplate"]>
+
+  export type EmailTemplateSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    subject?: boolean
+    content?: boolean
+    templateType?: boolean
+    isEnabled?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["emailTemplate"]>
+
+  export type EmailTemplateSelectScalar = {
+    id?: boolean
+    title?: boolean
+    subject?: boolean
+    content?: boolean
+    templateType?: boolean
+    isEnabled?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+  }
+
+  export type EmailTemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "subject" | "content" | "templateType" | "isEnabled" | "createdAt" | "updatedAt" | "createdBy", ExtArgs["result"]["emailTemplate"]>
+  export type EmailTemplateInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type EmailTemplateIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type EmailTemplateIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+
+  export type $EmailTemplatePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EmailTemplate"
+    objects: {
+      creator: Prisma.$StaffPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      title: string
+      subject: string
+      content: string
+      templateType: $Enums.EmailTemplateType | null
+      isEnabled: boolean
+      createdAt: Date
+      updatedAt: Date
+      createdBy: string
+    }, ExtArgs["result"]["emailTemplate"]>
+    composites: {}
+  }
+
+  type EmailTemplateGetPayload<S extends boolean | null | undefined | EmailTemplateDefaultArgs> = $Result.GetResult<Prisma.$EmailTemplatePayload, S>
+
+  type EmailTemplateCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EmailTemplateFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EmailTemplateCountAggregateInputType | true
+    }
+
+  export interface EmailTemplateDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EmailTemplate'], meta: { name: 'EmailTemplate' } }
+    /**
+     * Find zero or one EmailTemplate that matches the filter.
+     * @param {EmailTemplateFindUniqueArgs} args - Arguments to find a EmailTemplate
+     * @example
+     * // Get one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EmailTemplateFindUniqueArgs>(args: SelectSubset<T, EmailTemplateFindUniqueArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EmailTemplate that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EmailTemplateFindUniqueOrThrowArgs} args - Arguments to find a EmailTemplate
+     * @example
+     * // Get one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EmailTemplateFindUniqueOrThrowArgs>(args: SelectSubset<T, EmailTemplateFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EmailTemplate that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateFindFirstArgs} args - Arguments to find a EmailTemplate
+     * @example
+     * // Get one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EmailTemplateFindFirstArgs>(args?: SelectSubset<T, EmailTemplateFindFirstArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EmailTemplate that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateFindFirstOrThrowArgs} args - Arguments to find a EmailTemplate
+     * @example
+     * // Get one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EmailTemplateFindFirstOrThrowArgs>(args?: SelectSubset<T, EmailTemplateFindFirstOrThrowArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EmailTemplates that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EmailTemplates
+     * const emailTemplates = await prisma.emailTemplate.findMany()
+     * 
+     * // Get first 10 EmailTemplates
+     * const emailTemplates = await prisma.emailTemplate.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const emailTemplateWithIdOnly = await prisma.emailTemplate.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EmailTemplateFindManyArgs>(args?: SelectSubset<T, EmailTemplateFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EmailTemplate.
+     * @param {EmailTemplateCreateArgs} args - Arguments to create a EmailTemplate.
+     * @example
+     * // Create one EmailTemplate
+     * const EmailTemplate = await prisma.emailTemplate.create({
+     *   data: {
+     *     // ... data to create a EmailTemplate
+     *   }
+     * })
+     * 
+     */
+    create<T extends EmailTemplateCreateArgs>(args: SelectSubset<T, EmailTemplateCreateArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EmailTemplates.
+     * @param {EmailTemplateCreateManyArgs} args - Arguments to create many EmailTemplates.
+     * @example
+     * // Create many EmailTemplates
+     * const emailTemplate = await prisma.emailTemplate.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EmailTemplateCreateManyArgs>(args?: SelectSubset<T, EmailTemplateCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EmailTemplates and returns the data saved in the database.
+     * @param {EmailTemplateCreateManyAndReturnArgs} args - Arguments to create many EmailTemplates.
+     * @example
+     * // Create many EmailTemplates
+     * const emailTemplate = await prisma.emailTemplate.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EmailTemplates and only return the `id`
+     * const emailTemplateWithIdOnly = await prisma.emailTemplate.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EmailTemplateCreateManyAndReturnArgs>(args?: SelectSubset<T, EmailTemplateCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EmailTemplate.
+     * @param {EmailTemplateDeleteArgs} args - Arguments to delete one EmailTemplate.
+     * @example
+     * // Delete one EmailTemplate
+     * const EmailTemplate = await prisma.emailTemplate.delete({
+     *   where: {
+     *     // ... filter to delete one EmailTemplate
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EmailTemplateDeleteArgs>(args: SelectSubset<T, EmailTemplateDeleteArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EmailTemplate.
+     * @param {EmailTemplateUpdateArgs} args - Arguments to update one EmailTemplate.
+     * @example
+     * // Update one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EmailTemplateUpdateArgs>(args: SelectSubset<T, EmailTemplateUpdateArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EmailTemplates.
+     * @param {EmailTemplateDeleteManyArgs} args - Arguments to filter EmailTemplates to delete.
+     * @example
+     * // Delete a few EmailTemplates
+     * const { count } = await prisma.emailTemplate.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EmailTemplateDeleteManyArgs>(args?: SelectSubset<T, EmailTemplateDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EmailTemplates.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EmailTemplates
+     * const emailTemplate = await prisma.emailTemplate.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EmailTemplateUpdateManyArgs>(args: SelectSubset<T, EmailTemplateUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EmailTemplates and returns the data updated in the database.
+     * @param {EmailTemplateUpdateManyAndReturnArgs} args - Arguments to update many EmailTemplates.
+     * @example
+     * // Update many EmailTemplates
+     * const emailTemplate = await prisma.emailTemplate.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EmailTemplates and only return the `id`
+     * const emailTemplateWithIdOnly = await prisma.emailTemplate.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EmailTemplateUpdateManyAndReturnArgs>(args: SelectSubset<T, EmailTemplateUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EmailTemplate.
+     * @param {EmailTemplateUpsertArgs} args - Arguments to update or create a EmailTemplate.
+     * @example
+     * // Update or create a EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.upsert({
+     *   create: {
+     *     // ... data to create a EmailTemplate
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EmailTemplate we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EmailTemplateUpsertArgs>(args: SelectSubset<T, EmailTemplateUpsertArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EmailTemplates.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateCountArgs} args - Arguments to filter EmailTemplates to count.
+     * @example
+     * // Count the number of EmailTemplates
+     * const count = await prisma.emailTemplate.count({
+     *   where: {
+     *     // ... the filter for the EmailTemplates we want to count
+     *   }
+     * })
+    **/
+    count<T extends EmailTemplateCountArgs>(
+      args?: Subset<T, EmailTemplateCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EmailTemplateCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EmailTemplate.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EmailTemplateAggregateArgs>(args: Subset<T, EmailTemplateAggregateArgs>): Prisma.PrismaPromise<GetEmailTemplateAggregateType<T>>
+
+    /**
+     * Group by EmailTemplate.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EmailTemplateGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EmailTemplateGroupByArgs['orderBy'] }
+        : { orderBy?: EmailTemplateGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EmailTemplateGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEmailTemplateGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EmailTemplate model
+   */
+  readonly fields: EmailTemplateFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EmailTemplate.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EmailTemplateClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    creator<T extends StaffDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StaffDefaultArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EmailTemplate model
+   */
+  interface EmailTemplateFieldRefs {
+    readonly id: FieldRef<"EmailTemplate", 'String'>
+    readonly title: FieldRef<"EmailTemplate", 'String'>
+    readonly subject: FieldRef<"EmailTemplate", 'String'>
+    readonly content: FieldRef<"EmailTemplate", 'String'>
+    readonly templateType: FieldRef<"EmailTemplate", 'EmailTemplateType'>
+    readonly isEnabled: FieldRef<"EmailTemplate", 'Boolean'>
+    readonly createdAt: FieldRef<"EmailTemplate", 'DateTime'>
+    readonly updatedAt: FieldRef<"EmailTemplate", 'DateTime'>
+    readonly createdBy: FieldRef<"EmailTemplate", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EmailTemplate findUnique
+   */
+  export type EmailTemplateFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplate to fetch.
+     */
+    where: EmailTemplateWhereUniqueInput
+  }
+
+  /**
+   * EmailTemplate findUniqueOrThrow
+   */
+  export type EmailTemplateFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplate to fetch.
+     */
+    where: EmailTemplateWhereUniqueInput
+  }
+
+  /**
+   * EmailTemplate findFirst
+   */
+  export type EmailTemplateFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplate to fetch.
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailTemplates to fetch.
+     */
+    orderBy?: EmailTemplateOrderByWithRelationInput | EmailTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailTemplates.
+     */
+    cursor?: EmailTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailTemplates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailTemplates.
+     */
+    distinct?: EmailTemplateScalarFieldEnum | EmailTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * EmailTemplate findFirstOrThrow
+   */
+  export type EmailTemplateFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplate to fetch.
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailTemplates to fetch.
+     */
+    orderBy?: EmailTemplateOrderByWithRelationInput | EmailTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailTemplates.
+     */
+    cursor?: EmailTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailTemplates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailTemplates.
+     */
+    distinct?: EmailTemplateScalarFieldEnum | EmailTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * EmailTemplate findMany
+   */
+  export type EmailTemplateFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplates to fetch.
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailTemplates to fetch.
+     */
+    orderBy?: EmailTemplateOrderByWithRelationInput | EmailTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EmailTemplates.
+     */
+    cursor?: EmailTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailTemplates.
+     */
+    skip?: number
+    distinct?: EmailTemplateScalarFieldEnum | EmailTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * EmailTemplate create
+   */
+  export type EmailTemplateCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EmailTemplate.
+     */
+    data: XOR<EmailTemplateCreateInput, EmailTemplateUncheckedCreateInput>
+  }
+
+  /**
+   * EmailTemplate createMany
+   */
+  export type EmailTemplateCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EmailTemplates.
+     */
+    data: EmailTemplateCreateManyInput | EmailTemplateCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EmailTemplate createManyAndReturn
+   */
+  export type EmailTemplateCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * The data used to create many EmailTemplates.
+     */
+    data: EmailTemplateCreateManyInput | EmailTemplateCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EmailTemplate update
+   */
+  export type EmailTemplateUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EmailTemplate.
+     */
+    data: XOR<EmailTemplateUpdateInput, EmailTemplateUncheckedUpdateInput>
+    /**
+     * Choose, which EmailTemplate to update.
+     */
+    where: EmailTemplateWhereUniqueInput
+  }
+
+  /**
+   * EmailTemplate updateMany
+   */
+  export type EmailTemplateUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EmailTemplates.
+     */
+    data: XOR<EmailTemplateUpdateManyMutationInput, EmailTemplateUncheckedUpdateManyInput>
+    /**
+     * Filter which EmailTemplates to update
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * Limit how many EmailTemplates to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EmailTemplate updateManyAndReturn
+   */
+  export type EmailTemplateUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * The data used to update EmailTemplates.
+     */
+    data: XOR<EmailTemplateUpdateManyMutationInput, EmailTemplateUncheckedUpdateManyInput>
+    /**
+     * Filter which EmailTemplates to update
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * Limit how many EmailTemplates to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EmailTemplate upsert
+   */
+  export type EmailTemplateUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EmailTemplate to update in case it exists.
+     */
+    where: EmailTemplateWhereUniqueInput
+    /**
+     * In case the EmailTemplate found by the `where` argument doesn't exist, create a new EmailTemplate with this data.
+     */
+    create: XOR<EmailTemplateCreateInput, EmailTemplateUncheckedCreateInput>
+    /**
+     * In case the EmailTemplate was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EmailTemplateUpdateInput, EmailTemplateUncheckedUpdateInput>
+  }
+
+  /**
+   * EmailTemplate delete
+   */
+  export type EmailTemplateDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+    /**
+     * Filter which EmailTemplate to delete.
+     */
+    where: EmailTemplateWhereUniqueInput
+  }
+
+  /**
+   * EmailTemplate deleteMany
+   */
+  export type EmailTemplateDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailTemplates to delete
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * Limit how many EmailTemplates to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EmailTemplate without action
+   */
+  export type EmailTemplateDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailTemplate
+     */
+    omit?: EmailTemplateOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailTemplateInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -50785,6 +54866,58 @@ export namespace Prisma {
   };
 
   export type StaffSessionScalarFieldEnum = (typeof StaffSessionScalarFieldEnum)[keyof typeof StaffSessionScalarFieldEnum]
+
+
+  export const StaffMfaSessionScalarFieldEnum: {
+    id: 'id',
+    token: 'token',
+    staffId: 'staffId',
+    ipAddress: 'ipAddress',
+    userAgent: 'userAgent',
+    expiresAt: 'expiresAt'
+  };
+
+  export type StaffMfaSessionScalarFieldEnum = (typeof StaffMfaSessionScalarFieldEnum)[keyof typeof StaffMfaSessionScalarFieldEnum]
+
+
+  export const SecurityPolicyScalarFieldEnum: {
+    id: 'id',
+    type: 'type',
+    mfaRequired: 'mfaRequired',
+    requireHardwareKey: 'requireHardwareKey',
+    ipWhitelistEnabled: 'ipWhitelistEnabled',
+    allowedIPs: 'allowedIPs',
+    geoRestrictionEnabled: 'geoRestrictionEnabled',
+    allowedCountries: 'allowedCountries',
+    blockVPNs: 'blockVPNs',
+    maxSessionDuration: 'maxSessionDuration',
+    idleTimeout: 'idleTimeout',
+    maxConcurrentSessions: 'maxConcurrentSessions',
+    requireReauthForCritical: 'requireReauthForCritical',
+    reauthValidityWindow: 'reauthValidityWindow',
+    trustedProxies: 'trustedProxies',
+    vpnCheckEnabled: 'vpnCheckEnabled',
+    maxFailedLoginAttempts: 'maxFailedLoginAttempts',
+    accountLockDurationMinutes: 'accountLockDurationMinutes',
+    autoUnlockAfterLockout: 'autoUnlockAfterLockout',
+    notifyOnAccountLockout: 'notifyOnAccountLockout',
+    minPasswordLength: 'minPasswordLength',
+    passwordExpiryDays: 'passwordExpiryDays',
+    requireUppercase: 'requireUppercase',
+    requireLowercase: 'requireLowercase',
+    requireNumber: 'requireNumber',
+    requireSpecialChar: 'requireSpecialChar',
+    businessHoursOnly: 'businessHoursOnly',
+    allowedHoursStart: 'allowedHoursStart',
+    allowedHoursEnd: 'allowedHoursEnd',
+    allowedDays: 'allowedDays',
+    timezone: 'timezone',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    createdBy: 'createdBy'
+  };
+
+  export type SecurityPolicyScalarFieldEnum = (typeof SecurityPolicyScalarFieldEnum)[keyof typeof SecurityPolicyScalarFieldEnum]
 
 
   export const UserScalarFieldEnum: {
@@ -51544,6 +55677,21 @@ export namespace Prisma {
   export type MfaSessionScalarFieldEnum = (typeof MfaSessionScalarFieldEnum)[keyof typeof MfaSessionScalarFieldEnum]
 
 
+  export const EmailTemplateScalarFieldEnum: {
+    id: 'id',
+    title: 'title',
+    subject: 'subject',
+    content: 'content',
+    templateType: 'templateType',
+    isEnabled: 'isEnabled',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    createdBy: 'createdBy'
+  };
+
+  export type EmailTemplateScalarFieldEnum = (typeof EmailTemplateScalarFieldEnum)[keyof typeof EmailTemplateScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -52078,6 +56226,20 @@ export namespace Prisma {
    */
   export type ListEnumVerificationStepStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationStepStatus[]'>
     
+
+
+  /**
+   * Reference to a field of type 'EmailTemplateType'
+   */
+  export type EnumEmailTemplateTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailTemplateType'>
+    
+
+
+  /**
+   * Reference to a field of type 'EmailTemplateType[]'
+   */
+  export type ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailTemplateType[]'>
+    
   /**
    * Deep Input Types
    */
@@ -52152,6 +56314,9 @@ export namespace Prisma {
     roleAssigner?: XOR<StaffNullableScalarRelationFilter, StaffWhereInput> | null
     assignedRoles?: StaffListRelationFilter
     loginAttempts?: LoginAttemptListRelationFilter
+    securityPolicies?: SecurityPolicyListRelationFilter
+    staffMfaSessions?: StaffMfaSessionListRelationFilter
+    emailTemplates?: EmailTemplateListRelationFilter
   }
 
   export type StaffOrderByWithRelationInput = {
@@ -52220,6 +56385,9 @@ export namespace Prisma {
     roleAssigner?: StaffOrderByWithRelationInput
     assignedRoles?: StaffOrderByRelationAggregateInput
     loginAttempts?: LoginAttemptOrderByRelationAggregateInput
+    securityPolicies?: SecurityPolicyOrderByRelationAggregateInput
+    staffMfaSessions?: StaffMfaSessionOrderByRelationAggregateInput
+    emailTemplates?: EmailTemplateOrderByRelationAggregateInput
   }
 
   export type StaffWhereUniqueInput = Prisma.AtLeast<{
@@ -52291,6 +56459,9 @@ export namespace Prisma {
     roleAssigner?: XOR<StaffNullableScalarRelationFilter, StaffWhereInput> | null
     assignedRoles?: StaffListRelationFilter
     loginAttempts?: LoginAttemptListRelationFilter
+    securityPolicies?: SecurityPolicyListRelationFilter
+    staffMfaSessions?: StaffMfaSessionListRelationFilter
+    emailTemplates?: EmailTemplateListRelationFilter
   }, "id" | "email" | "employeeId" | "hardwareKeyId">
 
   export type StaffOrderByWithAggregationInput = {
@@ -53065,6 +57236,268 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"StaffSession"> | Date | string
     isActive?: BoolWithAggregatesFilter<"StaffSession"> | boolean
     metadata?: JsonNullableWithAggregatesFilter<"StaffSession">
+  }
+
+  export type StaffMfaSessionWhereInput = {
+    AND?: StaffMfaSessionWhereInput | StaffMfaSessionWhereInput[]
+    OR?: StaffMfaSessionWhereInput[]
+    NOT?: StaffMfaSessionWhereInput | StaffMfaSessionWhereInput[]
+    id?: StringFilter<"StaffMfaSession"> | string
+    token?: StringFilter<"StaffMfaSession"> | string
+    staffId?: StringFilter<"StaffMfaSession"> | string
+    ipAddress?: StringFilter<"StaffMfaSession"> | string
+    userAgent?: StringFilter<"StaffMfaSession"> | string
+    expiresAt?: DateTimeFilter<"StaffMfaSession"> | Date | string
+    staff?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }
+
+  export type StaffMfaSessionOrderByWithRelationInput = {
+    id?: SortOrder
+    token?: SortOrder
+    staffId?: SortOrder
+    ipAddress?: SortOrder
+    userAgent?: SortOrder
+    expiresAt?: SortOrder
+    staff?: StaffOrderByWithRelationInput
+  }
+
+  export type StaffMfaSessionWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: StaffMfaSessionWhereInput | StaffMfaSessionWhereInput[]
+    OR?: StaffMfaSessionWhereInput[]
+    NOT?: StaffMfaSessionWhereInput | StaffMfaSessionWhereInput[]
+    token?: StringFilter<"StaffMfaSession"> | string
+    staffId?: StringFilter<"StaffMfaSession"> | string
+    ipAddress?: StringFilter<"StaffMfaSession"> | string
+    userAgent?: StringFilter<"StaffMfaSession"> | string
+    expiresAt?: DateTimeFilter<"StaffMfaSession"> | Date | string
+    staff?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }, "id">
+
+  export type StaffMfaSessionOrderByWithAggregationInput = {
+    id?: SortOrder
+    token?: SortOrder
+    staffId?: SortOrder
+    ipAddress?: SortOrder
+    userAgent?: SortOrder
+    expiresAt?: SortOrder
+    _count?: StaffMfaSessionCountOrderByAggregateInput
+    _max?: StaffMfaSessionMaxOrderByAggregateInput
+    _min?: StaffMfaSessionMinOrderByAggregateInput
+  }
+
+  export type StaffMfaSessionScalarWhereWithAggregatesInput = {
+    AND?: StaffMfaSessionScalarWhereWithAggregatesInput | StaffMfaSessionScalarWhereWithAggregatesInput[]
+    OR?: StaffMfaSessionScalarWhereWithAggregatesInput[]
+    NOT?: StaffMfaSessionScalarWhereWithAggregatesInput | StaffMfaSessionScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"StaffMfaSession"> | string
+    token?: StringWithAggregatesFilter<"StaffMfaSession"> | string
+    staffId?: StringWithAggregatesFilter<"StaffMfaSession"> | string
+    ipAddress?: StringWithAggregatesFilter<"StaffMfaSession"> | string
+    userAgent?: StringWithAggregatesFilter<"StaffMfaSession"> | string
+    expiresAt?: DateTimeWithAggregatesFilter<"StaffMfaSession"> | Date | string
+  }
+
+  export type SecurityPolicyWhereInput = {
+    AND?: SecurityPolicyWhereInput | SecurityPolicyWhereInput[]
+    OR?: SecurityPolicyWhereInput[]
+    NOT?: SecurityPolicyWhereInput | SecurityPolicyWhereInput[]
+    id?: StringFilter<"SecurityPolicy"> | string
+    type?: StringFilter<"SecurityPolicy"> | string
+    mfaRequired?: BoolFilter<"SecurityPolicy"> | boolean
+    requireHardwareKey?: BoolFilter<"SecurityPolicy"> | boolean
+    ipWhitelistEnabled?: BoolFilter<"SecurityPolicy"> | boolean
+    allowedIPs?: StringNullableListFilter<"SecurityPolicy">
+    geoRestrictionEnabled?: BoolFilter<"SecurityPolicy"> | boolean
+    allowedCountries?: StringNullableListFilter<"SecurityPolicy">
+    blockVPNs?: BoolFilter<"SecurityPolicy"> | boolean
+    maxSessionDuration?: IntFilter<"SecurityPolicy"> | number
+    idleTimeout?: IntFilter<"SecurityPolicy"> | number
+    maxConcurrentSessions?: IntFilter<"SecurityPolicy"> | number
+    requireReauthForCritical?: BoolFilter<"SecurityPolicy"> | boolean
+    reauthValidityWindow?: IntFilter<"SecurityPolicy"> | number
+    trustedProxies?: StringNullableListFilter<"SecurityPolicy">
+    vpnCheckEnabled?: BoolFilter<"SecurityPolicy"> | boolean
+    maxFailedLoginAttempts?: IntFilter<"SecurityPolicy"> | number
+    accountLockDurationMinutes?: IntFilter<"SecurityPolicy"> | number
+    autoUnlockAfterLockout?: BoolFilter<"SecurityPolicy"> | boolean
+    notifyOnAccountLockout?: BoolFilter<"SecurityPolicy"> | boolean
+    minPasswordLength?: IntFilter<"SecurityPolicy"> | number
+    passwordExpiryDays?: IntFilter<"SecurityPolicy"> | number
+    requireUppercase?: BoolFilter<"SecurityPolicy"> | boolean
+    requireLowercase?: BoolFilter<"SecurityPolicy"> | boolean
+    requireNumber?: BoolFilter<"SecurityPolicy"> | boolean
+    requireSpecialChar?: BoolFilter<"SecurityPolicy"> | boolean
+    businessHoursOnly?: BoolFilter<"SecurityPolicy"> | boolean
+    allowedHoursStart?: IntNullableFilter<"SecurityPolicy"> | number | null
+    allowedHoursEnd?: IntNullableFilter<"SecurityPolicy"> | number | null
+    allowedDays?: IntNullableListFilter<"SecurityPolicy">
+    timezone?: StringNullableFilter<"SecurityPolicy"> | string | null
+    createdAt?: DateTimeFilter<"SecurityPolicy"> | Date | string
+    updatedAt?: DateTimeFilter<"SecurityPolicy"> | Date | string
+    createdBy?: StringFilter<"SecurityPolicy"> | string
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }
+
+  export type SecurityPolicyOrderByWithRelationInput = {
+    id?: SortOrder
+    type?: SortOrder
+    mfaRequired?: SortOrder
+    requireHardwareKey?: SortOrder
+    ipWhitelistEnabled?: SortOrder
+    allowedIPs?: SortOrder
+    geoRestrictionEnabled?: SortOrder
+    allowedCountries?: SortOrder
+    blockVPNs?: SortOrder
+    maxSessionDuration?: SortOrder
+    idleTimeout?: SortOrder
+    maxConcurrentSessions?: SortOrder
+    requireReauthForCritical?: SortOrder
+    reauthValidityWindow?: SortOrder
+    trustedProxies?: SortOrder
+    vpnCheckEnabled?: SortOrder
+    maxFailedLoginAttempts?: SortOrder
+    accountLockDurationMinutes?: SortOrder
+    autoUnlockAfterLockout?: SortOrder
+    notifyOnAccountLockout?: SortOrder
+    minPasswordLength?: SortOrder
+    passwordExpiryDays?: SortOrder
+    requireUppercase?: SortOrder
+    requireLowercase?: SortOrder
+    requireNumber?: SortOrder
+    requireSpecialChar?: SortOrder
+    businessHoursOnly?: SortOrder
+    allowedHoursStart?: SortOrderInput | SortOrder
+    allowedHoursEnd?: SortOrderInput | SortOrder
+    allowedDays?: SortOrder
+    timezone?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    creator?: StaffOrderByWithRelationInput
+  }
+
+  export type SecurityPolicyWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    type?: string
+    AND?: SecurityPolicyWhereInput | SecurityPolicyWhereInput[]
+    OR?: SecurityPolicyWhereInput[]
+    NOT?: SecurityPolicyWhereInput | SecurityPolicyWhereInput[]
+    mfaRequired?: BoolFilter<"SecurityPolicy"> | boolean
+    requireHardwareKey?: BoolFilter<"SecurityPolicy"> | boolean
+    ipWhitelistEnabled?: BoolFilter<"SecurityPolicy"> | boolean
+    allowedIPs?: StringNullableListFilter<"SecurityPolicy">
+    geoRestrictionEnabled?: BoolFilter<"SecurityPolicy"> | boolean
+    allowedCountries?: StringNullableListFilter<"SecurityPolicy">
+    blockVPNs?: BoolFilter<"SecurityPolicy"> | boolean
+    maxSessionDuration?: IntFilter<"SecurityPolicy"> | number
+    idleTimeout?: IntFilter<"SecurityPolicy"> | number
+    maxConcurrentSessions?: IntFilter<"SecurityPolicy"> | number
+    requireReauthForCritical?: BoolFilter<"SecurityPolicy"> | boolean
+    reauthValidityWindow?: IntFilter<"SecurityPolicy"> | number
+    trustedProxies?: StringNullableListFilter<"SecurityPolicy">
+    vpnCheckEnabled?: BoolFilter<"SecurityPolicy"> | boolean
+    maxFailedLoginAttempts?: IntFilter<"SecurityPolicy"> | number
+    accountLockDurationMinutes?: IntFilter<"SecurityPolicy"> | number
+    autoUnlockAfterLockout?: BoolFilter<"SecurityPolicy"> | boolean
+    notifyOnAccountLockout?: BoolFilter<"SecurityPolicy"> | boolean
+    minPasswordLength?: IntFilter<"SecurityPolicy"> | number
+    passwordExpiryDays?: IntFilter<"SecurityPolicy"> | number
+    requireUppercase?: BoolFilter<"SecurityPolicy"> | boolean
+    requireLowercase?: BoolFilter<"SecurityPolicy"> | boolean
+    requireNumber?: BoolFilter<"SecurityPolicy"> | boolean
+    requireSpecialChar?: BoolFilter<"SecurityPolicy"> | boolean
+    businessHoursOnly?: BoolFilter<"SecurityPolicy"> | boolean
+    allowedHoursStart?: IntNullableFilter<"SecurityPolicy"> | number | null
+    allowedHoursEnd?: IntNullableFilter<"SecurityPolicy"> | number | null
+    allowedDays?: IntNullableListFilter<"SecurityPolicy">
+    timezone?: StringNullableFilter<"SecurityPolicy"> | string | null
+    createdAt?: DateTimeFilter<"SecurityPolicy"> | Date | string
+    updatedAt?: DateTimeFilter<"SecurityPolicy"> | Date | string
+    createdBy?: StringFilter<"SecurityPolicy"> | string
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }, "id" | "type">
+
+  export type SecurityPolicyOrderByWithAggregationInput = {
+    id?: SortOrder
+    type?: SortOrder
+    mfaRequired?: SortOrder
+    requireHardwareKey?: SortOrder
+    ipWhitelistEnabled?: SortOrder
+    allowedIPs?: SortOrder
+    geoRestrictionEnabled?: SortOrder
+    allowedCountries?: SortOrder
+    blockVPNs?: SortOrder
+    maxSessionDuration?: SortOrder
+    idleTimeout?: SortOrder
+    maxConcurrentSessions?: SortOrder
+    requireReauthForCritical?: SortOrder
+    reauthValidityWindow?: SortOrder
+    trustedProxies?: SortOrder
+    vpnCheckEnabled?: SortOrder
+    maxFailedLoginAttempts?: SortOrder
+    accountLockDurationMinutes?: SortOrder
+    autoUnlockAfterLockout?: SortOrder
+    notifyOnAccountLockout?: SortOrder
+    minPasswordLength?: SortOrder
+    passwordExpiryDays?: SortOrder
+    requireUppercase?: SortOrder
+    requireLowercase?: SortOrder
+    requireNumber?: SortOrder
+    requireSpecialChar?: SortOrder
+    businessHoursOnly?: SortOrder
+    allowedHoursStart?: SortOrderInput | SortOrder
+    allowedHoursEnd?: SortOrderInput | SortOrder
+    allowedDays?: SortOrder
+    timezone?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    _count?: SecurityPolicyCountOrderByAggregateInput
+    _avg?: SecurityPolicyAvgOrderByAggregateInput
+    _max?: SecurityPolicyMaxOrderByAggregateInput
+    _min?: SecurityPolicyMinOrderByAggregateInput
+    _sum?: SecurityPolicySumOrderByAggregateInput
+  }
+
+  export type SecurityPolicyScalarWhereWithAggregatesInput = {
+    AND?: SecurityPolicyScalarWhereWithAggregatesInput | SecurityPolicyScalarWhereWithAggregatesInput[]
+    OR?: SecurityPolicyScalarWhereWithAggregatesInput[]
+    NOT?: SecurityPolicyScalarWhereWithAggregatesInput | SecurityPolicyScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"SecurityPolicy"> | string
+    type?: StringWithAggregatesFilter<"SecurityPolicy"> | string
+    mfaRequired?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    requireHardwareKey?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    ipWhitelistEnabled?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    allowedIPs?: StringNullableListFilter<"SecurityPolicy">
+    geoRestrictionEnabled?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    allowedCountries?: StringNullableListFilter<"SecurityPolicy">
+    blockVPNs?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    maxSessionDuration?: IntWithAggregatesFilter<"SecurityPolicy"> | number
+    idleTimeout?: IntWithAggregatesFilter<"SecurityPolicy"> | number
+    maxConcurrentSessions?: IntWithAggregatesFilter<"SecurityPolicy"> | number
+    requireReauthForCritical?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    reauthValidityWindow?: IntWithAggregatesFilter<"SecurityPolicy"> | number
+    trustedProxies?: StringNullableListFilter<"SecurityPolicy">
+    vpnCheckEnabled?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    maxFailedLoginAttempts?: IntWithAggregatesFilter<"SecurityPolicy"> | number
+    accountLockDurationMinutes?: IntWithAggregatesFilter<"SecurityPolicy"> | number
+    autoUnlockAfterLockout?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    notifyOnAccountLockout?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    minPasswordLength?: IntWithAggregatesFilter<"SecurityPolicy"> | number
+    passwordExpiryDays?: IntWithAggregatesFilter<"SecurityPolicy"> | number
+    requireUppercase?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    requireLowercase?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    requireNumber?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    requireSpecialChar?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    businessHoursOnly?: BoolWithAggregatesFilter<"SecurityPolicy"> | boolean
+    allowedHoursStart?: IntNullableWithAggregatesFilter<"SecurityPolicy"> | number | null
+    allowedHoursEnd?: IntNullableWithAggregatesFilter<"SecurityPolicy"> | number | null
+    allowedDays?: IntNullableListFilter<"SecurityPolicy">
+    timezone?: StringNullableWithAggregatesFilter<"SecurityPolicy"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"SecurityPolicy"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"SecurityPolicy"> | Date | string
+    createdBy?: StringWithAggregatesFilter<"SecurityPolicy"> | string
   }
 
   export type UserWhereInput = {
@@ -57019,6 +61452,81 @@ export namespace Prisma {
     expiresAt?: DateTimeWithAggregatesFilter<"MfaSession"> | Date | string
   }
 
+  export type EmailTemplateWhereInput = {
+    AND?: EmailTemplateWhereInput | EmailTemplateWhereInput[]
+    OR?: EmailTemplateWhereInput[]
+    NOT?: EmailTemplateWhereInput | EmailTemplateWhereInput[]
+    id?: StringFilter<"EmailTemplate"> | string
+    title?: StringFilter<"EmailTemplate"> | string
+    subject?: StringFilter<"EmailTemplate"> | string
+    content?: StringFilter<"EmailTemplate"> | string
+    templateType?: EnumEmailTemplateTypeNullableFilter<"EmailTemplate"> | $Enums.EmailTemplateType | null
+    isEnabled?: BoolFilter<"EmailTemplate"> | boolean
+    createdAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+    createdBy?: StringFilter<"EmailTemplate"> | string
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }
+
+  export type EmailTemplateOrderByWithRelationInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subject?: SortOrder
+    content?: SortOrder
+    templateType?: SortOrderInput | SortOrder
+    isEnabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    creator?: StaffOrderByWithRelationInput
+  }
+
+  export type EmailTemplateWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    templateType?: $Enums.EmailTemplateType
+    AND?: EmailTemplateWhereInput | EmailTemplateWhereInput[]
+    OR?: EmailTemplateWhereInput[]
+    NOT?: EmailTemplateWhereInput | EmailTemplateWhereInput[]
+    title?: StringFilter<"EmailTemplate"> | string
+    subject?: StringFilter<"EmailTemplate"> | string
+    content?: StringFilter<"EmailTemplate"> | string
+    isEnabled?: BoolFilter<"EmailTemplate"> | boolean
+    createdAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+    createdBy?: StringFilter<"EmailTemplate"> | string
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }, "id" | "templateType">
+
+  export type EmailTemplateOrderByWithAggregationInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subject?: SortOrder
+    content?: SortOrder
+    templateType?: SortOrderInput | SortOrder
+    isEnabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    _count?: EmailTemplateCountOrderByAggregateInput
+    _max?: EmailTemplateMaxOrderByAggregateInput
+    _min?: EmailTemplateMinOrderByAggregateInput
+  }
+
+  export type EmailTemplateScalarWhereWithAggregatesInput = {
+    AND?: EmailTemplateScalarWhereWithAggregatesInput | EmailTemplateScalarWhereWithAggregatesInput[]
+    OR?: EmailTemplateScalarWhereWithAggregatesInput[]
+    NOT?: EmailTemplateScalarWhereWithAggregatesInput | EmailTemplateScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    title?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    subject?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    content?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    templateType?: EnumEmailTemplateTypeNullableWithAggregatesFilter<"EmailTemplate"> | $Enums.EmailTemplateType | null
+    isEnabled?: BoolWithAggregatesFilter<"EmailTemplate"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"EmailTemplate"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"EmailTemplate"> | Date | string
+    createdBy?: StringWithAggregatesFilter<"EmailTemplate"> | string
+  }
+
   export type StaffCreateInput = {
     id?: string
     firstName: string
@@ -57083,6 +61591,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateInput = {
@@ -57149,6 +61660,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUpdateInput = {
@@ -57215,6 +61729,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateInput = {
@@ -57281,6 +61798,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffCreateManyInput = {
@@ -58187,6 +62707,326 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type StaffMfaSessionCreateInput = {
+    id?: string
+    token: string
+    ipAddress: string
+    userAgent: string
+    expiresAt: Date | string
+    staff: StaffCreateNestedOneWithoutStaffMfaSessionsInput
+  }
+
+  export type StaffMfaSessionUncheckedCreateInput = {
+    id?: string
+    token: string
+    staffId: string
+    ipAddress: string
+    userAgent: string
+    expiresAt: Date | string
+  }
+
+  export type StaffMfaSessionUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    ipAddress?: StringFieldUpdateOperationsInput | string
+    userAgent?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    staff?: StaffUpdateOneRequiredWithoutStaffMfaSessionsNestedInput
+  }
+
+  export type StaffMfaSessionUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    staffId?: StringFieldUpdateOperationsInput | string
+    ipAddress?: StringFieldUpdateOperationsInput | string
+    userAgent?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StaffMfaSessionCreateManyInput = {
+    id?: string
+    token: string
+    staffId: string
+    ipAddress: string
+    userAgent: string
+    expiresAt: Date | string
+  }
+
+  export type StaffMfaSessionUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    ipAddress?: StringFieldUpdateOperationsInput | string
+    userAgent?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StaffMfaSessionUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    staffId?: StringFieldUpdateOperationsInput | string
+    ipAddress?: StringFieldUpdateOperationsInput | string
+    userAgent?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SecurityPolicyCreateInput = {
+    id?: string
+    type: string
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: SecurityPolicyCreateallowedIPsInput | string[]
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: SecurityPolicyCreateallowedCountriesInput | string[]
+    blockVPNs?: boolean
+    maxSessionDuration?: number
+    idleTimeout?: number
+    maxConcurrentSessions?: number
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: number
+    trustedProxies?: SecurityPolicyCreatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: number
+    accountLockDurationMinutes?: number
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: number
+    passwordExpiryDays?: number
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: number | null
+    allowedHoursEnd?: number | null
+    allowedDays?: SecurityPolicyCreateallowedDaysInput | number[]
+    timezone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutSecurityPoliciesInput
+  }
+
+  export type SecurityPolicyUncheckedCreateInput = {
+    id?: string
+    type: string
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: SecurityPolicyCreateallowedIPsInput | string[]
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: SecurityPolicyCreateallowedCountriesInput | string[]
+    blockVPNs?: boolean
+    maxSessionDuration?: number
+    idleTimeout?: number
+    maxConcurrentSessions?: number
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: number
+    trustedProxies?: SecurityPolicyCreatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: number
+    accountLockDurationMinutes?: number
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: number
+    passwordExpiryDays?: number
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: number | null
+    allowedHoursEnd?: number | null
+    allowedDays?: SecurityPolicyCreateallowedDaysInput | number[]
+    timezone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type SecurityPolicyUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    mfaRequired?: BoolFieldUpdateOperationsInput | boolean
+    requireHardwareKey?: BoolFieldUpdateOperationsInput | boolean
+    ipWhitelistEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedIPs?: SecurityPolicyUpdateallowedIPsInput | string[]
+    geoRestrictionEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedCountries?: SecurityPolicyUpdateallowedCountriesInput | string[]
+    blockVPNs?: BoolFieldUpdateOperationsInput | boolean
+    maxSessionDuration?: IntFieldUpdateOperationsInput | number
+    idleTimeout?: IntFieldUpdateOperationsInput | number
+    maxConcurrentSessions?: IntFieldUpdateOperationsInput | number
+    requireReauthForCritical?: BoolFieldUpdateOperationsInput | boolean
+    reauthValidityWindow?: IntFieldUpdateOperationsInput | number
+    trustedProxies?: SecurityPolicyUpdatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: BoolFieldUpdateOperationsInput | boolean
+    maxFailedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLockDurationMinutes?: IntFieldUpdateOperationsInput | number
+    autoUnlockAfterLockout?: BoolFieldUpdateOperationsInput | boolean
+    notifyOnAccountLockout?: BoolFieldUpdateOperationsInput | boolean
+    minPasswordLength?: IntFieldUpdateOperationsInput | number
+    passwordExpiryDays?: IntFieldUpdateOperationsInput | number
+    requireUppercase?: BoolFieldUpdateOperationsInput | boolean
+    requireLowercase?: BoolFieldUpdateOperationsInput | boolean
+    requireNumber?: BoolFieldUpdateOperationsInput | boolean
+    requireSpecialChar?: BoolFieldUpdateOperationsInput | boolean
+    businessHoursOnly?: BoolFieldUpdateOperationsInput | boolean
+    allowedHoursStart?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedHoursEnd?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedDays?: SecurityPolicyUpdateallowedDaysInput | number[]
+    timezone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutSecurityPoliciesNestedInput
+  }
+
+  export type SecurityPolicyUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    mfaRequired?: BoolFieldUpdateOperationsInput | boolean
+    requireHardwareKey?: BoolFieldUpdateOperationsInput | boolean
+    ipWhitelistEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedIPs?: SecurityPolicyUpdateallowedIPsInput | string[]
+    geoRestrictionEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedCountries?: SecurityPolicyUpdateallowedCountriesInput | string[]
+    blockVPNs?: BoolFieldUpdateOperationsInput | boolean
+    maxSessionDuration?: IntFieldUpdateOperationsInput | number
+    idleTimeout?: IntFieldUpdateOperationsInput | number
+    maxConcurrentSessions?: IntFieldUpdateOperationsInput | number
+    requireReauthForCritical?: BoolFieldUpdateOperationsInput | boolean
+    reauthValidityWindow?: IntFieldUpdateOperationsInput | number
+    trustedProxies?: SecurityPolicyUpdatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: BoolFieldUpdateOperationsInput | boolean
+    maxFailedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLockDurationMinutes?: IntFieldUpdateOperationsInput | number
+    autoUnlockAfterLockout?: BoolFieldUpdateOperationsInput | boolean
+    notifyOnAccountLockout?: BoolFieldUpdateOperationsInput | boolean
+    minPasswordLength?: IntFieldUpdateOperationsInput | number
+    passwordExpiryDays?: IntFieldUpdateOperationsInput | number
+    requireUppercase?: BoolFieldUpdateOperationsInput | boolean
+    requireLowercase?: BoolFieldUpdateOperationsInput | boolean
+    requireNumber?: BoolFieldUpdateOperationsInput | boolean
+    requireSpecialChar?: BoolFieldUpdateOperationsInput | boolean
+    businessHoursOnly?: BoolFieldUpdateOperationsInput | boolean
+    allowedHoursStart?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedHoursEnd?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedDays?: SecurityPolicyUpdateallowedDaysInput | number[]
+    timezone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type SecurityPolicyCreateManyInput = {
+    id?: string
+    type: string
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: SecurityPolicyCreateallowedIPsInput | string[]
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: SecurityPolicyCreateallowedCountriesInput | string[]
+    blockVPNs?: boolean
+    maxSessionDuration?: number
+    idleTimeout?: number
+    maxConcurrentSessions?: number
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: number
+    trustedProxies?: SecurityPolicyCreatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: number
+    accountLockDurationMinutes?: number
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: number
+    passwordExpiryDays?: number
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: number | null
+    allowedHoursEnd?: number | null
+    allowedDays?: SecurityPolicyCreateallowedDaysInput | number[]
+    timezone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type SecurityPolicyUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    mfaRequired?: BoolFieldUpdateOperationsInput | boolean
+    requireHardwareKey?: BoolFieldUpdateOperationsInput | boolean
+    ipWhitelistEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedIPs?: SecurityPolicyUpdateallowedIPsInput | string[]
+    geoRestrictionEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedCountries?: SecurityPolicyUpdateallowedCountriesInput | string[]
+    blockVPNs?: BoolFieldUpdateOperationsInput | boolean
+    maxSessionDuration?: IntFieldUpdateOperationsInput | number
+    idleTimeout?: IntFieldUpdateOperationsInput | number
+    maxConcurrentSessions?: IntFieldUpdateOperationsInput | number
+    requireReauthForCritical?: BoolFieldUpdateOperationsInput | boolean
+    reauthValidityWindow?: IntFieldUpdateOperationsInput | number
+    trustedProxies?: SecurityPolicyUpdatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: BoolFieldUpdateOperationsInput | boolean
+    maxFailedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLockDurationMinutes?: IntFieldUpdateOperationsInput | number
+    autoUnlockAfterLockout?: BoolFieldUpdateOperationsInput | boolean
+    notifyOnAccountLockout?: BoolFieldUpdateOperationsInput | boolean
+    minPasswordLength?: IntFieldUpdateOperationsInput | number
+    passwordExpiryDays?: IntFieldUpdateOperationsInput | number
+    requireUppercase?: BoolFieldUpdateOperationsInput | boolean
+    requireLowercase?: BoolFieldUpdateOperationsInput | boolean
+    requireNumber?: BoolFieldUpdateOperationsInput | boolean
+    requireSpecialChar?: BoolFieldUpdateOperationsInput | boolean
+    businessHoursOnly?: BoolFieldUpdateOperationsInput | boolean
+    allowedHoursStart?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedHoursEnd?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedDays?: SecurityPolicyUpdateallowedDaysInput | number[]
+    timezone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SecurityPolicyUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    mfaRequired?: BoolFieldUpdateOperationsInput | boolean
+    requireHardwareKey?: BoolFieldUpdateOperationsInput | boolean
+    ipWhitelistEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedIPs?: SecurityPolicyUpdateallowedIPsInput | string[]
+    geoRestrictionEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedCountries?: SecurityPolicyUpdateallowedCountriesInput | string[]
+    blockVPNs?: BoolFieldUpdateOperationsInput | boolean
+    maxSessionDuration?: IntFieldUpdateOperationsInput | number
+    idleTimeout?: IntFieldUpdateOperationsInput | number
+    maxConcurrentSessions?: IntFieldUpdateOperationsInput | number
+    requireReauthForCritical?: BoolFieldUpdateOperationsInput | boolean
+    reauthValidityWindow?: IntFieldUpdateOperationsInput | number
+    trustedProxies?: SecurityPolicyUpdatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: BoolFieldUpdateOperationsInput | boolean
+    maxFailedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLockDurationMinutes?: IntFieldUpdateOperationsInput | number
+    autoUnlockAfterLockout?: BoolFieldUpdateOperationsInput | boolean
+    notifyOnAccountLockout?: BoolFieldUpdateOperationsInput | boolean
+    minPasswordLength?: IntFieldUpdateOperationsInput | number
+    passwordExpiryDays?: IntFieldUpdateOperationsInput | number
+    requireUppercase?: BoolFieldUpdateOperationsInput | boolean
+    requireLowercase?: BoolFieldUpdateOperationsInput | boolean
+    requireNumber?: BoolFieldUpdateOperationsInput | boolean
+    requireSpecialChar?: BoolFieldUpdateOperationsInput | boolean
+    businessHoursOnly?: BoolFieldUpdateOperationsInput | boolean
+    allowedHoursStart?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedHoursEnd?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedDays?: SecurityPolicyUpdateallowedDaysInput | number[]
+    timezone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
   }
 
   export type UserCreateInput = {
@@ -63052,6 +67892,89 @@ export namespace Prisma {
     expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type EmailTemplateCreateInput = {
+    id?: string
+    title: string
+    subject: string
+    content: string
+    templateType?: $Enums.EmailTemplateType | null
+    isEnabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutEmailTemplatesInput
+  }
+
+  export type EmailTemplateUncheckedCreateInput = {
+    id?: string
+    title: string
+    subject: string
+    content: string
+    templateType?: $Enums.EmailTemplateType | null
+    isEnabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type EmailTemplateUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
+    isEnabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutEmailTemplatesNestedInput
+  }
+
+  export type EmailTemplateUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
+    isEnabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type EmailTemplateCreateManyInput = {
+    id?: string
+    title: string
+    subject: string
+    content: string
+    templateType?: $Enums.EmailTemplateType | null
+    isEnabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type EmailTemplateUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
+    isEnabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailTemplateUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
+    isEnabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -63244,6 +68167,24 @@ export namespace Prisma {
     none?: LoginAttemptWhereInput
   }
 
+  export type SecurityPolicyListRelationFilter = {
+    every?: SecurityPolicyWhereInput
+    some?: SecurityPolicyWhereInput
+    none?: SecurityPolicyWhereInput
+  }
+
+  export type StaffMfaSessionListRelationFilter = {
+    every?: StaffMfaSessionWhereInput
+    some?: StaffMfaSessionWhereInput
+    none?: StaffMfaSessionWhereInput
+  }
+
+  export type EmailTemplateListRelationFilter = {
+    every?: EmailTemplateWhereInput
+    some?: EmailTemplateWhereInput
+    none?: EmailTemplateWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -63282,6 +68223,18 @@ export namespace Prisma {
   }
 
   export type LoginAttemptOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type SecurityPolicyOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type StaffMfaSessionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EmailTemplateOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -64072,6 +69025,172 @@ export namespace Prisma {
     lastActivityAt?: SortOrder
     createdAt?: SortOrder
     isActive?: SortOrder
+  }
+
+  export type StaffMfaSessionCountOrderByAggregateInput = {
+    id?: SortOrder
+    token?: SortOrder
+    staffId?: SortOrder
+    ipAddress?: SortOrder
+    userAgent?: SortOrder
+    expiresAt?: SortOrder
+  }
+
+  export type StaffMfaSessionMaxOrderByAggregateInput = {
+    id?: SortOrder
+    token?: SortOrder
+    staffId?: SortOrder
+    ipAddress?: SortOrder
+    userAgent?: SortOrder
+    expiresAt?: SortOrder
+  }
+
+  export type StaffMfaSessionMinOrderByAggregateInput = {
+    id?: SortOrder
+    token?: SortOrder
+    staffId?: SortOrder
+    ipAddress?: SortOrder
+    userAgent?: SortOrder
+    expiresAt?: SortOrder
+  }
+
+  export type IntNullableListFilter<$PrismaModel = never> = {
+    equals?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    has?: number | IntFieldRefInput<$PrismaModel> | null
+    hasEvery?: number[] | ListIntFieldRefInput<$PrismaModel>
+    hasSome?: number[] | ListIntFieldRefInput<$PrismaModel>
+    isEmpty?: boolean
+  }
+
+  export type SecurityPolicyCountOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    mfaRequired?: SortOrder
+    requireHardwareKey?: SortOrder
+    ipWhitelistEnabled?: SortOrder
+    allowedIPs?: SortOrder
+    geoRestrictionEnabled?: SortOrder
+    allowedCountries?: SortOrder
+    blockVPNs?: SortOrder
+    maxSessionDuration?: SortOrder
+    idleTimeout?: SortOrder
+    maxConcurrentSessions?: SortOrder
+    requireReauthForCritical?: SortOrder
+    reauthValidityWindow?: SortOrder
+    trustedProxies?: SortOrder
+    vpnCheckEnabled?: SortOrder
+    maxFailedLoginAttempts?: SortOrder
+    accountLockDurationMinutes?: SortOrder
+    autoUnlockAfterLockout?: SortOrder
+    notifyOnAccountLockout?: SortOrder
+    minPasswordLength?: SortOrder
+    passwordExpiryDays?: SortOrder
+    requireUppercase?: SortOrder
+    requireLowercase?: SortOrder
+    requireNumber?: SortOrder
+    requireSpecialChar?: SortOrder
+    businessHoursOnly?: SortOrder
+    allowedHoursStart?: SortOrder
+    allowedHoursEnd?: SortOrder
+    allowedDays?: SortOrder
+    timezone?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type SecurityPolicyAvgOrderByAggregateInput = {
+    maxSessionDuration?: SortOrder
+    idleTimeout?: SortOrder
+    maxConcurrentSessions?: SortOrder
+    reauthValidityWindow?: SortOrder
+    maxFailedLoginAttempts?: SortOrder
+    accountLockDurationMinutes?: SortOrder
+    minPasswordLength?: SortOrder
+    passwordExpiryDays?: SortOrder
+    allowedHoursStart?: SortOrder
+    allowedHoursEnd?: SortOrder
+    allowedDays?: SortOrder
+  }
+
+  export type SecurityPolicyMaxOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    mfaRequired?: SortOrder
+    requireHardwareKey?: SortOrder
+    ipWhitelistEnabled?: SortOrder
+    geoRestrictionEnabled?: SortOrder
+    blockVPNs?: SortOrder
+    maxSessionDuration?: SortOrder
+    idleTimeout?: SortOrder
+    maxConcurrentSessions?: SortOrder
+    requireReauthForCritical?: SortOrder
+    reauthValidityWindow?: SortOrder
+    vpnCheckEnabled?: SortOrder
+    maxFailedLoginAttempts?: SortOrder
+    accountLockDurationMinutes?: SortOrder
+    autoUnlockAfterLockout?: SortOrder
+    notifyOnAccountLockout?: SortOrder
+    minPasswordLength?: SortOrder
+    passwordExpiryDays?: SortOrder
+    requireUppercase?: SortOrder
+    requireLowercase?: SortOrder
+    requireNumber?: SortOrder
+    requireSpecialChar?: SortOrder
+    businessHoursOnly?: SortOrder
+    allowedHoursStart?: SortOrder
+    allowedHoursEnd?: SortOrder
+    timezone?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type SecurityPolicyMinOrderByAggregateInput = {
+    id?: SortOrder
+    type?: SortOrder
+    mfaRequired?: SortOrder
+    requireHardwareKey?: SortOrder
+    ipWhitelistEnabled?: SortOrder
+    geoRestrictionEnabled?: SortOrder
+    blockVPNs?: SortOrder
+    maxSessionDuration?: SortOrder
+    idleTimeout?: SortOrder
+    maxConcurrentSessions?: SortOrder
+    requireReauthForCritical?: SortOrder
+    reauthValidityWindow?: SortOrder
+    vpnCheckEnabled?: SortOrder
+    maxFailedLoginAttempts?: SortOrder
+    accountLockDurationMinutes?: SortOrder
+    autoUnlockAfterLockout?: SortOrder
+    notifyOnAccountLockout?: SortOrder
+    minPasswordLength?: SortOrder
+    passwordExpiryDays?: SortOrder
+    requireUppercase?: SortOrder
+    requireLowercase?: SortOrder
+    requireNumber?: SortOrder
+    requireSpecialChar?: SortOrder
+    businessHoursOnly?: SortOrder
+    allowedHoursStart?: SortOrder
+    allowedHoursEnd?: SortOrder
+    timezone?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type SecurityPolicySumOrderByAggregateInput = {
+    maxSessionDuration?: SortOrder
+    idleTimeout?: SortOrder
+    maxConcurrentSessions?: SortOrder
+    reauthValidityWindow?: SortOrder
+    maxFailedLoginAttempts?: SortOrder
+    accountLockDurationMinutes?: SortOrder
+    minPasswordLength?: SortOrder
+    passwordExpiryDays?: SortOrder
+    allowedHoursStart?: SortOrder
+    allowedHoursEnd?: SortOrder
+    allowedDays?: SortOrder
   }
 
   export type EnumAccountTypeFilter<$PrismaModel = never> = {
@@ -67038,6 +72157,59 @@ export namespace Prisma {
     expiresAt?: SortOrder
   }
 
+  export type EnumEmailTemplateTypeNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailTemplateType | EnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    in?: $Enums.EmailTemplateType[] | ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.EmailTemplateType[] | ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel> | $Enums.EmailTemplateType | null
+  }
+
+  export type EmailTemplateCountOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subject?: SortOrder
+    content?: SortOrder
+    templateType?: SortOrder
+    isEnabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type EmailTemplateMaxOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subject?: SortOrder
+    content?: SortOrder
+    templateType?: SortOrder
+    isEnabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type EmailTemplateMinOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    subject?: SortOrder
+    content?: SortOrder
+    templateType?: SortOrder
+    isEnabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type EnumEmailTemplateTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailTemplateType | EnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    in?: $Enums.EmailTemplateType[] | ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.EmailTemplateType[] | ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumEmailTemplateTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.EmailTemplateType | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel>
+    _max?: NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel>
+  }
+
   export type StaffCreatepasswordHistoryInput = {
     set: string[]
   }
@@ -67128,6 +72300,27 @@ export namespace Prisma {
     connect?: LoginAttemptWhereUniqueInput | LoginAttemptWhereUniqueInput[]
   }
 
+  export type SecurityPolicyCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<SecurityPolicyCreateWithoutCreatorInput, SecurityPolicyUncheckedCreateWithoutCreatorInput> | SecurityPolicyCreateWithoutCreatorInput[] | SecurityPolicyUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: SecurityPolicyCreateOrConnectWithoutCreatorInput | SecurityPolicyCreateOrConnectWithoutCreatorInput[]
+    createMany?: SecurityPolicyCreateManyCreatorInputEnvelope
+    connect?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+  }
+
+  export type StaffMfaSessionCreateNestedManyWithoutStaffInput = {
+    create?: XOR<StaffMfaSessionCreateWithoutStaffInput, StaffMfaSessionUncheckedCreateWithoutStaffInput> | StaffMfaSessionCreateWithoutStaffInput[] | StaffMfaSessionUncheckedCreateWithoutStaffInput[]
+    connectOrCreate?: StaffMfaSessionCreateOrConnectWithoutStaffInput | StaffMfaSessionCreateOrConnectWithoutStaffInput[]
+    createMany?: StaffMfaSessionCreateManyStaffInputEnvelope
+    connect?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+  }
+
+  export type EmailTemplateCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<EmailTemplateCreateWithoutCreatorInput, EmailTemplateUncheckedCreateWithoutCreatorInput> | EmailTemplateCreateWithoutCreatorInput[] | EmailTemplateUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailTemplateCreateOrConnectWithoutCreatorInput | EmailTemplateCreateOrConnectWithoutCreatorInput[]
+    createMany?: EmailTemplateCreateManyCreatorInputEnvelope
+    connect?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+  }
+
   export type RecentActivityUncheckedCreateNestedManyWithoutStaffInput = {
     create?: XOR<RecentActivityCreateWithoutStaffInput, RecentActivityUncheckedCreateWithoutStaffInput> | RecentActivityCreateWithoutStaffInput[] | RecentActivityUncheckedCreateWithoutStaffInput[]
     connectOrCreate?: RecentActivityCreateOrConnectWithoutStaffInput | RecentActivityCreateOrConnectWithoutStaffInput[]
@@ -67196,6 +72389,27 @@ export namespace Prisma {
     connectOrCreate?: LoginAttemptCreateOrConnectWithoutStaffInput | LoginAttemptCreateOrConnectWithoutStaffInput[]
     createMany?: LoginAttemptCreateManyStaffInputEnvelope
     connect?: LoginAttemptWhereUniqueInput | LoginAttemptWhereUniqueInput[]
+  }
+
+  export type SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<SecurityPolicyCreateWithoutCreatorInput, SecurityPolicyUncheckedCreateWithoutCreatorInput> | SecurityPolicyCreateWithoutCreatorInput[] | SecurityPolicyUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: SecurityPolicyCreateOrConnectWithoutCreatorInput | SecurityPolicyCreateOrConnectWithoutCreatorInput[]
+    createMany?: SecurityPolicyCreateManyCreatorInputEnvelope
+    connect?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+  }
+
+  export type StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput = {
+    create?: XOR<StaffMfaSessionCreateWithoutStaffInput, StaffMfaSessionUncheckedCreateWithoutStaffInput> | StaffMfaSessionCreateWithoutStaffInput[] | StaffMfaSessionUncheckedCreateWithoutStaffInput[]
+    connectOrCreate?: StaffMfaSessionCreateOrConnectWithoutStaffInput | StaffMfaSessionCreateOrConnectWithoutStaffInput[]
+    createMany?: StaffMfaSessionCreateManyStaffInputEnvelope
+    connect?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+  }
+
+  export type EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<EmailTemplateCreateWithoutCreatorInput, EmailTemplateUncheckedCreateWithoutCreatorInput> | EmailTemplateCreateWithoutCreatorInput[] | EmailTemplateUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailTemplateCreateOrConnectWithoutCreatorInput | EmailTemplateCreateOrConnectWithoutCreatorInput[]
+    createMany?: EmailTemplateCreateManyCreatorInputEnvelope
+    connect?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -67416,6 +72630,48 @@ export namespace Prisma {
     deleteMany?: LoginAttemptScalarWhereInput | LoginAttemptScalarWhereInput[]
   }
 
+  export type SecurityPolicyUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<SecurityPolicyCreateWithoutCreatorInput, SecurityPolicyUncheckedCreateWithoutCreatorInput> | SecurityPolicyCreateWithoutCreatorInput[] | SecurityPolicyUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: SecurityPolicyCreateOrConnectWithoutCreatorInput | SecurityPolicyCreateOrConnectWithoutCreatorInput[]
+    upsert?: SecurityPolicyUpsertWithWhereUniqueWithoutCreatorInput | SecurityPolicyUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: SecurityPolicyCreateManyCreatorInputEnvelope
+    set?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+    disconnect?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+    delete?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+    connect?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+    update?: SecurityPolicyUpdateWithWhereUniqueWithoutCreatorInput | SecurityPolicyUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: SecurityPolicyUpdateManyWithWhereWithoutCreatorInput | SecurityPolicyUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: SecurityPolicyScalarWhereInput | SecurityPolicyScalarWhereInput[]
+  }
+
+  export type StaffMfaSessionUpdateManyWithoutStaffNestedInput = {
+    create?: XOR<StaffMfaSessionCreateWithoutStaffInput, StaffMfaSessionUncheckedCreateWithoutStaffInput> | StaffMfaSessionCreateWithoutStaffInput[] | StaffMfaSessionUncheckedCreateWithoutStaffInput[]
+    connectOrCreate?: StaffMfaSessionCreateOrConnectWithoutStaffInput | StaffMfaSessionCreateOrConnectWithoutStaffInput[]
+    upsert?: StaffMfaSessionUpsertWithWhereUniqueWithoutStaffInput | StaffMfaSessionUpsertWithWhereUniqueWithoutStaffInput[]
+    createMany?: StaffMfaSessionCreateManyStaffInputEnvelope
+    set?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+    disconnect?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+    delete?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+    connect?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+    update?: StaffMfaSessionUpdateWithWhereUniqueWithoutStaffInput | StaffMfaSessionUpdateWithWhereUniqueWithoutStaffInput[]
+    updateMany?: StaffMfaSessionUpdateManyWithWhereWithoutStaffInput | StaffMfaSessionUpdateManyWithWhereWithoutStaffInput[]
+    deleteMany?: StaffMfaSessionScalarWhereInput | StaffMfaSessionScalarWhereInput[]
+  }
+
+  export type EmailTemplateUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<EmailTemplateCreateWithoutCreatorInput, EmailTemplateUncheckedCreateWithoutCreatorInput> | EmailTemplateCreateWithoutCreatorInput[] | EmailTemplateUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailTemplateCreateOrConnectWithoutCreatorInput | EmailTemplateCreateOrConnectWithoutCreatorInput[]
+    upsert?: EmailTemplateUpsertWithWhereUniqueWithoutCreatorInput | EmailTemplateUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: EmailTemplateCreateManyCreatorInputEnvelope
+    set?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+    disconnect?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+    delete?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+    connect?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+    update?: EmailTemplateUpdateWithWhereUniqueWithoutCreatorInput | EmailTemplateUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: EmailTemplateUpdateManyWithWhereWithoutCreatorInput | EmailTemplateUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: EmailTemplateScalarWhereInput | EmailTemplateScalarWhereInput[]
+  }
+
   export type RecentActivityUncheckedUpdateManyWithoutStaffNestedInput = {
     create?: XOR<RecentActivityCreateWithoutStaffInput, RecentActivityUncheckedCreateWithoutStaffInput> | RecentActivityCreateWithoutStaffInput[] | RecentActivityUncheckedCreateWithoutStaffInput[]
     connectOrCreate?: RecentActivityCreateOrConnectWithoutStaffInput | RecentActivityCreateOrConnectWithoutStaffInput[]
@@ -67554,6 +72810,48 @@ export namespace Prisma {
     update?: LoginAttemptUpdateWithWhereUniqueWithoutStaffInput | LoginAttemptUpdateWithWhereUniqueWithoutStaffInput[]
     updateMany?: LoginAttemptUpdateManyWithWhereWithoutStaffInput | LoginAttemptUpdateManyWithWhereWithoutStaffInput[]
     deleteMany?: LoginAttemptScalarWhereInput | LoginAttemptScalarWhereInput[]
+  }
+
+  export type SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<SecurityPolicyCreateWithoutCreatorInput, SecurityPolicyUncheckedCreateWithoutCreatorInput> | SecurityPolicyCreateWithoutCreatorInput[] | SecurityPolicyUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: SecurityPolicyCreateOrConnectWithoutCreatorInput | SecurityPolicyCreateOrConnectWithoutCreatorInput[]
+    upsert?: SecurityPolicyUpsertWithWhereUniqueWithoutCreatorInput | SecurityPolicyUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: SecurityPolicyCreateManyCreatorInputEnvelope
+    set?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+    disconnect?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+    delete?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+    connect?: SecurityPolicyWhereUniqueInput | SecurityPolicyWhereUniqueInput[]
+    update?: SecurityPolicyUpdateWithWhereUniqueWithoutCreatorInput | SecurityPolicyUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: SecurityPolicyUpdateManyWithWhereWithoutCreatorInput | SecurityPolicyUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: SecurityPolicyScalarWhereInput | SecurityPolicyScalarWhereInput[]
+  }
+
+  export type StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput = {
+    create?: XOR<StaffMfaSessionCreateWithoutStaffInput, StaffMfaSessionUncheckedCreateWithoutStaffInput> | StaffMfaSessionCreateWithoutStaffInput[] | StaffMfaSessionUncheckedCreateWithoutStaffInput[]
+    connectOrCreate?: StaffMfaSessionCreateOrConnectWithoutStaffInput | StaffMfaSessionCreateOrConnectWithoutStaffInput[]
+    upsert?: StaffMfaSessionUpsertWithWhereUniqueWithoutStaffInput | StaffMfaSessionUpsertWithWhereUniqueWithoutStaffInput[]
+    createMany?: StaffMfaSessionCreateManyStaffInputEnvelope
+    set?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+    disconnect?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+    delete?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+    connect?: StaffMfaSessionWhereUniqueInput | StaffMfaSessionWhereUniqueInput[]
+    update?: StaffMfaSessionUpdateWithWhereUniqueWithoutStaffInput | StaffMfaSessionUpdateWithWhereUniqueWithoutStaffInput[]
+    updateMany?: StaffMfaSessionUpdateManyWithWhereWithoutStaffInput | StaffMfaSessionUpdateManyWithWhereWithoutStaffInput[]
+    deleteMany?: StaffMfaSessionScalarWhereInput | StaffMfaSessionScalarWhereInput[]
+  }
+
+  export type EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<EmailTemplateCreateWithoutCreatorInput, EmailTemplateUncheckedCreateWithoutCreatorInput> | EmailTemplateCreateWithoutCreatorInput[] | EmailTemplateUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailTemplateCreateOrConnectWithoutCreatorInput | EmailTemplateCreateOrConnectWithoutCreatorInput[]
+    upsert?: EmailTemplateUpsertWithWhereUniqueWithoutCreatorInput | EmailTemplateUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: EmailTemplateCreateManyCreatorInputEnvelope
+    set?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+    disconnect?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+    delete?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+    connect?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+    update?: EmailTemplateUpdateWithWhereUniqueWithoutCreatorInput | EmailTemplateUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: EmailTemplateUpdateManyWithWhereWithoutCreatorInput | EmailTemplateUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: EmailTemplateScalarWhereInput | EmailTemplateScalarWhereInput[]
   }
 
   export type ApiKeyCreatepermissionsInput = {
@@ -67815,6 +73113,70 @@ export namespace Prisma {
     upsert?: StaffUpsertWithoutSessionsInput
     connect?: StaffWhereUniqueInput
     update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutSessionsInput, StaffUpdateWithoutSessionsInput>, StaffUncheckedUpdateWithoutSessionsInput>
+  }
+
+  export type StaffCreateNestedOneWithoutStaffMfaSessionsInput = {
+    create?: XOR<StaffCreateWithoutStaffMfaSessionsInput, StaffUncheckedCreateWithoutStaffMfaSessionsInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutStaffMfaSessionsInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type StaffUpdateOneRequiredWithoutStaffMfaSessionsNestedInput = {
+    create?: XOR<StaffCreateWithoutStaffMfaSessionsInput, StaffUncheckedCreateWithoutStaffMfaSessionsInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutStaffMfaSessionsInput
+    upsert?: StaffUpsertWithoutStaffMfaSessionsInput
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutStaffMfaSessionsInput, StaffUpdateWithoutStaffMfaSessionsInput>, StaffUncheckedUpdateWithoutStaffMfaSessionsInput>
+  }
+
+  export type SecurityPolicyCreateallowedIPsInput = {
+    set: string[]
+  }
+
+  export type SecurityPolicyCreateallowedCountriesInput = {
+    set: string[]
+  }
+
+  export type SecurityPolicyCreatetrustedProxiesInput = {
+    set: string[]
+  }
+
+  export type SecurityPolicyCreateallowedDaysInput = {
+    set: number[]
+  }
+
+  export type StaffCreateNestedOneWithoutSecurityPoliciesInput = {
+    create?: XOR<StaffCreateWithoutSecurityPoliciesInput, StaffUncheckedCreateWithoutSecurityPoliciesInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutSecurityPoliciesInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type SecurityPolicyUpdateallowedIPsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type SecurityPolicyUpdateallowedCountriesInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type SecurityPolicyUpdatetrustedProxiesInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type SecurityPolicyUpdateallowedDaysInput = {
+    set?: number[]
+    push?: number | number[]
+  }
+
+  export type StaffUpdateOneRequiredWithoutSecurityPoliciesNestedInput = {
+    create?: XOR<StaffCreateWithoutSecurityPoliciesInput, StaffUncheckedCreateWithoutSecurityPoliciesInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutSecurityPoliciesInput
+    upsert?: StaffUpsertWithoutSecurityPoliciesInput
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutSecurityPoliciesInput, StaffUpdateWithoutSecurityPoliciesInput>, StaffUncheckedUpdateWithoutSecurityPoliciesInput>
   }
 
   export type UserCreatepasswordHistoryInput = {
@@ -69754,6 +75116,24 @@ export namespace Prisma {
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutMfaSessionsInput, UserUpdateWithoutMfaSessionsInput>, UserUncheckedUpdateWithoutMfaSessionsInput>
   }
 
+  export type StaffCreateNestedOneWithoutEmailTemplatesInput = {
+    create?: XOR<StaffCreateWithoutEmailTemplatesInput, StaffUncheckedCreateWithoutEmailTemplatesInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutEmailTemplatesInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type NullableEnumEmailTemplateTypeFieldUpdateOperationsInput = {
+    set?: $Enums.EmailTemplateType | null
+  }
+
+  export type StaffUpdateOneRequiredWithoutEmailTemplatesNestedInput = {
+    create?: XOR<StaffCreateWithoutEmailTemplatesInput, StaffUncheckedCreateWithoutEmailTemplatesInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutEmailTemplatesInput
+    upsert?: StaffUpsertWithoutEmailTemplatesInput
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutEmailTemplatesInput, StaffUpdateWithoutEmailTemplatesInput>, StaffUncheckedUpdateWithoutEmailTemplatesInput>
+  }
+
   export type NestedStringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -70564,6 +75944,23 @@ export namespace Prisma {
     _max?: NestedEnumBusinessTypeNullableFilter<$PrismaModel>
   }
 
+  export type NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailTemplateType | EnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    in?: $Enums.EmailTemplateType[] | ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.EmailTemplateType[] | ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel> | $Enums.EmailTemplateType | null
+  }
+
+  export type NestedEnumEmailTemplateTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailTemplateType | EnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    in?: $Enums.EmailTemplateType[] | ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.EmailTemplateType[] | ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumEmailTemplateTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.EmailTemplateType | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel>
+    _max?: NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel>
+  }
+
   export type RecentActivityCreateWithoutStaffInput = {
     id?: string
     type: string
@@ -70948,6 +76345,9 @@ export namespace Prisma {
     rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutAssignedRolesInput = {
@@ -71013,6 +76413,9 @@ export namespace Prisma {
     rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutAssignedRolesInput = {
@@ -71083,6 +76486,9 @@ export namespace Prisma {
     rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutRoleAssignerInput = {
@@ -71148,6 +76554,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutRoleAssignerInput = {
@@ -71191,6 +76600,146 @@ export namespace Prisma {
 
   export type LoginAttemptCreateManyStaffInputEnvelope = {
     data: LoginAttemptCreateManyStaffInput | LoginAttemptCreateManyStaffInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type SecurityPolicyCreateWithoutCreatorInput = {
+    id?: string
+    type: string
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: SecurityPolicyCreateallowedIPsInput | string[]
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: SecurityPolicyCreateallowedCountriesInput | string[]
+    blockVPNs?: boolean
+    maxSessionDuration?: number
+    idleTimeout?: number
+    maxConcurrentSessions?: number
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: number
+    trustedProxies?: SecurityPolicyCreatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: number
+    accountLockDurationMinutes?: number
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: number
+    passwordExpiryDays?: number
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: number | null
+    allowedHoursEnd?: number | null
+    allowedDays?: SecurityPolicyCreateallowedDaysInput | number[]
+    timezone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SecurityPolicyUncheckedCreateWithoutCreatorInput = {
+    id?: string
+    type: string
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: SecurityPolicyCreateallowedIPsInput | string[]
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: SecurityPolicyCreateallowedCountriesInput | string[]
+    blockVPNs?: boolean
+    maxSessionDuration?: number
+    idleTimeout?: number
+    maxConcurrentSessions?: number
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: number
+    trustedProxies?: SecurityPolicyCreatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: number
+    accountLockDurationMinutes?: number
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: number
+    passwordExpiryDays?: number
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: number | null
+    allowedHoursEnd?: number | null
+    allowedDays?: SecurityPolicyCreateallowedDaysInput | number[]
+    timezone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type SecurityPolicyCreateOrConnectWithoutCreatorInput = {
+    where: SecurityPolicyWhereUniqueInput
+    create: XOR<SecurityPolicyCreateWithoutCreatorInput, SecurityPolicyUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type SecurityPolicyCreateManyCreatorInputEnvelope = {
+    data: SecurityPolicyCreateManyCreatorInput | SecurityPolicyCreateManyCreatorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type StaffMfaSessionCreateWithoutStaffInput = {
+    id?: string
+    token: string
+    ipAddress: string
+    userAgent: string
+    expiresAt: Date | string
+  }
+
+  export type StaffMfaSessionUncheckedCreateWithoutStaffInput = {
+    id?: string
+    token: string
+    ipAddress: string
+    userAgent: string
+    expiresAt: Date | string
+  }
+
+  export type StaffMfaSessionCreateOrConnectWithoutStaffInput = {
+    where: StaffMfaSessionWhereUniqueInput
+    create: XOR<StaffMfaSessionCreateWithoutStaffInput, StaffMfaSessionUncheckedCreateWithoutStaffInput>
+  }
+
+  export type StaffMfaSessionCreateManyStaffInputEnvelope = {
+    data: StaffMfaSessionCreateManyStaffInput | StaffMfaSessionCreateManyStaffInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EmailTemplateCreateWithoutCreatorInput = {
+    id?: string
+    title: string
+    subject: string
+    content: string
+    templateType?: $Enums.EmailTemplateType | null
+    isEnabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailTemplateUncheckedCreateWithoutCreatorInput = {
+    id?: string
+    title: string
+    subject: string
+    content: string
+    templateType?: $Enums.EmailTemplateType | null
+    isEnabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailTemplateCreateOrConnectWithoutCreatorInput = {
+    where: EmailTemplateWhereUniqueInput
+    create: XOR<EmailTemplateCreateWithoutCreatorInput, EmailTemplateUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type EmailTemplateCreateManyCreatorInputEnvelope = {
+    data: EmailTemplateCreateManyCreatorInput | EmailTemplateCreateManyCreatorInput[]
     skipDuplicates?: boolean
   }
 
@@ -71551,6 +77100,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutAssignedRolesInput = {
@@ -71616,6 +77168,9 @@ export namespace Prisma {
     rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUpsertWithWhereUniqueWithoutRoleAssignerInput = {
@@ -71725,6 +77280,121 @@ export namespace Prisma {
     staffId?: StringNullableFilter<"LoginAttempt"> | string | null
   }
 
+  export type SecurityPolicyUpsertWithWhereUniqueWithoutCreatorInput = {
+    where: SecurityPolicyWhereUniqueInput
+    update: XOR<SecurityPolicyUpdateWithoutCreatorInput, SecurityPolicyUncheckedUpdateWithoutCreatorInput>
+    create: XOR<SecurityPolicyCreateWithoutCreatorInput, SecurityPolicyUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type SecurityPolicyUpdateWithWhereUniqueWithoutCreatorInput = {
+    where: SecurityPolicyWhereUniqueInput
+    data: XOR<SecurityPolicyUpdateWithoutCreatorInput, SecurityPolicyUncheckedUpdateWithoutCreatorInput>
+  }
+
+  export type SecurityPolicyUpdateManyWithWhereWithoutCreatorInput = {
+    where: SecurityPolicyScalarWhereInput
+    data: XOR<SecurityPolicyUpdateManyMutationInput, SecurityPolicyUncheckedUpdateManyWithoutCreatorInput>
+  }
+
+  export type SecurityPolicyScalarWhereInput = {
+    AND?: SecurityPolicyScalarWhereInput | SecurityPolicyScalarWhereInput[]
+    OR?: SecurityPolicyScalarWhereInput[]
+    NOT?: SecurityPolicyScalarWhereInput | SecurityPolicyScalarWhereInput[]
+    id?: StringFilter<"SecurityPolicy"> | string
+    type?: StringFilter<"SecurityPolicy"> | string
+    mfaRequired?: BoolFilter<"SecurityPolicy"> | boolean
+    requireHardwareKey?: BoolFilter<"SecurityPolicy"> | boolean
+    ipWhitelistEnabled?: BoolFilter<"SecurityPolicy"> | boolean
+    allowedIPs?: StringNullableListFilter<"SecurityPolicy">
+    geoRestrictionEnabled?: BoolFilter<"SecurityPolicy"> | boolean
+    allowedCountries?: StringNullableListFilter<"SecurityPolicy">
+    blockVPNs?: BoolFilter<"SecurityPolicy"> | boolean
+    maxSessionDuration?: IntFilter<"SecurityPolicy"> | number
+    idleTimeout?: IntFilter<"SecurityPolicy"> | number
+    maxConcurrentSessions?: IntFilter<"SecurityPolicy"> | number
+    requireReauthForCritical?: BoolFilter<"SecurityPolicy"> | boolean
+    reauthValidityWindow?: IntFilter<"SecurityPolicy"> | number
+    trustedProxies?: StringNullableListFilter<"SecurityPolicy">
+    vpnCheckEnabled?: BoolFilter<"SecurityPolicy"> | boolean
+    maxFailedLoginAttempts?: IntFilter<"SecurityPolicy"> | number
+    accountLockDurationMinutes?: IntFilter<"SecurityPolicy"> | number
+    autoUnlockAfterLockout?: BoolFilter<"SecurityPolicy"> | boolean
+    notifyOnAccountLockout?: BoolFilter<"SecurityPolicy"> | boolean
+    minPasswordLength?: IntFilter<"SecurityPolicy"> | number
+    passwordExpiryDays?: IntFilter<"SecurityPolicy"> | number
+    requireUppercase?: BoolFilter<"SecurityPolicy"> | boolean
+    requireLowercase?: BoolFilter<"SecurityPolicy"> | boolean
+    requireNumber?: BoolFilter<"SecurityPolicy"> | boolean
+    requireSpecialChar?: BoolFilter<"SecurityPolicy"> | boolean
+    businessHoursOnly?: BoolFilter<"SecurityPolicy"> | boolean
+    allowedHoursStart?: IntNullableFilter<"SecurityPolicy"> | number | null
+    allowedHoursEnd?: IntNullableFilter<"SecurityPolicy"> | number | null
+    allowedDays?: IntNullableListFilter<"SecurityPolicy">
+    timezone?: StringNullableFilter<"SecurityPolicy"> | string | null
+    createdAt?: DateTimeFilter<"SecurityPolicy"> | Date | string
+    updatedAt?: DateTimeFilter<"SecurityPolicy"> | Date | string
+    createdBy?: StringFilter<"SecurityPolicy"> | string
+  }
+
+  export type StaffMfaSessionUpsertWithWhereUniqueWithoutStaffInput = {
+    where: StaffMfaSessionWhereUniqueInput
+    update: XOR<StaffMfaSessionUpdateWithoutStaffInput, StaffMfaSessionUncheckedUpdateWithoutStaffInput>
+    create: XOR<StaffMfaSessionCreateWithoutStaffInput, StaffMfaSessionUncheckedCreateWithoutStaffInput>
+  }
+
+  export type StaffMfaSessionUpdateWithWhereUniqueWithoutStaffInput = {
+    where: StaffMfaSessionWhereUniqueInput
+    data: XOR<StaffMfaSessionUpdateWithoutStaffInput, StaffMfaSessionUncheckedUpdateWithoutStaffInput>
+  }
+
+  export type StaffMfaSessionUpdateManyWithWhereWithoutStaffInput = {
+    where: StaffMfaSessionScalarWhereInput
+    data: XOR<StaffMfaSessionUpdateManyMutationInput, StaffMfaSessionUncheckedUpdateManyWithoutStaffInput>
+  }
+
+  export type StaffMfaSessionScalarWhereInput = {
+    AND?: StaffMfaSessionScalarWhereInput | StaffMfaSessionScalarWhereInput[]
+    OR?: StaffMfaSessionScalarWhereInput[]
+    NOT?: StaffMfaSessionScalarWhereInput | StaffMfaSessionScalarWhereInput[]
+    id?: StringFilter<"StaffMfaSession"> | string
+    token?: StringFilter<"StaffMfaSession"> | string
+    staffId?: StringFilter<"StaffMfaSession"> | string
+    ipAddress?: StringFilter<"StaffMfaSession"> | string
+    userAgent?: StringFilter<"StaffMfaSession"> | string
+    expiresAt?: DateTimeFilter<"StaffMfaSession"> | Date | string
+  }
+
+  export type EmailTemplateUpsertWithWhereUniqueWithoutCreatorInput = {
+    where: EmailTemplateWhereUniqueInput
+    update: XOR<EmailTemplateUpdateWithoutCreatorInput, EmailTemplateUncheckedUpdateWithoutCreatorInput>
+    create: XOR<EmailTemplateCreateWithoutCreatorInput, EmailTemplateUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type EmailTemplateUpdateWithWhereUniqueWithoutCreatorInput = {
+    where: EmailTemplateWhereUniqueInput
+    data: XOR<EmailTemplateUpdateWithoutCreatorInput, EmailTemplateUncheckedUpdateWithoutCreatorInput>
+  }
+
+  export type EmailTemplateUpdateManyWithWhereWithoutCreatorInput = {
+    where: EmailTemplateScalarWhereInput
+    data: XOR<EmailTemplateUpdateManyMutationInput, EmailTemplateUncheckedUpdateManyWithoutCreatorInput>
+  }
+
+  export type EmailTemplateScalarWhereInput = {
+    AND?: EmailTemplateScalarWhereInput | EmailTemplateScalarWhereInput[]
+    OR?: EmailTemplateScalarWhereInput[]
+    NOT?: EmailTemplateScalarWhereInput | EmailTemplateScalarWhereInput[]
+    id?: StringFilter<"EmailTemplate"> | string
+    title?: StringFilter<"EmailTemplate"> | string
+    subject?: StringFilter<"EmailTemplate"> | string
+    content?: StringFilter<"EmailTemplate"> | string
+    templateType?: EnumEmailTemplateTypeNullableFilter<"EmailTemplate"> | $Enums.EmailTemplateType | null
+    isEnabled?: BoolFilter<"EmailTemplate"> | boolean
+    createdAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+    createdBy?: StringFilter<"EmailTemplate"> | string
+  }
+
   export type StaffCreateWithoutApiKeysInput = {
     id?: string
     firstName: string
@@ -71788,6 +77458,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutApiKeysInput = {
@@ -71853,6 +77526,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutApiKeysInput = {
@@ -71934,6 +77610,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutApiKeysInput = {
@@ -71999,6 +77678,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffCreateWithoutDocumentsInput = {
@@ -72064,6 +77746,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutDocumentsInput = {
@@ -72129,6 +77814,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutDocumentsInput = {
@@ -72210,6 +77898,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutDocumentsInput = {
@@ -72275,6 +77966,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type RoleOnPermissionCreateWithoutRoleInput = {
@@ -72360,6 +78054,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutRoleInput = {
@@ -72425,6 +78122,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutRoleInput = {
@@ -72500,6 +78200,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutRolesCreatedInput = {
@@ -72565,6 +78268,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutRolesCreatedInput = {
@@ -72635,6 +78341,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutRolesUpdatedInput = {
@@ -72700,6 +78409,9 @@ export namespace Prisma {
     rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutRolesUpdatedInput = {
@@ -72822,6 +78534,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRolesCreatedInput = {
@@ -72887,6 +78602,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUpsertWithoutRolesUpdatedInput = {
@@ -72963,6 +78681,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRolesUpdatedInput = {
@@ -73028,6 +78749,9 @@ export namespace Prisma {
     rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type RoleOnPermissionCreateWithoutPermissionInput = {
@@ -73281,6 +79005,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutSessionsInput = {
@@ -73346,6 +79073,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutSessionsInput = {
@@ -73427,6 +79157,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutSessionsInput = {
@@ -73492,6 +79225,585 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+  }
+
+  export type StaffCreateWithoutStaffMfaSessionsInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+  }
+
+  export type StaffUncheckedCreateWithoutStaffMfaSessionsInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+  }
+
+  export type StaffCreateOrConnectWithoutStaffMfaSessionsInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutStaffMfaSessionsInput, StaffUncheckedCreateWithoutStaffMfaSessionsInput>
+  }
+
+  export type StaffUpsertWithoutStaffMfaSessionsInput = {
+    update: XOR<StaffUpdateWithoutStaffMfaSessionsInput, StaffUncheckedUpdateWithoutStaffMfaSessionsInput>
+    create: XOR<StaffCreateWithoutStaffMfaSessionsInput, StaffUncheckedCreateWithoutStaffMfaSessionsInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutStaffMfaSessionsInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutStaffMfaSessionsInput, StaffUncheckedUpdateWithoutStaffMfaSessionsInput>
+  }
+
+  export type StaffUpdateWithoutStaffMfaSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutStaffMfaSessionsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+  }
+
+  export type StaffCreateWithoutSecurityPoliciesInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+  }
+
+  export type StaffUncheckedCreateWithoutSecurityPoliciesInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+  }
+
+  export type StaffCreateOrConnectWithoutSecurityPoliciesInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutSecurityPoliciesInput, StaffUncheckedCreateWithoutSecurityPoliciesInput>
+  }
+
+  export type StaffUpsertWithoutSecurityPoliciesInput = {
+    update: XOR<StaffUpdateWithoutSecurityPoliciesInput, StaffUncheckedUpdateWithoutSecurityPoliciesInput>
+    create: XOR<StaffCreateWithoutSecurityPoliciesInput, StaffUncheckedCreateWithoutSecurityPoliciesInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutSecurityPoliciesInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutSecurityPoliciesInput, StaffUncheckedUpdateWithoutSecurityPoliciesInput>
+  }
+
+  export type StaffUpdateWithoutSecurityPoliciesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutSecurityPoliciesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type KycRecordCreateWithoutUserInput = {
@@ -85798,6 +92110,9 @@ export namespace Prisma {
     rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutLoginAttemptsInput = {
@@ -85863,6 +92178,9 @@ export namespace Prisma {
     rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutLoginAttemptsInput = {
@@ -86191,6 +92509,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutLoginAttemptsInput = {
@@ -86256,6 +92577,9 @@ export namespace Prisma {
     rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type UserCreateWithoutRecentActivitiesInput = {
@@ -86562,6 +92886,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutRecentActivitiesInput = {
@@ -86627,6 +92954,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutRecentActivitiesInput = {
@@ -86955,6 +93285,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRecentActivitiesInput = {
@@ -87020,6 +93353,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type UserCreateWithoutAuditLogsInput = {
@@ -87326,6 +93662,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutAuditLogsInput = {
@@ -87391,6 +93730,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutAuditLogsInput = {
@@ -87884,6 +94226,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutAuditLogsInput = {
@@ -87949,6 +94294,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type BusinessProfileUpsertWithoutAuditLogsInput = {
@@ -88426,6 +94774,9 @@ export namespace Prisma {
     roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
     assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffUncheckedCreateWithoutRefreshTokensInput = {
@@ -88491,6 +94842,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
     assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
   }
 
   export type StaffCreateOrConnectWithoutRefreshTokensInput = {
@@ -88819,6 +95173,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRefreshTokensInput = {
@@ -88884,6 +95241,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -89862,6 +96222,294 @@ export namespace Prisma {
     referredUsers?: UserUncheckedUpdateManyWithoutReferrerNestedInput
   }
 
+  export type StaffCreateWithoutEmailTemplatesInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+  }
+
+  export type StaffUncheckedCreateWithoutEmailTemplatesInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+  }
+
+  export type StaffCreateOrConnectWithoutEmailTemplatesInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutEmailTemplatesInput, StaffUncheckedCreateWithoutEmailTemplatesInput>
+  }
+
+  export type StaffUpsertWithoutEmailTemplatesInput = {
+    update: XOR<StaffUpdateWithoutEmailTemplatesInput, StaffUncheckedUpdateWithoutEmailTemplatesInput>
+    create: XOR<StaffCreateWithoutEmailTemplatesInput, StaffUncheckedCreateWithoutEmailTemplatesInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutEmailTemplatesInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutEmailTemplatesInput, StaffUncheckedUpdateWithoutEmailTemplatesInput>
+  }
+
+  export type StaffUpdateWithoutEmailTemplatesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutEmailTemplatesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+  }
+
   export type RecentActivityCreateManyStaffInput = {
     id?: string
     type: string
@@ -90028,6 +96676,61 @@ export namespace Prisma {
     failureReason?: string | null
     mfaUsed?: boolean
     createdAt?: Date | string
+  }
+
+  export type SecurityPolicyCreateManyCreatorInput = {
+    id?: string
+    type: string
+    mfaRequired?: boolean
+    requireHardwareKey?: boolean
+    ipWhitelistEnabled?: boolean
+    allowedIPs?: SecurityPolicyCreateallowedIPsInput | string[]
+    geoRestrictionEnabled?: boolean
+    allowedCountries?: SecurityPolicyCreateallowedCountriesInput | string[]
+    blockVPNs?: boolean
+    maxSessionDuration?: number
+    idleTimeout?: number
+    maxConcurrentSessions?: number
+    requireReauthForCritical?: boolean
+    reauthValidityWindow?: number
+    trustedProxies?: SecurityPolicyCreatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: boolean
+    maxFailedLoginAttempts?: number
+    accountLockDurationMinutes?: number
+    autoUnlockAfterLockout?: boolean
+    notifyOnAccountLockout?: boolean
+    minPasswordLength?: number
+    passwordExpiryDays?: number
+    requireUppercase?: boolean
+    requireLowercase?: boolean
+    requireNumber?: boolean
+    requireSpecialChar?: boolean
+    businessHoursOnly?: boolean
+    allowedHoursStart?: number | null
+    allowedHoursEnd?: number | null
+    allowedDays?: SecurityPolicyCreateallowedDaysInput | number[]
+    timezone?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type StaffMfaSessionCreateManyStaffInput = {
+    id?: string
+    token: string
+    ipAddress: string
+    userAgent: string
+    expiresAt: Date | string
+  }
+
+  export type EmailTemplateCreateManyCreatorInput = {
+    id?: string
+    title: string
+    subject: string
+    content: string
+    templateType?: $Enums.EmailTemplateType | null
+    isEnabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type RecentActivityUpdateWithoutStaffInput = {
@@ -90404,6 +97107,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRoleAssignerInput = {
@@ -90469,6 +97175,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateManyWithoutRoleAssignerInput = {
@@ -90560,6 +97269,171 @@ export namespace Prisma {
     failureReason?: NullableStringFieldUpdateOperationsInput | string | null
     mfaUsed?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SecurityPolicyUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    mfaRequired?: BoolFieldUpdateOperationsInput | boolean
+    requireHardwareKey?: BoolFieldUpdateOperationsInput | boolean
+    ipWhitelistEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedIPs?: SecurityPolicyUpdateallowedIPsInput | string[]
+    geoRestrictionEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedCountries?: SecurityPolicyUpdateallowedCountriesInput | string[]
+    blockVPNs?: BoolFieldUpdateOperationsInput | boolean
+    maxSessionDuration?: IntFieldUpdateOperationsInput | number
+    idleTimeout?: IntFieldUpdateOperationsInput | number
+    maxConcurrentSessions?: IntFieldUpdateOperationsInput | number
+    requireReauthForCritical?: BoolFieldUpdateOperationsInput | boolean
+    reauthValidityWindow?: IntFieldUpdateOperationsInput | number
+    trustedProxies?: SecurityPolicyUpdatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: BoolFieldUpdateOperationsInput | boolean
+    maxFailedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLockDurationMinutes?: IntFieldUpdateOperationsInput | number
+    autoUnlockAfterLockout?: BoolFieldUpdateOperationsInput | boolean
+    notifyOnAccountLockout?: BoolFieldUpdateOperationsInput | boolean
+    minPasswordLength?: IntFieldUpdateOperationsInput | number
+    passwordExpiryDays?: IntFieldUpdateOperationsInput | number
+    requireUppercase?: BoolFieldUpdateOperationsInput | boolean
+    requireLowercase?: BoolFieldUpdateOperationsInput | boolean
+    requireNumber?: BoolFieldUpdateOperationsInput | boolean
+    requireSpecialChar?: BoolFieldUpdateOperationsInput | boolean
+    businessHoursOnly?: BoolFieldUpdateOperationsInput | boolean
+    allowedHoursStart?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedHoursEnd?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedDays?: SecurityPolicyUpdateallowedDaysInput | number[]
+    timezone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SecurityPolicyUncheckedUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    mfaRequired?: BoolFieldUpdateOperationsInput | boolean
+    requireHardwareKey?: BoolFieldUpdateOperationsInput | boolean
+    ipWhitelistEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedIPs?: SecurityPolicyUpdateallowedIPsInput | string[]
+    geoRestrictionEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedCountries?: SecurityPolicyUpdateallowedCountriesInput | string[]
+    blockVPNs?: BoolFieldUpdateOperationsInput | boolean
+    maxSessionDuration?: IntFieldUpdateOperationsInput | number
+    idleTimeout?: IntFieldUpdateOperationsInput | number
+    maxConcurrentSessions?: IntFieldUpdateOperationsInput | number
+    requireReauthForCritical?: BoolFieldUpdateOperationsInput | boolean
+    reauthValidityWindow?: IntFieldUpdateOperationsInput | number
+    trustedProxies?: SecurityPolicyUpdatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: BoolFieldUpdateOperationsInput | boolean
+    maxFailedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLockDurationMinutes?: IntFieldUpdateOperationsInput | number
+    autoUnlockAfterLockout?: BoolFieldUpdateOperationsInput | boolean
+    notifyOnAccountLockout?: BoolFieldUpdateOperationsInput | boolean
+    minPasswordLength?: IntFieldUpdateOperationsInput | number
+    passwordExpiryDays?: IntFieldUpdateOperationsInput | number
+    requireUppercase?: BoolFieldUpdateOperationsInput | boolean
+    requireLowercase?: BoolFieldUpdateOperationsInput | boolean
+    requireNumber?: BoolFieldUpdateOperationsInput | boolean
+    requireSpecialChar?: BoolFieldUpdateOperationsInput | boolean
+    businessHoursOnly?: BoolFieldUpdateOperationsInput | boolean
+    allowedHoursStart?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedHoursEnd?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedDays?: SecurityPolicyUpdateallowedDaysInput | number[]
+    timezone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SecurityPolicyUncheckedUpdateManyWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    mfaRequired?: BoolFieldUpdateOperationsInput | boolean
+    requireHardwareKey?: BoolFieldUpdateOperationsInput | boolean
+    ipWhitelistEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedIPs?: SecurityPolicyUpdateallowedIPsInput | string[]
+    geoRestrictionEnabled?: BoolFieldUpdateOperationsInput | boolean
+    allowedCountries?: SecurityPolicyUpdateallowedCountriesInput | string[]
+    blockVPNs?: BoolFieldUpdateOperationsInput | boolean
+    maxSessionDuration?: IntFieldUpdateOperationsInput | number
+    idleTimeout?: IntFieldUpdateOperationsInput | number
+    maxConcurrentSessions?: IntFieldUpdateOperationsInput | number
+    requireReauthForCritical?: BoolFieldUpdateOperationsInput | boolean
+    reauthValidityWindow?: IntFieldUpdateOperationsInput | number
+    trustedProxies?: SecurityPolicyUpdatetrustedProxiesInput | string[]
+    vpnCheckEnabled?: BoolFieldUpdateOperationsInput | boolean
+    maxFailedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLockDurationMinutes?: IntFieldUpdateOperationsInput | number
+    autoUnlockAfterLockout?: BoolFieldUpdateOperationsInput | boolean
+    notifyOnAccountLockout?: BoolFieldUpdateOperationsInput | boolean
+    minPasswordLength?: IntFieldUpdateOperationsInput | number
+    passwordExpiryDays?: IntFieldUpdateOperationsInput | number
+    requireUppercase?: BoolFieldUpdateOperationsInput | boolean
+    requireLowercase?: BoolFieldUpdateOperationsInput | boolean
+    requireNumber?: BoolFieldUpdateOperationsInput | boolean
+    requireSpecialChar?: BoolFieldUpdateOperationsInput | boolean
+    businessHoursOnly?: BoolFieldUpdateOperationsInput | boolean
+    allowedHoursStart?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedHoursEnd?: NullableIntFieldUpdateOperationsInput | number | null
+    allowedDays?: SecurityPolicyUpdateallowedDaysInput | number[]
+    timezone?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StaffMfaSessionUpdateWithoutStaffInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    ipAddress?: StringFieldUpdateOperationsInput | string
+    userAgent?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StaffMfaSessionUncheckedUpdateWithoutStaffInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    ipAddress?: StringFieldUpdateOperationsInput | string
+    userAgent?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type StaffMfaSessionUncheckedUpdateManyWithoutStaffInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    ipAddress?: StringFieldUpdateOperationsInput | string
+    userAgent?: StringFieldUpdateOperationsInput | string
+    expiresAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailTemplateUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
+    isEnabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailTemplateUncheckedUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
+    isEnabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailTemplateUncheckedUpdateManyWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
+    isEnabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type RoleOnPermissionCreateManyRoleInput = {
@@ -90700,6 +97574,9 @@ export namespace Prisma {
     roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
     assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRoleInput = {
@@ -90765,6 +97642,9 @@ export namespace Prisma {
     rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
     assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type StaffUncheckedUpdateManyWithoutRoleInput = {

@@ -30,7 +30,7 @@ export class AuthController {
 
   // Initiate new staff member // staff.create
   // POST /auth/initiate-staff
-  @Post('initiate-staff')
+  @Post('initiate')
   @Permissions('staff.create')
   @UseGuards(SessionAuthGuard, PermissionsGuard)
   @ApiBearerAuth()
@@ -84,8 +84,8 @@ export class AuthController {
   }
 
   // Create staff member // NO PERMISSION REQUIRED
-  // POST /auth/create-staff
-  @Post('create-staff')
+  // POST /auth/create
+  @Post('create')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Complete staff member registration after token verification',

@@ -14,6 +14,7 @@ import express from 'express';
 // Assuming your mfaservice.service.ts exports the singleton 'mfaService'
 import { mfaService } from './mfaservice.service';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
+import { CurrentStaffId } from 'src/sucurity-guards/guards/decorators/current-staff.decorator';
 
 // Apply the @Controller decorator with the base path
 @Controller('auth/mfa')
@@ -219,9 +220,11 @@ export class MfaserviceController {
    */
   @Post('disable')
   @UseGuards(SessionAuthGuard) // Example Guard for authentication
-  async disableMFA(@Req() req: express.Request, @Body('token') token: string) {
-    const staffId = (req.user as { sub?: string })?.sub;
-
+  async disableMFA(
+    @Req() req: express.Request,
+    @Body('token') token: string,
+    @CurrentStaffId() staffId: string,
+  ) {
     if (!staffId || !token) {
       throw new BadRequestException('MFA code is required to disable MFA.');
     }

@@ -63,8 +63,8 @@ export class MFAService {
    * Enable MFA for a staff member
    */
   async enableMFA(staffId: string): Promise<MFASetupResult> {
-    // Generate TOTP secret
-    const secret = authenticator.generateSecret();
+    // Generate TOTP secret (32 characters = 160 bits for better compatibility)
+    const secret = authenticator.generateSecret(32);
 
     // Get staff email for QR code
     const staff = await prisma.staff.findUnique({

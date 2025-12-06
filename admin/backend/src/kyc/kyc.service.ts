@@ -163,6 +163,29 @@ export class KycService {
     });
   }
 
+  async approveAllKycStepsOnce(kycRecordId: string) {
+    // Approve all steps sequentially
+    const steps: Array<
+      | 'documentValidation'
+      | 'faceMatch'
+      | 'sanctionsScreening'
+      | 'addressValidation'
+      | 'riskScoring'
+      | 'approvalAudit'
+    > = [
+      'documentValidation',
+      'faceMatch',
+      'sanctionsScreening',
+      'addressValidation',
+      'riskScoring',
+      'approvalAudit',
+    ];
+
+    for (const step of steps) {
+      await this.updateKycStep(kycRecordId, step, 'COMPLETED');
+    }
+  }
+
   // Get detailed KYC information including all verification steps
   async getKycDetailsForAdmin(kycRecordId: string) {
     // Try fetching as individual KYC first

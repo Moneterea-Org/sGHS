@@ -282,6 +282,52 @@ exports.Prisma.StaffSessionScalarFieldEnum = {
   metadata: 'metadata'
 };
 
+exports.Prisma.StaffMfaSessionScalarFieldEnum = {
+  id: 'id',
+  token: 'token',
+  staffId: 'staffId',
+  ipAddress: 'ipAddress',
+  userAgent: 'userAgent',
+  expiresAt: 'expiresAt'
+};
+
+exports.Prisma.SecurityPolicyScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  mfaRequired: 'mfaRequired',
+  requireHardwareKey: 'requireHardwareKey',
+  ipWhitelistEnabled: 'ipWhitelistEnabled',
+  allowedIPs: 'allowedIPs',
+  geoRestrictionEnabled: 'geoRestrictionEnabled',
+  allowedCountries: 'allowedCountries',
+  blockVPNs: 'blockVPNs',
+  maxSessionDuration: 'maxSessionDuration',
+  idleTimeout: 'idleTimeout',
+  maxConcurrentSessions: 'maxConcurrentSessions',
+  requireReauthForCritical: 'requireReauthForCritical',
+  reauthValidityWindow: 'reauthValidityWindow',
+  trustedProxies: 'trustedProxies',
+  vpnCheckEnabled: 'vpnCheckEnabled',
+  maxFailedLoginAttempts: 'maxFailedLoginAttempts',
+  accountLockDurationMinutes: 'accountLockDurationMinutes',
+  autoUnlockAfterLockout: 'autoUnlockAfterLockout',
+  notifyOnAccountLockout: 'notifyOnAccountLockout',
+  minPasswordLength: 'minPasswordLength',
+  passwordExpiryDays: 'passwordExpiryDays',
+  requireUppercase: 'requireUppercase',
+  requireLowercase: 'requireLowercase',
+  requireNumber: 'requireNumber',
+  requireSpecialChar: 'requireSpecialChar',
+  businessHoursOnly: 'businessHoursOnly',
+  allowedHoursStart: 'allowedHoursStart',
+  allowedHoursEnd: 'allowedHoursEnd',
+  allowedDays: 'allowedDays',
+  timezone: 'timezone',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy'
+};
+
 exports.Prisma.UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
@@ -964,6 +1010,18 @@ exports.Prisma.MfaSessionScalarFieldEnum = {
   expiresAt: 'expiresAt'
 };
 
+exports.Prisma.EmailTemplateScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  subject: 'subject',
+  content: 'content',
+  templateType: 'templateType',
+  isEnabled: 'isEnabled',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -1232,6 +1290,22 @@ exports.VerificationStepStatus = exports.$Enums.VerificationStepStatus = {
   FAILED: 'FAILED'
 };
 
+exports.EmailTemplateType = exports.$Enums.EmailTemplateType = {
+  SIGNUP: 'SIGNUP',
+  WELCOME: 'WELCOME',
+  PASSWORD_RESET: 'PASSWORD_RESET',
+  ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
+  PASSWORD_CHANGED: 'PASSWORD_CHANGED',
+  PASSWORD_RESET_CONFIRMATION: 'PASSWORD_RESET_CONFIRMATION',
+  PASSWORD_EXPIRY_WARNING: 'PASSWORD_EXPIRY_WARNING',
+  SECURITY_ALERT_INFO: 'SECURITY_ALERT_INFO',
+  SECURITY_ALERT_WARNING: 'SECURITY_ALERT_WARNING',
+  SECURITY_ALERT_CRITICAL: 'SECURITY_ALERT_CRITICAL',
+  SUPER_ADMIN_LOGIN_NOTIFICATION: 'SUPER_ADMIN_LOGIN_NOTIFICATION',
+  SUSPICIOUS_ACTIVITY_ALERT: 'SUSPICIOUS_ACTIVITY_ALERT',
+  MFA_SETUP_REMINDER: 'MFA_SETUP_REMINDER'
+};
+
 exports.Prisma.ModelName = {
   Staff: 'Staff',
   ApiKey: 'ApiKey',
@@ -1242,6 +1316,8 @@ exports.Prisma.ModelName = {
   PaymentAccount: 'PaymentAccount',
   NewStaffToken: 'NewStaffToken',
   StaffSession: 'StaffSession',
+  StaffMfaSession: 'StaffMfaSession',
+  SecurityPolicy: 'SecurityPolicy',
   User: 'User',
   BusinessProfile: 'BusinessProfile',
   SupportedBank: 'SupportedBank',
@@ -1266,7 +1342,8 @@ exports.Prisma.ModelName = {
   SignupToken: 'SignupToken',
   RefreshToken: 'RefreshToken',
   Session: 'Session',
-  MfaSession: 'MfaSession'
+  MfaSession: 'MfaSession',
+  EmailTemplate: 'EmailTemplate'
 };
 
 /**

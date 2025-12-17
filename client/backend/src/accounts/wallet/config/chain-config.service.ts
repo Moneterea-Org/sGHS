@@ -139,7 +139,7 @@ export class ChainConfigService {
       blockExplorer: 'https://testnet.bscscan.com',
       blockExplorerApi: 'https://api-testnet.bscscan.com/api',
       isTestnet: true,
-      isActive: false,
+      isActive: true,
       gasPrice: { min: '10', max: '100' },
     });
   }

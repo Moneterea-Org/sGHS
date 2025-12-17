@@ -27,8 +27,7 @@ export class AuditLogsService {
     try {
       return await this.prisma.auditLog.create({
         data: {
-          staffId: dto.staffId ?? '',
-          userId: dto.userId ?? '',
+          staffId: dto.staffId ?? 'SYSTEM',
           action: dto.action,
           description: dto.description,
           resource: dto.resource,

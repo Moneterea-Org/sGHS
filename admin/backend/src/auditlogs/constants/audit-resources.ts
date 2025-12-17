@@ -24,4 +24,6 @@ export enum AuditResource {
 
   PLATFORM_WALLET = 'platform_wallet',
   REDEEM = 'redeem',
+
+  EMAIL_TEMPLATE = 'email_template',
 }

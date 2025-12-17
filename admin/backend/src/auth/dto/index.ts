@@ -105,7 +105,7 @@ export interface SessionMetadata {
 }
 
 export interface MfaSessionData {
-  userId: string;
+  staffId: string;
   ipAddress: string;
   userAgent: string;
   expiresAt: Date;

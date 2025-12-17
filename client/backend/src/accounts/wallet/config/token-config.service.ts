@@ -33,6 +33,11 @@ export class TokenConfigService {
       '84532',
       process.env.SGHS_BASE_SEPOLIA_ADDRESS || '0x...',
     ); // Base
+
+    this.sghsConfig.set(
+      '97',
+      process.env.SGHS_BSC_TESTNET_ADDRESS || 'YOUR_DEPLOYED_CONTRACT_ADDRESS',
+    ); // BSC Testnet
   }
 
   getSGHSConfig(chainId: string): TokenConfig {

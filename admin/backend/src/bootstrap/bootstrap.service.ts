@@ -3,14 +3,14 @@ import {
   UnauthorizedException,
   Injectable,
 } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { PrismaService } from 'src/prisma/prisma.service';
-import * as bcrypt from 'bcrypt';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
-import { StaffMapper } from 'src/staff/staff.mapper';
 import { systemPermissions } from 'src/@database/seeds/permissions.seed';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
+import { AuthService } from 'src/auth/auth.service';
 
 type PermissionStatus = 'Active' | 'Inactive';
 type PermissionType = 'System' | 'Custom';
@@ -20,14 +20,14 @@ export class BootstrapService {
   constructor(
     private prisma: PrismaService,
     private auditLogsService: AuditLogsService,
+    private authService: AuthService,
   ) {}
 
   /**
-   * Creates the initial Super Administrator role with all permissions
-   * and assigns it to the first super admin staff member.
-   * This should only run once during initial system setup.
+   * Initialize the system by creating Super Admin role with permissions
+   * and the first Super Administrator staff member
    */
-  async createSuperAdmin(superPassword: string) {
+  async initiateBootstrap(superPassword: string) {
     // Validate super password
     const isValid = superPassword === process.env.SUPER_PASSWORD;
     if (!isValid) {
@@ -103,56 +103,15 @@ export class BootstrapService {
         }
 
         // Step 5: Create Super Admin staff member
-        const email = process.env.SUPER_ADMIN_EMAIL || 'superadmin@sghs.com';
-        const password = process.env.SUPER_ADMIN_PASSWORD || 'SuperAdmin123';
-        const firstName = process.env.SUPER_ADMIN_FIRST_NAME || 'Super';
-        const lastName = process.env.SUPER_ADMIN_LAST_NAME || 'Admin';
-        const middleName = process.env.SUPER_ADMIN_MIDDLE_NAME || '';
-        const phone = process.env.SUPER_ADMIN_PHONE || '+233000000000';
-
-        const hashedPassword = await bcrypt.hash(password, 10);
+        const email = process.env.SUPER_ADMIN_EMAIL!.toLowerCase();
 
         // Calculate password expiry (90 days from now)
         const passwordExpiry = new Date();
         passwordExpiry.setDate(passwordExpiry.getDate() + 90);
 
-        const superAdmin = await tx.staff.create({
-          data: {
-            email,
-            password: hashedPassword,
-            firstName,
-            lastName,
-            middleName,
-            phone,
-            status: 'ACTIVE',
-            roleId: superAdminRole!.id,
-            roleAssignedAt: new Date(),
-            lastPasswordChange: new Date(),
-            passwordExpiry: passwordExpiry,
-            passwordHistory: [],
-            createdBy: 'BOOTSTRAP',
-          },
-        });
-
-        // Step 6: Fetch the complete staff with role for response
-        const staffWithRole = await tx.staff.findUnique({
-          where: { id: superAdmin.id },
-          include: {
-            role: {
-              include: {
-                permissions: {
-                  include: {
-                    permission: true,
-                  },
-                },
-              },
-            },
-          },
-        });
-
         return {
-          superAdmin,
-          staffWithRole,
+          email,
+          superAdminRole,
           permissionsCount: permissions.length,
         };
       },
@@ -162,25 +121,39 @@ export class BootstrapService {
       },
     );
 
-    // Step 7: Create audit log AFTER transaction completes successfully
-    await this.auditLogsService.createAuditLog({
-      staffId: result.superAdmin.id,
-      action: AuditAction.SYSTEM_INITIALIZE,
-      description: `Initial system setup completed: Super Administrator role created with ${result.permissionsCount} permissions and assigned to ${result.superAdmin.email}.`,
-      resource: AuditResource.SYSTEM,
-      resourceId: result.superAdmin.id,
-      ipAddress: 'SYSTEM',
-      userAgent: 'SYSTEM_BOOTSTRAP',
-      status: AuditStatus.SUCCESS,
-    });
-
-    if (!result.staffWithRole || result.staffWithRole instanceof Error) {
+    if (!result.superAdminRole || result.superAdminRole instanceof Error) {
       throw new BadRequestException(
         'Failed to create Super Admin staff member.',
       );
     }
 
-    return StaffMapper.toResponseDto(result.staffWithRole);
+    const request = Request as unknown as Request;
+
+    // Initiate creation of Super Admin staff member (hashing, email) OUTSIDE transaction
+    await this.authService.initiateNewStaff(
+      result.email,
+      result.superAdminRole.id,
+      'SYSTEM',
+      request,
+    );
+
+    // Step 7: Create audit log AFTER transaction completes successfully
+    await this.auditLogsService.createAuditLog({
+      staffId: 'SYSTEM',
+      action: AuditAction.SYSTEM_INITIALIZE,
+      description: `Initial system setup completed: Super Administrator role created with ${result.permissionsCount} permissions and assigned to ${result.email}.`,
+      resource: AuditResource.SYSTEM,
+      resourceId: 'SYSTEM',
+      ipAddress: 'SYSTEM',
+      userAgent: 'SYSTEM_BOOTSTRAP',
+      status: AuditStatus.SUCCESS,
+    });
+
+    return {
+      message: 'System initialized successfully.',
+      superAdminEmail: result.email,
+      role: result.superAdminRole,
+    };
   }
 
   /**

@@ -7,11 +7,11 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   // Set global prefix
-  app.setGlobalPrefix('api'); // TODO: Change 'api' to desired prefix
+  app.setGlobalPrefix('api');
 
   // Enable CORS with credentials
   app.enableCors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:40000',
+    origin: ['http://localhost:40001', 'http://localhost:40001/'],
     credentials: true,
   });
 
@@ -28,7 +28,7 @@ async function bootstrap() {
   );
 
   const port = 40000;
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
 
   console.log(`Application is running on: http://localhost:${port}`);
 }

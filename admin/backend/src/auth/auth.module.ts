@@ -35,4 +35,4 @@ import { SessionStrategy } from 'src/sucurity-guards/strategies/SessionStrategy'
   ],
   exports: [AuthService],
 })
-export class AuthModule { }
+export class AuthModule {}

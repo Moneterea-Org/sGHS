@@ -18,6 +18,7 @@ import { KycModule } from './kyc/kyc.module';
 import { LimitsModule } from './limits/limits.module';
 import { RedeemModule } from './redeem/redeem.module';
 import { ClientModule } from './clients/client.module';
+import { AuthPolicyModule } from './auth-policy/auth-policy.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { ClientModule } from './clients/client.module';
     LimitsModule,
     RedeemModule,
     ClientModule,
+    AuthPolicyModule,
   ],
   providers: [CleanupService],
 })

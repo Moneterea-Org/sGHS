@@ -928,7 +928,7 @@ export class AuthService {
   private setSessionCookie(response: Response, _sghs_userId: string): void {
     response.cookie('_sghs_userId', _sghs_userId, {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
       maxAge: 12 * 60 * 60 * 1000, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
       path: '/',

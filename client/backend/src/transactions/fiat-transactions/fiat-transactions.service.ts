@@ -22,6 +22,7 @@ import {
   WithdrawalStatus,
   TransactionStatus,
 } from '@shared-prisma';
+import { LimitsService } from 'src/limits/limits.service';
 
 @Injectable()
 export class FiatTransactionService {
@@ -30,6 +31,7 @@ export class FiatTransactionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogsService: AuditLogsService,
+    private readonly limitsService: LimitsService,
   ) {}
 
   /**
@@ -54,11 +56,6 @@ export class FiatTransactionService {
         throw new BadRequestException(
           'Payment reference number is required. Please provide the transaction reference from your bank/mobile money.',
         );
-      }
-
-      // Validate minimum amount TODO: Move to database/config
-      if (data.fiatAmount < 1000) {
-        throw new BadRequestException('Minimum deposit amount is GHS 1000');
       }
 
       // Get user with KYC status
@@ -87,6 +84,16 @@ export class FiatTransactionService {
 
       if (user.blacklisted) {
         throw new BadRequestException('Account is blacklisted');
+      }
+
+      const userLimits = (await this.limitsService.getUserLimits(userId)) as {
+        minimumDepositLimit: number;
+      };
+
+      if (data.fiatAmount < userLimits.minimumDepositLimit) {
+        throw new BadRequestException(
+          `Minimum deposit amount is GHS ${userLimits.minimumDepositLimit}`,
+        );
       }
 
       // Verify fiat account exists and belongs to user

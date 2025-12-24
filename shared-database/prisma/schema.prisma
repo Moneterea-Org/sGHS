@@ -1765,11 +1765,6 @@ model KycTierLimit {
   id   String  @id @default(uuid())
   tier KycTier @unique
 
-  // Transaction limits
-  singleTransaction  Decimal @db.Decimal(20, 2)
-  dailyTransaction   Decimal @db.Decimal(20, 2)
-  monthlyTransaction Decimal @db.Decimal(20, 2)
-
   // Minting limits
   singleMint  Decimal @db.Decimal(20, 2)
   dailyMint   Decimal @db.Decimal(20, 2)
@@ -1779,6 +1774,9 @@ model KycTierLimit {
   singleRedemption  Decimal @db.Decimal(20, 2)
   dailyRedemption   Decimal @db.Decimal(20, 2)
   monthlyRedemption Decimal @db.Decimal(20, 2)
+
+  // Deposit limits
+  minimumDeposit Decimal @default(0) @db.Decimal(20, 2)
 
   isActive         Boolean           @default(true)
   createdAt        DateTime          @default(now())

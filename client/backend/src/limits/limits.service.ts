@@ -101,6 +101,7 @@ export class LimitsService {
       }
       return this.initializeLimits(userId, user.kycTier);
     }
+
     const limitsAssigned = user.kycTierLimit;
 
     return {
@@ -111,6 +112,8 @@ export class LimitsService {
       singleRedemptionLimit: Number(limitsAssigned?.singleRedemption) || 0,
       dailyRedemptionLimit: Number(limitsAssigned?.dailyRedemption) || 0,
       monthlyRedemptionLimit: Number(limitsAssigned?.monthlyRedemption) || 0,
+
+      minimumDepositLimit: Number(limitsAssigned?.minimumDeposit) || 0,
 
       // Used amounts
       dailyMintUsed: Number(limitsTracking.dailyMinted) || 0,

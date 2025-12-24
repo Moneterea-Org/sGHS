@@ -56,12 +56,10 @@ export class LimitsService {
     return {
       id: limits?.id,
       tier: limits?.tier || tier,
-      singleTransaction: Number(limits?.singleTransaction) || 0,
-      dailyTransaction: Number(limits?.dailyTransaction) || 0,
-      monthlyTransaction: Number(limits?.monthlyTransaction) || 0,
       singleMint: Number(limits?.singleMint) || 0,
       dailyMint: Number(limits?.dailyMint) || 0,
       monthlyMint: Number(limits?.monthlyMint) || 0,
+      minimumDeposit: Number(limits?.minimumDeposit) || 0,
       singleRedemption: Number(limits?.singleRedemption) || 0,
       dailyRedemption: Number(limits?.dailyRedemption) || 0,
       monthlyRedemption: Number(limits?.monthlyRedemption) || 0,
@@ -101,6 +99,7 @@ export class LimitsService {
       }
       return this.initializeLimits(userId, user.kycTier);
     }
+
     const limitsAssigned = user.kycTierLimit;
 
     return {
@@ -111,6 +110,8 @@ export class LimitsService {
       singleRedemptionLimit: Number(limitsAssigned?.singleRedemption) || 0,
       dailyRedemptionLimit: Number(limitsAssigned?.dailyRedemption) || 0,
       monthlyRedemptionLimit: Number(limitsAssigned?.monthlyRedemption) || 0,
+
+      minimumDepositLimit: Number(limitsAssigned?.minimumDeposit) || 0,
 
       // Used amounts
       dailyMintUsed: Number(limitsTracking.dailyMinted) || 0,

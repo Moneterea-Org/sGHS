@@ -70,10 +70,6 @@ export class TokenTransactionService {
         throw new BadRequestException('Invalid amount');
       }
 
-      if (amount < 1000) {
-        throw new BadRequestException('Minimum mint amount is GHS 1000');
-      }
-
       // ==========================================
       // Step 2: Get and Validate User
       // ==========================================
@@ -206,40 +202,35 @@ export class TokenTransactionService {
       }
 
       // ==========================================
-      // Step 6: Check KYC Tier Limits
+      // Step 6: Validate Limits Using LimitsService
       // ==========================================
-      const tierLimits = user.kycTierLimit;
+      // After initialization/reset, getUserLimits will return the proper structure
+      const userLimits = (await this.limitsService.getUserLimits(userId)) as {
+        singleMintLimit: number;
+        dailyMintLimit: number;
+        monthlyMintLimit: number;
+        dailyMintRemaining: number;
+        monthlyMintRemaining: number;
+      };
 
-      if (!tierLimits) {
+      // Validate single mint limit
+      if (amount > userLimits.singleMintLimit) {
         throw new BadRequestException(
-          'KYC tier limits not configured. Contact support.',
+          `Amount exceeds single mint limit of GHS ${userLimits.singleMintLimit.toFixed(2)}`,
         );
       }
 
-      // Calculate remaining limits
-      const remainingDaily =
-        tierLimits.dailyMint.toNumber() -
-        (limitsTracking?.dailyMinted?.toNumber() ?? 0);
-      const remainingMonthly =
-        tierLimits.monthlyMint.toNumber() -
-        (limitsTracking?.monthlyMinted?.toNumber() ?? 0);
-
-      // Validate against limits
-      if (amount > tierLimits.singleMint.toNumber()) {
+      // Validate daily mint limit
+      if (amount > userLimits.dailyMintRemaining) {
         throw new BadRequestException(
-          `Amount exceeds single mint limit of GHS ${tierLimits.singleMint.toNumber().toFixed(2)}`,
+          `Amount exceeds daily mint limit. Available: GHS ${userLimits.dailyMintRemaining.toFixed(2)}`,
         );
       }
 
-      if (amount > remainingDaily) {
+      // Validate monthly mint limit
+      if (amount > userLimits.monthlyMintRemaining) {
         throw new BadRequestException(
-          `Amount exceeds daily mint limit. Available: GHS ${remainingDaily.toFixed(2)}`,
-        );
-      }
-
-      if (amount > remainingMonthly) {
-        throw new BadRequestException(
-          `Amount exceeds monthly mint limit. Available: GHS ${remainingMonthly.toFixed(2)}`,
+          `Amount exceeds monthly mint limit. Available: GHS ${userLimits.monthlyMintRemaining.toFixed(2)}`,
         );
       }
 

@@ -43069,41 +43069,35 @@ export namespace Prisma {
   }
 
   export type KycTierLimitAvgAggregateOutputType = {
-    singleTransaction: Decimal | null
-    dailyTransaction: Decimal | null
-    monthlyTransaction: Decimal | null
     singleMint: Decimal | null
     dailyMint: Decimal | null
     monthlyMint: Decimal | null
     singleRedemption: Decimal | null
     dailyRedemption: Decimal | null
     monthlyRedemption: Decimal | null
+    minimumDeposit: Decimal | null
   }
 
   export type KycTierLimitSumAggregateOutputType = {
-    singleTransaction: Decimal | null
-    dailyTransaction: Decimal | null
-    monthlyTransaction: Decimal | null
     singleMint: Decimal | null
     dailyMint: Decimal | null
     monthlyMint: Decimal | null
     singleRedemption: Decimal | null
     dailyRedemption: Decimal | null
     monthlyRedemption: Decimal | null
+    minimumDeposit: Decimal | null
   }
 
   export type KycTierLimitMinAggregateOutputType = {
     id: string | null
     tier: $Enums.KycTier | null
-    singleTransaction: Decimal | null
-    dailyTransaction: Decimal | null
-    monthlyTransaction: Decimal | null
     singleMint: Decimal | null
     dailyMint: Decimal | null
     monthlyMint: Decimal | null
     singleRedemption: Decimal | null
     dailyRedemption: Decimal | null
     monthlyRedemption: Decimal | null
+    minimumDeposit: Decimal | null
     isActive: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -43112,15 +43106,13 @@ export namespace Prisma {
   export type KycTierLimitMaxAggregateOutputType = {
     id: string | null
     tier: $Enums.KycTier | null
-    singleTransaction: Decimal | null
-    dailyTransaction: Decimal | null
-    monthlyTransaction: Decimal | null
     singleMint: Decimal | null
     dailyMint: Decimal | null
     monthlyMint: Decimal | null
     singleRedemption: Decimal | null
     dailyRedemption: Decimal | null
     monthlyRedemption: Decimal | null
+    minimumDeposit: Decimal | null
     isActive: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -43129,15 +43121,13 @@ export namespace Prisma {
   export type KycTierLimitCountAggregateOutputType = {
     id: number
     tier: number
-    singleTransaction: number
-    dailyTransaction: number
-    monthlyTransaction: number
     singleMint: number
     dailyMint: number
     monthlyMint: number
     singleRedemption: number
     dailyRedemption: number
     monthlyRedemption: number
+    minimumDeposit: number
     isActive: number
     createdAt: number
     updatedAt: number
@@ -43146,41 +43136,35 @@ export namespace Prisma {
 
 
   export type KycTierLimitAvgAggregateInputType = {
-    singleTransaction?: true
-    dailyTransaction?: true
-    monthlyTransaction?: true
     singleMint?: true
     dailyMint?: true
     monthlyMint?: true
     singleRedemption?: true
     dailyRedemption?: true
     monthlyRedemption?: true
+    minimumDeposit?: true
   }
 
   export type KycTierLimitSumAggregateInputType = {
-    singleTransaction?: true
-    dailyTransaction?: true
-    monthlyTransaction?: true
     singleMint?: true
     dailyMint?: true
     monthlyMint?: true
     singleRedemption?: true
     dailyRedemption?: true
     monthlyRedemption?: true
+    minimumDeposit?: true
   }
 
   export type KycTierLimitMinAggregateInputType = {
     id?: true
     tier?: true
-    singleTransaction?: true
-    dailyTransaction?: true
-    monthlyTransaction?: true
     singleMint?: true
     dailyMint?: true
     monthlyMint?: true
     singleRedemption?: true
     dailyRedemption?: true
     monthlyRedemption?: true
+    minimumDeposit?: true
     isActive?: true
     createdAt?: true
     updatedAt?: true
@@ -43189,15 +43173,13 @@ export namespace Prisma {
   export type KycTierLimitMaxAggregateInputType = {
     id?: true
     tier?: true
-    singleTransaction?: true
-    dailyTransaction?: true
-    monthlyTransaction?: true
     singleMint?: true
     dailyMint?: true
     monthlyMint?: true
     singleRedemption?: true
     dailyRedemption?: true
     monthlyRedemption?: true
+    minimumDeposit?: true
     isActive?: true
     createdAt?: true
     updatedAt?: true
@@ -43206,15 +43188,13 @@ export namespace Prisma {
   export type KycTierLimitCountAggregateInputType = {
     id?: true
     tier?: true
-    singleTransaction?: true
-    dailyTransaction?: true
-    monthlyTransaction?: true
     singleMint?: true
     dailyMint?: true
     monthlyMint?: true
     singleRedemption?: true
     dailyRedemption?: true
     monthlyRedemption?: true
+    minimumDeposit?: true
     isActive?: true
     createdAt?: true
     updatedAt?: true
@@ -43310,15 +43290,13 @@ export namespace Prisma {
   export type KycTierLimitGroupByOutputType = {
     id: string
     tier: $Enums.KycTier
-    singleTransaction: Decimal
-    dailyTransaction: Decimal
-    monthlyTransaction: Decimal
     singleMint: Decimal
     dailyMint: Decimal
     monthlyMint: Decimal
     singleRedemption: Decimal
     dailyRedemption: Decimal
     monthlyRedemption: Decimal
+    minimumDeposit: Decimal
     isActive: boolean
     createdAt: Date
     updatedAt: Date
@@ -43346,15 +43324,13 @@ export namespace Prisma {
   export type KycTierLimitSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     tier?: boolean
-    singleTransaction?: boolean
-    dailyTransaction?: boolean
-    monthlyTransaction?: boolean
     singleMint?: boolean
     dailyMint?: boolean
     monthlyMint?: boolean
     singleRedemption?: boolean
     dailyRedemption?: boolean
     monthlyRedemption?: boolean
+    minimumDeposit?: boolean
     isActive?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -43366,15 +43342,13 @@ export namespace Prisma {
   export type KycTierLimitSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     tier?: boolean
-    singleTransaction?: boolean
-    dailyTransaction?: boolean
-    monthlyTransaction?: boolean
     singleMint?: boolean
     dailyMint?: boolean
     monthlyMint?: boolean
     singleRedemption?: boolean
     dailyRedemption?: boolean
     monthlyRedemption?: boolean
+    minimumDeposit?: boolean
     isActive?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -43383,15 +43357,13 @@ export namespace Prisma {
   export type KycTierLimitSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     tier?: boolean
-    singleTransaction?: boolean
-    dailyTransaction?: boolean
-    monthlyTransaction?: boolean
     singleMint?: boolean
     dailyMint?: boolean
     monthlyMint?: boolean
     singleRedemption?: boolean
     dailyRedemption?: boolean
     monthlyRedemption?: boolean
+    minimumDeposit?: boolean
     isActive?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -43400,21 +43372,19 @@ export namespace Prisma {
   export type KycTierLimitSelectScalar = {
     id?: boolean
     tier?: boolean
-    singleTransaction?: boolean
-    dailyTransaction?: boolean
-    monthlyTransaction?: boolean
     singleMint?: boolean
     dailyMint?: boolean
     monthlyMint?: boolean
     singleRedemption?: boolean
     dailyRedemption?: boolean
     monthlyRedemption?: boolean
+    minimumDeposit?: boolean
     isActive?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type KycTierLimitOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tier" | "singleTransaction" | "dailyTransaction" | "monthlyTransaction" | "singleMint" | "dailyMint" | "monthlyMint" | "singleRedemption" | "dailyRedemption" | "monthlyRedemption" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["kycTierLimit"]>
+  export type KycTierLimitOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tier" | "singleMint" | "dailyMint" | "monthlyMint" | "singleRedemption" | "dailyRedemption" | "monthlyRedemption" | "minimumDeposit" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["kycTierLimit"]>
   export type KycTierLimitInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     users?: boolean | KycTierLimit$usersArgs<ExtArgs>
     businessProfiles?: boolean | KycTierLimit$businessProfilesArgs<ExtArgs>
@@ -43432,15 +43402,13 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       tier: $Enums.KycTier
-      singleTransaction: Prisma.Decimal
-      dailyTransaction: Prisma.Decimal
-      monthlyTransaction: Prisma.Decimal
       singleMint: Prisma.Decimal
       dailyMint: Prisma.Decimal
       monthlyMint: Prisma.Decimal
       singleRedemption: Prisma.Decimal
       dailyRedemption: Prisma.Decimal
       monthlyRedemption: Prisma.Decimal
+      minimumDeposit: Prisma.Decimal
       isActive: boolean
       createdAt: Date
       updatedAt: Date
@@ -43871,15 +43839,13 @@ export namespace Prisma {
   interface KycTierLimitFieldRefs {
     readonly id: FieldRef<"KycTierLimit", 'String'>
     readonly tier: FieldRef<"KycTierLimit", 'KycTier'>
-    readonly singleTransaction: FieldRef<"KycTierLimit", 'Decimal'>
-    readonly dailyTransaction: FieldRef<"KycTierLimit", 'Decimal'>
-    readonly monthlyTransaction: FieldRef<"KycTierLimit", 'Decimal'>
     readonly singleMint: FieldRef<"KycTierLimit", 'Decimal'>
     readonly dailyMint: FieldRef<"KycTierLimit", 'Decimal'>
     readonly monthlyMint: FieldRef<"KycTierLimit", 'Decimal'>
     readonly singleRedemption: FieldRef<"KycTierLimit", 'Decimal'>
     readonly dailyRedemption: FieldRef<"KycTierLimit", 'Decimal'>
     readonly monthlyRedemption: FieldRef<"KycTierLimit", 'Decimal'>
+    readonly minimumDeposit: FieldRef<"KycTierLimit", 'Decimal'>
     readonly isActive: FieldRef<"KycTierLimit", 'Boolean'>
     readonly createdAt: FieldRef<"KycTierLimit", 'DateTime'>
     readonly updatedAt: FieldRef<"KycTierLimit", 'DateTime'>
@@ -55528,15 +55494,13 @@ export namespace Prisma {
   export const KycTierLimitScalarFieldEnum: {
     id: 'id',
     tier: 'tier',
-    singleTransaction: 'singleTransaction',
-    dailyTransaction: 'dailyTransaction',
-    monthlyTransaction: 'monthlyTransaction',
     singleMint: 'singleMint',
     dailyMint: 'dailyMint',
     monthlyMint: 'monthlyMint',
     singleRedemption: 'singleRedemption',
     dailyRedemption: 'dailyRedemption',
     monthlyRedemption: 'monthlyRedemption',
+    minimumDeposit: 'minimumDeposit',
     isActive: 'isActive',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -60679,15 +60643,13 @@ export namespace Prisma {
     NOT?: KycTierLimitWhereInput | KycTierLimitWhereInput[]
     id?: StringFilter<"KycTierLimit"> | string
     tier?: EnumKycTierFilter<"KycTierLimit"> | $Enums.KycTier
-    singleTransaction?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     isActive?: BoolFilter<"KycTierLimit"> | boolean
     createdAt?: DateTimeFilter<"KycTierLimit"> | Date | string
     updatedAt?: DateTimeFilter<"KycTierLimit"> | Date | string
@@ -60698,15 +60660,13 @@ export namespace Prisma {
   export type KycTierLimitOrderByWithRelationInput = {
     id?: SortOrder
     tier?: SortOrder
-    singleTransaction?: SortOrder
-    dailyTransaction?: SortOrder
-    monthlyTransaction?: SortOrder
     singleMint?: SortOrder
     dailyMint?: SortOrder
     monthlyMint?: SortOrder
     singleRedemption?: SortOrder
     dailyRedemption?: SortOrder
     monthlyRedemption?: SortOrder
+    minimumDeposit?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -60720,15 +60680,13 @@ export namespace Prisma {
     AND?: KycTierLimitWhereInput | KycTierLimitWhereInput[]
     OR?: KycTierLimitWhereInput[]
     NOT?: KycTierLimitWhereInput | KycTierLimitWhereInput[]
-    singleTransaction?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     isActive?: BoolFilter<"KycTierLimit"> | boolean
     createdAt?: DateTimeFilter<"KycTierLimit"> | Date | string
     updatedAt?: DateTimeFilter<"KycTierLimit"> | Date | string
@@ -60739,15 +60697,13 @@ export namespace Prisma {
   export type KycTierLimitOrderByWithAggregationInput = {
     id?: SortOrder
     tier?: SortOrder
-    singleTransaction?: SortOrder
-    dailyTransaction?: SortOrder
-    monthlyTransaction?: SortOrder
     singleMint?: SortOrder
     dailyMint?: SortOrder
     monthlyMint?: SortOrder
     singleRedemption?: SortOrder
     dailyRedemption?: SortOrder
     monthlyRedemption?: SortOrder
+    minimumDeposit?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -60764,15 +60720,13 @@ export namespace Prisma {
     NOT?: KycTierLimitScalarWhereWithAggregatesInput | KycTierLimitScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"KycTierLimit"> | string
     tier?: EnumKycTierWithAggregatesFilter<"KycTierLimit"> | $Enums.KycTier
-    singleTransaction?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalWithAggregatesFilter<"KycTierLimit"> | Decimal | DecimalJsLike | number | string
     isActive?: BoolWithAggregatesFilter<"KycTierLimit"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"KycTierLimit"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"KycTierLimit"> | Date | string
@@ -67024,15 +66978,13 @@ export namespace Prisma {
   export type KycTierLimitCreateInput = {
     id?: string
     tier: $Enums.KycTier
-    singleTransaction: Decimal | DecimalJsLike | number | string
-    dailyTransaction: Decimal | DecimalJsLike | number | string
-    monthlyTransaction: Decimal | DecimalJsLike | number | string
     singleMint: Decimal | DecimalJsLike | number | string
     dailyMint: Decimal | DecimalJsLike | number | string
     monthlyMint: Decimal | DecimalJsLike | number | string
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
+    minimumDeposit: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -67043,15 +66995,13 @@ export namespace Prisma {
   export type KycTierLimitUncheckedCreateInput = {
     id?: string
     tier: $Enums.KycTier
-    singleTransaction: Decimal | DecimalJsLike | number | string
-    dailyTransaction: Decimal | DecimalJsLike | number | string
-    monthlyTransaction: Decimal | DecimalJsLike | number | string
     singleMint: Decimal | DecimalJsLike | number | string
     dailyMint: Decimal | DecimalJsLike | number | string
     monthlyMint: Decimal | DecimalJsLike | number | string
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
+    minimumDeposit: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -67062,15 +67012,13 @@ export namespace Prisma {
   export type KycTierLimitUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     tier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
-    singleTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -67081,15 +67029,13 @@ export namespace Prisma {
   export type KycTierLimitUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     tier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
-    singleTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -67100,15 +67046,13 @@ export namespace Prisma {
   export type KycTierLimitCreateManyInput = {
     id?: string
     tier: $Enums.KycTier
-    singleTransaction: Decimal | DecimalJsLike | number | string
-    dailyTransaction: Decimal | DecimalJsLike | number | string
-    monthlyTransaction: Decimal | DecimalJsLike | number | string
     singleMint: Decimal | DecimalJsLike | number | string
     dailyMint: Decimal | DecimalJsLike | number | string
     monthlyMint: Decimal | DecimalJsLike | number | string
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
+    minimumDeposit: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -67117,15 +67061,13 @@ export namespace Prisma {
   export type KycTierLimitUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     tier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
-    singleTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -67134,15 +67076,13 @@ export namespace Prisma {
   export type KycTierLimitUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     tier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
-    singleTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -71743,44 +71683,38 @@ export namespace Prisma {
   export type KycTierLimitCountOrderByAggregateInput = {
     id?: SortOrder
     tier?: SortOrder
-    singleTransaction?: SortOrder
-    dailyTransaction?: SortOrder
-    monthlyTransaction?: SortOrder
     singleMint?: SortOrder
     dailyMint?: SortOrder
     monthlyMint?: SortOrder
     singleRedemption?: SortOrder
     dailyRedemption?: SortOrder
     monthlyRedemption?: SortOrder
+    minimumDeposit?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
   export type KycTierLimitAvgOrderByAggregateInput = {
-    singleTransaction?: SortOrder
-    dailyTransaction?: SortOrder
-    monthlyTransaction?: SortOrder
     singleMint?: SortOrder
     dailyMint?: SortOrder
     monthlyMint?: SortOrder
     singleRedemption?: SortOrder
     dailyRedemption?: SortOrder
     monthlyRedemption?: SortOrder
+    minimumDeposit?: SortOrder
   }
 
   export type KycTierLimitMaxOrderByAggregateInput = {
     id?: SortOrder
     tier?: SortOrder
-    singleTransaction?: SortOrder
-    dailyTransaction?: SortOrder
-    monthlyTransaction?: SortOrder
     singleMint?: SortOrder
     dailyMint?: SortOrder
     monthlyMint?: SortOrder
     singleRedemption?: SortOrder
     dailyRedemption?: SortOrder
     monthlyRedemption?: SortOrder
+    minimumDeposit?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -71789,30 +71723,26 @@ export namespace Prisma {
   export type KycTierLimitMinOrderByAggregateInput = {
     id?: SortOrder
     tier?: SortOrder
-    singleTransaction?: SortOrder
-    dailyTransaction?: SortOrder
-    monthlyTransaction?: SortOrder
     singleMint?: SortOrder
     dailyMint?: SortOrder
     monthlyMint?: SortOrder
     singleRedemption?: SortOrder
     dailyRedemption?: SortOrder
     monthlyRedemption?: SortOrder
+    minimumDeposit?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
   export type KycTierLimitSumOrderByAggregateInput = {
-    singleTransaction?: SortOrder
-    dailyTransaction?: SortOrder
-    monthlyTransaction?: SortOrder
     singleMint?: SortOrder
     dailyMint?: SortOrder
     monthlyMint?: SortOrder
     singleRedemption?: SortOrder
     dailyRedemption?: SortOrder
     monthlyRedemption?: SortOrder
+    minimumDeposit?: SortOrder
   }
 
   export type TransactionLimitsCountOrderByAggregateInput = {
@@ -80060,15 +79990,13 @@ export namespace Prisma {
   export type KycTierLimitCreateWithoutUsersInput = {
     id?: string
     tier: $Enums.KycTier
-    singleTransaction: Decimal | DecimalJsLike | number | string
-    dailyTransaction: Decimal | DecimalJsLike | number | string
-    monthlyTransaction: Decimal | DecimalJsLike | number | string
     singleMint: Decimal | DecimalJsLike | number | string
     dailyMint: Decimal | DecimalJsLike | number | string
     monthlyMint: Decimal | DecimalJsLike | number | string
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
+    minimumDeposit: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -80078,15 +80006,13 @@ export namespace Prisma {
   export type KycTierLimitUncheckedCreateWithoutUsersInput = {
     id?: string
     tier: $Enums.KycTier
-    singleTransaction: Decimal | DecimalJsLike | number | string
-    dailyTransaction: Decimal | DecimalJsLike | number | string
-    monthlyTransaction: Decimal | DecimalJsLike | number | string
     singleMint: Decimal | DecimalJsLike | number | string
     dailyMint: Decimal | DecimalJsLike | number | string
     monthlyMint: Decimal | DecimalJsLike | number | string
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
+    minimumDeposit: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -81519,15 +81445,13 @@ export namespace Prisma {
   export type KycTierLimitUpdateWithoutUsersInput = {
     id?: StringFieldUpdateOperationsInput | string
     tier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
-    singleTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -81537,15 +81461,13 @@ export namespace Prisma {
   export type KycTierLimitUncheckedUpdateWithoutUsersInput = {
     id?: StringFieldUpdateOperationsInput | string
     tier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
-    singleTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -82816,15 +82738,13 @@ export namespace Prisma {
   export type KycTierLimitCreateWithoutBusinessProfilesInput = {
     id?: string
     tier: $Enums.KycTier
-    singleTransaction: Decimal | DecimalJsLike | number | string
-    dailyTransaction: Decimal | DecimalJsLike | number | string
-    monthlyTransaction: Decimal | DecimalJsLike | number | string
     singleMint: Decimal | DecimalJsLike | number | string
     dailyMint: Decimal | DecimalJsLike | number | string
     monthlyMint: Decimal | DecimalJsLike | number | string
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
+    minimumDeposit: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -82834,15 +82754,13 @@ export namespace Prisma {
   export type KycTierLimitUncheckedCreateWithoutBusinessProfilesInput = {
     id?: string
     tier: $Enums.KycTier
-    singleTransaction: Decimal | DecimalJsLike | number | string
-    dailyTransaction: Decimal | DecimalJsLike | number | string
-    monthlyTransaction: Decimal | DecimalJsLike | number | string
     singleMint: Decimal | DecimalJsLike | number | string
     dailyMint: Decimal | DecimalJsLike | number | string
     monthlyMint: Decimal | DecimalJsLike | number | string
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
+    minimumDeposit: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -83563,15 +83481,13 @@ export namespace Prisma {
   export type KycTierLimitUpdateWithoutBusinessProfilesInput = {
     id?: StringFieldUpdateOperationsInput | string
     tier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
-    singleTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -83581,15 +83497,13 @@ export namespace Prisma {
   export type KycTierLimitUncheckedUpdateWithoutBusinessProfilesInput = {
     id?: StringFieldUpdateOperationsInput | string
     tier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
-    singleTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    dailyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
-    monthlyTransaction?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyMint?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     singleRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     dailyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     monthlyRedemption?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    minimumDeposit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string

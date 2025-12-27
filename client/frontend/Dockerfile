@@ -28,6 +28,10 @@ COPY --from=deps /app/node_modules ./node_modules
 # Copy the rest of the frontend code
 COPY . .
 
+# Override sync:content to be a no-op (content is already synced in repo)
+# This prevents the prebuild hook from failing when scripts directory isn't available
+RUN sed -i 's|"sync:content": "node ../../scripts/sync-content.js"|"sync:content": "echo Content already synced"|' package.json
+
 # Build Next.js app with NODE_ENV=production
 RUN NODE_ENV=production bun run build
 

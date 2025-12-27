@@ -24,14 +24,23 @@ COPY shared-database ./shared-database
 # Prisma is in devDependencies, so it will be installed
 RUN npm ci
 
-# Generate Prisma client from local schema
-# This generates the client directly into node_modules/@prisma/client
+# Generate Prisma client from local schema (to custom output location)
 RUN npx prisma generate --schema=./shared-database/prisma/schema.prisma
 
-# Verify Prisma client was generated correctly
+# Copy generated client to node_modules/@prisma/client for proper TypeScript resolution
+# Remove any existing @prisma/client first
+RUN rm -rf node_modules/@prisma/client && \
+    cp -r ./shared-database/prisma/generated/client node_modules/@prisma/client && \
+    chmod -R u+r node_modules/@prisma/client
+
+# Verify Prisma client was generated correctly with all types and exports
 RUN test -f node_modules/@prisma/client/index.d.ts && \
     test -f node_modules/@prisma/client/index.js && \
-    echo "✅ Prisma client generated successfully"
+    test -f node_modules/@prisma/client/package.json && \
+    grep -q '"types"' node_modules/@prisma/client/package.json && \
+    grep -q "Staff" node_modules/@prisma/client/index.d.ts && \
+    grep -q "User" node_modules/@prisma/client/index.d.ts && \
+    echo "✅ Prisma client generated successfully with all types"
 
 # Copy source code and configuration files
 COPY src ./src

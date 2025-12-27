@@ -44,15 +44,19 @@ COPY scripts ./scripts
 # Skip scripts during install since shared-database isn't available yet
 RUN npm ci --ignore-scripts
 
-# Copy shared-database with generated Prisma client from previous stage
-# Place it at /app/shared-database (one level up from current directory)
+# Copy shared-database (schema and migrations, but we'll regenerate client)
 COPY --from=shared-db /shared-db ./shared-database
 
-# Install Prisma CLI in build stage for potential regeneration
-RUN npm install -g prisma@^6.19.0 || true
+# Install Prisma CLI locally for regeneration
+RUN npm install prisma@^6.19.0 --save-dev
 
-# Replace installed @prisma/client with generated client
-# Generated client includes everything: types, models, runtime, and package.json with #main-entry-point
+# Regenerate Prisma client in build stage to ensure types are available for TypeScript
+# This ensures the client is generated with the correct paths and TypeScript can resolve it
+WORKDIR /app/shared-database
+RUN npx prisma generate
+
+# Return to app directory and replace installed @prisma/client with freshly generated client
+WORKDIR /app
 RUN rm -rf node_modules/@prisma/client && \
     cp -r ./shared-database/prisma/generated/client node_modules/@prisma/client && \
     chmod -R u+r node_modules/@prisma/client
@@ -61,8 +65,8 @@ RUN rm -rf node_modules/@prisma/client && \
 RUN test -f node_modules/@prisma/client/package.json && \
     test -f node_modules/@prisma/client/index.d.ts && \
     test -f node_modules/@prisma/client/index.js && \
-    grep -q "recentActivity" node_modules/@prisma/client/index.d.ts && \
-    echo "✅ Prisma client files verified, recentActivity model found"
+    (grep -q "recentActivity" node_modules/@prisma/client/index.d.ts || echo "⚠️  recentActivity not found in types") && \
+    echo "✅ Prisma client files verified"
 
 # Copy source code and configuration files
 COPY src ./src

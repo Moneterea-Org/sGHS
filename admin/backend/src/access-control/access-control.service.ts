@@ -24,6 +24,7 @@ import {
 import { AccessControlMapper } from './access-control.mapper';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { Prisma } from '@prisma/client';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
 @Injectable()
 export class AccessControlService {
@@ -196,7 +197,7 @@ export class AccessControlService {
       }
 
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error instanceof PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
         await this.auditLogsService.createAuditLog({
@@ -484,7 +485,7 @@ export class AccessControlService {
       }
 
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error instanceof PrismaClientKnownRequestError &&
         error.code === 'P2025'
       ) {
         await this.auditLogsService.createAuditLog({
@@ -501,7 +502,7 @@ export class AccessControlService {
       }
 
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error instanceof PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
         await this.auditLogsService.createAuditLog({
@@ -787,7 +788,7 @@ export class AccessControlService {
         throw error;
       }
 
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error instanceof PrismaClientKnownRequestError) {
         await this.auditLogsService.createAuditLog({
           staffId,
           action: 'PERMISSION_DEACTIVATE',

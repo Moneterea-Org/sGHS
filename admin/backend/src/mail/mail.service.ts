@@ -8,7 +8,7 @@ import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
 import { Request } from 'express';
-import { EmailTemplateType } from '@shared-prisma';
+import { EmailTemplateType } from '@prisma/client';
 
 @Injectable()
 export class MailService {

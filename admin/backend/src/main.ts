@@ -10,10 +10,35 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   // Enable CORS with credentials
+  // app.enableCors({
+  //   origin: ['http://localhost:40001', 'http://localhost:40001/'],
+  //   credentials: true,
+  // });
+
+  // TODO: For testing only - allow specific localhost origins with credentials
+  // WARNING: This is insecure and should only be used for development/testing
+  // Remove this and implement proper CORS configuration for production
   app.enableCors({
-    origin: ['http://localhost:40001', 'http://localhost:40001/'],
-    credentials: true,
+    origin: [
+      'http://localhost:40001',
+      'http://localhost:40004',
+      'http://localhost:3000',
+      'http://localhost:3001',
+    ],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
+    exposedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true, // Required when frontend sends credentials
   });
+
+  // Alternative: Wildcard origin (NO credentials support)
+  // app.enableCors({
+  //   origin: '*',
+  //   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  //   allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
+  //   exposedHeaders: ['Content-Type', 'Authorization'],
+  //   credentials: false, // Cannot use credentials with wildcard origin
+  // });
 
   // Enable cookie parser
   app.use(cookieParser());

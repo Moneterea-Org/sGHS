@@ -48,15 +48,29 @@ RUN npm ci --ignore-scripts
 # Place it at /app/shared-database (one level up from current directory)
 COPY --from=shared-db /shared-db ./shared-database
 
+# Install Prisma CLI in build stage for potential regeneration
+RUN npm install -g prisma@^6.19.0 || true
+
 # Replace installed @prisma/client with generated client
 # Generated client includes everything: types, models, runtime, and package.json with #main-entry-point
 RUN rm -rf node_modules/@prisma/client && \
-    cp -r ./shared-database/prisma/generated/client node_modules/@prisma/client
+    cp -r ./shared-database/prisma/generated/client node_modules/@prisma/client && \
+    chmod -R u+r node_modules/@prisma/client
+
+# Verify Prisma client is properly set up (check for key files and recentActivity model)
+RUN test -f node_modules/@prisma/client/package.json && \
+    test -f node_modules/@prisma/client/index.d.ts && \
+    test -f node_modules/@prisma/client/index.js && \
+    grep -q "recentActivity" node_modules/@prisma/client/index.d.ts && \
+    echo "✅ Prisma client files verified, recentActivity model found"
 
 # Copy source code and configuration files
 COPY src ./src
 COPY tsconfig*.json ./
 COPY nest-cli.json ./
+
+# Clear any TypeScript build cache to ensure fresh compilation
+RUN rm -rf dist tsconfig.build.tsbuildinfo 2>/dev/null || true
 
 # Build the NestJS application
 # This compiles TypeScript to JavaScript in the dist/ directory

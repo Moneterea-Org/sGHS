@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubmitKycDto } from './dto';
-import { DocumentType, KycRecord, KycStatus } from '@shared-prisma';
+import { DocumentType, KycRecord, KycStatus } from '@prisma/client';
 import { DocumentsService } from 'src/documents/documents.service';
 import { UploadApiResponse } from 'cloudinary';
 

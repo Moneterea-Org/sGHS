@@ -18,7 +18,7 @@ import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { UsersService } from 'src/users/user.service';
 import { BusinessKycService } from './business-kyc.service';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
-import { BusinessType, DocumentType } from '@shared-prisma';
+import { BusinessType, DocumentType } from '@prisma/client';
 
 @Controller('kyc')
 export class KycController {

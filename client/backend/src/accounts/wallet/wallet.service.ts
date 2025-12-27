@@ -18,7 +18,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { SetPreferredChainDto } from './dto/send-transaction.dto';
 import { MailService } from 'src/mail/mail.service';
 import * as crypto from 'crypto';
-import { Wallet } from '@shared-prisma';
+import { Wallet } from '@prisma/client';
 
 @Injectable()
 export class WalletService {

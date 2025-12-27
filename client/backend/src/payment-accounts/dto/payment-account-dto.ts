@@ -5,7 +5,7 @@ import {
   IsBoolean,
   MinLength,
 } from 'class-validator';
-import { PaymentMethod } from '@shared-prisma';
+import { PaymentMethod } from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 // DTOs

@@ -29,7 +29,7 @@ import {
   DepositQueryDto,
 } from './dto/fiat-transactions.dto';
 import express from 'express';
-import { FiatLedgerStatus, FiatLedgerType } from '@shared-prisma';
+import { FiatLedgerStatus, FiatLedgerType } from '@prisma/client';
 
 @ApiTags('Fiat Transactions')
 @Controller('transactions/fiat')

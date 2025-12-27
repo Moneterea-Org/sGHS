@@ -22,8 +22,8 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "noImplicitThis": true,
-    "paths": {
-      "@shared-prisma": ["../../shared-database/prisma/generated/client"]
+      "paths": {
+      "@shared-prisma": ["./node_modules/@prisma/client", "./shared-database/prisma/generated/client"]
     }
   }
 }

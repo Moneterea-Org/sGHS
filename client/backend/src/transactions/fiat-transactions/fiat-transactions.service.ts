@@ -21,7 +21,7 @@ import {
   FiatLedgerStatus,
   WithdrawalStatus,
   TransactionStatus,
-} from '@shared-prisma';
+} from '@prisma/client';
 import { LimitsService } from 'src/limits/limits.service';
 
 @Injectable()

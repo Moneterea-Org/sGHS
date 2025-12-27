@@ -65,6 +65,21 @@ async function bootstrap() {
   // Enable cookie parser
   app.use(cookieParser());
 
+  // Allow health check endpoint to be accessible from any origin (for monitoring)
+  app.use((req, res, next) => {
+    if (req.path === '/api/health' || req.path === '/health') {
+      res.header('Access-Control-Allow-Origin', '*');
+      res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
+      res.header('Access-Control-Allow-Headers', 'Content-Type');
+      
+      // Handle preflight OPTIONS request
+      if (req.method === 'OPTIONS') {
+        return res.sendStatus(200);
+      }
+    }
+    next();
+  });
+
   // Global exception filter
   app.useGlobalFilters(new AllExceptionsFilter());
 

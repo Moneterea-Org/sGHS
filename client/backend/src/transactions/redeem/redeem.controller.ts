@@ -17,7 +17,7 @@ import {
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
 import { RedeemService } from './redeem.service';
-import { RedeemStatus } from '@shared-prisma';
+import { RedeemStatus } from '@prisma/client';
 
 @Controller('transactions/redeem')
 export class RedeemController {

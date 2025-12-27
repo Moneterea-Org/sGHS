@@ -11,10 +11,10 @@ import {
   Prisma,
   TransactionStatus,
   TransactionType,
-} from '@shared-prisma';
+} from '@prisma/client';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { FiatLedgerType, FiatLedgerStatus } from '@shared-prisma';
+import { FiatLedgerType, FiatLedgerStatus } from '@prisma/client';
 
 export class InitiateDepositDto {
   @ApiProperty({ example: 100.0, description: 'Amount to deposit in GHS' })

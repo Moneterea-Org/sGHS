@@ -12,7 +12,7 @@ import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { FiatAccount, FiatAccountType } from '@shared-prisma';
+import { FiatAccount, FiatAccountType } from '@prisma/client';
 import * as crypto from 'crypto';
 import { MailService } from 'src/mail/mail.service';
 

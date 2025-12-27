@@ -32,7 +32,7 @@ import {
 } from './dto';
 import { DocumentsService } from 'src/documents/documents.service';
 import { UploadApiResponse } from 'cloudinary';
-import { BusinessType, User } from '@shared-prisma';
+import { BusinessType, User } from '@prisma/client';
 
 @Injectable()
 export class AuthService {

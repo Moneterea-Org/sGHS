@@ -1,9 +1,9 @@
 # Multi-stage Dockerfile for Admin Backend (NestJS)
-# Build context: . (repository root)
-# This Dockerfile is located at: admin/backend/Dockerfile.dokploy
+# Build context: admin/backend (service directory)
+# This Dockerfile is located at: admin/backend/Dockerfile
 # 
 # This Dockerfile uses a multi-stage build to:
-# 1. Generate Prisma client from shared-database
+# 1. Generate Prisma client from shared-database (local copy)
 # 2. Build the NestJS application
 # 3. Create a minimal production image
 
@@ -15,6 +15,7 @@ FROM node:20-alpine AS shared-db
 WORKDIR /shared-db
 
 # Copy shared-database files needed for Prisma generation
+# shared-database is synced locally in admin/backend/shared-database/
 COPY shared-database/package*.json ./
 COPY shared-database/prisma ./prisma
 
@@ -33,37 +34,29 @@ FROM node:20-alpine AS build
 
 WORKDIR /app
 
-# Set up directory structure that matches the link script's expectations
-# The script expects: backend/ with shared-database at ../../shared-database
-# So we'll create: /app/admin/backend/ and /app/shared-database/
-RUN mkdir -p admin/backend
-
 # Copy package files for backend
-COPY admin/backend/package*.json ./admin/backend/
+COPY package*.json ./
 
 # Copy scripts needed for linking (before npm ci, since postinstall hook needs them)
-COPY admin/backend/scripts ./admin/backend/scripts
+COPY scripts ./scripts
 
 # Install all dependencies (including dev dependencies for build)
 # Skip scripts during install since shared-database isn't available yet
-WORKDIR /app/admin/backend
 RUN npm ci --ignore-scripts
 
 # Copy shared-database with generated Prisma client from previous stage
-# Place it at /app/shared-database (two levels up from admin/backend)
-WORKDIR /app
+# Place it at /app/shared-database (one level up from current directory)
 COPY --from=shared-db /shared-db ./shared-database
 
 # Replace installed @prisma/client with generated client
 # Generated client includes everything: types, models, runtime, and package.json with #main-entry-point
-WORKDIR /app/admin/backend
 RUN rm -rf node_modules/@prisma/client && \
-    cp -r ../../shared-database/prisma/generated/client node_modules/@prisma/client
+    cp -r ./shared-database/prisma/generated/client node_modules/@prisma/client
 
 # Copy source code and configuration files
-COPY admin/backend/src ./src
-COPY admin/backend/tsconfig*.json ./
-COPY admin/backend/nest-cli.json ./
+COPY src ./src
+COPY tsconfig*.json ./
+COPY nest-cli.json ./
 
 # Build the NestJS application
 # This compiles TypeScript to JavaScript in the dist/ directory
@@ -79,28 +72,21 @@ WORKDIR /app
 # Set production environment
 ENV NODE_ENV=production
 
-# Set up directory structure matching build stage
-RUN mkdir -p admin/backend
-
 # Install production dependencies only
-COPY admin/backend/package*.json ./admin/backend/
-WORKDIR /app/admin/backend
+COPY package*.json ./
 RUN npm ci --only=production --ignore-scripts && \
     npm cache clean --force
 
 # Copy shared-database with generated Prisma client
-# Place it at /app/shared-database (two levels up from admin/backend)
-WORKDIR /app
 COPY --from=shared-db /shared-db ./shared-database
 
 # Replace installed @prisma/client with generated client
 # Generated client includes everything: types, models, runtime, and package.json with #main-entry-point
-WORKDIR /app/admin/backend
 RUN rm -rf node_modules/@prisma/client && \
-    cp -r ../../shared-database/prisma/generated/client node_modules/@prisma/client
+    cp -r ./shared-database/prisma/generated/client node_modules/@prisma/client
 
 # Copy built application from build stage
-COPY --from=build /app/admin/backend/dist ./dist
+COPY --from=build /app/dist ./dist
 
 # Ensure Prisma client package.json is readable before switching users
 RUN chmod -R u+r node_modules/@prisma/client && \
@@ -116,16 +102,12 @@ RUN chown -R nestjs:nodejs /app
 # Switch to non-root user
 USER nestjs
 
-# Set working directory to backend for runtime
-WORKDIR /app/admin/backend
-
 # Expose port (Dokploy will handle port mapping)
-
 EXPOSE 3000
 
 # Health check endpoint - use /api (root endpoint with global prefix)
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000/api', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})" || exit 1
+    CMD node -e "require('http').get('http://localhost:3000/api', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})" || exit 1
 
 # Start the NestJS production server
 CMD ["npm", "run", "start:prod"]

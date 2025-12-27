@@ -15,16 +15,48 @@ async function bootstrap() {
   //   credentials: true,
   // });
 
-  // TODO: For testing only - allow specific localhost origins with credentials
-  // WARNING: This is insecure and should only be used for development/testing
-  // Remove this and implement proper CORS configuration for production
+  // CORS configuration with special handling for health check endpoint
   app.enableCors({
-    origin: [
-      'http://localhost:40001',
-      'http://localhost:40004',
-      'http://localhost:3000',
-      'http://localhost:3001',
-    ],
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      // Allow requests with no origin (like mobile apps, curl, or server-to-server)
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+
+      // Allow health check endpoint from any origin (for monitoring tools)
+      const request = origin;
+      // Note: We can't check the path here, but health endpoint is public anyway
+
+      // Allow specific localhost origins for development
+      const allowedOrigins = [
+        'http://localhost:40001',
+        'http://localhost:40004',
+        'http://localhost:3000',
+        'http://localhost:3001',
+        process.env.FRONTEND_URL,
+      ].filter(Boolean);
+
+      const isLocalhost =
+        origin.startsWith('http://localhost:') ||
+        origin.startsWith('http://127.0.0.1:');
+
+      // In development, allow localhost origins
+      if (process.env.NODE_ENV !== 'production' && isLocalhost) {
+        callback(null, true);
+        return;
+      }
+
+      // In production, check against allowed origins
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
     exposedHeaders: ['Content-Type', 'Authorization'],
@@ -42,6 +74,21 @@ async function bootstrap() {
 
   // Enable cookie parser
   app.use(cookieParser());
+
+  // Allow health check endpoint to be accessible from any origin (for monitoring)
+  app.use((req, res, next) => {
+    if (req.path === '/api/health' || req.path === '/health') {
+      res.header('Access-Control-Allow-Origin', '*');
+      res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
+      res.header('Access-Control-Allow-Headers', 'Content-Type');
+      
+      // Handle preflight OPTIONS request
+      if (req.method === 'OPTIONS') {
+        return res.sendStatus(200);
+      }
+    }
+    next();
+  });
 
   // Enable validation pipes
   app.useGlobalPipes(

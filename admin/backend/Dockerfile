@@ -93,9 +93,9 @@ USER nestjs
 # Expose port (Dokploy will handle port mapping)
 EXPOSE 3000
 
-# Health check endpoint - use /api (root endpoint with global prefix)
+# Health check endpoint - use /api/health (dedicated health check endpoint)
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-    CMD node -e "require('http').get('http://localhost:3000/api', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})" || exit 1
+    CMD node -e "require('http').get('http://localhost:3000/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})" || exit 1
 
 # Start the NestJS production server
 CMD ["npm", "run", "start:prod"]

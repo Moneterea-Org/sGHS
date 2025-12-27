@@ -11,25 +11,46 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   // Enable CORS with credentials
-  // app.enableCors({
-  //   origin: process.env.FRONTEND_URL || 'https://localhost',
-  //   credentials: true,
-  // });
+  const isDevelopment = process.env.NODE_ENV !== 'production';
+  const allowedOrigins = process.env.FRONTEND_URL
+    ? [process.env.FRONTEND_URL]
+    : ['http://localhost:40004', 'http://127.0.0.1:40004'];
 
-  // TODO: For testing only - allow specific localhost origins with credentials
-  // WARNING: This is insecure and should only be used for development/testing
-  // Remove this and implement proper CORS configuration for production
   app.enableCors({
-    origin: [
-      'http://localhost:40004',
-      'http://localhost:3000',
-      'http://localhost:3001',
-      process.env.FRONTEND_URL || 'http://localhost:40004',
-    ],
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      // Allow requests with no origin (like mobile apps or curl requests)
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+
+      // In development, allow localhost origins
+      if (isDevelopment) {
+        const isLocalhost =
+          origin.startsWith('http://localhost:') ||
+          origin.startsWith('http://127.0.0.1:') ||
+          origin.startsWith('http://0.0.0.0:');
+        if (isLocalhost || allowedOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+      }
+
+      // In production, check against allowed origins
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
-    exposedHeaders: ['Content-Type', 'Authorization'],
-    credentials: true, // Required when frontend sends credentials
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+    exposedHeaders: ['Content-Type'],
+    maxAge: 86400, // 24 hours
   });
 
   // Alternative: Wildcard origin (NO credentials support)

@@ -64,7 +64,6 @@ RUN rm -rf node_modules/@prisma/client && \
 COPY admin/backend/src ./src
 COPY admin/backend/tsconfig*.json ./
 COPY admin/backend/nest-cli.json ./
-COPY admin/backend/eslint.config.mjs ./
 
 # Build the NestJS application
 # This compiles TypeScript to JavaScript in the dist/ directory

@@ -23,6 +23,7 @@ import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
 import { Prisma } from '@prisma/client';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
 @Injectable()
 export class StaffService {
@@ -243,7 +244,7 @@ export class StaffService {
       }
 
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error instanceof PrismaClientKnownRequestError &&
         typeof error.code === 'string'
       ) {
         if (error.code === 'P2025') {
@@ -413,7 +414,7 @@ export class StaffService {
       }
 
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error instanceof PrismaClientKnownRequestError &&
         typeof error.code === 'string'
       ) {
         if (error.code === 'P2025') {
@@ -492,7 +493,7 @@ export class StaffService {
 
       return StaffMapper.toResponseDto(updatedStaff);
     } catch (error: unknown) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error instanceof PrismaClientKnownRequestError) {
         if (error.code === 'P2025') {
           // Log the failed attempt BEFORE throwing the exception
           await this.auditLogsService.createAuditLog({
@@ -688,7 +689,7 @@ export class StaffService {
       }
 
       // Generic error logging and re-throwing
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error instanceof PrismaClientKnownRequestError) {
         console.error(
           'Prisma error during password change:',
           error.code,
@@ -858,7 +859,7 @@ export class StaffService {
         status: AuditStatus.FAILED,
       });
 
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error instanceof PrismaClientKnownRequestError) {
         console.error(
           'Prisma error during password reset:',
           error.code,

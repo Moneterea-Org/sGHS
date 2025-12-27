@@ -305,9 +305,7 @@ export class LimitsService {
         data: {
           tier,
           isActive: true,
-          singleTransaction: data.singleTransaction ?? 0,
-          dailyTransaction: data.dailyTransaction ?? 0,
-          monthlyTransaction: data.monthlyTransaction ?? 0,
+          minimumDeposit: data.minimumDeposit ?? 0,
           singleMint: data.singleMint ?? 0,
           dailyMint: data.dailyMint ?? 0,
           monthlyMint: data.monthlyMint ?? 0,
@@ -338,9 +336,7 @@ export class LimitsService {
     return {
       id: limits?.id || '',
       tier: limits?.tier || tier,
-      singleTransaction: Number(limits?.singleTransaction) || 0,
-      dailyTransaction: Number(limits?.dailyTransaction) || 0,
-      monthlyTransaction: Number(limits?.monthlyTransaction) || 0,
+      minimumDeposit: Number(limits?.minimumDeposit) || 0,
       singleMint: Number(limits?.singleMint) || 0,
       dailyMint: Number(limits?.dailyMint) || 0,
       monthlyMint: Number(limits?.monthlyMint) || 0,

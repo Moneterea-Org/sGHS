@@ -888,15 +888,13 @@ exports.Prisma.BusinessKycRecordScalarFieldEnum = {
 exports.Prisma.KycTierLimitScalarFieldEnum = {
   id: 'id',
   tier: 'tier',
-  singleTransaction: 'singleTransaction',
-  dailyTransaction: 'dailyTransaction',
-  monthlyTransaction: 'monthlyTransaction',
   singleMint: 'singleMint',
   dailyMint: 'dailyMint',
   monthlyMint: 'monthlyMint',
   singleRedemption: 'singleRedemption',
   dailyRedemption: 'dailyRedemption',
   monthlyRedemption: 'monthlyRedemption',
+  minimumDeposit: 'minimumDeposit',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

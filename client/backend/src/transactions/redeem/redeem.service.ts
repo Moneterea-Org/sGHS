@@ -11,6 +11,7 @@ import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { LimitsService } from 'src/limits/limits.service';
 
 @Injectable()
 export class RedeemService {
@@ -18,6 +19,7 @@ export class RedeemService {
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
     private readonly auditLogsService: AuditLogsService,
+    private readonly limitsService: LimitsService,
   ) {}
 
   /**
@@ -33,16 +35,23 @@ export class RedeemService {
     },
   ) {
     const { chainId, cryptoAmount, walletId, fiatAccountId } = data;
-    // Validate amount
-    if (cryptoAmount < 100) {
-      throw new BadRequestException('Minimum redemption amount is 100 sGHS');
+
+    // ==========================================
+    // Step 1: Validate Amount
+    // ==========================================
+    if (isNaN(cryptoAmount) || cryptoAmount <= 0) {
+      throw new BadRequestException('Invalid amount');
     }
 
-    // Verify user
+    // ==========================================
+    // Step 2: Verify User
+    // ==========================================
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
         tokenBalance: true,
+        kycTierLimit: true,
+        transactionLimits: true,
       },
     });
 
@@ -58,11 +67,100 @@ export class RedeemService {
       throw new BadRequestException('Account is blacklisted');
     }
 
-    // Check token balance
+    if (user.kycStatus !== 'VERIFIED') {
+      throw new BadRequestException(
+        'KYC verification required. Please complete your verification.',
+      );
+    }
+
+    // ==========================================
+    // Step 3: Check Token Balance
+    // ==========================================
     const tokenBalance = user.tokenBalance?.netPlatformBalance.toNumber() || 0;
     if (cryptoAmount > tokenBalance) {
       throw new BadRequestException(
         `Insufficient sGHS balance. Available: ${tokenBalance}, Requested: ${cryptoAmount}`,
+      );
+    }
+
+    // ==========================================
+    // Step 4: Initialize or Get Transaction Limits
+    // ==========================================
+    let limitsTracking = user.transactionLimits;
+
+    // CREATE if doesn't exist
+    if (!limitsTracking) {
+      const defaultTier = user.type === 'BUSINESS' ? 'TIER_2' : 'TIER_1';
+      await this.limitsService.initializeLimits(userId, defaultTier);
+      limitsTracking = await this.prisma.transactionLimits.findUnique({
+        where: { userId },
+      });
+    }
+
+    // NOW check if limits need reset (only after we're sure it exists)
+    const now = new Date();
+    let needsDailyReset = false;
+    let needsMonthlyReset = false;
+
+    if (limitsTracking) {
+      needsDailyReset =
+        now.getTime() - limitsTracking.lastDailyReset.getTime() >
+        24 * 60 * 60 * 1000;
+      needsMonthlyReset =
+        now.getMonth() !== limitsTracking.lastMonthlyReset.getMonth() ||
+        now.getFullYear() !== limitsTracking.lastMonthlyReset.getFullYear();
+    }
+
+    if (needsDailyReset || needsMonthlyReset) {
+      limitsTracking = await this.prisma.transactionLimits.update({
+        where: { userId },
+        data: {
+          ...(needsDailyReset && {
+            dailyMinted: 0,
+            dailyRedeemed: 0,
+            dailyTransactionCount: 0,
+            lastDailyReset: now,
+          }),
+          ...(needsMonthlyReset && {
+            monthlyMinted: 0,
+            monthlyRedeemed: 0,
+            monthlyTransactionCount: 0,
+            lastMonthlyReset: now,
+          }),
+        },
+      });
+    }
+
+    // ==========================================
+    // Step 5: Validate Redemption Limits Using LimitsService
+    // ==========================================
+    // After initialization/reset, getUserLimits will return the proper structure
+    const userLimits = (await this.limitsService.getUserLimits(userId)) as {
+      singleRedemptionLimit: number;
+      dailyRedemptionLimit: number;
+      monthlyRedemptionLimit: number;
+      dailyRedemptionRemaining: number;
+      monthlyRedemptionRemaining: number;
+    };
+
+    // Validate single redemption limit
+    if (cryptoAmount > userLimits.singleRedemptionLimit) {
+      throw new BadRequestException(
+        `Amount exceeds single redemption limit of GHS ${userLimits.singleRedemptionLimit.toFixed(2)}`,
+      );
+    }
+
+    // Validate daily redemption limit
+    if (cryptoAmount > userLimits.dailyRedemptionRemaining) {
+      throw new BadRequestException(
+        `Amount exceeds daily redemption limit. Available: GHS ${userLimits.dailyRedemptionRemaining.toFixed(2)}`,
+      );
+    }
+
+    // Validate monthly redemption limit
+    if (cryptoAmount > userLimits.monthlyRedemptionRemaining) {
+      throw new BadRequestException(
+        `Amount exceeds monthly redemption limit. Available: GHS ${userLimits.monthlyRedemptionRemaining.toFixed(2)}`,
       );
     }
 

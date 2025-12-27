@@ -83,7 +83,7 @@ api.interceptors.response.use(
       const isLoginEndpoint = requestUrl.includes("/auth/login");
       const isMeEndpoint = requestUrl.includes("/auth/me");
       const isLogoutEndpoint = requestUrl.includes("/auth/logout");
-      
+
       // Don't handle login/logout/me endpoints - let them handle their own errors
       // /auth/me is used to refresh session, so if it fails, session is dead
       if (isLoginEndpoint || isLogoutEndpoint || isMeEndpoint) {
@@ -119,12 +119,12 @@ api.interceptors.response.use(
         // The backend session guard will handle extending the session
         console.log("Session expired, attempting to refresh via /auth/me...");
         await api.get("/auth/me");
-        
+
         console.log("Session refreshed successfully, retrying original request");
-        
+
         // Process queued requests
         processQueue();
-        
+
         // Retry the original request
         return api(originalRequest);
       } catch (refreshError) {
@@ -132,9 +132,9 @@ api.interceptors.response.use(
         console.error(
           "Failed to refresh session. Session is invalid or revoked. Redirecting to login.",
         );
-        
+
         processQueue(refreshError);
-        
+
         // In a session-based system, if refresh fails, the session is dead.
         // We force a redirect to the login page to clear local state and force re-auth.
         if (typeof window !== "undefined") {
@@ -154,7 +154,7 @@ api.interceptors.response.use(
     if (error.response.status === 500) {
       const requestUrl = originalRequest?.url || "";
       const isMeEndpoint = requestUrl.includes("/auth/me");
-      
+
       // If /auth/me returns 500, it's a backend issue, not an auth issue
       // Log it but don't redirect - let the user retry
       if (isMeEndpoint) {
@@ -164,7 +164,7 @@ api.interceptors.response.use(
         );
         // Don't redirect on 500s - these are server errors, not auth failures
       }
-      
+
       return Promise.reject(error);
     }
 

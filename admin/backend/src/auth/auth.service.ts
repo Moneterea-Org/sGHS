@@ -34,7 +34,7 @@ import {
   StaffPermission,
   StaffRole,
 } from './dto';
-import { SecurityPolicy } from '@shared-prisma';
+import { SecurityPolicy } from '@prisma/client';
 
 @Injectable()
 export class AuthService {

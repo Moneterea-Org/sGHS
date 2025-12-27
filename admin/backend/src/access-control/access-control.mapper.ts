@@ -1,4 +1,4 @@
-import { Prisma } from '@shared-prisma';
+import { Prisma } from '@prisma/client';
 import {
   PermissionResponseDto,
   RoleResponseDto,

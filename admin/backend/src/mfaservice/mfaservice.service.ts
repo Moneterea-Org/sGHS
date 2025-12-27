@@ -11,7 +11,7 @@ import {
   NORMAL_STAFF_SECURITY_POLICY,
   SUPER_ADMIN_SECURITY_POLICY,
 } from 'src/auth/policies/sucurity-policies';
-import { Prisma, PrismaClient } from '@shared-prisma';
+import { Prisma, PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 

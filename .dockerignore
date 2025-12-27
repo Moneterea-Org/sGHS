@@ -4,7 +4,8 @@
 # Exclude other client projects (not needed for backend build)
 client/frontend
 client/website
-admin
+admin/frontend
+# Note: admin/backend is allowed for admin backend builds
 
 # Exclude large directories that aren't needed
 node_modules

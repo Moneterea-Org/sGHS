@@ -27,11 +27,13 @@ import {
 import { LayoutControls } from "./_components/sidebar/layout-controls";
 import { SearchDialog } from "./_components/sidebar/search-dialog";
 import { ThemeSwitcher } from "./_components/sidebar/theme-switcher";
+import { LayoutAuthWrapper } from "./_components/layout-auth-wrapper";
 
 export default async function Layout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  // Protect the entire layout
+  // Try to verify auth server-side, but don't redirect if cookie isn't accessible
+  // (common with cross-domain cookies). Client-side will handle the redirect.
   await requireAuth();
 
   const cookieStore = await cookies();
@@ -66,7 +68,7 @@ export default async function Layout({
     ]);
 
   return (
-    <>
+    <LayoutAuthWrapper>
       {/* Preload profile image to prevent fallback flash */}
       {staff?.profileImage && (
         <link
@@ -122,6 +124,6 @@ export default async function Layout({
         <div className="h-full p-4 md:p-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>
-    </>
+    </LayoutAuthWrapper>
   );
 }

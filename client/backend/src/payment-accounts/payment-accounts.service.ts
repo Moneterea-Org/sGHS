@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PaymentMethod, Prisma } from '@prisma/client';
+import { PaymentMethod, Prisma } from '../../prisma/generated';
 import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()

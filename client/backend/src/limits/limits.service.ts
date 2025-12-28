@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { KycTier } from '@prisma/client';
+import { KycTier } from '../../prisma/generated';
 
 @Injectable()
 export class LimitsService {

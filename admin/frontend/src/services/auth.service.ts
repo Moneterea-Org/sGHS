@@ -37,16 +37,11 @@ export const authService = {
   login: async (
     credentials: LoginCredentials,
   ): Promise<LoginResponse | mfaRequiredResponse> => {
-    const response = await api.post<LoginResponse | mfaRequiredResponse>(
+    const { data } = await api.post<LoginResponse | mfaRequiredResponse>(
       "/auth/login",
       credentials,
     );
-    
-    // Debug: Log response headers to see Set-Cookie
-    console.log("Login response headers:", response.headers);
-    console.log("Set-Cookie header:", response.headers['set-cookie']);
-    
-    return response.data;
+    return data;
   },
 
   /**
@@ -59,13 +54,25 @@ export const authService = {
 
   /**
    * Logout (clears cookies on server)
+   * Since cookies are httpOnly, we can't delete them from JavaScript.
+   * The server must clear them via Set-Cookie header.
    */
   logout: async (): Promise<void> => {
     try {
+      // Call logout endpoint - server will send Set-Cookie header to clear the cookie
       await api.post("/auth/logout");
+      
+      // Wait a bit to ensure browser processes the Set-Cookie header
+      // This is important for cross-domain cookies with sameSite: 'none'
+      await new Promise(resolve => setTimeout(resolve, 300));
+    } catch (error) {
+      // Even if API call fails, proceed with redirect
+      // The server should have attempted to clear the cookie
+      console.error("Logout API call failed:", error);
     } finally {
-      // Always redirect to login, even if API call fails
-      // basePath is "/admin" so we need to include it
+      // Force full page reload to ensure browser processes the cleared cookie
+      // Using window.location.href forces a complete page reload, which will
+      // respect the server's Set-Cookie header that cleared the cookie
       window.location.href = "/auth/login";
     }
   },
@@ -115,12 +122,11 @@ export const authService = {
   },
 
   // Verify MFA code during login
-  // Backend returns { staff: {...} } on success, or { status: "...", ... } on failure
   verifyMfaLogin: async (
     tempToken: string,
     mfaCode: string
-  ): Promise<LoginResponse | mfaRequiredResponse> => {
-    const response = await api.post<LoginResponse | mfaRequiredResponse>("/auth/verify-mfa", {
+  ): Promise<{ fullToken: string }> => {
+    const response = await api.post<{ fullToken: string }>("/auth/verify-mfa", {
       tempToken,
       mfaCode
     });

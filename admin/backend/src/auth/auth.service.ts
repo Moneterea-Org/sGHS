@@ -33,8 +33,7 @@ import {
   SessionMetadata,
   StaffPermission,
   StaffRole,
-} from './dto';
-import { SecurityPolicy } from '@prisma/client';
+  } from './dto';
 
 @Injectable()
 export class AuthService {
@@ -705,12 +704,14 @@ export class AuthService {
   }
 
   private setSessionCookie(response: Response, _sghs_staffId: string): void {
-    const isProduction = process.env.NODE_ENV === 'production';
+    // const isProduction = process.env.NODE_ENV === 'production';
 
     response.cookie('_sghs_staffId', _sghs_staffId, {
       httpOnly: true,
-      secure: isProduction, // Required for sameSite: 'none'
-      sameSite: isProduction ? 'none' : 'lax', // 'none' allows cross-domain cookies
+      // secure: isProduction, // Required for sameSite: 'none'
+      // sameSite: isProduction ? 'none' : 'lax', // 'none' allows cross-domain cookies
+      secure: true,
+      sameSite: 'none',
       maxAge: this.SESSION_DURATION,
       path: '/',
     });
@@ -1161,11 +1162,13 @@ export class AuthService {
     }
 
     // Clear cookie (must match the same settings used when setting it)
-    const isProduction = process.env.NODE_ENV === 'production';
+    // const isProduction = process.env.NODE_ENV === 'production';
     response.clearCookie('_sghs_staffId', {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
+      // secure: isProduction,
+      // sameSite: isProduction ? 'none' : 'lax',
+      secure: true,
+      sameSite: 'none',
       path: '/',
     });
 
@@ -1650,8 +1653,8 @@ export class AuthService {
 
   private async getSecurityPolicy(
     type: string,
-  ): Promise<SecurityPolicy | null> {
-    let policy: SecurityPolicy | null = null;
+  ): Promise<Awaited<ReturnType<typeof this.prisma.securityPolicy.findUnique>> | null> {
+    let policy: Awaited<ReturnType<typeof this.prisma.securityPolicy.findUnique>> | null = null;
 
     if (type === 'SUPER_ADMIN') {
       policy = await this.prisma.securityPolicy.findUnique({

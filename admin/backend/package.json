@@ -25,7 +25,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed:permissions": "ts-node src/@database/seeds/permissions.seed.ts",
     "seed:all": "npm run seed:permissions",
-    "postinstall": "npm run prisma:generate"
+    "prisma:link": "rm -rf node_modules/@prisma/client && cp -r ./shared-database/prisma/generated/client node_modules/@prisma/client",
+    "postinstall": "npm run prisma:generate && npm run prisma:link"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

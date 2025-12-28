@@ -27,7 +27,6 @@ import {
 import { LayoutControls } from "./_components/sidebar/layout-controls";
 import { SearchDialog } from "./_components/sidebar/search-dialog";
 import { ThemeSwitcher } from "./_components/sidebar/theme-switcher";
-import { LayoutAuthWrapper } from "./_components/layout-auth-wrapper";
 
 export default async function Layout({
   children,
@@ -67,7 +66,7 @@ export default async function Layout({
     ]);
 
   return (
-    <LayoutAuthWrapper>
+    <>
       {/* Preload profile image to prevent fallback flash */}
       {staff?.profileImage && (
         <link
@@ -123,6 +122,6 @@ export default async function Layout({
         <div className="h-full p-4 md:p-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>
-    </LayoutAuthWrapper>
+    </>
   );
 }

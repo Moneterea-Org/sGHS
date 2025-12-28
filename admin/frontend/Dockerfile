@@ -18,9 +18,17 @@ RUN bun install --no-save --frozen-lockfile
 FROM base AS builder
 WORKDIR /app
 
+# Accept build arguments for environment variables
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+
 # Set NODE_ENV to production for build
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+
+# Set build-time environment variables (these get embedded in the Next.js build)
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}
 
 # Copy installed node_modules from deps
 COPY --from=deps /app/node_modules ./node_modules

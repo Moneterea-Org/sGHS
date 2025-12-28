@@ -54,6 +54,7 @@ async function bootstrap() {
       if (productionOrigins.includes(origin)) {
         callback(null, true);
       } else {
+        console.warn(`CORS: Origin not allowed: ${origin}`);
         callback(new Error('Not allowed by CORS'));
       }
     },
@@ -61,6 +62,28 @@ async function bootstrap() {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
     exposedHeaders: ['Content-Type', 'Authorization'],
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
+  });
+
+  // Explicit OPTIONS handler as fallback (after CORS is configured)
+  app.use((req, res, next) => {
+    if (req.method === 'OPTIONS') {
+      const origin = req.headers.origin;
+      const allAllowedOrigins = [...productionOrigins, ...developmentOrigins];
+      
+      // Check if origin is allowed
+      if (!origin || allAllowedOrigins.includes(origin) || 
+          (isDevelopment && origin && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')))) {
+        res.header('Access-Control-Allow-Origin', origin || '*');
+        res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept, Origin, X-Requested-With');
+        res.header('Access-Control-Allow-Credentials', 'true');
+        res.header('Access-Control-Max-Age', '86400'); // 24 hours
+        return res.sendStatus(204);
+      }
+    }
+    next();
   });
 
   // CORS configuration with special handling for health check endpoint

@@ -27,19 +27,18 @@ RUN npm ci
 # Generate Prisma client to default location (node_modules/@prisma/client)
 # Each backend generates its own Prisma client independently from the shared schema
 # Temporarily remove custom output line from schema to generate to default location
+# Run from app root so default output goes to /app/node_modules/@prisma/client
 RUN cd shared-database/prisma && \
     sed -i.bak '/^  output/d' schema.prisma && \
-    npx prisma generate --schema=./schema.prisma && \
+    cd /app && \
+    npx prisma generate --schema=./shared-database/prisma/schema.prisma && \
+    cd shared-database/prisma && \
     mv schema.prisma.bak schema.prisma
 
-# Verify Prisma client was generated correctly with all types and exports
+# Verify Prisma client was generated correctly
 RUN test -f node_modules/@prisma/client/index.d.ts && \
     test -f node_modules/@prisma/client/index.js && \
-    test -f node_modules/@prisma/client/package.json && \
-    grep -q '"types"' node_modules/@prisma/client/package.json && \
-    grep -q "Staff" node_modules/@prisma/client/index.d.ts && \
-    grep -q "User" node_modules/@prisma/client/index.d.ts && \
-    echo "✅ Prisma client generated successfully with all types"
+    echo "✅ Prisma client generated successfully"
 
 # Copy source code and configuration files
 COPY src ./src

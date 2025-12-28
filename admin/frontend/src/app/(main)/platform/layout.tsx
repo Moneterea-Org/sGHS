@@ -31,7 +31,7 @@ import { ThemeSwitcher } from "./_components/sidebar/theme-switcher";
 export default async function Layout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  // Protect the entire layout (NEWLY ADDEED)
+  // Protect the entire layout
   await requireAuth();
 
   const cookieStore = await cookies();

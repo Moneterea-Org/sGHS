@@ -182,10 +182,11 @@ export default function LoginForm() {
         // Use window.location.href to force full page reload
         // This ensures the server-side auth check sees the cookie
         toast.success(getContentByPath("auth.messages.loginSuccess"));
-        // Small delay to ensure toast is visible before redirect
+        // Longer delay to ensure cookie is fully set and accessible
+        // Cross-domain cookies with sameSite: 'none' need more time
         setTimeout(() => {
           window.location.href = "/platform/dashboard";
-        }, 100);
+        }, 500);
       }
     } catch (err) {
       console.error(err);

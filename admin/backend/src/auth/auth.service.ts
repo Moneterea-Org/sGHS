@@ -705,12 +705,15 @@ export class AuthService {
   }
 
   private setSessionCookie(response: Response, _sghs_staffId: string): void {
-    const isProduction = process.env.NODE_ENV === 'production';
+    // const isProduction = process.env.NODE_ENV === 'production';
 
     response.cookie('_sghs_staffId', _sghs_staffId, {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'strict' : 'lax', // Key change
+      // secure: isProduction,
+      // sameSite: isProduction ? 'strict' : 'lax', // Key change
+      secure: true,
+      sameSite: 'none',
+      domain: 'sghs.so',
       maxAge: this.SESSION_DURATION,
       path: '/',
     });
@@ -1163,8 +1166,11 @@ export class AuthService {
     // Clear cookie
     response.clearCookie('_sghs_staffId', {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      // secure: process.env.NODE_ENV === 'production',
+      // sameSite: 'strict',
+      secure: true,
+      sameSite: 'none',
+      domain: 'sghs.so',
     });
 
     return { message: 'Logged out successfully' };

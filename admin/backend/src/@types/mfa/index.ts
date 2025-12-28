@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../../prisma/generated';
 
 // Make BackupCodeRecord compatible with Prisma JsonObject
 export interface BackupCodeRecord {

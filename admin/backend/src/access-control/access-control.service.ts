@@ -23,7 +23,7 @@ import {
 } from './dto/access-control.dto';
 import { AccessControlMapper } from './access-control.mapper';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../prisma/generated';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 
 @Injectable()

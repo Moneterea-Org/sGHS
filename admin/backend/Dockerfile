@@ -32,9 +32,9 @@ WORKDIR /app
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs && adduser -S nestjs -u 1001
 
-# Install production dependencies
+# Install production dependencies (skip postinstall since we copy generated client)
 COPY package.json ./
-RUN npm install --prod --no-frozen-lockfile
+RUN npm install --prod --no-frozen-lockfile --ignore-scripts
 
 # Copy built application and Prisma files
 COPY --from=builder /app/dist ./dist

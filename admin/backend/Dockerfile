@@ -33,7 +33,9 @@ RUN cd shared-database/prisma && \
     cd /app && \
     npx prisma generate --schema=./shared-database/prisma/schema.prisma && \
     cd shared-database/prisma && \
-    mv schema.prisma.bak schema.prisma
+    mv schema.prisma.bak schema.prisma && \
+    cd /app && \
+    ls -la .prisma 2>/dev/null || echo ".prisma directory created by Prisma"
 
 # Verify Prisma client was generated correctly
 RUN test -f node_modules/@prisma/client/index.d.ts && \
@@ -70,6 +72,11 @@ RUN npm ci --only=production --ignore-scripts && \
 # Copy Prisma client from build stage (already generated with all types)
 # The Prisma client was generated in the build stage and includes all necessary files
 COPY --from=build /app/node_modules/@prisma/client ./node_modules/@prisma/client
+
+# Copy .prisma/client directory (contains query engine binaries required at runtime)
+# Prisma generates this hidden directory with the query engine binaries
+RUN mkdir -p .prisma
+COPY --from=build /app/.prisma/ ./.prisma/
 
 # Copy built application from build stage
 COPY --from=build /app/dist ./dist

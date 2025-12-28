@@ -37,11 +37,16 @@ export const authService = {
   login: async (
     credentials: LoginCredentials,
   ): Promise<LoginResponse | mfaRequiredResponse> => {
-    const { data } = await api.post<LoginResponse | mfaRequiredResponse>(
+    const response = await api.post<LoginResponse | mfaRequiredResponse>(
       "/auth/login",
       credentials,
     );
-    return data;
+    
+    // Debug: Log response headers to see Set-Cookie
+    console.log("Login response headers:", response.headers);
+    console.log("Set-Cookie header:", response.headers['set-cookie']);
+    
+    return response.data;
   },
 
   /**

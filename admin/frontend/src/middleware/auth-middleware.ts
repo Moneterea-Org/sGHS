@@ -50,8 +50,9 @@ export async function getAuthUser() {
 
     if (!response.ok) {
       if (response.status === 401) {
-        // Session is invalid, clear the cookie
-        cookieStore.delete("_sghs_staffId");
+        // Session is invalid - but don't delete cookie here
+        // The backend will handle cookie clearing on logout
+        // Deleting here can cause issues with cross-domain cookies
         return null;
       }
       throw new Error(`Failed to fetch user: ${response.statusText}`);

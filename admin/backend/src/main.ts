@@ -10,9 +10,57 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   // Enable CORS with credentials
+  // Allow localhost in development, production URLs in production
+  const isDevelopment = process.env.NODE_ENV !== 'production';
+  const productionOrigins = [
+    'https://admin-backend.sghs.so',
+    'https://admin-frontend.sghs.so',
+    'https://client-backend.sghs.so',
+    'https://client-frontend.sghs.so',
+    'https://angelic-flow-production.up.railway.app',
+    'https://enchanting-vitality-production.up.railway.app',
+    'https://creative-success-production.up.railway.app',
+  ];
+  
+  const developmentOrigins = [
+    'http://localhost:3000',
+    'http://localhost:3001',
+    'http://localhost:40001',
+    'http://localhost:40004',
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:3001',
+    process.env.FRONTEND_URL,
+  ].filter(Boolean);
+  
   app.enableCors({
-    origin: ['https://admin-backend.sghs.so','https://admin-frontend.sghs.so','https://client-backend.sghs.so','https://client-frontend.sghs.so','https://angelic-flow-production.up.railway.app','https://enchanting-vitality-production.up.railway.app','https://creative-success-production.up.railway.app'],
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps, curl, or server-to-server)
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+      
+      // In development, allow localhost origins
+      if (isDevelopment) {
+        const isLocalhost = origin.startsWith('http://localhost:') || 
+                           origin.startsWith('http://127.0.0.1:');
+        if (isLocalhost || developmentOrigins.includes(origin)) {
+          callback(null, true);
+          return;
+        }
+      }
+      
+      // In production, check against allowed origins
+      if (productionOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
+    exposedHeaders: ['Content-Type', 'Authorization'],
   });
 
   // CORS configuration with special handling for health check endpoint

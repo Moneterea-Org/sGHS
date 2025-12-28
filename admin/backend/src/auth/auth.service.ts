@@ -709,8 +709,8 @@ export class AuthService {
 
     response.cookie('_sghs_staffId', _sghs_staffId, {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'strict' : 'lax', // Key change
+      secure: isProduction, // Required for sameSite: 'none'
+      sameSite: isProduction ? 'none' : 'lax', // 'none' allows cross-domain cookies
       maxAge: this.SESSION_DURATION,
       path: '/',
     });
@@ -1160,11 +1160,13 @@ export class AuthService {
       }
     }
 
-    // Clear cookie
+    // Clear cookie (must match the same settings used when setting it)
+    const isProduction = process.env.NODE_ENV === 'production';
     response.clearCookie('_sghs_staffId', {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      path: '/',
     });
 
     return { message: 'Logged out successfully' };

@@ -368,7 +368,11 @@ export function useVerifyMfa() {
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
 
       toast.success("MFA verification successful");
-      router.push("/platform");
+      // Use window.location.href to force full page reload
+      // This ensures the server-side auth check sees the cookie
+      setTimeout(() => {
+        window.location.href = "/platform/dashboard";
+      }, 100);
     },
     onError: (error: AxiosError<ApiErrorResponse>) => {
       const message = error.response?.data.message ?? "MFA verification failed";

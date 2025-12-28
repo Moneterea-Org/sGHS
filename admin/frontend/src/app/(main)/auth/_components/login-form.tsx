@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 
-import { useRouter } from "next/navigation";
-
 import { zodResolver } from "@hookform/resolvers/zod";
 import { QrCode, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -136,7 +134,6 @@ function MfaVerificationForm({
 
 // --- Main Component ---
 export default function LoginForm() {
-  const router = useRouter();
 
   const [mfaState, setMfaState] = useState<{
     required: boolean;
@@ -182,8 +179,13 @@ export default function LoginForm() {
         });
       } else {
         // Handle successful login
-        router.push("/platform/dashboard");
+        // Use window.location.href to force full page reload
+        // This ensures the server-side auth check sees the cookie
         toast.success(getContentByPath("auth.messages.loginSuccess"));
+        // Small delay to ensure toast is visible before redirect
+        setTimeout(() => {
+          window.location.href = "/platform/dashboard";
+        }, 100);
       }
     } catch (err) {
       console.error(err);

@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { useRouter } from "next/navigation";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { QrCode, Loader2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -134,6 +136,7 @@ function MfaVerificationForm({
 
 // --- Main Component ---
 export default function LoginForm() {
+  const router = useRouter();
 
   const [mfaState, setMfaState] = useState<{
     required: boolean;
@@ -166,13 +169,7 @@ export default function LoginForm() {
         password: values.password,
       });
 
-      console.log("Login response data:", data);
-      
-      // Note: HttpOnly cookies won't appear in document.cookie (this is expected)
-      // The cookie is set by the browser automatically from Set-Cookie header
-      console.log("Note: HttpOnly cookies are not accessible via document.cookie");
-      console.log("Cookie should be set automatically by browser from Set-Cookie header");
-      
+      console.log(data)
       if (
         "status" in data &&
         data.status === "MFA_REQUIRED" &&
@@ -185,39 +182,11 @@ export default function LoginForm() {
         });
       } else {
         // Handle successful login
+        router.push("/platform/dashboard");
         toast.success(getContentByPath("auth.messages.loginSuccess"));
-        
-        // Verify cookie is working by calling /auth/me
-        // This confirms the cookie was set and is being sent
-        try {
-          const verifyResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/auth/me`, {
-            method: 'GET',
-            credentials: 'include', // Important: include cookies
-            headers: {
-              'Content-Type': 'application/json',
-            },
-          });
-          
-          if (verifyResponse.ok) {
-            const userData = await verifyResponse.json();
-            console.log("✅ Cookie verified! User data:", userData);
-            toast.success("Authentication verified");
-          } else {
-            console.error("❌ Cookie verification failed:", verifyResponse.status, verifyResponse.statusText);
-            toast.error("Cookie verification failed - check console");
-          }
-        } catch (verifyError) {
-          console.error("❌ Cookie verification error:", verifyError);
-          toast.error("Cookie verification error - check console");
-        }
-        
-        // Wait a moment then redirect
-        setTimeout(() => {
-          window.location.href = "/platform/dashboard";
-        }, 500);
       }
     } catch (err) {
-      console.error("Login error:", err);
+      console.error(err);
     }
   };
 

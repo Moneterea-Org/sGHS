@@ -54,25 +54,13 @@ export const authService = {
 
   /**
    * Logout (clears cookies on server)
-   * Since cookies are httpOnly, we can't delete them from JavaScript.
-   * The server must clear them via Set-Cookie header.
    */
   logout: async (): Promise<void> => {
     try {
-      // Call logout endpoint - server will send Set-Cookie header to clear the cookie
       await api.post("/auth/logout");
-      
-      // Wait a bit to ensure browser processes the Set-Cookie header
-      // This is important for cross-domain cookies with sameSite: 'none'
-      await new Promise(resolve => setTimeout(resolve, 300));
-    } catch (error) {
-      // Even if API call fails, proceed with redirect
-      // The server should have attempted to clear the cookie
-      console.error("Logout API call failed:", error);
     } finally {
-      // Force full page reload to ensure browser processes the cleared cookie
-      // Using window.location.href forces a complete page reload, which will
-      // respect the server's Set-Cookie header that cleared the cookie
+      // Always redirect to login, even if API call fails
+      // basePath is "/admin" so we need to include it
       window.location.href = "/auth/login";
     }
   },

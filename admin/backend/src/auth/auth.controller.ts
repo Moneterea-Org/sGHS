@@ -185,14 +185,17 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    // Get the session cookie (_sghs_staffId)
-    const _sghs_staffId: string | undefined = request.cookies?.[
-      '_sghs_staffId'
+    const refreshToken: string | undefined = request.cookies?.[
+      'refreshToken'
     ] as string | undefined;
 
-    // Call service to invalidate session and clear cookie
-    // The service handles clearing the cookie with correct settings
-    await this.authService.logout(_sghs_staffId || '', request, response);
+    if (refreshToken) {
+      await this.authService.logout(refreshToken, request, response);
+    }
+
+    // Clear both cookies
+    response.clearCookie('accessToken');
+    response.clearCookie('refreshToken');
 
     return { message: 'Logged out successfully' };
   }

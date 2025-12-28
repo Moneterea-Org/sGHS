@@ -19,7 +19,7 @@ import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
 import { UsersResponseDto } from './dto/users.dto';
 import { UsersMapper } from './client.mapper';
 import { DocumentsService } from 'src/documents/documents.service';
-import { AccountStatus, User } from '../../prisma/generated';
+import { AccountStatus, User } from '@prisma/client';
 
 @Injectable()
 export class ClientService {

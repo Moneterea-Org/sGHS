@@ -3,7 +3,7 @@ import { LimitsService } from './limits.service';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
-import { KycTier } from '../../prisma/generated';
+import { KycTier } from '@prisma/client';
 
 @Controller('limits')
 @UseGuards(SessionAuthGuard, PermissionsGuard)

@@ -4,9 +4,9 @@ import { NextRequest } from "next/server";
 
 import { authMiddleware } from "./middleware/auth-middleware";
 
-export async function middleware(req: NextRequest) {
+export function middleware(req: NextRequest) {
   // authMiddleware always returns a NextResponse
-  return await authMiddleware(req);
+  return authMiddleware(req);
 }
 
 export const config = {

@@ -1,3 +1,4 @@
+import 'tsconfig-paths/register';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
@@ -11,7 +12,7 @@ async function bootstrap() {
 
   // Enable CORS with credentials
   app.enableCors({
-    origin: ['http://localhost:40001', 'https://admin.sghs.so','https://app.sghs.so','https://client-api.sghs.so'],
+    origin: ['http://localhost:40001', 'http://localhost:40001/'],
     credentials: true,
   });
 

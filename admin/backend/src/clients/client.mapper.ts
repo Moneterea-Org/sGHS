@@ -1,4 +1,4 @@
-import { User, BusinessProfile } from '../../prisma/generated';
+import { User, BusinessProfile } from '@prisma/client';
 import { UsersResponseDto } from './dto/users.dto';
 
 type UserWithBusinessProfile = User & {

@@ -1,4 +1,4 @@
-import { Staff } from '../../../prisma/generated';
+import { Staff } from '@prisma/client';
 
 export interface RoleOnPermissionModel {
   roleId: string;

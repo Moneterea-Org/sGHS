@@ -33,7 +33,8 @@ import {
   SessionMetadata,
   StaffPermission,
   StaffRole,
-  } from './dto';
+} from './dto';
+import { SecurityPolicy } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -704,16 +705,14 @@ export class AuthService {
   }
 
   private setSessionCookie(response: Response, _sghs_staffId: string): void {
-    // Production-ready cookie settings for cross-domain support
-    // secure: true and sameSite: 'none' are required for cross-domain cookies
+    const isProduction = process.env.NODE_ENV === 'production';
+
     response.cookie('_sghs_staffId', _sghs_staffId, {
       httpOnly: true,
-      secure: true, // Required for sameSite: 'none'
-      sameSite: 'none', // Allows cross-domain cookies
+      secure: isProduction,
+      sameSite: isProduction ? 'strict' : 'lax', // Key change
       maxAge: this.SESSION_DURATION,
       path: '/',
-      // Optionally set domain if frontend and backend share a parent domain
-      // domain: '.sghs.so', // Uncomment if using shared domain
     });
   }
 
@@ -1161,25 +1160,11 @@ export class AuthService {
       }
     }
 
-    // Clear cookie (must match the same settings used when setting it)
-    // For cross-domain cookies with sameSite: 'none', we need to:
-    // 1. Use clearCookie with exact same settings
-    // 2. Also set cookie to empty with maxAge: 0 as fallback
+    // Clear cookie
     response.clearCookie('_sghs_staffId', {
       httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      path: '/',
-    });
-
-    // Also set cookie to empty value with expired maxAge as fallback
-    // This ensures the cookie is cleared even if clearCookie doesn't work
-    response.cookie('_sghs_staffId', '', {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-      path: '/',
-      maxAge: 0, // Expire immediately
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
     });
 
     return { message: 'Logged out successfully' };
@@ -1663,8 +1648,8 @@ export class AuthService {
 
   private async getSecurityPolicy(
     type: string,
-  ): Promise<Awaited<ReturnType<typeof this.prisma.securityPolicy.findUnique>> | null> {
-    let policy: Awaited<ReturnType<typeof this.prisma.securityPolicy.findUnique>> | null = null;
+  ): Promise<SecurityPolicy | null> {
+    let policy: SecurityPolicy | null = null;
 
     if (type === 'SUPER_ADMIN') {
       policy = await this.prisma.securityPolicy.findUnique({

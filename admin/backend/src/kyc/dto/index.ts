@@ -1,4 +1,4 @@
-import { DocumentType } from '../../../prisma/generated';
+import { DocumentType } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsString,

@@ -26,9 +26,9 @@ RUN npm ci
 
 # Generate Prisma client to default location (node_modules/@prisma/client)
 # Each backend generates its own Prisma client independently from the shared schema
-# Temporarily override custom output in schema to generate to default location
+# Temporarily remove custom output line from schema to generate to default location
 RUN cd shared-database/prisma && \
-    sed -i.bak 's|^  output|  # output|' schema.prisma && \
+    sed -i.bak '/^  output/d' schema.prisma && \
     npx prisma generate --schema=./schema.prisma && \
     mv schema.prisma.bak schema.prisma
 

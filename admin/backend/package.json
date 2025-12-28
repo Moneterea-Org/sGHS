@@ -14,7 +14,7 @@
     "prisma:push": "prisma db push --schema=./shared-database/prisma/schema.prisma",
     "prisma:migrate": "prisma migrate dev --schema=./shared-database/prisma/schema.prisma",
     "prisma:generate": "prisma generate --schema=./shared-database/prisma/schema.prisma",
-    "prisma:generate:default": "cd shared-database/prisma && sed -i.bak 's|^  output|  # output|' schema.prisma && npx prisma generate --schema=./schema.prisma && mv schema.prisma.bak schema.prisma",
+    "prisma:generate:default": "cd shared-database/prisma && sed -i.bak '/^  output/d' schema.prisma && npx prisma generate --schema=./schema.prisma && mv schema.prisma.bak schema.prisma",
     "dev:full": "concurrently \"prisma generate --watch\" \"next dev\"",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",

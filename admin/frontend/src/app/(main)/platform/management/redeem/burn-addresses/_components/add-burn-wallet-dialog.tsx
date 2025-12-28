@@ -48,8 +48,6 @@ const CHAIN_OPTIONS = [
   { value: "8453", label: "Base Mainnet (8453)" },
   { value: "42161", label: "Arbitrum One (42161)" },
   { value: "10", label: "Optimism (10)" },
-  { value: "56", label: "BSC Mainnet (56)" },
-  { value: "97", label: "BSC Testnet (97)" },
 ];
 
 export function AddBurnWalletDialog({

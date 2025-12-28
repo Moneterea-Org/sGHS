@@ -15,7 +15,7 @@ import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
-import { Prisma, TransactionStatus } from '../../prisma/generated';
+import { Prisma, TransactionStatus } from '@prisma/client';
 
 @Injectable()
 export class AdminFiatTransactionService {

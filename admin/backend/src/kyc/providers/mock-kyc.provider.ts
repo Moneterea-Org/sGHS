@@ -4,7 +4,7 @@ import {
   LivenessResult,
   VerificationStatus,
 } from './kyc-provider.interface';
-import { DocumentType } from '../../../prisma/generated';
+import { DocumentType } from '@prisma/client';
 
 // Define AddressVerificationResult type
 type AddressVerificationResult = {

@@ -8,7 +8,7 @@ import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
 import { Request } from 'express';
-import { EmailTemplateType } from '../../prisma/generated';
+import { EmailTemplateType } from '@prisma/client';
 
 @Injectable()
 export class MailService {
@@ -26,47 +26,9 @@ export class MailService {
       throw new Error('RESEND_API_KEY is missing or invalid');
     }
     this.resend = new Resend(apiKey);
-    
-    // Parse and validate MAIL_FROM environment variable
-    const mailFrom = this.configService.get<string>('MAIL_FROM')?.trim();
-    const { fromEmail, emailAddress } = this.parseMailFrom(mailFrom);
-    
-    this.fromEmail = fromEmail;
-    this.securityFromEmail = `sGHS Security Team <${emailAddress}>`;
-  }
-
-  /**
-   * Parse MAIL_FROM environment variable and extract email address
-   * Supports both "Name <email@example.com>" and "email@example.com" formats
-   */
-  private parseMailFrom(mailFrom: string | undefined): {
-    fromEmail: string;
-    emailAddress: string;
-  } {
-    const defaultEmail = 'noreply@sghs.io';
-    
-    if (!mailFrom) {
-      return { fromEmail: defaultEmail, emailAddress: defaultEmail };
-    }
-
-    // Check for "Name <email@example.com>" format
-    const nameEmailMatch = mailFrom.match(/^(.+?)\s*<([^\s@]+@[^\s@]+\.[^\s@]+)>$/);
-    if (nameEmailMatch) {
-      return {
-        fromEmail: mailFrom, // Keep full format for regular emails
-        emailAddress: nameEmailMatch[2], // Extract just the email
-      };
-    }
-
-    // Check for plain email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (emailRegex.test(mailFrom)) {
-      return { fromEmail: mailFrom, emailAddress: mailFrom };
-    }
-
-    // Invalid format - use default
-    console.warn(`Invalid MAIL_FROM format: "${mailFrom}". Using default: ${defaultEmail}`);
-    return { fromEmail: defaultEmail, emailAddress: defaultEmail };
+    this.fromEmail =
+      this.configService.get<string>('MAIL_FROM') || 'noreply@sghs.io';
+    this.securityFromEmail = `sGHS Security Team <${this.fromEmail}>`;
   }
 
   /**
@@ -1016,20 +978,6 @@ export class MailService {
     }
 
     try {
-      // Validate email format before sending
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(email)) {
-        console.error(`Invalid recipient email format: ${email}`);
-        return;
-      }
-
-      // Validate from email format
-      const fromEmailRegex = /^(.+)\s*<([^\s@]+@[^\s@]+\.[^\s@]+)>$/;
-      if (!fromEmailRegex.test(this.securityFromEmail)) {
-        console.error(`Invalid from email format: ${this.securityFromEmail}`);
-        return;
-      }
-
       const { error } = await this.resend.emails.send({
         from: this.securityFromEmail,
         to: email,
@@ -1044,7 +992,6 @@ export class MailService {
 
       console.log(`Security alert email sent to ${email}`);
     } catch (error) {
-      // Ensure errors don't propagate - this is a non-critical operation
       console.error('Error sending security alert email:', error);
     }
   }

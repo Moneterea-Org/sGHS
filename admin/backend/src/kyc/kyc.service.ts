@@ -14,7 +14,7 @@ import {
   KycTier,
   Prisma,
   VerificationStepStatus,
-} from '../../prisma/generated';
+} from '@prisma/client';
 import { LimitsService } from 'src/limits/limits.service';
 
 @Injectable()

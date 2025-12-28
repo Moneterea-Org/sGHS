@@ -1,4 +1,4 @@
-import { Prisma, StaffStatus } from '../../prisma/generated';
+import { Prisma, StaffStatus } from '@prisma/client';
 import {
   MinimalPermissionDto,
   MinimalRoleDto,

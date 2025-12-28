@@ -22,8 +22,7 @@ import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
-import { Prisma } from '../../prisma/generated';
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class StaffService {
@@ -244,7 +243,7 @@ export class StaffService {
       }
 
       if (
-        error instanceof PrismaClientKnownRequestError &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
         typeof error.code === 'string'
       ) {
         if (error.code === 'P2025') {
@@ -414,7 +413,7 @@ export class StaffService {
       }
 
       if (
-        error instanceof PrismaClientKnownRequestError &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
         typeof error.code === 'string'
       ) {
         if (error.code === 'P2025') {
@@ -493,7 +492,7 @@ export class StaffService {
 
       return StaffMapper.toResponseDto(updatedStaff);
     } catch (error: unknown) {
-      if (error instanceof PrismaClientKnownRequestError) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2025') {
           // Log the failed attempt BEFORE throwing the exception
           await this.auditLogsService.createAuditLog({
@@ -689,7 +688,7 @@ export class StaffService {
       }
 
       // Generic error logging and re-throwing
-      if (error instanceof PrismaClientKnownRequestError) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
         console.error(
           'Prisma error during password change:',
           error.code,
@@ -859,7 +858,7 @@ export class StaffService {
         status: AuditStatus.FAILED,
       });
 
-      if (error instanceof PrismaClientKnownRequestError) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
         console.error(
           'Prisma error during password reset:',
           error.code,

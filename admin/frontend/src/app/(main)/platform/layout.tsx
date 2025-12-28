@@ -10,6 +10,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { requireAuth } from "@/middleware/auth-middleware";
 import { getPreference } from "@/server/server-actions";
 import { authServerService } from "@/services/auth.server";
 import {
@@ -30,7 +31,9 @@ import { ThemeSwitcher } from "./_components/sidebar/theme-switcher";
 export default async function Layout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  // No auth check - just get staff if cookie exists
+  // Protect the entire layout (NEWLY ADDEED)
+  await requireAuth();
+
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false"; // Default to true (open)
 

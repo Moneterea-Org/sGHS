@@ -12,7 +12,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { type Request } from 'express';
-import { PaymentMethod } from '../../prisma/generated';
+import { PaymentMethod } from '@prisma/client';
 import {
   ApiTags,
   ApiOperation,

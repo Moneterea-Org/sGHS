@@ -11,7 +11,7 @@ import {
   PaymentMethod,
   TransactionStatus,
   TransactionType,
-} from '../../../prisma/generated';
+} from '@prisma/client';
 import { Type } from 'class-transformer';
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';

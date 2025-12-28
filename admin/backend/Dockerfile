@@ -40,16 +40,23 @@ RUN npm install --prod --no-frozen-lockfile --ignore-scripts
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 
+# Create symlink for @prisma/client to resolve at runtime
+# This allows Node.js to find the Prisma client when importing @prisma/client
+# Remove any existing @prisma/client (from npm install) and create symlink to our generated client
+RUN rm -rf node_modules/@prisma/client && \
+    mkdir -p node_modules/@prisma && \
+    ln -sf ../../prisma/generated node_modules/@prisma/client
+
 # Change ownership
 RUN chown -R nestjs:nodejs /app
 
 USER nestjs
 
-EXPOSE 3000
+EXPOSE 40000
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
+  CMD node -e "require('http').get('http://localhost:40000/api/health', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"
 
 # Start application (NestJS outputs to dist/main.js)
 CMD ["node", "dist/main.js"]

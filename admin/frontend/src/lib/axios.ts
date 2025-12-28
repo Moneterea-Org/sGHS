@@ -54,19 +54,10 @@ api.interceptors.response.use(
     }
 
     // Check for 401 (Unauthorized) error
+    // Removed auto-redirect for testing - just log it
     if (error.response.status === 401) {
-      console.error(
-        "401 Unauthorized: Session is invalid or revoked. Redirecting to login.",
-      );
-
-      // In a session-based system, a 401 means the server killed the session.
-      // We force a redirect to the login page to clear local state and force re-auth.
-      // basePath is "/admin" so we need to include it
-      if (typeof window !== "undefined") {
-        window.location.href = "/auth/login";
-      }
-
-      // Reject the original promise to prevent the calling function from proceeding
+      console.error("401 Unauthorized: Session is invalid or revoked.");
+      // No redirect - let the app handle it
       return Promise.reject(error);
     }
 

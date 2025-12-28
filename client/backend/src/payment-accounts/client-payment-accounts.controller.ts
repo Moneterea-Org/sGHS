@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
-import { PaymentMethod } from '@prisma/client';
+import { PaymentMethod } from '../../prisma/generated';
 import {
   ApiTags,
   ApiOperation,

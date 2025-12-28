@@ -23,7 +23,7 @@ import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard'
 import { TokenTransactionService } from './token-transactions.service';
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import express from 'express';
-import { TransactionStatus, TransactionType } from '@prisma/client';
+import { TransactionStatus, TransactionType } from '../../../prisma/generated';
 import { MintSGHSDto } from './dto/token-tx.dto';
 
 @ApiTags('Token')

@@ -22,7 +22,7 @@ import { usersListItemDto, UsersResponseDto } from './dto/users.dto';
 import { UploadApiResponse } from 'cloudinary';
 import { UsersMapper } from './user.mapper';
 import { DocumentsService } from 'src/documents/documents.service';
-import { User } from '@prisma/client';
+import { User } from '../../prisma/generated';
 
 @Injectable()
 export class UsersService {

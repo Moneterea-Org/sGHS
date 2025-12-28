@@ -1162,11 +1162,24 @@ export class AuthService {
     }
 
     // Clear cookie (must match the same settings used when setting it)
+    // For cross-domain cookies with sameSite: 'none', we need to:
+    // 1. Use clearCookie with exact same settings
+    // 2. Also set cookie to empty with maxAge: 0 as fallback
     response.clearCookie('_sghs_staffId', {
       httpOnly: true,
       secure: true,
       sameSite: 'none',
       path: '/',
+    });
+
+    // Also set cookie to empty value with expired maxAge as fallback
+    // This ensures the cookie is cleared even if clearCookie doesn't work
+    response.cookie('_sghs_staffId', '', {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      path: '/',
+      maxAge: 0, // Expire immediately
     });
 
     return { message: 'Logged out successfully' };

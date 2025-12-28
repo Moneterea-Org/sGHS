@@ -12,7 +12,7 @@ import {
 } from './encryption-helpers/mfa';
 
 import { BackupCodeRecord, MFASetupResult, MFAStatus } from 'src/@types/mfa';
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '../../prisma/generated';
 
 const prisma = new PrismaClient();
 

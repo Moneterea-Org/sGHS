@@ -100,10 +100,11 @@ export function useStaffLogin() {
     mutationFn: (credentials: LoginCredentials) =>
       authService.login(credentials),
     onSuccess: (data) => {
-      if (data) {
-        // Cache staff data immediately
-        queryClient.setQueryData(["currentUser"], data);
+      // If login was successful (not MFA), cache the staff data
+      if (data && "staff" in data && data.staff) {
+        queryClient.setQueryData(["currentUser"], data.staff);
       }
+      // If MFA is required, don't cache anything yet
     },
     onError: (error: AxiosError<ApiErrorResponse>) => {
       const message = error.response?.data?.message ?? "Invalid credentials";
@@ -189,17 +190,22 @@ export function useRequireAuth() {
   const { staff, isLoading, isError } = useAuth();
 
   useEffect(() => {
-    // Don't redirect while loading
+    // Don't redirect while loading - give it a moment to fetch
     if (isLoading) return;
 
     // Redirect if not authenticated
     if (isError || !staff) {
-      toast.error("Please log in to continue");
-      router.push("/auth/login");
+      // Use window.location for immediate redirect (prevents flash of content)
+      window.location.href = "/auth/login";
     }
   }, [staff, isLoading, isError, router]);
 
-  return { staff, isLoading };
+  // Return null while loading or if not authenticated (prevents rendering)
+  if (isLoading || isError || !staff) {
+    return { staff: null, isLoading: true };
+  }
+
+  return { staff, isLoading: false };
 }
 
 // ============================================================================
@@ -364,15 +370,20 @@ export function useVerifyMfa() {
       mfaCode: string;
     }) => authService.verifyMfaLogin(tempToken, mfaCode),
     onSuccess: (data) => {
-      // Cache staff data immediately
-      queryClient.invalidateQueries({ queryKey: ["currentUser"] });
-
-      toast.success("MFA verification successful");
-      // Use window.location.href to force full page reload
-      // This ensures the server-side auth check sees the cookie
-      setTimeout(() => {
-        window.location.href = "/platform/dashboard";
-      }, 100);
+      // The verify-mfa endpoint returns { staff: {...} } on success
+      // Cache the staff data immediately
+      if (data && "staff" in data && data.staff) {
+        queryClient.setQueryData(["currentUser"], data.staff);
+        toast.success("MFA verification successful");
+        // Use window.location.href to force full page reload
+        // This ensures the server-side auth check sees the cookie
+        setTimeout(() => {
+          window.location.href = "/platform/dashboard";
+        }, 500);
+      } else {
+        // If response structure is different, invalidate to refetch
+        queryClient.invalidateQueries({ queryKey: ["currentUser"] });
+      }
     },
     onError: (error: AxiosError<ApiErrorResponse>) => {
       const message = error.response?.data.message ?? "MFA verification failed";

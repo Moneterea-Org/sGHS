@@ -6,29 +6,26 @@ const API_BASE_URL =
 
 /**
  * Require authentication on server-side
- * For cross-domain cookies (sameSite: 'none'), Next.js SSR does NOT have access
- * to cookies in the cookie store. The cookie exists in the browser but Next.js
- * server-side can't see it. We need to be lenient here and let client-side handle auth.
+ * Always verifies authentication with the backend, even if cookie isn't in Next.js cookie store.
+ * For cross-domain cookies, we build the cookie header from all cookies and verify with backend.
  * 
  * This function will:
- * 1. If cookie is in store, verify with backend - redirect only if backend says 401
- * 2. If cookie is NOT in store (common with cross-domain), don't redirect - let client handle it
- * 3. This prevents false redirects when cookie exists but isn't accessible in SSR
+ * 1. Always attempt to verify with backend using all available cookies
+ * 2. Redirect to login if backend returns 401 (unauthorized)
+ * 3. Redirect to login if no cookies are available at all
+ * 4. Only allow access if backend confirms valid session
  */
 export async function requireAuth() {
   const cookieStore = await cookies();
   const sghsStaffId = cookieStore.get("_sghs_staffId")?.value;
 
-  // If cookie is NOT in store (common with cross-domain cookies),
-  // don't redirect - let client-side handle the auth check
-  // The cookie exists in the browser, client-side will see it
+  // If no cookie at all, redirect immediately
   if (!sghsStaffId) {
-    // Don't redirect - let the page render and client-side will handle auth
-    // This is necessary because cross-domain cookies aren't accessible in Next.js SSR
-    return null;
+    redirect("/auth/login");
   }
 
-  // If we DO see the cookie in the store, verify it with the backend
+  // Always verify with backend, even if cookie is in store
+  // This ensures the session is still valid
   try {
     const cookieHeader = cookieStore
       .getAll()
@@ -44,22 +41,18 @@ export async function requireAuth() {
       cache: "no-store",
     });
 
-    // If backend explicitly says session is invalid (401), redirect
-    if (response.status === 401) {
+    // If backend says session is invalid (401), redirect to login
+    if (response.status === 401 || !response.ok) {
       redirect("/auth/login");
     }
 
-    // If response is OK, session is valid
-    if (response.ok) {
-      return sghsStaffId;
-    }
-
-    // Other errors - don't redirect, let client handle it
+    // Session is valid
     return sghsStaffId;
   } catch (error) {
-    // Network error - don't redirect, let client-side handle it
-    // This prevents false redirects due to temporary network issues
-    return sghsStaffId;
+    // Network error or other error - redirect to login for security
+    // We err on the side of security: if we can't verify, don't allow access
+    console.error("Failed to verify authentication:", error);
+    redirect("/auth/login");
   }
 }
 

@@ -110,11 +110,12 @@ export const authService = {
   },
 
   // Verify MFA code during login
+  // Backend returns { staff: {...} } on success, or { status: "...", ... } on failure
   verifyMfaLogin: async (
     tempToken: string,
     mfaCode: string
-  ): Promise<{ fullToken: string }> => {
-    const response = await api.post<{ fullToken: string }>("/auth/verify-mfa", {
+  ): Promise<LoginResponse | mfaRequiredResponse> => {
+    const response = await api.post<LoginResponse | mfaRequiredResponse>("/auth/verify-mfa", {
       tempToken,
       mfaCode
     });

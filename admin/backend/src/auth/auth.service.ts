@@ -704,16 +704,16 @@ export class AuthService {
   }
 
   private setSessionCookie(response: Response, _sghs_staffId: string): void {
-    // const isProduction = process.env.NODE_ENV === 'production';
-
+    // Production-ready cookie settings for cross-domain support
+    // secure: true and sameSite: 'none' are required for cross-domain cookies
     response.cookie('_sghs_staffId', _sghs_staffId, {
       httpOnly: true,
-      // secure: isProduction, // Required for sameSite: 'none'
-      // sameSite: isProduction ? 'none' : 'lax', // 'none' allows cross-domain cookies
-      secure: true,
-      sameSite: 'none',
+      secure: true, // Required for sameSite: 'none'
+      sameSite: 'none', // Allows cross-domain cookies
       maxAge: this.SESSION_DURATION,
       path: '/',
+      // Optionally set domain if frontend and backend share a parent domain
+      // domain: '.sghs.so', // Uncomment if using shared domain
     });
   }
 
@@ -1162,11 +1162,8 @@ export class AuthService {
     }
 
     // Clear cookie (must match the same settings used when setting it)
-    // const isProduction = process.env.NODE_ENV === 'production';
     response.clearCookie('_sghs_staffId', {
       httpOnly: true,
-      // secure: isProduction,
-      // sameSite: isProduction ? 'none' : 'lax',
       secure: true,
       sameSite: 'none',
       path: '/',

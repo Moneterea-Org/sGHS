@@ -6,17 +6,49 @@ const API_BASE_URL =
 
 /**
  * Require authentication on server-side
- * Redirects to login if no session cookie
+ * Redirects to login if no session cookie or session is invalid
+ * For cross-domain cookies (sameSite: 'none'), we verify by calling the backend
+ * instead of just checking cookie existence, as cookies might not be accessible in SSR
  */
 export async function requireAuth() {
   const cookieStore = await cookies();
   const sghsStaffId = cookieStore.get("_sghs_staffId")?.value;
 
+  // If no cookie at all, redirect immediately
   if (!sghsStaffId) {
     redirect("/auth/login");
   }
 
-  return sghsStaffId;
+  // Verify the session is valid by calling the backend
+  // This handles cross-domain cookies that might not be accessible in Next.js cookie store
+  // We build the cookie header and send it to the backend for verification
+  try {
+    const cookieHeader = cookieStore
+      .getAll()
+      .map((cookie) => `${cookie.name}=${cookie.value}`)
+      .join("; ");
+
+    const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Cookie: cookieHeader,
+      },
+      cache: "no-store",
+    });
+
+    // If backend says session is invalid, redirect to login
+    if (!response.ok || response.status === 401) {
+      redirect("/auth/login");
+    }
+
+    // Session is valid
+    return sghsStaffId;
+  } catch (error) {
+    // If verification fails, redirect to login
+    // This could be a network error, but we err on the side of security
+    redirect("/auth/login");
+  }
 }
 
 /**

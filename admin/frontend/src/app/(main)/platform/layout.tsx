@@ -32,8 +32,7 @@ import { LayoutAuthWrapper } from "./_components/layout-auth-wrapper";
 export default async function Layout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  // Try to verify auth server-side, but don't redirect if cookie isn't accessible
-  // (common with cross-domain cookies). Client-side will handle the redirect.
+  // Require authentication - this will redirect to login if not authenticated
   await requireAuth();
 
   const cookieStore = await cookies();

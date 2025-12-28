@@ -42,9 +42,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
-# Create a non-root user
-RUN addgroup --system --gid 1001 nodejs \
-    && adduser --system --uid 1001 nextjs
+# Create a non-root user (Debian/Ubuntu syntax)
+RUN groupadd --system --gid 1001 nodejs \
+    && useradd --system --uid 1001 --gid nodejs --shell /bin/bash nextjs
 
 # Copy standalone Next.js output
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public

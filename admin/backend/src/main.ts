@@ -10,58 +10,58 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   // Enable CORS with credentials
-  // app.enableCors({
-  //   origin: ['http://localhost:40001', 'http://localhost:40001/'],
-  //   credentials: true,
-  // });
+  app.enableCors({
+    origin: ['https://admin-backend.sghs.so','https://admin-frontend.sghs.so','https://client-backend.sghs.so','https://client-frontend.sghs.so','https://angelic-flow-production.up.railway.app','https://enchanting-vitality-production.up.railway.app','https://creative-success-production.up.railway.app'],
+    credentials: true,
+  });
 
   // CORS configuration with special handling for health check endpoint
-  app.enableCors({
-    origin: (
-      origin: string | undefined,
-      callback: (err: Error | null, allow?: boolean) => void,
-    ) => {
-      // Allow requests with no origin (like mobile apps, curl, or server-to-server)
-      if (!origin) {
-        callback(null, true);
-        return;
-      }
+  // app.enableCors({
+  //   origin: (
+  //     origin: string | undefined,
+  //     callback: (err: Error | null, allow?: boolean) => void,
+  //   ) => {
+  //     // Allow requests with no origin (like mobile apps, curl, or server-to-server)
+  //     if (!origin) {
+  //       callback(null, true);
+  //       return;
+  //     }
 
-      // Allow health check endpoint from any origin (for monitoring tools)
-      const request = origin;
-      // Note: We can't check the path here, but health endpoint is public anyway
+  //     // Allow health check endpoint from any origin (for monitoring tools)
+  //     const request = origin;
+  //     // Note: We can't check the path here, but health endpoint is public anyway
 
-      // Allow specific localhost origins for development
-      const allowedOrigins = [
-        'http://localhost:40001',
-        'http://localhost:40004',
-        'http://localhost:3000',
-        'http://localhost:3001',
-        process.env.FRONTEND_URL,
-      ].filter(Boolean);
+  //     // Allow specific localhost origins for development
+  //     const allowedOrigins = [
+  //       'http://localhost:40001',
+  //       'http://localhost:40004',
+  //       'http://localhost:3000',
+  //       'http://localhost:3001',
+  //       process.env.FRONTEND_URL,
+  //     ].filter(Boolean);
 
-      const isLocalhost =
-        origin.startsWith('http://localhost:') ||
-        origin.startsWith('http://127.0.0.1:');
+  //     const isLocalhost =
+  //       origin.startsWith('http://localhost:') ||
+  //       origin.startsWith('http://127.0.0.1:');
 
-      // In development, allow localhost origins
-      if (process.env.NODE_ENV !== 'production' && isLocalhost) {
-        callback(null, true);
-        return;
-      }
+  //     // In development, allow localhost origins
+  //     if (process.env.NODE_ENV !== 'production' && isLocalhost) {
+  //       callback(null, true);
+  //       return;
+  //     }
 
-      // In production, check against allowed origins
-      if (allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
-    },
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
-    exposedHeaders: ['Content-Type', 'Authorization'],
-    credentials: true, // Required when frontend sends credentials
-  });
+  //     // In production, check against allowed origins
+  //     if (allowedOrigins.includes(origin)) {
+  //       callback(null, true);
+  //     } else {
+  //       callback(new Error('Not allowed by CORS'));
+  //     }
+  //   },
+  //   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  //   allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Origin', 'X-Requested-With'],
+  //   exposedHeaders: ['Content-Type', 'Authorization'],
+  //   credentials: true, // Required when frontend sends credentials
+  // });
 
   // Alternative: Wildcard origin (NO credentials support)
   // app.enableCors({

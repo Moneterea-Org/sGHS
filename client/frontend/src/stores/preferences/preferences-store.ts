@@ -31,7 +31,7 @@ const createThemeState = (init?: Partial<PreferencesState>) => ({
 const createLayoutState = (init?: Partial<PreferencesState>) => ({
   sidebarVariant: init?.sidebarVariant ?? "sidebar",
   sidebarCollapsible: init?.sidebarCollapsible ?? "icon",
-  contentLayout: init?.contentLayout ?? "centered",
+  contentLayout: init?.contentLayout ?? "full-width",
   navbarStyle: init?.navbarStyle ?? "sticky",
 });
 

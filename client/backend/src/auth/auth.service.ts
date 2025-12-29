@@ -867,7 +867,7 @@ export class AuthService {
       secure: true,
       // sameSite: 'strict',
       sameSite: 'none',
-      // domain: 'sghs.so',
+      domain: 'sghs.so',
     });
 
     return { message: 'Logged out successfully' };
@@ -898,7 +898,7 @@ export class AuthService {
       secure: true,
       // sameSite: 'strict',
       sameSite: 'none',
-      // domain: 'sghs.so',
+      domain: 'sghs.so',
     });
 
     return { message: 'All sessions terminated successfully' };
@@ -938,7 +938,7 @@ export class AuthService {
       secure: true,
       // sameSite: 'strict',
       sameSite: 'none',
-      // domain: 'sghs.so',
+      domain: 'sghs.so',
       maxAge: 12 * 60 * 60 * 1000, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
       path: '/',
     });

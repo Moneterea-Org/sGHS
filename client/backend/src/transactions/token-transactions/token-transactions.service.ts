@@ -17,7 +17,7 @@ import {
   Prisma,
   TransactionStatus,
   TransactionType,
-} from '../../../prisma/generated';
+} from '@prisma/client';
 import { tokenMintService } from 'src/token-mint/token-mint.service';
 import Web3 from 'web3';
 import { LimitsService } from 'src/limits/limits.service';

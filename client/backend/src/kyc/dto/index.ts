@@ -1,4 +1,4 @@
-import { BusinessType } from '../../../prisma/generated';
+import { BusinessType } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsString,

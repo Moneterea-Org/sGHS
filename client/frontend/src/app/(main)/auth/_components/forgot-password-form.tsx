@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,36 +12,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { getContentByPath } from "@/lib/content";
-import api from "@/lib/axios";
 
 export function ForgotPasswordForm1({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError(null);
-    setIsLoading(true);
-
-    try {
-      await api.post("/auth/forgot-password", { email });
-      setSuccess(true);
-      setEmail("");
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message || 
-        "Failed to send reset link. Please try again."
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       <Card>
@@ -87,7 +61,7 @@ export function ForgotPasswordForm1({
               <div className="text-center text-sm">
                 {getContentByPath("pages.forgotPassword.rememberPassword")}{" "}
                 <a
-                  href="/auth/login"
+                  href="/auth/register"
                   className="underline underline-offset-4"
                 >
                   {getContentByPath("pages.forgotPassword.backToSignIn")}

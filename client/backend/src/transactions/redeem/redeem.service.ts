@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { RedeemStatus } from '../../../prisma/generated';
+import { RedeemStatus } from '@prisma/client';
 import { ChainConfigService } from 'src/accounts/wallet/config/chain-config.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';

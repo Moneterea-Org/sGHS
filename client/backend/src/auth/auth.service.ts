@@ -32,7 +32,7 @@ import {
 } from './dto';
 import { DocumentsService } from 'src/documents/documents.service';
 import { UploadApiResponse } from 'cloudinary';
-import { BusinessType, User } from '../../prisma/generated';
+import { BusinessType, User } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -863,8 +863,11 @@ export class AuthService {
     // Clear cookie
     response.clearCookie('_sghs_userId', {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      // secure: process.env.NODE_ENV === 'production',
+      secure: true,
+      // sameSite: 'strict',
+      sameSite: 'none',
+      domain: 'sghs.so',
     });
 
     return { message: 'Logged out successfully' };
@@ -891,8 +894,11 @@ export class AuthService {
 
     response.clearCookie('_sghs_userId', {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      // secure: process.env.NODE_ENV === 'production',
+      secure: true,
+      // sameSite: 'strict',
+      sameSite: 'none',
+      domain: 'sghs.so',
     });
 
     return { message: 'All sessions terminated successfully' };
@@ -928,8 +934,11 @@ export class AuthService {
   private setSessionCookie(response: Response, _sghs_userId: string): void {
     response.cookie('_sghs_userId', _sghs_userId, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      // secure: process.env.NODE_ENV === 'production',
+      secure: true,
+      // sameSite: 'strict',
+      sameSite: 'none',
+      domain: 'sghs.so',
       maxAge: 12 * 60 * 60 * 1000, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
       path: '/',
     });

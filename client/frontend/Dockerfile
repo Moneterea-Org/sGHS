@@ -37,7 +37,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Build Next.js app with NODE_ENV=production
-RUN NODE_ENV=production bun run build
+# Skip prebuild script (sync:content) as it requires files outside Docker context
+# Content should already be synced in the source code
+RUN NODE_ENV=production bun run next build
 
 ########################################
 # Runtime stage

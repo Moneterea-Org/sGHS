@@ -6,24 +6,33 @@ import cookieParser from 'cookie-parser';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Set global prefix
-  app.setGlobalPrefix('api');
-
-  // Enable CORS with credentials
+  // Enable CORS FIRST - before any other middleware
+  // This ensures preflight OPTIONS requests are handled correctly
   app.enableCors({
     origin: [
-      'https://admin.sghs.so',
       'https://app.sghs.so',
+      'https://admin.sghs.so',
       'https://admin-api.sghs.so',
       'https://client-api.sghs.so',
       'http://localhost:40004',
     ],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Cookie'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'Cookie',
+      'X-Requested-With',
+    ],
     exposedHeaders: ['Content-Type', 'Authorization', 'Set-Cookie'],
-    maxAge: 86400, // 24 hours
+    maxAge: 86400, // 24 hours - cache preflight for 24 hours
+    preflightContinue: false, // Ensure preflight requests are handled by CORS middleware
+    optionsSuccessStatus: 200, // Some legacy browsers (IE11) choke on 204
   });
+
+  // Set global prefix
+  app.setGlobalPrefix('api');
 
   // Enable cookie parser
   app.use(cookieParser());
@@ -37,7 +46,7 @@ async function bootstrap() {
     }),
   );
 
-  const port = 40000;
+  const port = 40004;
   await app.listen(port, '0.0.0.0');
 
   console.log(`Application is running on: http://localhost:${port}`);

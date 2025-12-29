@@ -33,7 +33,7 @@ export default async function Layout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   const cookieStore = await cookies();
-  const defaultOpen = cookieStore.get("sidebar_state")?.value === "true";
+  const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false"; // Default to true (open)
 
   // Fetch authenticated user and preferences in parallel
   const [user, sidebarVariant, sidebarCollapsible, contentLayout, navbarStyle] =
@@ -42,7 +42,7 @@ export default async function Layout({
       getPreference<SidebarVariant>(
         "sidebar_variant",
         SIDEBAR_VARIANT_VALUES,
-        "inset",
+        "sidebar",
       ),
       getPreference<SidebarCollapsible>(
         "sidebar_collapsible",
@@ -52,7 +52,7 @@ export default async function Layout({
       getPreference<ContentLayout>(
         "content_layout",
         CONTENT_LAYOUT_VALUES,
-        "centered",
+        "full-width",
       ),
       getPreference<NavbarStyle>("navbar_style", NAVBAR_STYLE_VALUES, "sticky"),
     ]);

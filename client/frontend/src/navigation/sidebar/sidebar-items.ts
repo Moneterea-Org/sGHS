@@ -70,20 +70,20 @@ export const sidebarItems: NavGroup[] = [
     items: [
       {
         title: "Deposits",
-        url: "/platform/stats/transaction-history",
+        url: "/platform/stats/deposits-history",
         icon: FileText,
       },
       { 
         title: "Mints",
-        url: "/platform/stats/mint-history",
-        icon: FileText,
-        comingSoon: true,
+        url: "/platform/stats/mints-history",
+        icon: Gem,
+        comingSoon: false,
       },
       {
         title: "Redemptions",
         url: "/platform/stats/redemption-history",
-        icon: FileText,
-        comingSoon: true,
+        icon: Wallet,
+        comingSoon: false,
       },
     ],
   },

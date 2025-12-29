@@ -56,12 +56,12 @@ export interface Deposit {
   id: string;
   amount: number;
   currency: string;
-  status: TransactionStatus;
+  status: string; // API returns: "PENDING", "COMPLETED", etc.
   paymentMethod: "BANK_TRANSFER" | "MOBILE_MONEY";
   reference: string;
   account: {
     id: string;
-    type: "BANK" | "MOBILE_MONEY";
+    type: "BANK" | "MOMO"; // API returns "MOMO" not "MOBILE_MONEY"
     provider: string;
     accountNumber: string;
     accountName: string;

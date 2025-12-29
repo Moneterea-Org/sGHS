@@ -22,7 +22,7 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { FiatAccountService } from './fiat-account.service';
-import { FiatAccountType } from '../../../prisma/generated';
+import { FiatAccountType } from '@prisma/client';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
 import { type Request } from 'express';
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';

@@ -7,7 +7,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 import { SubmitBusinessKycDto } from './dto';
 import { DocumentsService } from 'src/documents/documents.service';
 import { UploadApiResponse } from 'cloudinary';
-import { InputJsonValue } from '../../../../shared-database/prisma/generated/client/runtime/library';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class BusinessKycService {

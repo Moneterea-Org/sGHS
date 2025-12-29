@@ -1,0 +1,66 @@
+{
+  "walletInfo": {
+    "address": "0x1234567890123456789012345678901234567890",
+    "balance": 13100.06,
+    "currency": "GHS",
+    "network": "Ethereum",
+    "qrCodeData": "0x1234567890123456789012345678901234567890",
+    "isConnected": true,
+    "lastActivity": "2024-01-15T10:30:00Z"
+  },
+  "recentReceipts": [
+    {
+      "id": "rx_001",
+      "sender": "0x742d35Cc6634C0532925a3b8D4C9db96C4b4d8b6",
+      "senderName": "Kwame Asante",
+      "amount": 1500,
+      "currency": "GHS",
+      "status": "completed",
+      "timestamp": "2024-01-15T10:30:00Z",
+      "memo": "Payment for services",
+      "type": "receive"
+    },
+    {
+      "id": "rx_002",
+      "sender": "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063",
+      "senderName": "Ama Serwaa",
+      "amount": 2500,
+      "currency": "GHS",
+      "status": "completed",
+      "timestamp": "2024-01-14T14:20:00Z",
+      "memo": "Family support",
+      "type": "receive"
+    },
+    {
+      "id": "rx_003",
+      "sender": "0x6B175474E89094C44Da98b954EedeAC495271d0F",
+      "senderName": "Business Payment",
+      "amount": 5000,
+      "currency": "GHS",
+      "status": "pending",
+      "timestamp": "2024-01-13T09:15:00Z",
+      "memo": "Invoice #INV-2024-001",
+      "type": "receive"
+    }
+  ],
+  "supportedNetworks": [
+    {
+      "name": "Ethereum",
+      "symbol": "ETH",
+      "isActive": true,
+      "fee": 0.5
+    },
+    {
+      "name": "Polygon",
+      "symbol": "MATIC",
+      "isActive": true,
+      "fee": 0.1
+    },
+    {
+      "name": "Binance Smart Chain",
+      "symbol": "BNB",
+      "isActive": false,
+      "fee": 0.3
+    }
+  ]
+}

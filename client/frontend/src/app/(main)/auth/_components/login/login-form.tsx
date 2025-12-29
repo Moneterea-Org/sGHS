@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 
 import { Loader2 } from "lucide-react";
@@ -16,6 +17,7 @@ export function LoginForm({
   className,
   ...props
 }: React.ComponentProps<"div">) {
+  const [isProcessing, setIsProcessing] = useState(false);
   const { mutate: login, isPending } = useLogin();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -24,8 +26,26 @@ export function LoginForm({
     const email = formData.get("email") as string;
     const password = formData.get("password") as string;
 
-    login({ email, password });
+    // Set processing state to prevent multiple clicks
+    setIsProcessing(true);
+
+    login(
+      { email, password },
+      {
+        onSuccess: () => {
+          // Keep button disabled during redirect
+          // State will reset when component unmounts after redirect
+        },
+        onError: () => {
+          // Re-enable button on error so user can try again
+          setIsProcessing(false);
+        },
+      }
+    );
   };
+
+  // Combine isPending and isProcessing to determine if button should be disabled
+  const isLoading = isPending || isProcessing;
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
@@ -69,10 +89,10 @@ export function LoginForm({
               </div>
               <Button
                 type="submit"
-                disabled={isPending}
+                disabled={isLoading}
                 className="w-full cursor-pointer"
               >
-                {isPending ? (
+                {isLoading ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
                     {getContentByPath("pages.login.loggingIn")}

@@ -209,7 +209,7 @@ export class BusinessKycService {
 
         // Beneficial Owners
         beneficialOwnersData: (kycData.beneficialOwners ||
-          []) as unknown as InputJsonValue,
+          []) as unknown as Prisma.InputJsonValue,
 
         // Status
         overallStatus: 'PENDING',
@@ -263,7 +263,7 @@ export class BusinessKycService {
 
         // Beneficial Owners
         beneficialOwnersData: (kycData.beneficialOwners ||
-          []) as unknown as InputJsonValue,
+          []) as unknown as Prisma.InputJsonValue,
 
         // Status
         overallStatus: 'PENDING',
@@ -704,7 +704,7 @@ export class BusinessKycService {
       updateData.authorizedSignatoriesData = kycData.authorizedSignatories;
     if (kycData.beneficialOwners)
       updateData.beneficialOwnersData =
-        kycData.beneficialOwners as unknown as InputJsonValue;
+        kycData.beneficialOwners as unknown as Prisma.InputJsonValue;
 
     // Update representative information if provided
     if (kycData.representativeName)

@@ -89,8 +89,8 @@ export default function FooterOne() {
                   token designed to enable fast, low-cost, and programmable GHS-denominated 
                   payments while safeguarding Ghana's monetary sovereignty in the digital era.
                 </p>
-                <a href="mailto:info@sghs.gh">
-                  <span>Email:</span> info@sghs.gh
+                <a href="mailto:info@sghs.so">
+                  <span>Email:</span> info@sghs.so
                 </a>
               </div>
             </div>
@@ -99,11 +99,11 @@ export default function FooterOne() {
               <div className="azzle-footer-menu pl-30">
                 <h4>Platform</h4>
                 <ul>
-                  <li><Link href="/">Home</Link></li>
-                  <li><Link href="/about-us">About sGHS</Link></li>
-                  <li><Link href="/features">Features</Link></li>
-                  <li><Link href="/use-cases">Use Cases</Link></li>
-                  <li><Link href="/contact-us">Contact</Link></li>
+                  <li><Link href="#">Home</Link></li>
+                  <li><Link href="#">About sGHS</Link></li>
+                  <li><Link href="#">Features</Link></li>
+                  <li><Link href="#">Use Cases</Link></li>
+                  <li><Link href="#">Contact</Link></li>
                 </ul>
               </div>
             </div>
@@ -113,10 +113,10 @@ export default function FooterOne() {
                 <h4>Resources</h4>
                 <ul>
                   <li><Link href="/faq">FAQ</Link></li>
-                  <li><Link href="/whitepaper">Whitepaper</Link></li>
+                  <li><Link href="#">Whitepaper</Link></li>
                   <li><Link href="/fees">Fees</Link></li>
                   <li><Link href="/transparency">Transparency</Link></li>
-                  <li><Link href="/support">Support</Link></li>
+                  <li><Link href="#">Support</Link></li>
                 </ul>
               </div>
             </div>

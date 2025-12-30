@@ -33,11 +33,11 @@ export default function HeaderOne() {
                 <div className="azzle-header-login-button">
                   <ul>
                     <li>
-                      <Link href="https://app.sghs.to/login">Login</Link>
+                      <Link target="_blank" href="https://app.sghs.so/auth/login">Login</Link>
                     </li>
                   </ul>
                 </div>
-                <Link className="azzle-default-btn azzle-header-btn" href="https://app.sghs.to/register" data-text="Sign up">
+                <Link className="azzle-default-btn azzle-header-btn" target="_blank" href="https://app.sghs.so/auth/register" data-text="Sign up">
                   <span className="button-wraper">Sign up</span>
                 </Link>
               </div>

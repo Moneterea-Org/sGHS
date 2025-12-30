@@ -17,10 +17,10 @@ export default function AboutCta() {
               <div className="mt-50">
                 <div className="azzle-contact-info">
                   <ul>
-                    <li>Website:<a href="https://sghs.gh">sghs.gh</a></li>
-                    <li>Email:<a href="mailto:info@sghs.gh">info@sghs.gh</a></li>
-                    <li>Support:<a href="mailto:support@sghs.gh">support@sghs.gh</a></li>
-                    <li>Compliance:<a href="mailto:compliance@sghs.gh">compliance@sghs.gh</a></li>
+                    <li>Website:<a href="https://sghs.so">sghs.so</a></li>
+                    <li>Email:<a href="mailto:info@sghs.so">info@sghs.so</a></li>
+                    <li>Support:<a href="mailto:support@sghs.so">support@sghs.so</a></li>
+                    <li>Compliance:<a href="mailto:compliance@sghs.so">compliance@sghs.so</a></li>
                   </ul>
                 </div>
               </div>

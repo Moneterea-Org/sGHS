@@ -299,26 +299,37 @@ export class LimitsService {
       where: { tier, isActive: true },
     });
 
+    // Only allow valid fields that exist in the schema
+    const validFields: Partial<KycTierLimit> = {};
+    if (data.minimumDeposit !== undefined) validFields.minimumDeposit = data.minimumDeposit;
+    if (data.singleMint !== undefined) validFields.singleMint = data.singleMint;
+    if (data.dailyMint !== undefined) validFields.dailyMint = data.dailyMint;
+    if (data.monthlyMint !== undefined) validFields.monthlyMint = data.monthlyMint;
+    if (data.singleRedemption !== undefined) validFields.singleRedemption = data.singleRedemption;
+    if (data.dailyRedemption !== undefined) validFields.dailyRedemption = data.dailyRedemption;
+    if (data.monthlyRedemption !== undefined) validFields.monthlyRedemption = data.monthlyRedemption;
+    if (data.isActive !== undefined) validFields.isActive = data.isActive;
+
     if (!existing) {
       // Create new record if none exists
       return this.prisma.kycTierLimit.create({
         data: {
           tier,
           isActive: true,
-          minimumDeposit: data.minimumDeposit ?? 0,
-          singleMint: data.singleMint ?? 0,
-          dailyMint: data.dailyMint ?? 0,
-          monthlyMint: data.monthlyMint ?? 0,
-          singleRedemption: data.singleRedemption ?? 0,
-          dailyRedemption: data.dailyRedemption ?? 0,
-          monthlyRedemption: data.monthlyRedemption ?? 0,
+          minimumDeposit: validFields.minimumDeposit ?? 0,
+          singleMint: validFields.singleMint ?? 0,
+          dailyMint: validFields.dailyMint ?? 0,
+          monthlyMint: validFields.monthlyMint ?? 0,
+          singleRedemption: validFields.singleRedemption ?? 0,
+          dailyRedemption: validFields.dailyRedemption ?? 0,
+          monthlyRedemption: validFields.monthlyRedemption ?? 0,
         },
       });
     }
 
     return this.prisma.kycTierLimit.update({
       where: { id: existing.id },
-      data,
+      data: validFields,
     });
   }
 

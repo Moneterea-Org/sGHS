@@ -119,7 +119,7 @@ export default function BlogDetailisArea() {
                         </div>
                         <div className="azzle-contact-field">
                           <label htmlFor="comment-email">Email address</label>
-                          <input id="comment-email" type="email" placeholder="ebenezer@sghs.gh" required />
+                          <input id="comment-email" type="email" placeholder="ebenezer@sghs.so" required />
                         </div>
                       </div>
                       <div className="azzle-contact-field">

@@ -6,7 +6,6 @@ import AboutHomeOne from "./AboutHome";
 import VideoHomeOne from "./VideoHome";
 import PricingHomeOne from "./PricingHome";
 import FaqHomeOne from "./FaqHome";
-import TestimonialHomeOne from "./TestimonialHome";
 import FooterOne from "@/layouts/footers/FooterOne";
 
 export default function Home() {

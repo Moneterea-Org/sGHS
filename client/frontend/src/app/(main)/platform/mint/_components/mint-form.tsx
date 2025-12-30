@@ -263,7 +263,9 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
       const defaultFiatAccount = await fiatAccountsService.getDefaultFiatAccount();
       
       if (!defaultFiatAccount) {
-        throw new Error("No fiat account found. Please add a fiat account first.");
+        toast.error("No fiat account found. Please add a fiat account first.");
+        setIsMinting(false);
+        return;
       }
 
       // Set fiat account ID in form
@@ -271,6 +273,8 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
 
       // Include fiat account ID in mint request
       // The onMint handler will redirect to success page
+      // Error handling is done by the useMint hook's onError handler
+      // which shows the descriptive API error message
       await onMint({
         ...data,
         fiatAccountId: defaultFiatAccount.id,
@@ -279,9 +283,17 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
       // Note: Success toast and redirect are handled in mint-form-client.tsx
       // No need to reset form or change step here as we're redirecting
     } catch (error: any) {
-      toast.error("Mint failed", {
-        description: error?.message || "Please try again",
-      });
+      // The useMint hook's onError handler already shows the API error message
+      // Only show a toast here for non-API errors (network errors, etc.)
+      // API errors (error.response exists) are already handled by the mutation hook
+      if (!error?.response) {
+        // Network or other non-API errors that weren't handled by the mutation
+        toast.error("Mint failed", {
+          description: error?.message || "Please try again",
+        });
+      }
+      // For API errors (error.response exists), the useMint hook's onError 
+      // already displayed the descriptive message, so we don't show another toast
       setIsMinting(false);
     }
   };

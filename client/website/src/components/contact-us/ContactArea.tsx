@@ -13,15 +13,15 @@ export default function ContactArea() {
                 <div className="azzle-contact-info-wrap">
                   <div className="azzle-contact-info-item">
                     <h5>General inquiries:</h5>
-                    <a href="mailto:info@sghs.gh">info@sghs.gh</a>
+                    <a href="mailto:info@sghs.so">info@sghs.so</a>
                   </div>
                   <div className="azzle-contact-info-item">
                     <h5>Compliance questions:</h5>
-                    <a href="mailto:compliance@sghs.gh">compliance@sghs.gh</a>
+                    <a href="mailto:compliance@sghs.so">compliance@sghs.so</a>
                   </div>
                   <div className="azzle-contact-info-item">
                     <h5>Technical support:</h5>
-                    <a href="mailto:support@sghs.gh">support@sghs.gh</a>
+                    <a href="mailto:support@sghs.so">support@sghs.so</a>
                   </div>
                   <div className="azzle-contact-info-item">
                     <h5>Follow us:</h5>
@@ -64,7 +64,7 @@ export default function ContactArea() {
                   </div>
                   <div className="azzle-contact-field">
                     <label>Email address</label>
-                    <input type="email" placeholder=".ie ebenezer@sghs.gh" />
+                    <input type="email" placeholder=".ie ebenezer@sghs.so" />
                   </div>
                 </div>
                 {/* <div className="azzle-contact-column">

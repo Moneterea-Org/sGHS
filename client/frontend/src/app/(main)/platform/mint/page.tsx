@@ -1,8 +1,6 @@
 import { TrendingUp, Calendar } from "lucide-react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,

@@ -53,9 +53,9 @@ export default function HeroHomeOne() {
             <p>Trusted by financial institutions, businesses, and individuals across Ghana and the diaspora</p>
           </div>
           <Slider {...settings} className="azzle-brand-slider">
-            <div className="azzle-logo-icon-item">
+            {/* <div className="azzle-logo-icon-item">
               <img src="/assets/images/home1/icon1.svg" alt="Icon" />
-            </div>
+            </div> */}
             <div className="azzle-logo-icon-item">
               <img src="/assets/images/home1/icon2.svg" alt="Icon" />
             </div>
@@ -74,3 +74,6 @@ export default function HeroHomeOne() {
     </div>
   )
 }
+<div className="azzle-logo-icon-item">
+<img src="/assets/images/home1/icon1.svg" alt="Icon" />
+</div>

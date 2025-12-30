@@ -59,8 +59,21 @@ export function RedeemForm({ availableBalance, initialStats, onRedeem }: RedeemF
 
   // Use React Query for real-time balance updates from stats endpoint
   const { data: stats } = useFullStats(initialStats ?? undefined);
-  // Prioritize stats data (token.currentBalance), then fall back to initial value
-  const currentBalance = stats?.token?.currentBalance ?? availableBalance;
+  
+  // Use useState to ensure hydration matches server render
+  // Start with initialStats value to match server, then update after mount
+  const [currentBalance, setCurrentBalance] = React.useState(() => {
+    // Use initialStats if available, otherwise fall back to availableBalance
+    return initialStats?.token?.currentBalance ?? availableBalance;
+  });
+
+  // Update balance after mount to avoid hydration mismatch
+  React.useEffect(() => {
+    // Only update if stats data is available and different from initial
+    if (stats?.token?.currentBalance !== undefined) {
+      setCurrentBalance(stats.token.currentBalance);
+    }
+  }, [stats?.token?.currentBalance]);
 
   // Use amount schema for initial step
   const amountForm = useForm<{ amount: number }>({

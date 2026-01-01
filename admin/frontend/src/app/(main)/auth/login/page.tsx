@@ -2,9 +2,9 @@ import Link from "next/link";
 
 import { Command } from "lucide-react";
 
-import LoginForm from "../_components/login-form";
-import { GoogleButton } from "../_components/social-auth/google-button";
 import { getContentByPath } from "@/lib/content";
+
+import LoginForm from "../_components/login-form";
 
 export default function LoginV1() {
   const loginTitle = getContentByPath("pages.login.title");

@@ -2153,8 +2153,8 @@ export class KycService {
     if (this.allBusinessStepsCompleted(updatedRecord)) {
       await this.approveBusinessKycRecord(
         kycRecordId,
-        updatedRecord.businessProfile.id,
         updatedRecord.businessProfile.userId,
+        updatedRecord.businessProfile.id,
         adminId,
       );
     }
@@ -2256,6 +2256,17 @@ export class KycService {
     const expiryDate = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
 
     await this.prisma.$transaction(async (tx) => {
+      // Verify businessProfile exists before updating
+      const businessProfile = await tx.businessProfile.findUnique({
+        where: { id: businessProfileId },
+      });
+
+      if (!businessProfile) {
+        throw new NotFoundException(
+          `BusinessProfile with ID ${businessProfileId} not found`,
+        );
+      }
+
       await tx.businessKycRecord.update({
         where: { id: kycRecordId },
         data: {

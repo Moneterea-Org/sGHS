@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+
 import { AuthStaff } from "@/types/auth";
 
 const API_BASE_URL =
@@ -40,4 +41,3 @@ export const authServerService = {
     return data;
   },
 };
-

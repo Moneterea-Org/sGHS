@@ -12,8 +12,20 @@ import {
   GripVertical,
   FileText,
   EllipsisVertical,
+  CheckCircle2,
 } from "lucide-react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,9 +33,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useActivateStaffMember } from "@/hooks/use-staff";
 import { StaffListItem } from "@/types/staff";
 
 import { DataTableColumnHeader } from "../../../../../components/data-table/data-table-column-header";
@@ -46,6 +58,84 @@ function DragHandle({ id }: { id: string }) {
       <GripVertical className="text-muted-foreground size-3" />
       <span className="sr-only">Drag to reorder</span>
     </Button>
+  );
+}
+
+function StaffActionsCell({ staff }: { staff: StaffListItem }) {
+  const isPendingApproval = staff.status === "pending_approval";
+  const activateMutation = useActivateStaffMember(staff.id);
+
+  return (
+    <div className="flex items-center gap-2">
+      {/* Core action button - visible */}
+      <Button variant="outline" size="sm" className="h-8" asChild>
+        <Link href={`/platform/staff/details/${staff.id}`}>
+          <Eye className="mr-1.5 h-3.5 w-3.5" />
+          View
+        </Link>
+      </Button>
+
+      {/* Approve button - only show for pending approval */}
+      {isPendingApproval && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="default"
+              size="sm"
+              className="h-8 bg-green-600 hover:bg-green-700"
+              disabled={activateMutation.isPending}
+            >
+              <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+              Approve
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Approve Staff Member</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to approve {staff.firstName}{" "}
+                {staff.lastName}? This will activate their account and allow
+                them to access the system.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={activateMutation.isPending}>
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => activateMutation.mutate()}
+                disabled={activateMutation.isPending}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                {activateMutation.isPending ? "Approving..." : "Approve"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+
+      {/* Additional actions - in dropdown */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
+            size="icon"
+          >
+            <EllipsisVertical className="h-4 w-4" />
+            <span className="sr-only">More actions</span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem asChild>
+            <Link href={`/platform/audit-logs/details/${staff.id}`}>
+              <FileText className="h-4 w-4 mr-2" />
+              Audit Logs
+            </Link>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
   );
 }
 
@@ -206,44 +296,7 @@ export const staffColumns: ColumnDef<StaffListItem>[] = [
   {
     id: "actions",
     header: "Actions",
-    cell: ({ row }) => (
-      <div className="flex items-center gap-2">
-        {/* Core action button - visible */}
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8"
-          asChild
-        >
-          <Link href={`/platform/staff/details/${row.original.id}`}>
-            <Eye className="mr-1.5 h-3.5 w-3.5" />
-            View
-          </Link>
-        </Button>
-        
-        {/* Additional actions - in dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              className="data-[state=open]:bg-muted text-muted-foreground flex size-8"
-              size="icon"
-            >
-              <EllipsisVertical className="h-4 w-4" />
-              <span className="sr-only">More actions</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem asChild>
-              <Link href={`/platform/audit-logs/details/${row.original.id}`}>
-                <FileText className="h-4 w-4 mr-2" />
-                Audit Logs
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    ),
+    cell: ({ row }) => <StaffActionsCell staff={row.original} />,
     enableSorting: false,
   },
 ];

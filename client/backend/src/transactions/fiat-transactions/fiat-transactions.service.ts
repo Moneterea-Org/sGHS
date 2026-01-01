@@ -87,12 +87,14 @@ export class FiatTransactionService {
       }
 
       const userLimits = (await this.limitsService.getUserLimits(userId)) as {
-        minimumDepositLimit: number;
+        minimumDeposit: number;
       };
 
-      if (data.fiatAmount < userLimits.minimumDepositLimit) {
+      console.log('User deposit limits:', userLimits);
+
+      if (data.fiatAmount < userLimits.minimumDeposit) {
         throw new BadRequestException(
-          `Minimum deposit amount is GHS ${userLimits.minimumDepositLimit}`,
+          `Minimum deposit amount is GHS ${userLimits.minimumDeposit}`,
         );
       }
 

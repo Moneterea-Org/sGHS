@@ -89,6 +89,8 @@ export class LimitsService {
       where: { userId },
     });
 
+    console.log('Limits tracking:', limitsTracking);
+
     if (!limitsTracking) {
       if (!user || !user.kycTier) {
         throw new Error('User not found');

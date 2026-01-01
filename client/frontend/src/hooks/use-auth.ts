@@ -69,7 +69,6 @@ export function useVerifySignupToken(token: string) {
  * Verify and activate user account
  */
 export function useVerifyAccount() {
-  const router = useRouter();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -79,7 +78,8 @@ export function useVerifyAccount() {
       toast.success("Account verified successfully!");
     },
     onError: (error: AxiosError<ApiErrorResponse>) => {
-      const message = error.response?.data.message ?? "Failed to verify account";
+      const message =
+        error.response?.data.message ?? "Failed to verify account";
       toast.error(message);
     },
   });
@@ -125,22 +125,23 @@ export function useLogin() {
     },
     onSuccess: (data) => {
       console.log("[Login] Login successful, response:", data);
-      
+
       // Check if this is a successful login (has user) or MFA required
       if (data && "user" in data) {
         const userData = data.user;
         console.log("[Login] User data received:", userData);
-        
+
         // Cache user data immediately
         queryClient.setQueryData(["currentUser"], userData);
-        
+
         // Show success message
         toast.success(`Welcome back, ${userData.fullName || userData.email}!`);
-        
+
         // Get redirect URL from query params or default to platform dashboard
-        const redirectUrl = new URLSearchParams(window.location.search).get("redirect") || "/platform/dashboard";
-        console.log("[Login] Redirecting to:", redirectUrl);
-        
+        const redirectUrl =
+          new URLSearchParams(window.location.search).get("redirect") ||
+          "/platform/dashboard";
+
         // Small delay to ensure cookie is set before redirect and toast is visible
         setTimeout(() => {
           router.push(redirectUrl);
@@ -224,7 +225,7 @@ export function useAuth() {
 /**
  * Hook to proactively refresh session before it expires
  * Call this in your main layout to keep sessions alive
- * 
+ *
  * Note: The backend SessionStrategy automatically extends sessions on any
  * authenticated request. We call /auth/me periodically to keep the session alive,
  * but we don't need to do this too frequently to avoid database load.
@@ -253,37 +254,41 @@ export function useSessionRefresh() {
         // 2. Extend expiresAt and update lastActivityAt
         // 3. Return user data
         await authService.me();
-        console.log("[SessionRefresh] Session refreshed successfully via /auth/me");
+        console.log(
+          "[SessionRefresh] Session refreshed successfully via /auth/me",
+        );
         consecutiveFailures = 0; // Reset failure count on success
       } catch (error: any) {
         const status = error?.response?.status;
-        
+
         // Handle 500 errors - these are backend database issues
         if (status === 500) {
           consecutiveFailures++;
           console.warn(
             `[SessionRefresh] Backend error (500) during session refresh. Consecutive failures: ${consecutiveFailures}/${MAX_CONSECUTIVE_FAILURES}`,
-            error.response?.data
+            error.response?.data,
           );
-          
+
           // If we have too many consecutive 500s, stop trying
           // This prevents overwhelming the backend when it's having issues
           if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
             console.error(
-              "[SessionRefresh] Too many consecutive 500 errors. Stopping proactive refresh to avoid backend load."
+              "[SessionRefresh] Too many consecutive 500 errors. Stopping proactive refresh to avoid backend load.",
             );
             // Don't clear the interval - just stop making requests
             // The session will expire naturally, and user can re-login
             return;
           }
-          
+
           // For transient 500s, just wait for next interval
           return;
         }
-        
+
         // For 401s, session is dead - let the axios interceptor handle it
         if (status === 401) {
-          console.error("[SessionRefresh] Session expired (401). Interceptor will handle redirect.");
+          console.error(
+            "[SessionRefresh] Session expired (401). Interceptor will handle redirect.",
+          );
           consecutiveFailures = 0; // Reset - this is expected behavior
           return;
         }
@@ -291,11 +296,11 @@ export function useSessionRefresh() {
         // For other errors, log and track failures
         console.error("[SessionRefresh] Failed to refresh session:", error);
         consecutiveFailures++;
-        
+
         // If we have too many failures, stop trying
         if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
           console.error(
-            "[SessionRefresh] Max consecutive failures reached. Stopping proactive refresh."
+            "[SessionRefresh] Max consecutive failures reached. Stopping proactive refresh.",
           );
         }
       }

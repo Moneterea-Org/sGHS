@@ -12,7 +12,7 @@ import { newStaffData, Staff } from "@/types/staff";
 export const authService = {
   // Create staff
   create: async (submitData: newStaffData): Promise<Staff> => {
-    const { data } = await api.post("/auth/create-staff", submitData);
+    const { data } = await api.post("/auth/create", submitData);
     return data;
   },
 
@@ -21,7 +21,7 @@ export const authService = {
     email: string;
     roleId: string;
   }): Promise<{ message: string }> => {
-    const { data } = await api.post("/auth/initiate-staff", submitData);
+    const { data } = await api.post("/auth/initiate", submitData);
     return data;
   },
 

@@ -98,10 +98,23 @@ export function EditRoleForm({
 
       // Update permissions if changed
       if (permissionsChanged) {
+        // Filter out any inactive permissions as a safety check
+        const activePermissionIds = formData.permissions
+          .filter((p) => {
+            const permission = activePermissions.find((perm) => perm.id === p.id);
+            return permission && permission.status === "Active";
+          })
+          .map((p) => p.id);
+
+        if (activePermissionIds.length === 0) {
+          toast.error("At least one active permission must be selected");
+          return;
+        }
+
         updatePermissionsMutation.mutateAsync({
           roleId: role.id,
           data: {
-            permissionIds: formData.permissions.map((p) => p.id),
+            permissionIds: activePermissionIds,
           },
         });
       }

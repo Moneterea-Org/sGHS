@@ -42,7 +42,7 @@ export class AuthService {
   private readonly MAX_FAILED_ATTEMPTS = 5;
   private readonly LOCKOUT_DURATION_MINUTES = 30;
   private readonly PASSWORD_EXPIRY_DAYS = 90;
-  private readonly SESSION_DURATION = 1000 * 60 * 15; // 15 minutes
+  // private readonly SESSION_DURATION = 60 * 60 * 1000; // 1 hour
   private readonly MAX_SESSIONS_PER_USER = 5;
 
   // Super Admin specific
@@ -118,7 +118,7 @@ export class AuthService {
     const tokenExpiry = new Date();
     tokenExpiry.setHours(tokenExpiry.getHours() + 24);
 
-    await this.prisma.newStaffToken.create({
+    const newStaffToken = await this.prisma.newStaffToken.create({
       data: {
         email,
         roleId,
@@ -128,6 +128,12 @@ export class AuthService {
         expiresAt: tokenExpiry,
       },
     });
+
+    if (!newStaffToken) {
+      throw new InternalServerErrorException(
+        'Failed to create new staff token',
+      );
+    }
 
     // Create audit log for initiation
     try {
@@ -145,8 +151,11 @@ export class AuthService {
       console.error('Audit log creation failed:', error);
     }
 
-    await this.mailService.sendSignupEmail(email, verificationToken);
-
+    try {
+      await this.mailService.sendSignupEmail(email, verificationToken);
+    } catch (error) {
+      console.error('Email sending failed:', error);
+    }
     return {
       message: 'Signup link sent to your email',
       email,
@@ -158,12 +167,15 @@ export class AuthService {
    * RBAC: Now returns roleId, not role string or permissions array.
    */
   async verifyStaffToken(token: string) {
+    console.log('token', token);
     try {
       const newStaffToken = await this.prisma.newStaffToken.findFirst({
         where: {
           token,
         },
       });
+
+      console.log('newStaffToken', newStaffToken);
 
       if (!newStaffToken) {
         throw new BadRequestException('Invalid or expired signup link');
@@ -271,87 +283,95 @@ export class AuthService {
     const userAgent = req.headers['user-agent'] || 'Unknown';
 
     // Use a transaction to ensure atomic creation and log insertion
-    const result = await this.prisma.$transaction(async (tx) => {
-      const newStaff = await tx.staff.create({
-        data: {
-          // Basic Info
-          firstName: dto.firstName,
-          lastName: dto.lastName,
-          middleName: dto.middleName || null,
-          email: email, // Use email from token
-          password: passwordHash,
+    // Increased timeout to 15 seconds to handle complex includes and operations
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        const newStaff = await tx.staff.create({
+          data: {
+            // Basic Info
+            firstName: dto.firstName,
+            lastName: dto.lastName,
+            middleName: dto.middleName || null,
+            email: email, // Use email from token
+            password: passwordHash,
 
-          // Role from Token
-          roleId: roleId,
+            // Role from Token
+            roleId: roleId,
 
-          // Contact Info
-          phone: dto.phone,
-          address: dto.address,
+            // Contact Info
+            phone: dto.phone,
+            address: dto.address,
 
-          // Emergency Contact
-          emergencyContactName: dto.emergencyContactName,
-          emergencyContactRelationship: dto.emergencyContactRelationship,
-          emergencyContactPhone: dto.emergencyContactPhone,
+            // Emergency Contact
+            emergencyContactName: dto.emergencyContactName,
+            emergencyContactRelationship: dto.emergencyContactRelationship,
+            emergencyContactPhone: dto.emergencyContactPhone,
 
-          // Employment Details
-          employeeId: dto.employeeId,
-          hireDate: dto.hireDate ? new Date(dto.hireDate) : undefined,
-          contractType: dto.contractType,
-          workLocation: dto.workLocation,
+            // Employment Details
+            employeeId: dto.employeeId,
+            hireDate: dto.hireDate ? new Date(dto.hireDate) : undefined,
+            contractType: dto.contractType,
+            workLocation: dto.workLocation,
 
-          // Profile
-          profileImage: dto.profileImage || null,
-          bio: dto.bio || null,
+            // Profile
+            profileImage: dto.profileImage || null,
+            bio: dto.bio || null,
 
-          // Security Info
-          lastPasswordChange: new Date(),
-          passwordExpiry: passwordExpiryDate,
+            // Security Info
+            lastPasswordChange: new Date(),
+            passwordExpiry: passwordExpiryDate,
 
-          // Tracking
-          createdBy: createdBy,
-          status: 'PENDING_APPROVAL', // New staff start as pending approval
-        },
-        include: {
-          role: {
-            include: {
-              permissions: {
-                include: { permission: true },
+            // Tracking
+            createdBy: createdBy,
+            status: 'PENDING_APPROVAL', // New staff start as pending approval
+          },
+          include: {
+            role: {
+              include: {
+                permissions: {
+                  include: { permission: true },
+                },
               },
             },
           },
-        },
-      });
-
-      // Update the signup token as used
-      await tx.signupToken.updateMany({
-        where: { email: email, token: dto.token },
-        data: {
-          isUsed: true,
-          usedAt: new Date(),
-          ipAddress: ipAddress,
-        },
-      });
-
-      //  AUDIT LOGGING
-      try {
-        await this.auditLogsService.createAuditLog({
-          staffId: createdBy,
-          action: AuditAction.STAFF_CREATE,
-          description: `New staff member completed profile: ${email} with role ${role.name}.`,
-          resource: AuditResource.STAFF,
-          resourceId: newStaff.id,
-          ipAddress: ipAddress,
-          userAgent: userAgent,
-          status: AuditStatus.SUCCESS,
         });
-      } catch (error) {
-        console.error('Audit log creation failed:', error);
-      }
 
-      return {
-        newStaff,
-      };
-    });
+        // Update the signup token as used
+        await tx.signupToken.updateMany({
+          where: { email: email, token: dto.token },
+          data: {
+            isUsed: true,
+            usedAt: new Date(),
+            ipAddress: ipAddress,
+          },
+        });
+
+        return {
+          newStaff,
+        };
+      },
+      {
+        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
+        timeout: 15000, // Maximum time the transaction can run (15 seconds)
+      },
+    );
+
+    // AUDIT LOGGING - Move outside transaction to avoid timeout
+    // This is safe because audit logs are non-critical and failures are handled
+    try {
+      await this.auditLogsService.createAuditLog({
+        staffId: createdBy,
+        action: AuditAction.STAFF_CREATE,
+        description: `New staff member completed profile: ${email} with role ${role.name}.`,
+        resource: AuditResource.STAFF,
+        resourceId: result.newStaff.id,
+        ipAddress: ipAddress,
+        userAgent: userAgent,
+        status: AuditStatus.SUCCESS,
+      });
+    } catch (error) {
+      console.error('Audit log creation failed:', error);
+    }
 
     return StaffMapper.toResponseDto(result.newStaff);
   }
@@ -402,7 +422,7 @@ export class AuthService {
       staff.role?.name === 'Super Administrator';
 
     // 4. Check for suspicious activity (ALL USERS)
-    // await this.detectSuspiciousActivity(ipAddress, staff.id);
+    await this.detectSuspiciousActivity(ipAddress, staff.id);
 
     // 5. Check account status (ALL USERS)
     if (staff.status !== 'ACTIVE' && !isSuperAdmin) {
@@ -413,22 +433,34 @@ export class AuthService {
 
     // 6. Check account lockout (ALL USERS)
     if (staff.accountLocked) {
-      if (isSuperAdmin) {
-        throw new UnauthorizedException(
-          'Your Super Admin account is locked. Please contact the security team immediately.',
-        );
-      }
-
+      // Calculate lockout expiration time
+      // Use lastLogin if available, otherwise assume lockout started recently
+      const lockoutStartTime =
+        staff.lastLogin?.getTime() ??
+        Date.now() - this.LOCKOUT_DURATION_MINUTES * 60 * 1000;
       const lockoutTime = new Date(
-        (staff.lastLogin?.getTime() ?? 0) +
-          this.LOCKOUT_DURATION_MINUTES * 60 * 1000,
+        lockoutStartTime + this.LOCKOUT_DURATION_MINUTES * 60 * 1000,
       );
 
       if (new Date() < lockoutTime) {
+        if (isSuperAdmin) {
+          throw new UnauthorizedException(
+            `Your Super Admin account is locked due to multiple failed login attempts. Please try again after ${lockoutTime.toLocaleString()}.`,
+          );
+        }
         throw new UnauthorizedException(
           `Account is locked due to multiple failed login attempts. Please try again after ${lockoutTime.toLocaleString()}.`,
         );
       }
+
+      // Lockout expired - automatically unlock the account
+      await this.prisma.staff.update({
+        where: { id: staff.id },
+        data: {
+          accountLocked: false,
+          failedLoginAttempts: 0,
+        },
+      });
     }
 
     // 7. Check password expiry
@@ -654,7 +686,7 @@ export class AuthService {
   ): Promise<string> {
     // Generate cryptographically secure session ID
     const _sghs_staffId = this.generateSecureSessionId();
-    const expiresAt = new Date(Date.now() + this.SESSION_DURATION);
+    // const expiresAt = new Date(Date.now() + this.SESSION_DURATION);
     const deviceFingerprint = this.createDeviceFingerprint(request);
 
     // Enforce max concurrent sessions
@@ -673,7 +705,7 @@ export class AuthService {
         ipAddress,
         userAgent,
         deviceFingerprint,
-        expiresAt,
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
         lastActivityAt: new Date(),
         isActive: true,
         metadata: { ...metadata },
@@ -705,16 +737,14 @@ export class AuthService {
   }
 
   private setSessionCookie(response: Response, _sghs_staffId: string): void {
-    // const isProduction = process.env.NODE_ENV === 'production';
+    const isProduction = process.env.NODE_ENV === 'production';
 
     response.cookie('_sghs_staffId', _sghs_staffId, {
       httpOnly: true,
-      // secure: isProduction,
-      // sameSite: isProduction ? 'strict' : 'lax', // Key change
-      secure: true,
-      sameSite: 'none',
-      domain: 'sghs.so',
-      maxAge: this.SESSION_DURATION,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax', // Key change
+      domain: isProduction ? '.sghs.so' : undefined,
+      maxAge: 12 * 60 * 60 * 1000, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
       path: '/',
     });
   }
@@ -770,16 +800,20 @@ export class AuthService {
     // 4. Check MFA requirement (SUPER ADMIN ONLY - MANDATORY)
     if (policy?.mfaRequired) {
       if (!requiresMfaVerification) {
-        // throw new UnauthorizedException(
-        //   'Multi-Factor Authentication is required for Super Admin accounts. Please contact support to set up MFA.',
-        // );
-
         // If MFA is required by policy but user has not set it up, force setup
         isPasswordValid = await bcrypt.compare(password, staff.password);
 
         if (!isPasswordValid) {
           throw new UnauthorizedException('Invalid credentials');
         }
+
+        // Password is valid - reset failed attempts before requiring MFA setup
+        await this.prisma.staff.update({
+          where: { id: staff.id },
+          data: {
+            failedLoginAttempts: 0,
+          },
+        });
 
         // If password is valid, return MFA setup required response
         return {
@@ -794,6 +828,14 @@ export class AuthService {
       if (!isPasswordValid) {
         throw new UnauthorizedException('Invalid credentials');
       }
+
+      // Password is valid - reset failed attempts before proceeding to MFA
+      await this.prisma.staff.update({
+        where: { id: staff.id },
+        data: {
+          failedLoginAttempts: 0,
+        },
+      });
 
       // If password is valid, proceed to verify MFA
       const tempToken = await this.createMfaSession(
@@ -813,6 +855,14 @@ export class AuthService {
       if (!isPasswordValid) {
         throw new UnauthorizedException('Invalid credentials');
       }
+
+      // Password is valid - reset failed attempts before proceeding to MFA
+      await this.prisma.staff.update({
+        where: { id: staff.id },
+        data: {
+          failedLoginAttempts: 0,
+        },
+      });
 
       // If password is valid, proceed to verify MFA
       const tempToken = await this.createMfaSession(
@@ -838,12 +888,14 @@ export class AuthService {
       const failedAttempts = staff.failedLoginAttempts + 1;
       const shouldLock = failedAttempts >= maxAttempts;
 
-      // Update failed attempts
+      // Update failed attempts and set lockout timestamp
       await this.prisma.staff.update({
         where: { id: staff.id },
         data: {
           failedLoginAttempts: failedAttempts,
           accountLocked: shouldLock,
+          // Update lastLogin when locking to track lockout start time
+          ...(shouldLock ? { lastLogin: new Date() } : {}),
         },
       });
 

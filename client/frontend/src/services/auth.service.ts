@@ -1,3 +1,4 @@
+import { SignupSubmitData } from "@/app/(main)/auth/_components/register/signup-schema";
 import api from "@/lib/axios";
 import {
   LoginCredentials,
@@ -7,23 +8,32 @@ import {
   VerifyTokenResponse,
 } from "@/types/auth";
 import { ICreateUsersDto, UsersResponseDto } from "@/types/users";
-import { SignupSubmitData } from "@/app/(main)/auth/_components/register/signup-schema";
 
 export const authService = {
-
   // signup
-  signup: async (submitData: SignupSubmitData): Promise<{ message: string }> => {
+  signup: async (
+    submitData: SignupSubmitData,
+  ): Promise<{ message: string }> => {
     console.log("Submitting signup data:", submitData);
     const { data } = await api.post("/auth/signup", submitData);
     return data;
   },
 
   verifyToken: async (token: string): Promise<VerifyTokenResponse> => {
-    const response = await api.post<VerifyTokenResponse>("/auth/verify-token", { token });
+    const response = await api.post<VerifyTokenResponse>("/auth/verify-token", {
+      token,
+    });
     return response.data;
   },
 
-  verifyAccount: async (token: string): Promise<{ message: string; userId: string; email: string; accountType: string }> => {
+  verifyAccount: async (
+    token: string,
+  ): Promise<{
+    message: string;
+    userId: string;
+    email: string;
+    accountType: string;
+  }> => {
     const response = await api.post("/auth/verify-account", { token });
     return response.data;
   },
@@ -117,11 +127,11 @@ export const authService = {
   // Verify MFA code during login
   verifyMfaLogin: async (
     tempToken: string,
-    mfaCode: string
+    mfaCode: string,
   ): Promise<{ fullToken: string }> => {
     const response = await api.post<{ fullToken: string }>("/auth/verify-mfa", {
       tempToken,
-      mfaCode
+      mfaCode,
     });
     return response.data;
   },

@@ -17,8 +17,8 @@ import {
   User,
   UserCircle,
 } from "lucide-react";
-import { useForm } from "react-hook-form";
 import ReCAPTCHA from "react-google-recaptcha";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -40,9 +40,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import { useSignup } from "@/hooks/use-auth";
 import { getContentByPath } from "@/lib/content";
+import { cn } from "@/lib/utils";
 import {
   AccountType,
   BusinessType,
@@ -67,8 +67,9 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
-  
+  const [showPasswordConfirmation, setShowPasswordConfirmation] =
+    useState(false);
+
   // Check if reCAPTCHA is enabled
   const isRecaptchaEnabled = process.env.NEXT_PUBLIC_RECAPTCHA !== "false";
 
@@ -95,7 +96,7 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
   });
 
   const accountType = form.watch("accountType");
-  
+
   // Watch all form fields for validation
   const email = form.watch("email");
   const phone = form.watch("phone");
@@ -111,7 +112,7 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
   const businessEmail = form.watch("businessEmail");
   const termsAccepted = form.watch("termsAccepted");
   const privacyPolicyAccepted = form.watch("privacyPolicyAccepted");
-  
+
   const { errors } = form.formState;
 
   // Check if current step is valid
@@ -138,8 +139,10 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
     } else if (currentStep === STEPS.ACCOUNT_DETAILS) {
       // This step only exists for BUSINESS accounts
       // Access business-specific error fields safely
-      const businessErrors = errors as Partial<Record<keyof BusinessSignupData, { message?: string }>>;
-      
+      const businessErrors = errors as Partial<
+        Record<keyof BusinessSignupData, { message?: string }>
+      >;
+
       return !!(
         businessName &&
         registrationNumber &&
@@ -197,8 +200,10 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
           "businessPhone",
           "businessEmail",
         ] as unknown as Array<keyof SignupFormData>;
-        
-        const isValid = await form.trigger(businessFields as Parameters<typeof form.trigger>[0]);
+
+        const isValid = await form.trigger(
+          businessFields as Parameters<typeof form.trigger>[0],
+        );
         if (isValid) {
           setCurrentStep((prev) => prev + 1);
         }
@@ -290,7 +295,7 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
             </div>
 
             <Form {...form}>
-              <form 
+              <form
                 onSubmit={(e) => {
                   // Only allow submission on the final step
                   if (currentStep !== STEPS.TERMS) {
@@ -307,13 +312,15 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
               >
                 {/* Step 1: Account Type Selection */}
                 {currentStep === STEPS.ACCOUNT_TYPE && (
-            <div className="flex flex-col gap-6">
-              <div className="flex flex-col items-center text-center">
-                      <h1 className="text-2xl font-bold">{getContentByPath("pages.register.step1Title")}</h1>
-                <p className="text-muted-foreground text-sm">
+                  <div className="flex flex-col gap-6">
+                    <div className="flex flex-col items-center text-center">
+                      <h1 className="text-2xl font-bold">
+                        {getContentByPath("pages.register.step1Title")}
+                      </h1>
+                      <p className="text-muted-foreground text-sm">
                         {getContentByPath("pages.register.step1Description")}
-                </p>
-              </div>
+                      </p>
+                    </div>
 
                     <FormField
                       control={form.control}
@@ -332,15 +339,19 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                                   "border-2 rounded-lg p-6 text-left transition-all hover:border-primary",
                                   field.value === "STANDARD"
                                     ? "border-primary bg-primary/5"
-                                    : "border-border"
+                                    : "border-border",
                                 )}
                               >
                                 <UserCircle className="mb-3 size-8 text-primary" />
                                 <h3 className="mb-2 font-semibold">
-                                  {getContentByPath("auth.accountType.standard.title")}
+                                  {getContentByPath(
+                                    "auth.accountType.standard.title",
+                                  )}
                                 </h3>
                                 <p className="text-muted-foreground text-sm">
-                                  {getContentByPath("auth.accountType.standard.description")}
+                                  {getContentByPath(
+                                    "auth.accountType.standard.description",
+                                  )}
                                 </p>
                               </button>
 
@@ -354,15 +365,19 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                                   "border-2 rounded-lg p-6 text-left transition-all hover:border-primary",
                                   field.value === "BUSINESS"
                                     ? "border-primary bg-primary/5"
-                                    : "border-border"
+                                    : "border-border",
                                 )}
                               >
                                 <Building2 className="mb-3 size-8 text-primary" />
                                 <h3 className="mb-2 font-semibold">
-                                  {getContentByPath("auth.accountType.business.title")}
+                                  {getContentByPath(
+                                    "auth.accountType.business.title",
+                                  )}
                                 </h3>
                                 <p className="text-muted-foreground text-sm">
-                                  {getContentByPath("auth.accountType.business.description")}
+                                  {getContentByPath(
+                                    "auth.accountType.business.description",
+                                  )}
                                 </p>
                               </button>
                             </div>
@@ -370,8 +385,8 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                           <FormMessage />
                         </FormItem>
                       )}
-                  />
-                </div>
+                    />
+                  </div>
                 )}
 
                 {/* Step 2: Personal Information */}
@@ -392,10 +407,14 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                         name="firstName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>{getContentByPath("ui.label.firstName")}</FormLabel>
+                            <FormLabel>
+                              {getContentByPath("ui.label.firstName")}
+                            </FormLabel>
                             <FormControl>
                               <Input
-                                placeholder={getContentByPath("ui.placeholder.firstName")}
+                                placeholder={getContentByPath(
+                                  "ui.placeholder.firstName",
+                                )}
                                 {...field}
                                 value={field.value || ""}
                               />
@@ -410,10 +429,14 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                         name="lastName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>{getContentByPath("ui.label.lastName")}</FormLabel>
+                            <FormLabel>
+                              {getContentByPath("ui.label.lastName")}
+                            </FormLabel>
                             <FormControl>
                               <Input
-                                placeholder={getContentByPath("ui.placeholder.lastName")}
+                                placeholder={getContentByPath(
+                                  "ui.placeholder.lastName",
+                                )}
                                 {...field}
                                 value={field.value || ""}
                               />
@@ -422,7 +445,7 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                           </FormItem>
                         )}
                       />
-              </div>
+                    </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <FormField
@@ -430,11 +453,15 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                         name="email"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>{getContentByPath("ui.label.email")}</FormLabel>
+                            <FormLabel>
+                              {getContentByPath("ui.label.email")}
+                            </FormLabel>
                             <FormControl>
                               <Input
                                 type="email"
-                                placeholder={getContentByPath("ui.placeholder.email")}
+                                placeholder={getContentByPath(
+                                  "ui.placeholder.email",
+                                )}
                                 {...field}
                                 value={field.value || ""}
                               />
@@ -449,11 +476,14 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                         name="phone"
                         render={({ field }) => {
                           // Extract digits after +233 for display
-                          const displayValue = field.value?.replace(/^\+233/, "") || "";
-                          
+                          const displayValue =
+                            field.value?.replace(/^\+233/, "") || "";
+
                           return (
                             <FormItem>
-                              <FormLabel>{getContentByPath("ui.label.phone")}</FormLabel>
+                              <FormLabel>
+                                {getContentByPath("ui.label.phone")}
+                              </FormLabel>
                               <FormControl>
                                 <div className="relative">
                                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
@@ -461,16 +491,25 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                                   </span>
                                   <Input
                                     type="tel"
-                                    placeholder={getContentByPath("ui.placeholder.phone")}
+                                    placeholder={getContentByPath(
+                                      "ui.placeholder.phone",
+                                    )}
                                     className="pl-12"
                                     value={displayValue}
                                     onChange={(e) => {
                                       // Only allow digits
-                                      const digits = e.target.value.replace(/\D/g, "");
+                                      const digits = e.target.value.replace(
+                                        /\D/g,
+                                        "",
+                                      );
                                       // Limit to 10 digits
                                       const limitedDigits = digits.slice(0, 10);
                                       // Update field with +233 prefix
-                                      field.onChange(limitedDigits ? `+233${limitedDigits}` : "");
+                                      field.onChange(
+                                        limitedDigits
+                                          ? `+233${limitedDigits}`
+                                          : "",
+                                      );
                                     }}
                                     onBlur={field.onBlur}
                                     maxLength={10}
@@ -489,7 +528,9 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                       name="dateOfBirth"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{getContentByPath("ui.label.dateOfBirth")}</FormLabel>
+                          <FormLabel>
+                            {getContentByPath("ui.label.dateOfBirth")}
+                          </FormLabel>
                           <FormControl>
                             <Input
                               type="date"
@@ -507,12 +548,16 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                       name="password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{getContentByPath("ui.label.password")}</FormLabel>
+                          <FormLabel>
+                            {getContentByPath("ui.label.password")}
+                          </FormLabel>
                           <FormControl>
                             <div className="relative">
                               <Input
                                 type={showPassword ? "text" : "password"}
-                                placeholder={getContentByPath("ui.placeholder.passwordPlaceholder")}
+                                placeholder={getContentByPath(
+                                  "ui.placeholder.passwordPlaceholder",
+                                )}
                                 {...field}
                                 value={field.value || ""}
                                 className="pr-10"
@@ -541,7 +586,9 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                           </FormControl>
                           <FormMessage />
                           <p className="text-muted-foreground text-xs">
-                            {getContentByPath("auth.validation.passwordComplexity")}
+                            {getContentByPath(
+                              "auth.validation.passwordComplexity",
+                            )}
                           </p>
                         </FormItem>
                       )}
@@ -551,22 +598,33 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                       control={form.control}
                       name="passwordConfirmation"
                       render={({ field }) => {
-                        const passwordMatch = password && field.value && password === field.value;
-                        const passwordMismatch = password && field.value && password !== field.value;
-                        
+                        const passwordMatch =
+                          password && field.value && password === field.value;
+                        const passwordMismatch =
+                          password && field.value && password !== field.value;
+
                         return (
                           <FormItem>
-                            <FormLabel>{getContentByPath("ui.label.confirmPassword")}</FormLabel>
+                            <FormLabel>
+                              {getContentByPath("ui.label.confirmPassword")}
+                            </FormLabel>
                             <FormControl>
                               <div className="relative">
                                 <Input
-                                  type={showPasswordConfirmation ? "text" : "password"}
-                                  placeholder={getContentByPath("ui.placeholder.confirmPassword")}
+                                  type={
+                                    showPasswordConfirmation
+                                      ? "text"
+                                      : "password"
+                                  }
+                                  placeholder={getContentByPath(
+                                    "ui.placeholder.confirmPassword",
+                                  )}
                                   {...field}
                                   value={field.value || ""}
                                   className={cn(
                                     "pr-10",
-                                    passwordMismatch && "border-destructive focus-visible:ring-destructive"
+                                    passwordMismatch &&
+                                    "border-destructive focus-visible:ring-destructive",
                                   )}
                                   onChange={(e) => {
                                     field.onChange(e);
@@ -587,7 +645,9 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                                   size="sm"
                                   className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                                   onClick={() =>
-                                    setShowPasswordConfirmation(!showPasswordConfirmation)
+                                    setShowPasswordConfirmation(
+                                      !showPasswordConfirmation,
+                                    )
                                   }
                                 >
                                   {showPasswordConfirmation ? (
@@ -599,15 +659,20 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                               </div>
                             </FormControl>
                             <FormMessage />
-                            {passwordMatch && !form.formState.errors.passwordConfirmation && (
-                              <p className="text-green-600 text-xs flex items-center gap-1">
-                                <CheckCircle2 className="size-3" />
-                                {getContentByPath("auth.messages.passwordMatch")}
-                              </p>
-                            )}
+                            {passwordMatch &&
+                              !form.formState.errors.passwordConfirmation && (
+                                <p className="text-green-600 text-xs flex items-center gap-1">
+                                  <CheckCircle2 className="size-3" />
+                                  {getContentByPath(
+                                    "auth.messages.passwordMatch",
+                                  )}
+                                </p>
+                              )}
                             {passwordMismatch && passwordConfirmation && (
                               <p className="text-destructive text-xs">
-                                {getContentByPath("auth.messages.passwordMismatch")}
+                                {getContentByPath(
+                                  "auth.messages.passwordMismatch",
+                                )}
                               </p>
                             )}
                           </FormItem>
@@ -621,7 +686,9 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                 {currentStep === STEPS.ACCOUNT_DETAILS && (
                   <div className="flex flex-col gap-6">
                     <div className="flex flex-col items-center text-center">
-                      <h1 className="text-2xl font-bold">{getContentByPath("pages.register.step3Title")}</h1>
+                      <h1 className="text-2xl font-bold">
+                        {getContentByPath("pages.register.step3Title")}
+                      </h1>
                       <p className="text-muted-foreground text-sm">
                         {getContentByPath("pages.register.step3Description")}
                       </p>
@@ -634,10 +701,14 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                           name="businessName"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>{getContentByPath("ui.label.businessName")}</FormLabel>
+                              <FormLabel>
+                                {getContentByPath("ui.label.businessName")}
+                              </FormLabel>
                               <FormControl>
                                 <Input
-                                  placeholder={getContentByPath("ui.placeholder.businessName")}
+                                  placeholder={getContentByPath(
+                                    "ui.placeholder.businessName",
+                                  )}
                                   {...field}
                                   value={field.value || ""}
                                 />
@@ -653,10 +724,16 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                             name="registrationNumber"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>{getContentByPath("ui.label.registrationNumber")}</FormLabel>
+                                <FormLabel>
+                                  {getContentByPath(
+                                    "ui.label.registrationNumber",
+                                  )}
+                                </FormLabel>
                                 <FormControl>
                                   <Input
-                                    placeholder={getContentByPath("ui.placeholder.registrationNumber")}
+                                    placeholder={getContentByPath(
+                                      "ui.placeholder.registrationNumber",
+                                    )}
                                     {...field}
                                     value={field.value || ""}
                                   />
@@ -671,48 +748,72 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                             name="businessType"
                             render={({ field }) => (
                               <FormItem className="min-w-0">
-                                <FormLabel>{getContentByPath("ui.label.businessType")}</FormLabel>
+                                <FormLabel>
+                                  {getContentByPath("ui.label.businessType")}
+                                </FormLabel>
                                 <Select
                                   onValueChange={field.onChange}
                                   value={field.value}
                                 >
                                   <FormControl>
                                     <SelectTrigger className="w-full min-w-0">
-                                      <SelectValue 
-                                        placeholder={getContentByPath("ui.placeholder.selectBusinessType")}
+                                      <SelectValue
+                                        placeholder={getContentByPath(
+                                          "ui.placeholder.selectBusinessType",
+                                        )}
                                       />
                                     </SelectTrigger>
                                   </FormControl>
                                   <SelectContent>
                                     <SelectItem value="SOLE_PROPRIETORSHIP">
-                                      {getContentByPath("auth.businessTypes.SOLE_PROPRIETORSHIP")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.SOLE_PROPRIETORSHIP",
+                                      )}
                                     </SelectItem>
                                     <SelectItem value="PARTNERSHIP">
-                                      {getContentByPath("auth.businessTypes.PARTNERSHIP")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.PARTNERSHIP",
+                                      )}
                                     </SelectItem>
                                     <SelectItem value="LIMITED_LIABILITY">
-                                      {getContentByPath("auth.businessTypes.LIMITED_LIABILITY")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.LIMITED_LIABILITY",
+                                      )}
                                     </SelectItem>
                                     <SelectItem value="PUBLIC_LIMITED_COMPANY">
-                                      {getContentByPath("auth.businessTypes.PUBLIC_LIMITED_COMPANY")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.PUBLIC_LIMITED_COMPANY",
+                                      )}
                                     </SelectItem>
                                     <SelectItem value="BRANCH_OF_FOREIGN_COMPANY">
-                                      {getContentByPath("auth.businessTypes.BRANCH_OF_FOREIGN_COMPANY")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.BRANCH_OF_FOREIGN_COMPANY",
+                                      )}
                                     </SelectItem>
                                     <SelectItem value="EXTERNAL_COMPANY">
-                                      {getContentByPath("auth.businessTypes.EXTERNAL_COMPANY")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.EXTERNAL_COMPANY",
+                                      )}
                                     </SelectItem>
                                     <SelectItem value="NGO">
-                                      {getContentByPath("auth.businessTypes.NGO")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.NGO",
+                                      )}
                                     </SelectItem>
                                     <SelectItem value="COOPERATIVE">
-                                      {getContentByPath("auth.businessTypes.COOPERATIVE")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.COOPERATIVE",
+                                      )}
                                     </SelectItem>
                                     <SelectItem value="TRUST">
-                                      {getContentByPath("auth.businessTypes.TRUST")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.TRUST",
+                                      )}
                                     </SelectItem>
                                     <SelectItem value="ASSOCIATION">
-                                      {getContentByPath("auth.businessTypes.ASSOCIATION")}
+                                      {getContentByPath(
+                                        "auth.businessTypes.ASSOCIATION",
+                                      )}
                                     </SelectItem>
                                   </SelectContent>
                                 </Select>
@@ -727,11 +828,14 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                           name="businessPhone"
                           render={({ field }) => {
                             // Extract digits after +233 for display
-                            const displayValue = field.value?.replace(/^\+233/, "") || "";
-                            
+                            const displayValue =
+                              field.value?.replace(/^\+233/, "") || "";
+
                             return (
                               <FormItem>
-                                <FormLabel>{getContentByPath("ui.label.businessPhone")}</FormLabel>
+                                <FormLabel>
+                                  {getContentByPath("ui.label.businessPhone")}
+                                </FormLabel>
                                 <FormControl>
                                   <div className="relative">
                                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
@@ -739,16 +843,28 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                                     </span>
                                     <Input
                                       type="tel"
-                                      placeholder={getContentByPath("ui.placeholder.businessPhone")}
+                                      placeholder={getContentByPath(
+                                        "ui.placeholder.businessPhone",
+                                      )}
                                       className="pl-12"
                                       value={displayValue}
                                       onChange={(e) => {
                                         // Only allow digits
-                                        const digits = e.target.value.replace(/\D/g, "");
+                                        const digits = e.target.value.replace(
+                                          /\D/g,
+                                          "",
+                                        );
                                         // Limit to 10 digits
-                                        const limitedDigits = digits.slice(0, 10);
+                                        const limitedDigits = digits.slice(
+                                          0,
+                                          10,
+                                        );
                                         // Update field with +233 prefix
-                                        field.onChange(limitedDigits ? `+233${limitedDigits}` : "");
+                                        field.onChange(
+                                          limitedDigits
+                                            ? `+233${limitedDigits}`
+                                            : "",
+                                        );
                                       }}
                                       onBlur={field.onBlur}
                                       maxLength={10}
@@ -766,11 +882,15 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                           name="businessEmail"
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>{getContentByPath("ui.label.businessEmail")}</FormLabel>
+                              <FormLabel>
+                                {getContentByPath("ui.label.businessEmail")}
+                              </FormLabel>
                               <FormControl>
                                 <Input
                                   type="email"
-                                  placeholder={getContentByPath("ui.placeholder.businessEmail")}
+                                  placeholder={getContentByPath(
+                                    "ui.placeholder.businessEmail",
+                                  )}
                                   {...field}
                                   value={field.value || ""}
                                 />
@@ -788,11 +908,13 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                 {currentStep === STEPS.TERMS && (
                   <div className="flex flex-col gap-6">
                     <div className="flex flex-col items-center text-center">
-                      <h1 className="text-2xl font-bold">{getContentByPath("pages.register.step4Title")}</h1>
+                      <h1 className="text-2xl font-bold">
+                        {getContentByPath("pages.register.step4Title")}
+                      </h1>
                       <p className="text-muted-foreground text-sm">
                         {getContentByPath("pages.register.step4Description")}
                       </p>
-              </div>
+                    </div>
 
                     <div className="space-y-4">
                       <FormField
@@ -808,12 +930,12 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                             </FormControl>
                             <div className="space-y-1 leading-none">
                               <FormLabel>
-                  {getContentByPath("auth.terms.termsLabel")}{" "}
-                  <a
-                    href="#"
-                    className="underline underline-offset-4 hover:text-primary"
-                  >
-                    {getContentByPath("auth.terms.termsLink")}
+                                {getContentByPath("auth.terms.termsLabel")}{" "}
+                                <a
+                                  href="#"
+                                  className="underline underline-offset-4 hover:text-primary"
+                                >
+                                  {getContentByPath("auth.terms.termsLink")}
                                 </a>
                               </FormLabel>
                             </div>
@@ -835,12 +957,12 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                             <div className="space-y-1 leading-none">
                               <FormLabel>
                                 {getContentByPath("auth.terms.privacyLabel")}{" "}
-                  <a
-                    href="#"
-                    className="underline underline-offset-4 hover:text-primary"
-                  >
-                    {getContentByPath("auth.terms.privacyLink")}
-                  </a>
+                                <a
+                                  href="#"
+                                  className="underline underline-offset-4 hover:text-primary"
+                                >
+                                  {getContentByPath("auth.terms.privacyLink")}
+                                </a>
                               </FormLabel>
                             </div>
                           </FormItem>
@@ -851,7 +973,9 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                     {isRecaptchaEnabled && (
                       <div className="my-4">
                         <ReCAPTCHA
-                          sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_KEY as string}
+                          sitekey={
+                            process.env.NEXT_PUBLIC_RECAPTCHA_KEY as string
+                          }
                           onChange={(token: string | null) =>
                             setCaptchaToken(token)
                           }
@@ -911,19 +1035,19 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                   )}
                 </div>
 
-              {/* Already have account */}
+                {/* Already have account */}
                 <div className="mt-4 text-center text-sm">
-                {getContentByPath("pages.register.alreadyHaveAccount")}{" "}
+                  {getContentByPath("pages.register.alreadyHaveAccount")}{" "}
                   <a
                     href="/auth/login"
                     className="underline underline-offset-4"
                   >
-                  {getContentByPath("ui.button.signIn")}
-                </a>
-              </div>
+                    {getContentByPath("ui.button.signIn")}
+                  </a>
+                </div>
               </form>
             </Form>
-            </div>
+          </div>
 
           {/* Image */}
           <div className="bg-muted relative hidden md:block">

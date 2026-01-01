@@ -1,10 +1,9 @@
 export type TierLevel = 'TIER_1' | 'TIER_2' | 'TIER_3';
 
 export interface TierLimits {
+  id: string;
   tier: TierLevel;
-  singleTransaction: number;
-  dailyTransaction: number;
-  monthlyTransaction: number;
+  minimumDeposit: number;
   singleMint: number;
   dailyMint: number;
   monthlyMint: number;
@@ -16,9 +15,7 @@ export interface TierLimits {
 export interface TierDetails extends TierLimits {}
 
 export interface UpdateTierLimitsRequest {
-  singleTransaction?: number;
-  dailyTransaction?: number;
-  monthlyTransaction?: number;
+  minimumDeposit?: number;
   singleMint?: number;
   dailyMint?: number;
   monthlyMint?: number;

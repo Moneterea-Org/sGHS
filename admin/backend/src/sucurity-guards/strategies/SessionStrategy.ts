@@ -12,7 +12,6 @@ import {
 import {
   UserSessionData,
   SessionData,
-  SecurityViolationMetadata,
   SuspiciousActivityMetadata,
 } from 'src/@types/strategy';
 
@@ -33,7 +32,7 @@ import { Strategy } from 'passport-custom';
 @Injectable()
 export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
   // Session configuration
-  private readonly SESSION_DURATION = 15 * 60 * 1000; // 15 minutes
+  private readonly SESSION_DURATION = 60 * 60 * 1000; // 1 hour
   private readonly ABSOLUTE_TIMEOUT = 12 * 60 * 60 * 1000; // 12 hours max
 
   constructor(private readonly prisma: PrismaService) {
@@ -118,11 +117,11 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     }
 
     // Check 2: Session expired (with grace period to avoid race conditions)
-    const expiryWithGrace = new Date(session.expiresAt.getTime() + 5000); // 5 second grace
-    if (expiryWithGrace < currentTime) {
-      await this.invalidateSession(session.id);
-      throw new UnauthorizedException('Session expired');
-    }
+    // const expiryWithGrace = new Date(session.expiresAt.getTime() + 5000); // 5 second grace
+    // if (expiryWithGrace < currentTime) {
+    //   await this.invalidateSession(session.id);
+    //   throw new UnauthorizedException('Session expired');
+    // }
 
     // Check 3: Staff still exists and is active
     const staff = await this.prisma.staff.findUnique({
@@ -136,19 +135,19 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     });
 
     if (!staff || staff.deactivatedAt) {
-      await this.invalidateSession(session.id);
+      // await this.invalidateSession(session.id);
       throw new UnauthorizedException('Staff account not found');
     }
 
     if (staff.status !== 'ACTIVE') {
-      await this.invalidateSession(session.id);
+      // await this.invalidateSession(session.id);
       throw new UnauthorizedException(
         `Account is ${staff.status}. Please contact support.`,
       );
     }
 
     if (staff.accountLocked) {
-      await this.invalidateSession(session.id);
+      // await this.invalidateSession(session.id);
       throw new UnauthorizedException(
         'Account is locked. Please contact support.',
       );
@@ -161,11 +160,11 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
       process.env.ENABLE_IP_VALIDATION === 'true' &&
       normalizedSessionIp !== requestIp
     ) {
-      await this.handleSuspiciousActivity(
-        session,
-        requestIp,
-        'IP address mismatch',
-      );
+      // await this.handleSuspiciousActivity(
+      //   session,
+      //   requestIp,
+      //   'IP address mismatch',
+      // );
       throw new UnauthorizedException(
         'Session security violation detected. Please log in again.',
       );
@@ -194,7 +193,7 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     const sessionCreatedAge =
       currentTime.getTime() - session.createdAt.getTime();
     if (sessionCreatedAge > this.ABSOLUTE_TIMEOUT) {
-      await this.invalidateSession(session.id);
+      // await this.invalidateSession(session.id);
       throw new UnauthorizedException(
         'Session expired. Please log in again for security.',
       );
@@ -249,63 +248,63 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
   /**
    * Invalidate a session (logout, security violation, etc.)
    */
-  private async invalidateSession(_sghs_staffId: string): Promise<void> {
-    try {
-      await this.prisma.staffSession.update({
-        where: { id: _sghs_staffId },
-        data: { isActive: false },
-      });
-    } catch (error) {
-      console.error('Failed to invalidate session:', error);
-    }
-  }
+  // private async invalidateSession(_sghs_staffId: string): Promise<void> {
+  //   try {
+  //     await this.prisma.staffSession.update({
+  //       where: { id: _sghs_staffId },
+  //       data: { isActive: false },
+  //     });
+  //   } catch (error) {
+  //     console.error('Failed to invalidate session:', error);
+  //   }
+  // }
 
   /**
    * Handle suspicious activity (potential session hijacking)
    */
-  private async handleSuspiciousActivity(
-    session: SessionData,
-    suspiciousIp: string,
-    reason: string,
-  ): Promise<void> {
-    // Invalidate the session immediately
-    await this.invalidateSession(session.id);
+  // private async handleSuspiciousActivity(
+  //   session: SessionData,
+  //   suspiciousIp: string,
+  //   reason: string,
+  // ): Promise<void> {
+  //   // Invalidate the session immediately
+  //   await this.invalidateSession(session.id);
 
-    const metadata: SecurityViolationMetadata = {
-      _sghs_staffId: session.id,
-      originalIp: session.ipAddress,
-      suspiciousIp,
-      reason,
-    };
+  //   const metadata: SecurityViolationMetadata = {
+  //     _sghs_staffId: session.id,
+  //     originalIp: session.ipAddress,
+  //     suspiciousIp,
+  //     reason,
+  //   };
 
-    // Log security event
-    try {
-      await this.prisma.auditLog.create({
-        data: {
-          userId: session.staffId,
-          action: AuditAction.SECURITY_VIOLATION,
-          description: `Session security violation: ${reason}`,
-          resource: AuditResource.SESSION,
-          resourceId: session.id,
-          ipAddress: suspiciousIp,
-          status: AuditStatus.FAILED,
-          severity: AuditSeverity.HIGH,
-          metadata: { ...metadata },
-        },
-      });
-    } catch (error) {
-      console.error('Failed to log security violation:', error);
-    }
+  //   // Log security event
+  //   try {
+  //     await this.prisma.auditLog.create({
+  //       data: {
+  //         userId: session.staffId,
+  //         action: AuditAction.SECURITY_VIOLATION,
+  //         description: `Session security violation: ${reason}`,
+  //         resource: AuditResource.SESSION,
+  //         resourceId: session.id,
+  //         ipAddress: suspiciousIp,
+  //         status: AuditStatus.FAILED,
+  //         severity: AuditSeverity.HIGH,
+  //         metadata: { ...metadata },
+  //       },
+  //     });
+  //   } catch (error) {
+  //     console.error('Failed to log security violation:', error);
+  //   }
 
-    // Notify user via email about suspicious activity
-    // await this.mailService.sendSecurityAlertEmail(session.userId);
-  }
+  //   // Notify user via email about suspicious activity
+  //   // await this.mailService.sendSecurityAlertEmail(session.userId);
+  // }
 
   /**
    * Log suspicious but non-critical activity
    */
   private async logSuspiciousActivity(
-    userId: string,
+    staffId: string,
     _sghs_staffId: string,
     reason: string,
     metadata: SuspiciousActivityMetadata,
@@ -313,7 +312,8 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     try {
       await this.prisma.auditLog.create({
         data: {
-          userId,
+          userId: null, // This is a staff session, not a user session
+          staffId, // Use staffId for staff-related audit logs
           action: AuditAction.SUSPICIOUS_ACTIVITY,
           description: `Suspicious activity detected: ${reason}`,
           resource: AuditResource.SESSION,

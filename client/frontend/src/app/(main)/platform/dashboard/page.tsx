@@ -2,9 +2,11 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { getAuthUser, serverApi } from "@/middleware/auth-middleware";
-import { TransactionHistoryWithFiatAccount } from "@/types/user-stats";
-import { UserStats } from "@/types/user-stats";
 import type { ApiStatsResponse } from "@/services/user-stats.service";
+import {
+  TransactionHistoryWithFiatAccount,
+  UserStats,
+} from "@/types/user-stats";
 
 import { BalanceOverviewClient } from "./_components/balance-overview-client";
 import { QuickActions } from "./_components/quick-actions";
@@ -49,18 +51,21 @@ export default async function Page() {
       console.log("User balances:", balancesResponse.data);
 
       // Fetch recent transactions (limit to 3)
-      const transactionsResponse = await serverApi.get("/transactions/fiat/all", {
-        params: {
-          limit: 3,
-          offset: 0,
+      const transactionsResponse = await serverApi.get(
+        "/transactions/fiat/all",
+        {
+          params: {
+            limit: 3,
+            offset: 0,
+          },
+          headers: {
+            Cookie: `_sghs_userId=${sessionId}`,
+          },
         },
-        headers: {
-          Cookie: `_sghs_userId=${sessionId}`,
-        },
-      });
+      );
 
       console.log("Recent transactions:", transactionsResponse.data);
-      
+
       // Transform transactions to expected format
       if (transactionsResponse.data?.transactions) {
         const transactions = transactionsResponse.data.transactions;
@@ -68,9 +73,11 @@ export default async function Page() {
         const limit = transactionsResponse.data.limit || 3;
         const offset = transactionsResponse.data.offset || 0;
         const hasMore = offset + limit < total;
-        
+
         // Map status from API to expected format
-        const mapStatus = (status: string): "PENDING" | "COMPLETED" | "FAILED" | "CANCELLED" => {
+        const mapStatus = (
+          status: string,
+        ): "PENDING" | "COMPLETED" | "FAILED" | "CANCELLED" => {
           if (status === "POSTED") return "COMPLETED";
           if (status === "PENDING") return "PENDING";
           if (status === "FAILED") return "FAILED";
@@ -78,12 +85,13 @@ export default async function Page() {
           if (status === "COMPLETED") return "COMPLETED";
           return "COMPLETED"; // Default to completed for unknown statuses
         };
-        
+
         recentTransactions = {
           transactions: transactions.map((tx: any) => ({
             id: tx.id,
             type: tx.type as "DEPOSIT" | "WITHDRAWAL",
-            amount: typeof tx.amount === "number" ? tx.amount.toString() : tx.amount,
+            amount:
+              typeof tx.amount === "number" ? tx.amount.toString() : tx.amount,
             currency: tx.currency,
             balanceAfter: "0", // Not provided in new API response
             reference: tx.reference || tx.id,
@@ -92,7 +100,11 @@ export default async function Page() {
             fiatAccount: {
               name: tx.metadata?.fiatAccount?.accountName || "",
               provider: tx.metadata?.fiatAccount?.provider || "",
-              type: tx.metadata?.fiatAccount?.type || (tx.metadata?.paymentMethod === "BANK_TRANSFER" ? "BANK" : "MOMO"),
+              type:
+                tx.metadata?.fiatAccount?.type ||
+                (tx.metadata?.paymentMethod === "BANK_TRANSFER"
+                  ? "BANK"
+                  : "MOMO"),
             },
             createdAt: tx.createdAt,
             completedAt: null, // Not provided in new API response
@@ -114,24 +126,24 @@ export default async function Page() {
           Cookie: `_sghs_userId=${sessionId}`,
         },
       });
-      
+
       // Map API response to UserStats format
       if (statsResponse.data) {
         const apiStats = statsResponse.data;
-        
+
         // Store full stats response for real-time updates
         initialStats = apiStats;
-        
+
         // Use token balance from stats endpoint (more accurate)
         if (apiStats.token?.currentBalance !== undefined) {
           sGHSBalance = apiStats.token.currentBalance.toString();
         }
-        
+
         // Also use fiat balance from stats if available
         if (apiStats.fiat?.currentBalance !== undefined) {
           fiatBalance = apiStats.fiat.currentBalance.toString();
         }
-        
+
         userStats = {
           deposits: {
             total: apiStats.deposits?.total?.toString() || "0",
@@ -175,14 +187,14 @@ export default async function Page() {
 
         {/* Main Content */}
         <div className="space-y-16">
-          <BalanceOverviewClient 
+          <BalanceOverviewClient
             initialFiatBalance={fiatBalance}
             initialSGHSBalance={sGHSBalance}
             initialBalances={initialBalances}
             initialStats={initialStats}
           />
           <QuickActions />
-          <TransactionSummaryClient 
+          <TransactionSummaryClient
             initialTransactions={recentTransactions}
             initialStats={userStats}
           />

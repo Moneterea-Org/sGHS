@@ -1,7 +1,7 @@
-import { PendingVerification } from "@/app/(main)/platform/frontend/kyc-aml/pending-verifications/_components/schema";
 import { ApprovedVerification } from "@/app/(main)/platform/frontend/kyc-aml/approved-verifications/_components/schema";
 import { FailedVerification } from "@/app/(main)/platform/frontend/kyc-aml/failed-verifications/_components/schema";
 import { KycAmlOverview } from "@/app/(main)/platform/frontend/kyc-aml/overview/_components/schema";
+import { PendingVerification } from "@/app/(main)/platform/frontend/kyc-aml/pending-verifications/_components/schema";
 import api from "@/lib/axios";
 
 export interface KycDetails {
@@ -112,7 +112,6 @@ export interface ApproveRejectKycDto {
 }
 
 export const kycService = {
-
   // Get KYC/AML Overview data
   getKycAmlOverview: async (): Promise<KycAmlOverview> => {
     try {
@@ -133,13 +132,13 @@ export const kycService = {
           limit: 100, // Get all pending verifications
         },
       });
-      
+
       // The API returns { data: [...], pagination: {...}, filters: {...} }
       let result: PendingVerification[] = [];
-      
+
       if (Array.isArray(data)) {
         result = data;
-      } else if (data && typeof data === 'object') {
+      } else if (data && typeof data === "object") {
         // Check if data is wrapped in a property
         if (Array.isArray(data.data)) {
           result = data.data;
@@ -149,7 +148,7 @@ export const kycService = {
           result = data.results;
         }
       }
-      
+
       // Map "STANDARD" type to "INDIVIDUAL" to match the schema
       result = result.map((item: any) => {
         if (item.type === "STANDARD") {
@@ -157,7 +156,7 @@ export const kycService = {
         }
         return item;
       });
-      
+
       // Ensure we always return an array
       return Array.isArray(result) ? result : [];
     } catch (error) {
@@ -176,13 +175,13 @@ export const kycService = {
           limit: 100, // Get all approved verifications
         },
       });
-      
+
       // The API returns { data: [...], pagination: {...}, filters: {...} }
       let result: ApprovedVerification[] = [];
-      
+
       if (Array.isArray(data)) {
         result = data;
-      } else if (data && typeof data === 'object') {
+      } else if (data && typeof data === "object") {
         // Check if data is wrapped in a property
         if (Array.isArray(data.data)) {
           result = data.data;
@@ -192,7 +191,7 @@ export const kycService = {
           result = data.results;
         }
       }
-      
+
       // Map "STANDARD" type to "INDIVIDUAL" to match the schema
       result = result.map((item: any) => {
         if (item.type === "STANDARD") {
@@ -200,7 +199,7 @@ export const kycService = {
         }
         return item;
       });
-      
+
       // Ensure we always return an array
       return Array.isArray(result) ? result : [];
     } catch (error) {
@@ -219,13 +218,13 @@ export const kycService = {
           limit: 100, // Get all failed verifications
         },
       });
-      
+
       // The API returns { data: [...], pagination: {...}, filters: {...} }
       let result: FailedVerification[] = [];
-      
+
       if (Array.isArray(data)) {
         result = data;
-      } else if (data && typeof data === 'object') {
+      } else if (data && typeof data === "object") {
         // Check if data is wrapped in a property
         if (Array.isArray(data.data)) {
           result = data.data;
@@ -235,7 +234,7 @@ export const kycService = {
           result = data.results;
         }
       }
-      
+
       // Map "STANDARD" type to "INDIVIDUAL" to match the schema
       result = result.map((item: any) => {
         if (item.type === "STANDARD") {
@@ -243,7 +242,7 @@ export const kycService = {
         }
         return item;
       });
-      
+
       // Ensure we always return an array
       return Array.isArray(result) ? result : [];
     } catch (error) {
@@ -269,17 +268,17 @@ export const kycService = {
   // Note: The backend endpoint expects step and status, so we use the final step (approvalAudit)
   approveRejectKyc: async (
     verificationId: string,
-    decision: ApproveRejectKycDto
+    decision: ApproveRejectKycDto,
   ): Promise<{ message: string }> => {
     try {
       const { data } = await api.post(
-        `/kyc/staff/manual-review/${verificationId}`,
+        `/kyc/staff/review-step/${verificationId}`,
         {
           step: "approvalAudit", // Final step for overall approval
           status: decision.approved ? "COMPLETED" : "FAILED",
           reason: decision.reason,
           notes: decision.reviewNotes,
-        }
+        },
       );
       return data;
     } catch (error) {
@@ -294,7 +293,7 @@ export const kycService = {
     step: string,
     status: "COMPLETED" | "FAILED" | "IN_PROGRESS",
     reason?: string,
-    notes?: string
+    notes?: string,
   ): Promise<{ message: string }> => {
     try {
       const { data } = await api.post(
@@ -304,7 +303,7 @@ export const kycService = {
           status,
           reason,
           notes,
-        }
+        },
       );
       return data;
     } catch (error) {

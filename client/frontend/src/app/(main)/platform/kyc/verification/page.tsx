@@ -12,6 +12,9 @@ export default async function KYCVerificationPage() {
 
   const kycStatus = user.kycStatus?.toUpperCase();
 
+
+  console.log("KYC Status:", kycStatus);
+
   // Redirect VERIFIED/APPROVED users to dashboard (they don't need to access verification page)
   if (kycStatus === "VERIFIED" || kycStatus === "APPROVED") {
     redirect("/platform/dashboard");

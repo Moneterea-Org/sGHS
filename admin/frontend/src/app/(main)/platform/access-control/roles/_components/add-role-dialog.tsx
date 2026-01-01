@@ -30,6 +30,11 @@ export function AddRoleDialog({ onRoleAdded }: AddRoleDialogProps) {
   const { data: availablePermissions } = useAllPermissions();
   const createRoleMutation = useCreateRole();
 
+  // Filter out inactive permissions - only show Active permissions
+  const activePermissions = (availablePermissions ?? []).filter(
+    (p) => p.status === "Active"
+  );
+
   const [open, setOpen] = useState(false);
   const [formData, setFormData] = useState<AddRoleFormData>({
     name: "",
@@ -53,11 +58,22 @@ export function AddRoleDialog({ onRoleAdded }: AddRoleDialogProps) {
     }
 
     try {
+      // Filter out any inactive permissions as a safety check
+      const activePermissionIds = formData.permissions.filter((id) => {
+        const permission = activePermissions.find((p) => p.id === id);
+        return permission && permission.status === "Active";
+      });
+
+      if (activePermissionIds.length === 0) {
+        toast.error("At least one active permission must be selected");
+        return;
+      }
+
       // Call the backend API to create the role
       const newRole = await createRoleMutation.mutateAsync({
         name: formData.name,
         description: formData.description || undefined,
-        permissionIds: formData.permissions,
+        permissionIds: activePermissionIds,
       });
 
       // Notify parent component
@@ -99,7 +115,7 @@ export function AddRoleDialog({ onRoleAdded }: AddRoleDialogProps) {
   };
 
   const handleSelectAllResource = (resource: string) => {
-    const resourcePermissions = (availablePermissions ?? [])
+    const resourcePermissions = activePermissions
       .filter((p) => resource === "all" || p.resource === resource)
       .map((p) => p.id);
 
@@ -112,7 +128,7 @@ export function AddRoleDialog({ onRoleAdded }: AddRoleDialogProps) {
   };
 
   const handleDeselectAllResource = (resource: string) => {
-    const resourcePermissions = (availablePermissions ?? [])
+    const resourcePermissions = activePermissions
       .filter((p) => resource === "all" || p.resource === resource)
       .map((p) => p.id);
 
@@ -145,13 +161,13 @@ export function AddRoleDialog({ onRoleAdded }: AddRoleDialogProps) {
             formData={formData}
             onFormDataChange={handleFormDataChange}
             onClearPermissions={() => handleFormDataChange({ permissions: [] })}
-            availablePermissions={availablePermissions ?? []}
+            availablePermissions={activePermissions}
           />
 
           <Separator />
 
           <PermissionSelection
-            availablePermissions={availablePermissions ?? []}
+            availablePermissions={activePermissions}
             selectedPermissions={formData.permissions}
             isSystemRole={formData.type === "System"}
             onPermissionToggle={handlePermissionToggle}

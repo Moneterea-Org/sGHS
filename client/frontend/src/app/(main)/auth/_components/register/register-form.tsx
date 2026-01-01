@@ -141,6 +141,7 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
       // Access business-specific error fields safely
       const businessErrors = errors as Partial<
         Record<keyof BusinessSignupData, { message?: string }>
+      >;
 
       return !!(
         businessName &&
@@ -623,7 +624,7 @@ export function SignupForm({ className, ...props }: SignupFormProps) {
                                   className={cn(
                                     "pr-10",
                                     passwordMismatch &&
-                                      "border-destructive focus-visible:ring-destructive",
+                                    "border-destructive focus-visible:ring-destructive",
                                   )}
                                   onChange={(e) => {
                                     field.onChange(e);

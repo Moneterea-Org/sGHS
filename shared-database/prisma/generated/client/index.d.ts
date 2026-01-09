@@ -119,6 +119,11 @@ export type TokenTransaction = $Result.DefaultSelection<Prisma.$TokenTransaction
  */
 export type TokenBalance = $Result.DefaultSelection<Prisma.$TokenBalancePayload>
 /**
+ * Model TokenBalancePerChain
+ * 
+ */
+export type TokenBalancePerChain = $Result.DefaultSelection<Prisma.$TokenBalancePerChainPayload>
+/**
  * Model TokenLedgerEntry
  * 
  */
@@ -198,6 +203,31 @@ export type MfaSession = $Result.DefaultSelection<Prisma.$MfaSessionPayload>
  * 
  */
 export type EmailTemplate = $Result.DefaultSelection<Prisma.$EmailTemplatePayload>
+/**
+ * Model EmailProvider
+ * 
+ */
+export type EmailProvider = $Result.DefaultSelection<Prisma.$EmailProviderPayload>
+/**
+ * Model EmailSettings
+ * 
+ */
+export type EmailSettings = $Result.DefaultSelection<Prisma.$EmailSettingsPayload>
+/**
+ * Model BlockchainSettings
+ * 
+ */
+export type BlockchainSettings = $Result.DefaultSelection<Prisma.$BlockchainSettingsPayload>
+/**
+ * Model SmartContract
+ * 
+ */
+export type SmartContract = $Result.DefaultSelection<Prisma.$SmartContractPayload>
+/**
+ * Model ChainConfiguration
+ * 
+ */
+export type ChainConfiguration = $Result.DefaultSelection<Prisma.$ChainConfigurationPayload>
 
 /**
  * Enums
@@ -555,6 +585,7 @@ export type TransactionType = (typeof TransactionType)[keyof typeof TransactionT
 export const EmailTemplateType: {
   SIGNUP: 'SIGNUP',
   WELCOME: 'WELCOME',
+  EMAIL_VERIFICATION: 'EMAIL_VERIFICATION',
   PASSWORD_RESET: 'PASSWORD_RESET',
   ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
   PASSWORD_CHANGED: 'PASSWORD_CHANGED',
@@ -564,11 +595,41 @@ export const EmailTemplateType: {
   SECURITY_ALERT_WARNING: 'SECURITY_ALERT_WARNING',
   SECURITY_ALERT_CRITICAL: 'SECURITY_ALERT_CRITICAL',
   SUPER_ADMIN_LOGIN_NOTIFICATION: 'SUPER_ADMIN_LOGIN_NOTIFICATION',
+  NEW_LOGIN_ALERT: 'NEW_LOGIN_ALERT',
   SUSPICIOUS_ACTIVITY_ALERT: 'SUSPICIOUS_ACTIVITY_ALERT',
-  MFA_SETUP_REMINDER: 'MFA_SETUP_REMINDER'
+  MFA_SETUP_REMINDER: 'MFA_SETUP_REMINDER',
+  AUTH_OTP_CODE: 'AUTH_OTP_CODE',
+  AUTH_MAGIC_LINK: 'AUTH_MAGIC_LINK',
+  AUTH_DEVICE_VERIFY: 'AUTH_DEVICE_VERIFY',
+  KYC_SUBMISSION: 'KYC_SUBMISSION',
+  KYC_RESUBMISSION: 'KYC_RESUBMISSION',
+  KYC_APPROVAL: 'KYC_APPROVAL',
+  KYC_REJECTION: 'KYC_REJECTION',
+  KYC_ACTION_REQUIRED: 'KYC_ACTION_REQUIRED',
+  KYC_STEP_COMPLETED: 'KYC_STEP_COMPLETED',
+  KYC_STEP_FAILED: 'KYC_STEP_FAILED',
+  BUSINESS_KYC_SUBMISSION: 'BUSINESS_KYC_SUBMISSION',
+  BUSINESS_KYC_APPROVAL: 'BUSINESS_KYC_APPROVAL',
+  BUSINESS_KYC_REJECTION: 'BUSINESS_KYC_REJECTION',
+  FIAT_DEPOSIT_RECEIVED: 'FIAT_DEPOSIT_RECEIVED',
+  MINT_SUCCESS: 'MINT_SUCCESS',
+  REDEMPTION_INITIATED: 'REDEMPTION_INITIATED',
+  FIAT_DISBURSED: 'FIAT_DISBURSED',
+  MONTHLY_ATTESTATION: 'MONTHLY_ATTESTATION'
 };
 
 export type EmailTemplateType = (typeof EmailTemplateType)[keyof typeof EmailTemplateType]
+
+
+export const EmailProviderType: {
+  resend: 'resend',
+  sendgrid: 'sendgrid',
+  ses: 'ses',
+  mailgun: 'mailgun',
+  postmark: 'postmark'
+};
+
+export type EmailProviderType = (typeof EmailProviderType)[keyof typeof EmailProviderType]
 
 }
 
@@ -695,6 +756,10 @@ export const TransactionType: typeof $Enums.TransactionType
 export type EmailTemplateType = $Enums.EmailTemplateType
 
 export const EmailTemplateType: typeof $Enums.EmailTemplateType
+
+export type EmailProviderType = $Enums.EmailProviderType
+
+export const EmailProviderType: typeof $Enums.EmailProviderType
 
 /**
  * ##  Prisma Client ʲˢ
@@ -1025,6 +1090,16 @@ export class PrismaClient<
   get tokenBalance(): Prisma.TokenBalanceDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.tokenBalancePerChain`: Exposes CRUD operations for the **TokenBalancePerChain** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more TokenBalancePerChains
+    * const tokenBalancePerChains = await prisma.tokenBalancePerChain.findMany()
+    * ```
+    */
+  get tokenBalancePerChain(): Prisma.TokenBalancePerChainDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.tokenLedgerEntry`: Exposes CRUD operations for the **TokenLedgerEntry** model.
     * Example usage:
     * ```ts
@@ -1183,6 +1258,56 @@ export class PrismaClient<
     * ```
     */
   get emailTemplate(): Prisma.EmailTemplateDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.emailProvider`: Exposes CRUD operations for the **EmailProvider** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EmailProviders
+    * const emailProviders = await prisma.emailProvider.findMany()
+    * ```
+    */
+  get emailProvider(): Prisma.EmailProviderDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.emailSettings`: Exposes CRUD operations for the **EmailSettings** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EmailSettings
+    * const emailSettings = await prisma.emailSettings.findMany()
+    * ```
+    */
+  get emailSettings(): Prisma.EmailSettingsDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.blockchainSettings`: Exposes CRUD operations for the **BlockchainSettings** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more BlockchainSettings
+    * const blockchainSettings = await prisma.blockchainSettings.findMany()
+    * ```
+    */
+  get blockchainSettings(): Prisma.BlockchainSettingsDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.smartContract`: Exposes CRUD operations for the **SmartContract** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more SmartContracts
+    * const smartContracts = await prisma.smartContract.findMany()
+    * ```
+    */
+  get smartContract(): Prisma.SmartContractDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.chainConfiguration`: Exposes CRUD operations for the **ChainConfiguration** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ChainConfigurations
+    * const chainConfigurations = await prisma.chainConfiguration.findMany()
+    * ```
+    */
+  get chainConfiguration(): Prisma.ChainConfigurationDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -1645,6 +1770,7 @@ export namespace Prisma {
     FiatLedgerEntry: 'FiatLedgerEntry',
     TokenTransaction: 'TokenTransaction',
     TokenBalance: 'TokenBalance',
+    TokenBalancePerChain: 'TokenBalancePerChain',
     TokenLedgerEntry: 'TokenLedgerEntry',
     DepositTransaction: 'DepositTransaction',
     RedeemTransaction: 'RedeemTransaction',
@@ -1660,7 +1786,12 @@ export namespace Prisma {
     RefreshToken: 'RefreshToken',
     Session: 'Session',
     MfaSession: 'MfaSession',
-    EmailTemplate: 'EmailTemplate'
+    EmailTemplate: 'EmailTemplate',
+    EmailProvider: 'EmailProvider',
+    EmailSettings: 'EmailSettings',
+    BlockchainSettings: 'BlockchainSettings',
+    SmartContract: 'SmartContract',
+    ChainConfiguration: 'ChainConfiguration'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1679,7 +1810,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "staff" | "apiKey" | "staffDocument" | "role" | "permission" | "roleOnPermission" | "paymentAccount" | "newStaffToken" | "staffSession" | "staffMfaSession" | "securityPolicy" | "user" | "businessProfile" | "supportedBank" | "wallet" | "burnWallet" | "fiatAccount" | "fiatBalance" | "fiatLedgerEntry" | "tokenTransaction" | "tokenBalance" | "tokenLedgerEntry" | "depositTransaction" | "redeemTransaction" | "feeStructure" | "kycRecord" | "businessKycRecord" | "kycTierLimit" | "transactionLimits" | "loginAttempt" | "recentActivity" | "auditLog" | "signupToken" | "refreshToken" | "session" | "mfaSession" | "emailTemplate"
+      modelProps: "staff" | "apiKey" | "staffDocument" | "role" | "permission" | "roleOnPermission" | "paymentAccount" | "newStaffToken" | "staffSession" | "staffMfaSession" | "securityPolicy" | "user" | "businessProfile" | "supportedBank" | "wallet" | "burnWallet" | "fiatAccount" | "fiatBalance" | "fiatLedgerEntry" | "tokenTransaction" | "tokenBalance" | "tokenBalancePerChain" | "tokenLedgerEntry" | "depositTransaction" | "redeemTransaction" | "feeStructure" | "kycRecord" | "businessKycRecord" | "kycTierLimit" | "transactionLimits" | "loginAttempt" | "recentActivity" | "auditLog" | "signupToken" | "refreshToken" | "session" | "mfaSession" | "emailTemplate" | "emailProvider" | "emailSettings" | "blockchainSettings" | "smartContract" | "chainConfiguration"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -3237,6 +3368,80 @@ export namespace Prisma {
           }
         }
       }
+      TokenBalancePerChain: {
+        payload: Prisma.$TokenBalancePerChainPayload<ExtArgs>
+        fields: Prisma.TokenBalancePerChainFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.TokenBalancePerChainFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.TokenBalancePerChainFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload>
+          }
+          findFirst: {
+            args: Prisma.TokenBalancePerChainFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.TokenBalancePerChainFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload>
+          }
+          findMany: {
+            args: Prisma.TokenBalancePerChainFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload>[]
+          }
+          create: {
+            args: Prisma.TokenBalancePerChainCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload>
+          }
+          createMany: {
+            args: Prisma.TokenBalancePerChainCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.TokenBalancePerChainCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload>[]
+          }
+          delete: {
+            args: Prisma.TokenBalancePerChainDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload>
+          }
+          update: {
+            args: Prisma.TokenBalancePerChainUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload>
+          }
+          deleteMany: {
+            args: Prisma.TokenBalancePerChainDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.TokenBalancePerChainUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.TokenBalancePerChainUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload>[]
+          }
+          upsert: {
+            args: Prisma.TokenBalancePerChainUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TokenBalancePerChainPayload>
+          }
+          aggregate: {
+            args: Prisma.TokenBalancePerChainAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateTokenBalancePerChain>
+          }
+          groupBy: {
+            args: Prisma.TokenBalancePerChainGroupByArgs<ExtArgs>
+            result: $Utils.Optional<TokenBalancePerChainGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.TokenBalancePerChainCountArgs<ExtArgs>
+            result: $Utils.Optional<TokenBalancePerChainCountAggregateOutputType> | number
+          }
+        }
+      }
       TokenLedgerEntry: {
         payload: Prisma.$TokenLedgerEntryPayload<ExtArgs>
         fields: Prisma.TokenLedgerEntryFieldRefs
@@ -4421,6 +4626,376 @@ export namespace Prisma {
           }
         }
       }
+      EmailProvider: {
+        payload: Prisma.$EmailProviderPayload<ExtArgs>
+        fields: Prisma.EmailProviderFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EmailProviderFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EmailProviderFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload>
+          }
+          findFirst: {
+            args: Prisma.EmailProviderFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EmailProviderFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload>
+          }
+          findMany: {
+            args: Prisma.EmailProviderFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload>[]
+          }
+          create: {
+            args: Prisma.EmailProviderCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload>
+          }
+          createMany: {
+            args: Prisma.EmailProviderCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EmailProviderCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload>[]
+          }
+          delete: {
+            args: Prisma.EmailProviderDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload>
+          }
+          update: {
+            args: Prisma.EmailProviderUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload>
+          }
+          deleteMany: {
+            args: Prisma.EmailProviderDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EmailProviderUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EmailProviderUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload>[]
+          }
+          upsert: {
+            args: Prisma.EmailProviderUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailProviderPayload>
+          }
+          aggregate: {
+            args: Prisma.EmailProviderAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEmailProvider>
+          }
+          groupBy: {
+            args: Prisma.EmailProviderGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EmailProviderGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EmailProviderCountArgs<ExtArgs>
+            result: $Utils.Optional<EmailProviderCountAggregateOutputType> | number
+          }
+        }
+      }
+      EmailSettings: {
+        payload: Prisma.$EmailSettingsPayload<ExtArgs>
+        fields: Prisma.EmailSettingsFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EmailSettingsFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EmailSettingsFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload>
+          }
+          findFirst: {
+            args: Prisma.EmailSettingsFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EmailSettingsFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload>
+          }
+          findMany: {
+            args: Prisma.EmailSettingsFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload>[]
+          }
+          create: {
+            args: Prisma.EmailSettingsCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload>
+          }
+          createMany: {
+            args: Prisma.EmailSettingsCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EmailSettingsCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload>[]
+          }
+          delete: {
+            args: Prisma.EmailSettingsDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload>
+          }
+          update: {
+            args: Prisma.EmailSettingsUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload>
+          }
+          deleteMany: {
+            args: Prisma.EmailSettingsDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EmailSettingsUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EmailSettingsUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload>[]
+          }
+          upsert: {
+            args: Prisma.EmailSettingsUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailSettingsPayload>
+          }
+          aggregate: {
+            args: Prisma.EmailSettingsAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEmailSettings>
+          }
+          groupBy: {
+            args: Prisma.EmailSettingsGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EmailSettingsGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EmailSettingsCountArgs<ExtArgs>
+            result: $Utils.Optional<EmailSettingsCountAggregateOutputType> | number
+          }
+        }
+      }
+      BlockchainSettings: {
+        payload: Prisma.$BlockchainSettingsPayload<ExtArgs>
+        fields: Prisma.BlockchainSettingsFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.BlockchainSettingsFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.BlockchainSettingsFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload>
+          }
+          findFirst: {
+            args: Prisma.BlockchainSettingsFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.BlockchainSettingsFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload>
+          }
+          findMany: {
+            args: Prisma.BlockchainSettingsFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload>[]
+          }
+          create: {
+            args: Prisma.BlockchainSettingsCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload>
+          }
+          createMany: {
+            args: Prisma.BlockchainSettingsCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.BlockchainSettingsCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload>[]
+          }
+          delete: {
+            args: Prisma.BlockchainSettingsDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload>
+          }
+          update: {
+            args: Prisma.BlockchainSettingsUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload>
+          }
+          deleteMany: {
+            args: Prisma.BlockchainSettingsDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.BlockchainSettingsUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.BlockchainSettingsUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload>[]
+          }
+          upsert: {
+            args: Prisma.BlockchainSettingsUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$BlockchainSettingsPayload>
+          }
+          aggregate: {
+            args: Prisma.BlockchainSettingsAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateBlockchainSettings>
+          }
+          groupBy: {
+            args: Prisma.BlockchainSettingsGroupByArgs<ExtArgs>
+            result: $Utils.Optional<BlockchainSettingsGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.BlockchainSettingsCountArgs<ExtArgs>
+            result: $Utils.Optional<BlockchainSettingsCountAggregateOutputType> | number
+          }
+        }
+      }
+      SmartContract: {
+        payload: Prisma.$SmartContractPayload<ExtArgs>
+        fields: Prisma.SmartContractFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.SmartContractFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.SmartContractFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload>
+          }
+          findFirst: {
+            args: Prisma.SmartContractFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.SmartContractFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload>
+          }
+          findMany: {
+            args: Prisma.SmartContractFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload>[]
+          }
+          create: {
+            args: Prisma.SmartContractCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload>
+          }
+          createMany: {
+            args: Prisma.SmartContractCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.SmartContractCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload>[]
+          }
+          delete: {
+            args: Prisma.SmartContractDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload>
+          }
+          update: {
+            args: Prisma.SmartContractUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload>
+          }
+          deleteMany: {
+            args: Prisma.SmartContractDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.SmartContractUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.SmartContractUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload>[]
+          }
+          upsert: {
+            args: Prisma.SmartContractUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$SmartContractPayload>
+          }
+          aggregate: {
+            args: Prisma.SmartContractAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateSmartContract>
+          }
+          groupBy: {
+            args: Prisma.SmartContractGroupByArgs<ExtArgs>
+            result: $Utils.Optional<SmartContractGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.SmartContractCountArgs<ExtArgs>
+            result: $Utils.Optional<SmartContractCountAggregateOutputType> | number
+          }
+        }
+      }
+      ChainConfiguration: {
+        payload: Prisma.$ChainConfigurationPayload<ExtArgs>
+        fields: Prisma.ChainConfigurationFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ChainConfigurationFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ChainConfigurationFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload>
+          }
+          findFirst: {
+            args: Prisma.ChainConfigurationFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ChainConfigurationFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload>
+          }
+          findMany: {
+            args: Prisma.ChainConfigurationFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload>[]
+          }
+          create: {
+            args: Prisma.ChainConfigurationCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload>
+          }
+          createMany: {
+            args: Prisma.ChainConfigurationCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ChainConfigurationCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload>[]
+          }
+          delete: {
+            args: Prisma.ChainConfigurationDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload>
+          }
+          update: {
+            args: Prisma.ChainConfigurationUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload>
+          }
+          deleteMany: {
+            args: Prisma.ChainConfigurationDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ChainConfigurationUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ChainConfigurationUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload>[]
+          }
+          upsert: {
+            args: Prisma.ChainConfigurationUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ChainConfigurationPayload>
+          }
+          aggregate: {
+            args: Prisma.ChainConfigurationAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateChainConfiguration>
+          }
+          groupBy: {
+            args: Prisma.ChainConfigurationGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ChainConfigurationGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ChainConfigurationCountArgs<ExtArgs>
+            result: $Utils.Optional<ChainConfigurationCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -4538,6 +5113,7 @@ export namespace Prisma {
     fiatLedgerEntry?: FiatLedgerEntryOmit
     tokenTransaction?: TokenTransactionOmit
     tokenBalance?: TokenBalanceOmit
+    tokenBalancePerChain?: TokenBalancePerChainOmit
     tokenLedgerEntry?: TokenLedgerEntryOmit
     depositTransaction?: DepositTransactionOmit
     redeemTransaction?: RedeemTransactionOmit
@@ -4554,6 +5130,11 @@ export namespace Prisma {
     session?: SessionOmit
     mfaSession?: MfaSessionOmit
     emailTemplate?: EmailTemplateOmit
+    emailProvider?: EmailProviderOmit
+    emailSettings?: EmailSettingsOmit
+    blockchainSettings?: BlockchainSettingsOmit
+    smartContract?: SmartContractOmit
+    chainConfiguration?: ChainConfigurationOmit
   }
 
   /* Types for Logging */
@@ -4647,6 +5228,14 @@ export namespace Prisma {
     securityPolicies: number
     staffMfaSessions: number
     emailTemplates: number
+    emailProviders: number
+    emailSettings: number
+    blockchainSettingsCreated: number
+    blockchainSettingsUpdated: number
+    smartContractsCreated: number
+    smartContractsUpdated: number
+    chainConfigurationsCreated: number
+    chainConfigurationsUpdated: number
   }
 
   export type StaffCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -4663,6 +5252,14 @@ export namespace Prisma {
     securityPolicies?: boolean | StaffCountOutputTypeCountSecurityPoliciesArgs
     staffMfaSessions?: boolean | StaffCountOutputTypeCountStaffMfaSessionsArgs
     emailTemplates?: boolean | StaffCountOutputTypeCountEmailTemplatesArgs
+    emailProviders?: boolean | StaffCountOutputTypeCountEmailProvidersArgs
+    emailSettings?: boolean | StaffCountOutputTypeCountEmailSettingsArgs
+    blockchainSettingsCreated?: boolean | StaffCountOutputTypeCountBlockchainSettingsCreatedArgs
+    blockchainSettingsUpdated?: boolean | StaffCountOutputTypeCountBlockchainSettingsUpdatedArgs
+    smartContractsCreated?: boolean | StaffCountOutputTypeCountSmartContractsCreatedArgs
+    smartContractsUpdated?: boolean | StaffCountOutputTypeCountSmartContractsUpdatedArgs
+    chainConfigurationsCreated?: boolean | StaffCountOutputTypeCountChainConfigurationsCreatedArgs
+    chainConfigurationsUpdated?: boolean | StaffCountOutputTypeCountChainConfigurationsUpdatedArgs
   }
 
   // Custom InputTypes
@@ -4767,6 +5364,62 @@ export namespace Prisma {
     where?: EmailTemplateWhereInput
   }
 
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountEmailProvidersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EmailProviderWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountEmailSettingsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EmailSettingsWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountBlockchainSettingsCreatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BlockchainSettingsWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountBlockchainSettingsUpdatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BlockchainSettingsWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountSmartContractsCreatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SmartContractWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountSmartContractsUpdatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SmartContractWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountChainConfigurationsCreatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ChainConfigurationWhereInput
+  }
+
+  /**
+   * StaffCountOutputType without action
+   */
+  export type StaffCountOutputTypeCountChainConfigurationsUpdatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ChainConfigurationWhereInput
+  }
+
 
   /**
    * Count Type RoleCountOutputType
@@ -4845,6 +5498,7 @@ export namespace Prisma {
 
   export type UserCountOutputType = {
     kycRecords: number
+    tokenBalancePerChain: number
     wallets: number
     tokenTransactions: number
     fiatAccounts: number
@@ -4861,6 +5515,7 @@ export namespace Prisma {
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     kycRecords?: boolean | UserCountOutputTypeCountKycRecordsArgs
+    tokenBalancePerChain?: boolean | UserCountOutputTypeCountTokenBalancePerChainArgs
     wallets?: boolean | UserCountOutputTypeCountWalletsArgs
     tokenTransactions?: boolean | UserCountOutputTypeCountTokenTransactionsArgs
     fiatAccounts?: boolean | UserCountOutputTypeCountFiatAccountsArgs
@@ -4891,6 +5546,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountKycRecordsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: KycRecordWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountTokenBalancePerChainArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TokenBalancePerChainWhereInput
   }
 
   /**
@@ -5162,10 +5824,12 @@ export namespace Prisma {
 
   export type TokenBalanceCountOutputType = {
     ledgerEntries: number
+    perChainBalances: number
   }
 
   export type TokenBalanceCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     ledgerEntries?: boolean | TokenBalanceCountOutputTypeCountLedgerEntriesArgs
+    perChainBalances?: boolean | TokenBalanceCountOutputTypeCountPerChainBalancesArgs
   }
 
   // Custom InputTypes
@@ -5184,6 +5848,13 @@ export namespace Prisma {
    */
   export type TokenBalanceCountOutputTypeCountLedgerEntriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: TokenLedgerEntryWhereInput
+  }
+
+  /**
+   * TokenBalanceCountOutputType without action
+   */
+  export type TokenBalanceCountOutputTypeCountPerChainBalancesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TokenBalancePerChainWhereInput
   }
 
 
@@ -5840,6 +6511,14 @@ export namespace Prisma {
     securityPolicies?: boolean | Staff$securityPoliciesArgs<ExtArgs>
     staffMfaSessions?: boolean | Staff$staffMfaSessionsArgs<ExtArgs>
     emailTemplates?: boolean | Staff$emailTemplatesArgs<ExtArgs>
+    emailProviders?: boolean | Staff$emailProvidersArgs<ExtArgs>
+    emailSettings?: boolean | Staff$emailSettingsArgs<ExtArgs>
+    blockchainSettingsCreated?: boolean | Staff$blockchainSettingsCreatedArgs<ExtArgs>
+    blockchainSettingsUpdated?: boolean | Staff$blockchainSettingsUpdatedArgs<ExtArgs>
+    smartContractsCreated?: boolean | Staff$smartContractsCreatedArgs<ExtArgs>
+    smartContractsUpdated?: boolean | Staff$smartContractsUpdatedArgs<ExtArgs>
+    chainConfigurationsCreated?: boolean | Staff$chainConfigurationsCreatedArgs<ExtArgs>
+    chainConfigurationsUpdated?: boolean | Staff$chainConfigurationsUpdatedArgs<ExtArgs>
     _count?: boolean | StaffCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["staff"]>
 
@@ -6032,6 +6711,14 @@ export namespace Prisma {
     securityPolicies?: boolean | Staff$securityPoliciesArgs<ExtArgs>
     staffMfaSessions?: boolean | Staff$staffMfaSessionsArgs<ExtArgs>
     emailTemplates?: boolean | Staff$emailTemplatesArgs<ExtArgs>
+    emailProviders?: boolean | Staff$emailProvidersArgs<ExtArgs>
+    emailSettings?: boolean | Staff$emailSettingsArgs<ExtArgs>
+    blockchainSettingsCreated?: boolean | Staff$blockchainSettingsCreatedArgs<ExtArgs>
+    blockchainSettingsUpdated?: boolean | Staff$blockchainSettingsUpdatedArgs<ExtArgs>
+    smartContractsCreated?: boolean | Staff$smartContractsCreatedArgs<ExtArgs>
+    smartContractsUpdated?: boolean | Staff$smartContractsUpdatedArgs<ExtArgs>
+    chainConfigurationsCreated?: boolean | Staff$chainConfigurationsCreatedArgs<ExtArgs>
+    chainConfigurationsUpdated?: boolean | Staff$chainConfigurationsUpdatedArgs<ExtArgs>
     _count?: boolean | StaffCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type StaffIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -6061,6 +6748,14 @@ export namespace Prisma {
       securityPolicies: Prisma.$SecurityPolicyPayload<ExtArgs>[]
       staffMfaSessions: Prisma.$StaffMfaSessionPayload<ExtArgs>[]
       emailTemplates: Prisma.$EmailTemplatePayload<ExtArgs>[]
+      emailProviders: Prisma.$EmailProviderPayload<ExtArgs>[]
+      emailSettings: Prisma.$EmailSettingsPayload<ExtArgs>[]
+      blockchainSettingsCreated: Prisma.$BlockchainSettingsPayload<ExtArgs>[]
+      blockchainSettingsUpdated: Prisma.$BlockchainSettingsPayload<ExtArgs>[]
+      smartContractsCreated: Prisma.$SmartContractPayload<ExtArgs>[]
+      smartContractsUpdated: Prisma.$SmartContractPayload<ExtArgs>[]
+      chainConfigurationsCreated: Prisma.$ChainConfigurationPayload<ExtArgs>[]
+      chainConfigurationsUpdated: Prisma.$ChainConfigurationPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -6525,6 +7220,14 @@ export namespace Prisma {
     securityPolicies<T extends Staff$securityPoliciesArgs<ExtArgs> = {}>(args?: Subset<T, Staff$securityPoliciesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SecurityPolicyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     staffMfaSessions<T extends Staff$staffMfaSessionsArgs<ExtArgs> = {}>(args?: Subset<T, Staff$staffMfaSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StaffMfaSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     emailTemplates<T extends Staff$emailTemplatesArgs<ExtArgs> = {}>(args?: Subset<T, Staff$emailTemplatesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    emailProviders<T extends Staff$emailProvidersArgs<ExtArgs> = {}>(args?: Subset<T, Staff$emailProvidersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    emailSettings<T extends Staff$emailSettingsArgs<ExtArgs> = {}>(args?: Subset<T, Staff$emailSettingsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    blockchainSettingsCreated<T extends Staff$blockchainSettingsCreatedArgs<ExtArgs> = {}>(args?: Subset<T, Staff$blockchainSettingsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    blockchainSettingsUpdated<T extends Staff$blockchainSettingsUpdatedArgs<ExtArgs> = {}>(args?: Subset<T, Staff$blockchainSettingsUpdatedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    smartContractsCreated<T extends Staff$smartContractsCreatedArgs<ExtArgs> = {}>(args?: Subset<T, Staff$smartContractsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    smartContractsUpdated<T extends Staff$smartContractsUpdatedArgs<ExtArgs> = {}>(args?: Subset<T, Staff$smartContractsUpdatedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    chainConfigurationsCreated<T extends Staff$chainConfigurationsCreatedArgs<ExtArgs> = {}>(args?: Subset<T, Staff$chainConfigurationsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    chainConfigurationsUpdated<T extends Staff$chainConfigurationsUpdatedArgs<ExtArgs> = {}>(args?: Subset<T, Staff$chainConfigurationsUpdatedArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7350,6 +8053,198 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: EmailTemplateScalarFieldEnum | EmailTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.emailProviders
+   */
+  export type Staff$emailProvidersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    where?: EmailProviderWhereInput
+    orderBy?: EmailProviderOrderByWithRelationInput | EmailProviderOrderByWithRelationInput[]
+    cursor?: EmailProviderWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EmailProviderScalarFieldEnum | EmailProviderScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.emailSettings
+   */
+  export type Staff$emailSettingsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    where?: EmailSettingsWhereInput
+    orderBy?: EmailSettingsOrderByWithRelationInput | EmailSettingsOrderByWithRelationInput[]
+    cursor?: EmailSettingsWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EmailSettingsScalarFieldEnum | EmailSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.blockchainSettingsCreated
+   */
+  export type Staff$blockchainSettingsCreatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    where?: BlockchainSettingsWhereInput
+    orderBy?: BlockchainSettingsOrderByWithRelationInput | BlockchainSettingsOrderByWithRelationInput[]
+    cursor?: BlockchainSettingsWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: BlockchainSettingsScalarFieldEnum | BlockchainSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.blockchainSettingsUpdated
+   */
+  export type Staff$blockchainSettingsUpdatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    where?: BlockchainSettingsWhereInput
+    orderBy?: BlockchainSettingsOrderByWithRelationInput | BlockchainSettingsOrderByWithRelationInput[]
+    cursor?: BlockchainSettingsWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: BlockchainSettingsScalarFieldEnum | BlockchainSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.smartContractsCreated
+   */
+  export type Staff$smartContractsCreatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    where?: SmartContractWhereInput
+    orderBy?: SmartContractOrderByWithRelationInput | SmartContractOrderByWithRelationInput[]
+    cursor?: SmartContractWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SmartContractScalarFieldEnum | SmartContractScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.smartContractsUpdated
+   */
+  export type Staff$smartContractsUpdatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    where?: SmartContractWhereInput
+    orderBy?: SmartContractOrderByWithRelationInput | SmartContractOrderByWithRelationInput[]
+    cursor?: SmartContractWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: SmartContractScalarFieldEnum | SmartContractScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.chainConfigurationsCreated
+   */
+  export type Staff$chainConfigurationsCreatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    where?: ChainConfigurationWhereInput
+    orderBy?: ChainConfigurationOrderByWithRelationInput | ChainConfigurationOrderByWithRelationInput[]
+    cursor?: ChainConfigurationWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ChainConfigurationScalarFieldEnum | ChainConfigurationScalarFieldEnum[]
+  }
+
+  /**
+   * Staff.chainConfigurationsUpdated
+   */
+  export type Staff$chainConfigurationsUpdatedArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    where?: ChainConfigurationWhereInput
+    orderBy?: ChainConfigurationOrderByWithRelationInput | ChainConfigurationOrderByWithRelationInput[]
+    cursor?: ChainConfigurationWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ChainConfigurationScalarFieldEnum | ChainConfigurationScalarFieldEnum[]
   }
 
   /**
@@ -19939,6 +20834,7 @@ export namespace Prisma {
     kycTierLimit?: boolean | User$kycTierLimitArgs<ExtArgs>
     fiatBalance?: boolean | User$fiatBalanceArgs<ExtArgs>
     tokenBalance?: boolean | User$tokenBalanceArgs<ExtArgs>
+    tokenBalancePerChain?: boolean | User$tokenBalancePerChainArgs<ExtArgs>
     wallets?: boolean | User$walletsArgs<ExtArgs>
     tokenTransactions?: boolean | User$tokenTransactionsArgs<ExtArgs>
     fiatAccounts?: boolean | User$fiatAccountsArgs<ExtArgs>
@@ -20273,6 +21169,7 @@ export namespace Prisma {
     kycTierLimit?: boolean | User$kycTierLimitArgs<ExtArgs>
     fiatBalance?: boolean | User$fiatBalanceArgs<ExtArgs>
     tokenBalance?: boolean | User$tokenBalanceArgs<ExtArgs>
+    tokenBalancePerChain?: boolean | User$tokenBalancePerChainArgs<ExtArgs>
     wallets?: boolean | User$walletsArgs<ExtArgs>
     tokenTransactions?: boolean | User$tokenTransactionsArgs<ExtArgs>
     fiatAccounts?: boolean | User$fiatAccountsArgs<ExtArgs>
@@ -20306,6 +21203,7 @@ export namespace Prisma {
       kycTierLimit: Prisma.$KycTierLimitPayload<ExtArgs> | null
       fiatBalance: Prisma.$FiatBalancePayload<ExtArgs> | null
       tokenBalance: Prisma.$TokenBalancePayload<ExtArgs> | null
+      tokenBalancePerChain: Prisma.$TokenBalancePerChainPayload<ExtArgs>[]
       wallets: Prisma.$WalletPayload<ExtArgs>[]
       tokenTransactions: Prisma.$TokenTransactionPayload<ExtArgs>[]
       fiatAccounts: Prisma.$FiatAccountPayload<ExtArgs>[]
@@ -20820,6 +21718,7 @@ export namespace Prisma {
     kycTierLimit<T extends User$kycTierLimitArgs<ExtArgs> = {}>(args?: Subset<T, User$kycTierLimitArgs<ExtArgs>>): Prisma__KycTierLimitClient<$Result.GetResult<Prisma.$KycTierLimitPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     fiatBalance<T extends User$fiatBalanceArgs<ExtArgs> = {}>(args?: Subset<T, User$fiatBalanceArgs<ExtArgs>>): Prisma__FiatBalanceClient<$Result.GetResult<Prisma.$FiatBalancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     tokenBalance<T extends User$tokenBalanceArgs<ExtArgs> = {}>(args?: Subset<T, User$tokenBalanceArgs<ExtArgs>>): Prisma__TokenBalanceClient<$Result.GetResult<Prisma.$TokenBalancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    tokenBalancePerChain<T extends User$tokenBalancePerChainArgs<ExtArgs> = {}>(args?: Subset<T, User$tokenBalancePerChainArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     wallets<T extends User$walletsArgs<ExtArgs> = {}>(args?: Subset<T, User$walletsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WalletPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     tokenTransactions<T extends User$tokenTransactionsArgs<ExtArgs> = {}>(args?: Subset<T, User$tokenTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TokenTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     fiatAccounts<T extends User$fiatAccountsArgs<ExtArgs> = {}>(args?: Subset<T, User$fiatAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FiatAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -21458,6 +22357,30 @@ export namespace Prisma {
   }
 
   /**
+   * User.tokenBalancePerChain
+   */
+  export type User$tokenBalancePerChainArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    where?: TokenBalancePerChainWhereInput
+    orderBy?: TokenBalancePerChainOrderByWithRelationInput | TokenBalancePerChainOrderByWithRelationInput[]
+    cursor?: TokenBalancePerChainWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: TokenBalancePerChainScalarFieldEnum | TokenBalancePerChainScalarFieldEnum[]
+  }
+
+  /**
    * User.wallets
    */
   export type User$walletsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -22019,7 +22942,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: number
     numberOfUBOs: number
-    shareholders: number
     currentKycId: number
     kycStatus: number
     kycTier: number
@@ -22252,7 +23174,6 @@ export namespace Prisma {
     numberOfDirectors?: true
     beneficialOwners?: true
     numberOfUBOs?: true
-    shareholders?: true
     currentKycId?: true
     kycStatus?: true
     kycTier?: true
@@ -22414,7 +23335,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonValue
     numberOfUBOs: number
-    shareholders: JsonValue | null
     currentKycId: string | null
     kycStatus: $Enums.KycStatus
     kycTier: $Enums.KycTier
@@ -22508,7 +23428,6 @@ export namespace Prisma {
     numberOfDirectors?: boolean
     beneficialOwners?: boolean
     numberOfUBOs?: boolean
-    shareholders?: boolean
     currentKycId?: boolean
     kycStatus?: boolean
     kycTier?: boolean
@@ -22592,7 +23511,6 @@ export namespace Prisma {
     numberOfDirectors?: boolean
     beneficialOwners?: boolean
     numberOfUBOs?: boolean
-    shareholders?: boolean
     currentKycId?: boolean
     kycStatus?: boolean
     kycTier?: boolean
@@ -22669,7 +23587,6 @@ export namespace Prisma {
     numberOfDirectors?: boolean
     beneficialOwners?: boolean
     numberOfUBOs?: boolean
-    shareholders?: boolean
     currentKycId?: boolean
     kycStatus?: boolean
     kycTier?: boolean
@@ -22746,7 +23663,6 @@ export namespace Prisma {
     numberOfDirectors?: boolean
     beneficialOwners?: boolean
     numberOfUBOs?: boolean
-    shareholders?: boolean
     currentKycId?: boolean
     kycStatus?: boolean
     kycTier?: boolean
@@ -22772,7 +23688,7 @@ export namespace Prisma {
     verifiedBy?: boolean
   }
 
-  export type BusinessProfileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "businessName" | "tradingName" | "legalName" | "accountPicture" | "businessType" | "businessCategory" | "industry" | "industryCode" | "businessDescription" | "registrationNumber" | "registrationType" | "registrationDate" | "registrationCountry" | "registrationAuthority" | "tinNumber" | "vatNumber" | "socialSecurityNumber" | "tradingLicenseNumber" | "tradingLicenseExpiry" | "sectorLicenseNumber" | "sectorLicenseExpiry" | "yearEstablished" | "numberOfEmployees" | "annualRevenue" | "annualRevenueAmount" | "businessEmail" | "businessPhone" | "businessMobile" | "websiteUrl" | "registeredAddress" | "registeredCity" | "registeredRegion" | "registeredPostalCode" | "registeredCountry" | "registeredGPSAddress" | "operatingAddress" | "operatingCity" | "operatingRegion" | "operatingPostalCode" | "operatingGPSAddress" | "bankAccounts" | "mobileMoney" | "directors" | "numberOfDirectors" | "beneficialOwners" | "numberOfUBOs" | "shareholders" | "currentKycId" | "kycStatus" | "kycTier" | "kycVerifiedAt" | "kycExpiresAt" | "kycSubmittedAt" | "registrationVerified" | "directorKycComplete" | "uboKycComplete" | "addressVerified" | "businessActivityVerified" | "status" | "blacklisted" | "blacklistedReason" | "blacklistedAt" | "requiresApproval" | "approvalThreshold" | "multiSigEnabled" | "requiredSignatures" | "createdAt" | "updatedAt" | "createdBy" | "verifiedBy", ExtArgs["result"]["businessProfile"]>
+  export type BusinessProfileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "businessName" | "tradingName" | "legalName" | "accountPicture" | "businessType" | "businessCategory" | "industry" | "industryCode" | "businessDescription" | "registrationNumber" | "registrationType" | "registrationDate" | "registrationCountry" | "registrationAuthority" | "tinNumber" | "vatNumber" | "socialSecurityNumber" | "tradingLicenseNumber" | "tradingLicenseExpiry" | "sectorLicenseNumber" | "sectorLicenseExpiry" | "yearEstablished" | "numberOfEmployees" | "annualRevenue" | "annualRevenueAmount" | "businessEmail" | "businessPhone" | "businessMobile" | "websiteUrl" | "registeredAddress" | "registeredCity" | "registeredRegion" | "registeredPostalCode" | "registeredCountry" | "registeredGPSAddress" | "operatingAddress" | "operatingCity" | "operatingRegion" | "operatingPostalCode" | "operatingGPSAddress" | "bankAccounts" | "mobileMoney" | "directors" | "numberOfDirectors" | "beneficialOwners" | "numberOfUBOs" | "currentKycId" | "kycStatus" | "kycTier" | "kycVerifiedAt" | "kycExpiresAt" | "kycSubmittedAt" | "registrationVerified" | "directorKycComplete" | "uboKycComplete" | "addressVerified" | "businessActivityVerified" | "status" | "blacklisted" | "blacklistedReason" | "blacklistedAt" | "requiresApproval" | "approvalThreshold" | "multiSigEnabled" | "requiredSignatures" | "createdAt" | "updatedAt" | "createdBy" | "verifiedBy", ExtArgs["result"]["businessProfile"]>
   export type BusinessProfileInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     businessKyc?: boolean | BusinessProfile$businessKycArgs<ExtArgs>
     user?: boolean | UserDefaultArgs<ExtArgs>
@@ -22854,7 +23770,6 @@ export namespace Prisma {
       numberOfDirectors: number
       beneficialOwners: Prisma.JsonValue
       numberOfUBOs: number
-      shareholders: Prisma.JsonValue | null
       currentKycId: string | null
       kycStatus: $Enums.KycStatus
       kycTier: $Enums.KycTier
@@ -23357,7 +24272,6 @@ export namespace Prisma {
     readonly numberOfDirectors: FieldRef<"BusinessProfile", 'Int'>
     readonly beneficialOwners: FieldRef<"BusinessProfile", 'Json'>
     readonly numberOfUBOs: FieldRef<"BusinessProfile", 'Int'>
-    readonly shareholders: FieldRef<"BusinessProfile", 'Json'>
     readonly currentKycId: FieldRef<"BusinessProfile", 'String'>
     readonly kycStatus: FieldRef<"BusinessProfile", 'KycStatus'>
     readonly kycTier: FieldRef<"BusinessProfile", 'KycTier'>
@@ -26427,13 +27341,11 @@ export namespace Prisma {
   }
 
   export type BurnWalletAvgAggregateOutputType = {
-    keyVersion: number | null
     totalReceived: Decimal | null
     totalBurned: Decimal | null
   }
 
   export type BurnWalletSumAggregateOutputType = {
-    keyVersion: number | null
     totalReceived: Decimal | null
     totalBurned: Decimal | null
   }
@@ -26443,8 +27355,6 @@ export namespace Prisma {
     chainId: string | null
     chainName: string | null
     address: string | null
-    encryptedPrivateKey: string | null
-    keyVersion: number | null
     isActive: boolean | null
     purpose: string | null
     totalReceived: Decimal | null
@@ -26459,8 +27369,6 @@ export namespace Prisma {
     chainId: string | null
     chainName: string | null
     address: string | null
-    encryptedPrivateKey: string | null
-    keyVersion: number | null
     isActive: boolean | null
     purpose: string | null
     totalReceived: Decimal | null
@@ -26475,8 +27383,6 @@ export namespace Prisma {
     chainId: number
     chainName: number
     address: number
-    encryptedPrivateKey: number
-    keyVersion: number
     isActive: number
     purpose: number
     totalReceived: number
@@ -26489,13 +27395,11 @@ export namespace Prisma {
 
 
   export type BurnWalletAvgAggregateInputType = {
-    keyVersion?: true
     totalReceived?: true
     totalBurned?: true
   }
 
   export type BurnWalletSumAggregateInputType = {
-    keyVersion?: true
     totalReceived?: true
     totalBurned?: true
   }
@@ -26505,8 +27409,6 @@ export namespace Prisma {
     chainId?: true
     chainName?: true
     address?: true
-    encryptedPrivateKey?: true
-    keyVersion?: true
     isActive?: true
     purpose?: true
     totalReceived?: true
@@ -26521,8 +27423,6 @@ export namespace Prisma {
     chainId?: true
     chainName?: true
     address?: true
-    encryptedPrivateKey?: true
-    keyVersion?: true
     isActive?: true
     purpose?: true
     totalReceived?: true
@@ -26537,8 +27437,6 @@ export namespace Prisma {
     chainId?: true
     chainName?: true
     address?: true
-    encryptedPrivateKey?: true
-    keyVersion?: true
     isActive?: true
     purpose?: true
     totalReceived?: true
@@ -26640,8 +27538,6 @@ export namespace Prisma {
     chainId: string
     chainName: string
     address: string
-    encryptedPrivateKey: string
-    keyVersion: number
     isActive: boolean
     purpose: string
     totalReceived: Decimal
@@ -26675,8 +27571,6 @@ export namespace Prisma {
     chainId?: boolean
     chainName?: boolean
     address?: boolean
-    encryptedPrivateKey?: boolean
-    keyVersion?: boolean
     isActive?: boolean
     purpose?: boolean
     totalReceived?: boolean
@@ -26691,8 +27585,6 @@ export namespace Prisma {
     chainId?: boolean
     chainName?: boolean
     address?: boolean
-    encryptedPrivateKey?: boolean
-    keyVersion?: boolean
     isActive?: boolean
     purpose?: boolean
     totalReceived?: boolean
@@ -26707,8 +27599,6 @@ export namespace Prisma {
     chainId?: boolean
     chainName?: boolean
     address?: boolean
-    encryptedPrivateKey?: boolean
-    keyVersion?: boolean
     isActive?: boolean
     purpose?: boolean
     totalReceived?: boolean
@@ -26723,8 +27613,6 @@ export namespace Prisma {
     chainId?: boolean
     chainName?: boolean
     address?: boolean
-    encryptedPrivateKey?: boolean
-    keyVersion?: boolean
     isActive?: boolean
     purpose?: boolean
     totalReceived?: boolean
@@ -26734,7 +27622,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type BurnWalletOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chainId" | "chainName" | "address" | "encryptedPrivateKey" | "keyVersion" | "isActive" | "purpose" | "totalReceived" | "totalBurned" | "lastUsedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["burnWallet"]>
+  export type BurnWalletOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chainId" | "chainName" | "address" | "isActive" | "purpose" | "totalReceived" | "totalBurned" | "lastUsedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["burnWallet"]>
 
   export type $BurnWalletPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "BurnWallet"
@@ -26744,8 +27632,6 @@ export namespace Prisma {
       chainId: string
       chainName: string
       address: string
-      encryptedPrivateKey: string
-      keyVersion: number
       isActive: boolean
       purpose: string
       totalReceived: Prisma.Decimal
@@ -27180,8 +28066,6 @@ export namespace Prisma {
     readonly chainId: FieldRef<"BurnWallet", 'String'>
     readonly chainName: FieldRef<"BurnWallet", 'String'>
     readonly address: FieldRef<"BurnWallet", 'String'>
-    readonly encryptedPrivateKey: FieldRef<"BurnWallet", 'String'>
-    readonly keyVersion: FieldRef<"BurnWallet", 'Int'>
     readonly isActive: FieldRef<"BurnWallet", 'Boolean'>
     readonly purpose: FieldRef<"BurnWallet", 'String'>
     readonly totalReceived: FieldRef<"BurnWallet", 'Decimal'>
@@ -33542,6 +34426,7 @@ export namespace Prisma {
     updatedAt?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
     ledgerEntries?: boolean | TokenBalance$ledgerEntriesArgs<ExtArgs>
+    perChainBalances?: boolean | TokenBalance$perChainBalancesArgs<ExtArgs>
     _count?: boolean | TokenBalanceCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["tokenBalance"]>
 
@@ -33599,6 +34484,7 @@ export namespace Prisma {
   export type TokenBalanceInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     user?: boolean | UserDefaultArgs<ExtArgs>
     ledgerEntries?: boolean | TokenBalance$ledgerEntriesArgs<ExtArgs>
+    perChainBalances?: boolean | TokenBalance$perChainBalancesArgs<ExtArgs>
     _count?: boolean | TokenBalanceCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type TokenBalanceIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -33613,6 +34499,7 @@ export namespace Prisma {
     objects: {
       user: Prisma.$UserPayload<ExtArgs>
       ledgerEntries: Prisma.$TokenLedgerEntryPayload<ExtArgs>[]
+      perChainBalances: Prisma.$TokenBalancePerChainPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -34024,6 +34911,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     ledgerEntries<T extends TokenBalance$ledgerEntriesArgs<ExtArgs> = {}>(args?: Subset<T, TokenBalance$ledgerEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TokenLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    perChainBalances<T extends TokenBalance$perChainBalancesArgs<ExtArgs> = {}>(args?: Subset<T, TokenBalance$perChainBalancesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -34486,6 +35374,30 @@ export namespace Prisma {
   }
 
   /**
+   * TokenBalance.perChainBalances
+   */
+  export type TokenBalance$perChainBalancesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    where?: TokenBalancePerChainWhereInput
+    orderBy?: TokenBalancePerChainOrderByWithRelationInput | TokenBalancePerChainOrderByWithRelationInput[]
+    cursor?: TokenBalancePerChainWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: TokenBalancePerChainScalarFieldEnum | TokenBalancePerChainScalarFieldEnum[]
+  }
+
+  /**
    * TokenBalance without action
    */
   export type TokenBalanceDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -34501,6 +35413,1279 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: TokenBalanceInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model TokenBalancePerChain
+   */
+
+  export type AggregateTokenBalancePerChain = {
+    _count: TokenBalancePerChainCountAggregateOutputType | null
+    _avg: TokenBalancePerChainAvgAggregateOutputType | null
+    _sum: TokenBalancePerChainSumAggregateOutputType | null
+    _min: TokenBalancePerChainMinAggregateOutputType | null
+    _max: TokenBalancePerChainMaxAggregateOutputType | null
+  }
+
+  export type TokenBalancePerChainAvgAggregateOutputType = {
+    platformMinted: Decimal | null
+    platformBurned: Decimal | null
+    netPlatformBalance: Decimal | null
+    actualBalance: Decimal | null
+    lastSyncedBalance: Decimal | null
+    balanceDiscrepancy: Decimal | null
+    balanceVersion: number | null
+  }
+
+  export type TokenBalancePerChainSumAggregateOutputType = {
+    platformMinted: Decimal | null
+    platformBurned: Decimal | null
+    netPlatformBalance: Decimal | null
+    actualBalance: Decimal | null
+    lastSyncedBalance: Decimal | null
+    balanceDiscrepancy: Decimal | null
+    balanceVersion: number | null
+  }
+
+  export type TokenBalancePerChainMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    chainId: string | null
+    platformMinted: Decimal | null
+    platformBurned: Decimal | null
+    netPlatformBalance: Decimal | null
+    actualBalance: Decimal | null
+    lastSyncedAt: Date | null
+    lastSyncedBalance: Decimal | null
+    balanceDiscrepancy: Decimal | null
+    balanceVersion: number | null
+    lastTransactionAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    tokenBalanceId: string | null
+  }
+
+  export type TokenBalancePerChainMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    chainId: string | null
+    platformMinted: Decimal | null
+    platformBurned: Decimal | null
+    netPlatformBalance: Decimal | null
+    actualBalance: Decimal | null
+    lastSyncedAt: Date | null
+    lastSyncedBalance: Decimal | null
+    balanceDiscrepancy: Decimal | null
+    balanceVersion: number | null
+    lastTransactionAt: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    tokenBalanceId: string | null
+  }
+
+  export type TokenBalancePerChainCountAggregateOutputType = {
+    id: number
+    userId: number
+    chainId: number
+    platformMinted: number
+    platformBurned: number
+    netPlatformBalance: number
+    actualBalance: number
+    lastSyncedAt: number
+    lastSyncedBalance: number
+    balanceDiscrepancy: number
+    balanceVersion: number
+    lastTransactionAt: number
+    createdAt: number
+    updatedAt: number
+    tokenBalanceId: number
+    _all: number
+  }
+
+
+  export type TokenBalancePerChainAvgAggregateInputType = {
+    platformMinted?: true
+    platformBurned?: true
+    netPlatformBalance?: true
+    actualBalance?: true
+    lastSyncedBalance?: true
+    balanceDiscrepancy?: true
+    balanceVersion?: true
+  }
+
+  export type TokenBalancePerChainSumAggregateInputType = {
+    platformMinted?: true
+    platformBurned?: true
+    netPlatformBalance?: true
+    actualBalance?: true
+    lastSyncedBalance?: true
+    balanceDiscrepancy?: true
+    balanceVersion?: true
+  }
+
+  export type TokenBalancePerChainMinAggregateInputType = {
+    id?: true
+    userId?: true
+    chainId?: true
+    platformMinted?: true
+    platformBurned?: true
+    netPlatformBalance?: true
+    actualBalance?: true
+    lastSyncedAt?: true
+    lastSyncedBalance?: true
+    balanceDiscrepancy?: true
+    balanceVersion?: true
+    lastTransactionAt?: true
+    createdAt?: true
+    updatedAt?: true
+    tokenBalanceId?: true
+  }
+
+  export type TokenBalancePerChainMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    chainId?: true
+    platformMinted?: true
+    platformBurned?: true
+    netPlatformBalance?: true
+    actualBalance?: true
+    lastSyncedAt?: true
+    lastSyncedBalance?: true
+    balanceDiscrepancy?: true
+    balanceVersion?: true
+    lastTransactionAt?: true
+    createdAt?: true
+    updatedAt?: true
+    tokenBalanceId?: true
+  }
+
+  export type TokenBalancePerChainCountAggregateInputType = {
+    id?: true
+    userId?: true
+    chainId?: true
+    platformMinted?: true
+    platformBurned?: true
+    netPlatformBalance?: true
+    actualBalance?: true
+    lastSyncedAt?: true
+    lastSyncedBalance?: true
+    balanceDiscrepancy?: true
+    balanceVersion?: true
+    lastTransactionAt?: true
+    createdAt?: true
+    updatedAt?: true
+    tokenBalanceId?: true
+    _all?: true
+  }
+
+  export type TokenBalancePerChainAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which TokenBalancePerChain to aggregate.
+     */
+    where?: TokenBalancePerChainWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TokenBalancePerChains to fetch.
+     */
+    orderBy?: TokenBalancePerChainOrderByWithRelationInput | TokenBalancePerChainOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: TokenBalancePerChainWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TokenBalancePerChains from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TokenBalancePerChains.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned TokenBalancePerChains
+    **/
+    _count?: true | TokenBalancePerChainCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: TokenBalancePerChainAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: TokenBalancePerChainSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: TokenBalancePerChainMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: TokenBalancePerChainMaxAggregateInputType
+  }
+
+  export type GetTokenBalancePerChainAggregateType<T extends TokenBalancePerChainAggregateArgs> = {
+        [P in keyof T & keyof AggregateTokenBalancePerChain]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateTokenBalancePerChain[P]>
+      : GetScalarType<T[P], AggregateTokenBalancePerChain[P]>
+  }
+
+
+
+
+  export type TokenBalancePerChainGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TokenBalancePerChainWhereInput
+    orderBy?: TokenBalancePerChainOrderByWithAggregationInput | TokenBalancePerChainOrderByWithAggregationInput[]
+    by: TokenBalancePerChainScalarFieldEnum[] | TokenBalancePerChainScalarFieldEnum
+    having?: TokenBalancePerChainScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: TokenBalancePerChainCountAggregateInputType | true
+    _avg?: TokenBalancePerChainAvgAggregateInputType
+    _sum?: TokenBalancePerChainSumAggregateInputType
+    _min?: TokenBalancePerChainMinAggregateInputType
+    _max?: TokenBalancePerChainMaxAggregateInputType
+  }
+
+  export type TokenBalancePerChainGroupByOutputType = {
+    id: string
+    userId: string
+    chainId: string
+    platformMinted: Decimal
+    platformBurned: Decimal
+    netPlatformBalance: Decimal
+    actualBalance: Decimal
+    lastSyncedAt: Date | null
+    lastSyncedBalance: Decimal | null
+    balanceDiscrepancy: Decimal
+    balanceVersion: number
+    lastTransactionAt: Date | null
+    createdAt: Date
+    updatedAt: Date
+    tokenBalanceId: string | null
+    _count: TokenBalancePerChainCountAggregateOutputType | null
+    _avg: TokenBalancePerChainAvgAggregateOutputType | null
+    _sum: TokenBalancePerChainSumAggregateOutputType | null
+    _min: TokenBalancePerChainMinAggregateOutputType | null
+    _max: TokenBalancePerChainMaxAggregateOutputType | null
+  }
+
+  type GetTokenBalancePerChainGroupByPayload<T extends TokenBalancePerChainGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<TokenBalancePerChainGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof TokenBalancePerChainGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], TokenBalancePerChainGroupByOutputType[P]>
+            : GetScalarType<T[P], TokenBalancePerChainGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type TokenBalancePerChainSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    chainId?: boolean
+    platformMinted?: boolean
+    platformBurned?: boolean
+    netPlatformBalance?: boolean
+    actualBalance?: boolean
+    lastSyncedAt?: boolean
+    lastSyncedBalance?: boolean
+    balanceDiscrepancy?: boolean
+    balanceVersion?: boolean
+    lastTransactionAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    tokenBalanceId?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    tokenBalance?: boolean | TokenBalancePerChain$tokenBalanceArgs<ExtArgs>
+  }, ExtArgs["result"]["tokenBalancePerChain"]>
+
+  export type TokenBalancePerChainSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    chainId?: boolean
+    platformMinted?: boolean
+    platformBurned?: boolean
+    netPlatformBalance?: boolean
+    actualBalance?: boolean
+    lastSyncedAt?: boolean
+    lastSyncedBalance?: boolean
+    balanceDiscrepancy?: boolean
+    balanceVersion?: boolean
+    lastTransactionAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    tokenBalanceId?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    tokenBalance?: boolean | TokenBalancePerChain$tokenBalanceArgs<ExtArgs>
+  }, ExtArgs["result"]["tokenBalancePerChain"]>
+
+  export type TokenBalancePerChainSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    chainId?: boolean
+    platformMinted?: boolean
+    platformBurned?: boolean
+    netPlatformBalance?: boolean
+    actualBalance?: boolean
+    lastSyncedAt?: boolean
+    lastSyncedBalance?: boolean
+    balanceDiscrepancy?: boolean
+    balanceVersion?: boolean
+    lastTransactionAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    tokenBalanceId?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    tokenBalance?: boolean | TokenBalancePerChain$tokenBalanceArgs<ExtArgs>
+  }, ExtArgs["result"]["tokenBalancePerChain"]>
+
+  export type TokenBalancePerChainSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    chainId?: boolean
+    platformMinted?: boolean
+    platformBurned?: boolean
+    netPlatformBalance?: boolean
+    actualBalance?: boolean
+    lastSyncedAt?: boolean
+    lastSyncedBalance?: boolean
+    balanceDiscrepancy?: boolean
+    balanceVersion?: boolean
+    lastTransactionAt?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    tokenBalanceId?: boolean
+  }
+
+  export type TokenBalancePerChainOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "chainId" | "platformMinted" | "platformBurned" | "netPlatformBalance" | "actualBalance" | "lastSyncedAt" | "lastSyncedBalance" | "balanceDiscrepancy" | "balanceVersion" | "lastTransactionAt" | "createdAt" | "updatedAt" | "tokenBalanceId", ExtArgs["result"]["tokenBalancePerChain"]>
+  export type TokenBalancePerChainInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    tokenBalance?: boolean | TokenBalancePerChain$tokenBalanceArgs<ExtArgs>
+  }
+  export type TokenBalancePerChainIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    tokenBalance?: boolean | TokenBalancePerChain$tokenBalanceArgs<ExtArgs>
+  }
+  export type TokenBalancePerChainIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+    tokenBalance?: boolean | TokenBalancePerChain$tokenBalanceArgs<ExtArgs>
+  }
+
+  export type $TokenBalancePerChainPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "TokenBalancePerChain"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+      tokenBalance: Prisma.$TokenBalancePayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      chainId: string
+      platformMinted: Prisma.Decimal
+      platformBurned: Prisma.Decimal
+      netPlatformBalance: Prisma.Decimal
+      actualBalance: Prisma.Decimal
+      lastSyncedAt: Date | null
+      lastSyncedBalance: Prisma.Decimal | null
+      balanceDiscrepancy: Prisma.Decimal
+      balanceVersion: number
+      lastTransactionAt: Date | null
+      createdAt: Date
+      updatedAt: Date
+      tokenBalanceId: string | null
+    }, ExtArgs["result"]["tokenBalancePerChain"]>
+    composites: {}
+  }
+
+  type TokenBalancePerChainGetPayload<S extends boolean | null | undefined | TokenBalancePerChainDefaultArgs> = $Result.GetResult<Prisma.$TokenBalancePerChainPayload, S>
+
+  type TokenBalancePerChainCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<TokenBalancePerChainFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: TokenBalancePerChainCountAggregateInputType | true
+    }
+
+  export interface TokenBalancePerChainDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['TokenBalancePerChain'], meta: { name: 'TokenBalancePerChain' } }
+    /**
+     * Find zero or one TokenBalancePerChain that matches the filter.
+     * @param {TokenBalancePerChainFindUniqueArgs} args - Arguments to find a TokenBalancePerChain
+     * @example
+     * // Get one TokenBalancePerChain
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends TokenBalancePerChainFindUniqueArgs>(args: SelectSubset<T, TokenBalancePerChainFindUniqueArgs<ExtArgs>>): Prisma__TokenBalancePerChainClient<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one TokenBalancePerChain that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {TokenBalancePerChainFindUniqueOrThrowArgs} args - Arguments to find a TokenBalancePerChain
+     * @example
+     * // Get one TokenBalancePerChain
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends TokenBalancePerChainFindUniqueOrThrowArgs>(args: SelectSubset<T, TokenBalancePerChainFindUniqueOrThrowArgs<ExtArgs>>): Prisma__TokenBalancePerChainClient<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first TokenBalancePerChain that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TokenBalancePerChainFindFirstArgs} args - Arguments to find a TokenBalancePerChain
+     * @example
+     * // Get one TokenBalancePerChain
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends TokenBalancePerChainFindFirstArgs>(args?: SelectSubset<T, TokenBalancePerChainFindFirstArgs<ExtArgs>>): Prisma__TokenBalancePerChainClient<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first TokenBalancePerChain that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TokenBalancePerChainFindFirstOrThrowArgs} args - Arguments to find a TokenBalancePerChain
+     * @example
+     * // Get one TokenBalancePerChain
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends TokenBalancePerChainFindFirstOrThrowArgs>(args?: SelectSubset<T, TokenBalancePerChainFindFirstOrThrowArgs<ExtArgs>>): Prisma__TokenBalancePerChainClient<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more TokenBalancePerChains that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TokenBalancePerChainFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all TokenBalancePerChains
+     * const tokenBalancePerChains = await prisma.tokenBalancePerChain.findMany()
+     * 
+     * // Get first 10 TokenBalancePerChains
+     * const tokenBalancePerChains = await prisma.tokenBalancePerChain.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const tokenBalancePerChainWithIdOnly = await prisma.tokenBalancePerChain.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends TokenBalancePerChainFindManyArgs>(args?: SelectSubset<T, TokenBalancePerChainFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a TokenBalancePerChain.
+     * @param {TokenBalancePerChainCreateArgs} args - Arguments to create a TokenBalancePerChain.
+     * @example
+     * // Create one TokenBalancePerChain
+     * const TokenBalancePerChain = await prisma.tokenBalancePerChain.create({
+     *   data: {
+     *     // ... data to create a TokenBalancePerChain
+     *   }
+     * })
+     * 
+     */
+    create<T extends TokenBalancePerChainCreateArgs>(args: SelectSubset<T, TokenBalancePerChainCreateArgs<ExtArgs>>): Prisma__TokenBalancePerChainClient<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many TokenBalancePerChains.
+     * @param {TokenBalancePerChainCreateManyArgs} args - Arguments to create many TokenBalancePerChains.
+     * @example
+     * // Create many TokenBalancePerChains
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends TokenBalancePerChainCreateManyArgs>(args?: SelectSubset<T, TokenBalancePerChainCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many TokenBalancePerChains and returns the data saved in the database.
+     * @param {TokenBalancePerChainCreateManyAndReturnArgs} args - Arguments to create many TokenBalancePerChains.
+     * @example
+     * // Create many TokenBalancePerChains
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many TokenBalancePerChains and only return the `id`
+     * const tokenBalancePerChainWithIdOnly = await prisma.tokenBalancePerChain.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends TokenBalancePerChainCreateManyAndReturnArgs>(args?: SelectSubset<T, TokenBalancePerChainCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a TokenBalancePerChain.
+     * @param {TokenBalancePerChainDeleteArgs} args - Arguments to delete one TokenBalancePerChain.
+     * @example
+     * // Delete one TokenBalancePerChain
+     * const TokenBalancePerChain = await prisma.tokenBalancePerChain.delete({
+     *   where: {
+     *     // ... filter to delete one TokenBalancePerChain
+     *   }
+     * })
+     * 
+     */
+    delete<T extends TokenBalancePerChainDeleteArgs>(args: SelectSubset<T, TokenBalancePerChainDeleteArgs<ExtArgs>>): Prisma__TokenBalancePerChainClient<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one TokenBalancePerChain.
+     * @param {TokenBalancePerChainUpdateArgs} args - Arguments to update one TokenBalancePerChain.
+     * @example
+     * // Update one TokenBalancePerChain
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends TokenBalancePerChainUpdateArgs>(args: SelectSubset<T, TokenBalancePerChainUpdateArgs<ExtArgs>>): Prisma__TokenBalancePerChainClient<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more TokenBalancePerChains.
+     * @param {TokenBalancePerChainDeleteManyArgs} args - Arguments to filter TokenBalancePerChains to delete.
+     * @example
+     * // Delete a few TokenBalancePerChains
+     * const { count } = await prisma.tokenBalancePerChain.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends TokenBalancePerChainDeleteManyArgs>(args?: SelectSubset<T, TokenBalancePerChainDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more TokenBalancePerChains.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TokenBalancePerChainUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many TokenBalancePerChains
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends TokenBalancePerChainUpdateManyArgs>(args: SelectSubset<T, TokenBalancePerChainUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more TokenBalancePerChains and returns the data updated in the database.
+     * @param {TokenBalancePerChainUpdateManyAndReturnArgs} args - Arguments to update many TokenBalancePerChains.
+     * @example
+     * // Update many TokenBalancePerChains
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more TokenBalancePerChains and only return the `id`
+     * const tokenBalancePerChainWithIdOnly = await prisma.tokenBalancePerChain.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends TokenBalancePerChainUpdateManyAndReturnArgs>(args: SelectSubset<T, TokenBalancePerChainUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one TokenBalancePerChain.
+     * @param {TokenBalancePerChainUpsertArgs} args - Arguments to update or create a TokenBalancePerChain.
+     * @example
+     * // Update or create a TokenBalancePerChain
+     * const tokenBalancePerChain = await prisma.tokenBalancePerChain.upsert({
+     *   create: {
+     *     // ... data to create a TokenBalancePerChain
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the TokenBalancePerChain we want to update
+     *   }
+     * })
+     */
+    upsert<T extends TokenBalancePerChainUpsertArgs>(args: SelectSubset<T, TokenBalancePerChainUpsertArgs<ExtArgs>>): Prisma__TokenBalancePerChainClient<$Result.GetResult<Prisma.$TokenBalancePerChainPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of TokenBalancePerChains.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TokenBalancePerChainCountArgs} args - Arguments to filter TokenBalancePerChains to count.
+     * @example
+     * // Count the number of TokenBalancePerChains
+     * const count = await prisma.tokenBalancePerChain.count({
+     *   where: {
+     *     // ... the filter for the TokenBalancePerChains we want to count
+     *   }
+     * })
+    **/
+    count<T extends TokenBalancePerChainCountArgs>(
+      args?: Subset<T, TokenBalancePerChainCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], TokenBalancePerChainCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a TokenBalancePerChain.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TokenBalancePerChainAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends TokenBalancePerChainAggregateArgs>(args: Subset<T, TokenBalancePerChainAggregateArgs>): Prisma.PrismaPromise<GetTokenBalancePerChainAggregateType<T>>
+
+    /**
+     * Group by TokenBalancePerChain.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TokenBalancePerChainGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends TokenBalancePerChainGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: TokenBalancePerChainGroupByArgs['orderBy'] }
+        : { orderBy?: TokenBalancePerChainGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, TokenBalancePerChainGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetTokenBalancePerChainGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the TokenBalancePerChain model
+   */
+  readonly fields: TokenBalancePerChainFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for TokenBalancePerChain.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__TokenBalancePerChainClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    tokenBalance<T extends TokenBalancePerChain$tokenBalanceArgs<ExtArgs> = {}>(args?: Subset<T, TokenBalancePerChain$tokenBalanceArgs<ExtArgs>>): Prisma__TokenBalanceClient<$Result.GetResult<Prisma.$TokenBalancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the TokenBalancePerChain model
+   */
+  interface TokenBalancePerChainFieldRefs {
+    readonly id: FieldRef<"TokenBalancePerChain", 'String'>
+    readonly userId: FieldRef<"TokenBalancePerChain", 'String'>
+    readonly chainId: FieldRef<"TokenBalancePerChain", 'String'>
+    readonly platformMinted: FieldRef<"TokenBalancePerChain", 'Decimal'>
+    readonly platformBurned: FieldRef<"TokenBalancePerChain", 'Decimal'>
+    readonly netPlatformBalance: FieldRef<"TokenBalancePerChain", 'Decimal'>
+    readonly actualBalance: FieldRef<"TokenBalancePerChain", 'Decimal'>
+    readonly lastSyncedAt: FieldRef<"TokenBalancePerChain", 'DateTime'>
+    readonly lastSyncedBalance: FieldRef<"TokenBalancePerChain", 'Decimal'>
+    readonly balanceDiscrepancy: FieldRef<"TokenBalancePerChain", 'Decimal'>
+    readonly balanceVersion: FieldRef<"TokenBalancePerChain", 'Int'>
+    readonly lastTransactionAt: FieldRef<"TokenBalancePerChain", 'DateTime'>
+    readonly createdAt: FieldRef<"TokenBalancePerChain", 'DateTime'>
+    readonly updatedAt: FieldRef<"TokenBalancePerChain", 'DateTime'>
+    readonly tokenBalanceId: FieldRef<"TokenBalancePerChain", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * TokenBalancePerChain findUnique
+   */
+  export type TokenBalancePerChainFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    /**
+     * Filter, which TokenBalancePerChain to fetch.
+     */
+    where: TokenBalancePerChainWhereUniqueInput
+  }
+
+  /**
+   * TokenBalancePerChain findUniqueOrThrow
+   */
+  export type TokenBalancePerChainFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    /**
+     * Filter, which TokenBalancePerChain to fetch.
+     */
+    where: TokenBalancePerChainWhereUniqueInput
+  }
+
+  /**
+   * TokenBalancePerChain findFirst
+   */
+  export type TokenBalancePerChainFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    /**
+     * Filter, which TokenBalancePerChain to fetch.
+     */
+    where?: TokenBalancePerChainWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TokenBalancePerChains to fetch.
+     */
+    orderBy?: TokenBalancePerChainOrderByWithRelationInput | TokenBalancePerChainOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for TokenBalancePerChains.
+     */
+    cursor?: TokenBalancePerChainWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TokenBalancePerChains from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TokenBalancePerChains.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of TokenBalancePerChains.
+     */
+    distinct?: TokenBalancePerChainScalarFieldEnum | TokenBalancePerChainScalarFieldEnum[]
+  }
+
+  /**
+   * TokenBalancePerChain findFirstOrThrow
+   */
+  export type TokenBalancePerChainFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    /**
+     * Filter, which TokenBalancePerChain to fetch.
+     */
+    where?: TokenBalancePerChainWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TokenBalancePerChains to fetch.
+     */
+    orderBy?: TokenBalancePerChainOrderByWithRelationInput | TokenBalancePerChainOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for TokenBalancePerChains.
+     */
+    cursor?: TokenBalancePerChainWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TokenBalancePerChains from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TokenBalancePerChains.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of TokenBalancePerChains.
+     */
+    distinct?: TokenBalancePerChainScalarFieldEnum | TokenBalancePerChainScalarFieldEnum[]
+  }
+
+  /**
+   * TokenBalancePerChain findMany
+   */
+  export type TokenBalancePerChainFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    /**
+     * Filter, which TokenBalancePerChains to fetch.
+     */
+    where?: TokenBalancePerChainWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TokenBalancePerChains to fetch.
+     */
+    orderBy?: TokenBalancePerChainOrderByWithRelationInput | TokenBalancePerChainOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing TokenBalancePerChains.
+     */
+    cursor?: TokenBalancePerChainWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TokenBalancePerChains from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TokenBalancePerChains.
+     */
+    skip?: number
+    distinct?: TokenBalancePerChainScalarFieldEnum | TokenBalancePerChainScalarFieldEnum[]
+  }
+
+  /**
+   * TokenBalancePerChain create
+   */
+  export type TokenBalancePerChainCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    /**
+     * The data needed to create a TokenBalancePerChain.
+     */
+    data: XOR<TokenBalancePerChainCreateInput, TokenBalancePerChainUncheckedCreateInput>
+  }
+
+  /**
+   * TokenBalancePerChain createMany
+   */
+  export type TokenBalancePerChainCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many TokenBalancePerChains.
+     */
+    data: TokenBalancePerChainCreateManyInput | TokenBalancePerChainCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * TokenBalancePerChain createManyAndReturn
+   */
+  export type TokenBalancePerChainCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * The data used to create many TokenBalancePerChains.
+     */
+    data: TokenBalancePerChainCreateManyInput | TokenBalancePerChainCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * TokenBalancePerChain update
+   */
+  export type TokenBalancePerChainUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    /**
+     * The data needed to update a TokenBalancePerChain.
+     */
+    data: XOR<TokenBalancePerChainUpdateInput, TokenBalancePerChainUncheckedUpdateInput>
+    /**
+     * Choose, which TokenBalancePerChain to update.
+     */
+    where: TokenBalancePerChainWhereUniqueInput
+  }
+
+  /**
+   * TokenBalancePerChain updateMany
+   */
+  export type TokenBalancePerChainUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update TokenBalancePerChains.
+     */
+    data: XOR<TokenBalancePerChainUpdateManyMutationInput, TokenBalancePerChainUncheckedUpdateManyInput>
+    /**
+     * Filter which TokenBalancePerChains to update
+     */
+    where?: TokenBalancePerChainWhereInput
+    /**
+     * Limit how many TokenBalancePerChains to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * TokenBalancePerChain updateManyAndReturn
+   */
+  export type TokenBalancePerChainUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * The data used to update TokenBalancePerChains.
+     */
+    data: XOR<TokenBalancePerChainUpdateManyMutationInput, TokenBalancePerChainUncheckedUpdateManyInput>
+    /**
+     * Filter which TokenBalancePerChains to update
+     */
+    where?: TokenBalancePerChainWhereInput
+    /**
+     * Limit how many TokenBalancePerChains to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * TokenBalancePerChain upsert
+   */
+  export type TokenBalancePerChainUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    /**
+     * The filter to search for the TokenBalancePerChain to update in case it exists.
+     */
+    where: TokenBalancePerChainWhereUniqueInput
+    /**
+     * In case the TokenBalancePerChain found by the `where` argument doesn't exist, create a new TokenBalancePerChain with this data.
+     */
+    create: XOR<TokenBalancePerChainCreateInput, TokenBalancePerChainUncheckedCreateInput>
+    /**
+     * In case the TokenBalancePerChain was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<TokenBalancePerChainUpdateInput, TokenBalancePerChainUncheckedUpdateInput>
+  }
+
+  /**
+   * TokenBalancePerChain delete
+   */
+  export type TokenBalancePerChainDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
+    /**
+     * Filter which TokenBalancePerChain to delete.
+     */
+    where: TokenBalancePerChainWhereUniqueInput
+  }
+
+  /**
+   * TokenBalancePerChain deleteMany
+   */
+  export type TokenBalancePerChainDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which TokenBalancePerChains to delete
+     */
+    where?: TokenBalancePerChainWhereInput
+    /**
+     * Limit how many TokenBalancePerChains to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * TokenBalancePerChain.tokenBalance
+   */
+  export type TokenBalancePerChain$tokenBalanceArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalance
+     */
+    select?: TokenBalanceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalance
+     */
+    omit?: TokenBalanceOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalanceInclude<ExtArgs> | null
+    where?: TokenBalanceWhereInput
+  }
+
+  /**
+   * TokenBalancePerChain without action
+   */
+  export type TokenBalancePerChainDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TokenBalancePerChain
+     */
+    select?: TokenBalancePerChainSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TokenBalancePerChain
+     */
+    omit?: TokenBalancePerChainOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TokenBalancePerChainInclude<ExtArgs> | null
   }
 
 
@@ -41280,7 +43465,6 @@ export namespace Prisma {
     utilityBillUrl: string | null
     bankStatementUrl: string | null
     boardResolutionUrl: string | null
-    shareholderRegisterUrl: string | null
     representativeName: string | null
     representativePosition: string | null
     representativeIdType: string | null
@@ -41341,7 +43525,6 @@ export namespace Prisma {
     utilityBillUrl: string | null
     bankStatementUrl: string | null
     boardResolutionUrl: string | null
-    shareholderRegisterUrl: string | null
     representativeName: string | null
     representativePosition: string | null
     representativeIdType: string | null
@@ -41394,7 +43577,6 @@ export namespace Prisma {
     contactPhoneNumber: number
     sourceOfFunds: number
     directorsData: number
-    shareholdersData: number
     authorizedSignatoriesData: number
     certificateOfIncorporationUrl: number
     taxCertificateUrl: number
@@ -41405,7 +43587,6 @@ export namespace Prisma {
     utilityBillUrl: number
     bankStatementUrl: number
     boardResolutionUrl: number
-    shareholderRegisterUrl: number
     representativeName: number
     representativePosition: number
     representativeIdType: number
@@ -41477,7 +43658,6 @@ export namespace Prisma {
     utilityBillUrl?: true
     bankStatementUrl?: true
     boardResolutionUrl?: true
-    shareholderRegisterUrl?: true
     representativeName?: true
     representativePosition?: true
     representativeIdType?: true
@@ -41538,7 +43718,6 @@ export namespace Prisma {
     utilityBillUrl?: true
     bankStatementUrl?: true
     boardResolutionUrl?: true
-    shareholderRegisterUrl?: true
     representativeName?: true
     representativePosition?: true
     representativeIdType?: true
@@ -41591,7 +43770,6 @@ export namespace Prisma {
     contactPhoneNumber?: true
     sourceOfFunds?: true
     directorsData?: true
-    shareholdersData?: true
     authorizedSignatoriesData?: true
     certificateOfIncorporationUrl?: true
     taxCertificateUrl?: true
@@ -41602,7 +43780,6 @@ export namespace Prisma {
     utilityBillUrl?: true
     bankStatementUrl?: true
     boardResolutionUrl?: true
-    shareholderRegisterUrl?: true
     representativeName?: true
     representativePosition?: true
     representativeIdType?: true
@@ -41743,7 +43920,6 @@ export namespace Prisma {
     contactPhoneNumber: string | null
     sourceOfFunds: string | null
     directorsData: JsonValue | null
-    shareholdersData: JsonValue | null
     authorizedSignatoriesData: JsonValue | null
     certificateOfIncorporationUrl: string
     taxCertificateUrl: string
@@ -41754,7 +43930,6 @@ export namespace Prisma {
     utilityBillUrl: string | null
     bankStatementUrl: string | null
     boardResolutionUrl: string | null
-    shareholderRegisterUrl: string | null
     representativeName: string
     representativePosition: string
     representativeIdType: string
@@ -41827,7 +44002,6 @@ export namespace Prisma {
     contactPhoneNumber?: boolean
     sourceOfFunds?: boolean
     directorsData?: boolean
-    shareholdersData?: boolean
     authorizedSignatoriesData?: boolean
     certificateOfIncorporationUrl?: boolean
     taxCertificateUrl?: boolean
@@ -41838,7 +44012,6 @@ export namespace Prisma {
     utilityBillUrl?: boolean
     bankStatementUrl?: boolean
     boardResolutionUrl?: boolean
-    shareholderRegisterUrl?: boolean
     representativeName?: boolean
     representativePosition?: boolean
     representativeIdType?: boolean
@@ -41893,7 +44066,6 @@ export namespace Prisma {
     contactPhoneNumber?: boolean
     sourceOfFunds?: boolean
     directorsData?: boolean
-    shareholdersData?: boolean
     authorizedSignatoriesData?: boolean
     certificateOfIncorporationUrl?: boolean
     taxCertificateUrl?: boolean
@@ -41904,7 +44076,6 @@ export namespace Prisma {
     utilityBillUrl?: boolean
     bankStatementUrl?: boolean
     boardResolutionUrl?: boolean
-    shareholderRegisterUrl?: boolean
     representativeName?: boolean
     representativePosition?: boolean
     representativeIdType?: boolean
@@ -41959,7 +44130,6 @@ export namespace Prisma {
     contactPhoneNumber?: boolean
     sourceOfFunds?: boolean
     directorsData?: boolean
-    shareholdersData?: boolean
     authorizedSignatoriesData?: boolean
     certificateOfIncorporationUrl?: boolean
     taxCertificateUrl?: boolean
@@ -41970,7 +44140,6 @@ export namespace Prisma {
     utilityBillUrl?: boolean
     bankStatementUrl?: boolean
     boardResolutionUrl?: boolean
-    shareholderRegisterUrl?: boolean
     representativeName?: boolean
     representativePosition?: boolean
     representativeIdType?: boolean
@@ -42025,7 +44194,6 @@ export namespace Prisma {
     contactPhoneNumber?: boolean
     sourceOfFunds?: boolean
     directorsData?: boolean
-    shareholdersData?: boolean
     authorizedSignatoriesData?: boolean
     certificateOfIncorporationUrl?: boolean
     taxCertificateUrl?: boolean
@@ -42036,7 +44204,6 @@ export namespace Prisma {
     utilityBillUrl?: boolean
     bankStatementUrl?: boolean
     boardResolutionUrl?: boolean
-    shareholderRegisterUrl?: boolean
     representativeName?: boolean
     representativePosition?: boolean
     representativeIdType?: boolean
@@ -42077,7 +44244,7 @@ export namespace Prisma {
     reviewedBy?: boolean
   }
 
-  export type BusinessKycRecordOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "businessProfileId" | "legalEntityName" | "businessRegistrationNumber" | "businessType" | "taxIdentificationNumber" | "registeredAddress" | "operationalAddress" | "contactEmail" | "contactPhoneNumber" | "sourceOfFunds" | "directorsData" | "shareholdersData" | "authorizedSignatoriesData" | "certificateOfIncorporationUrl" | "taxCertificateUrl" | "articlesOfAssociationUrl" | "tradingLicenseUrl" | "sectorLicenseUrl" | "proofOfBusinessAddressUrl" | "utilityBillUrl" | "bankStatementUrl" | "boardResolutionUrl" | "shareholderRegisterUrl" | "representativeName" | "representativePosition" | "representativeIdType" | "representativeIdNumber" | "representativeIdFrontUrl" | "representativeIdBackUrl" | "representativeProofOfAuthorityUrl" | "beneficialOwnersData" | "businessRegistrationStatus" | "businessRegistrationCompletedAt" | "registrationVerified" | "companyDocumentsStatus" | "companyDocumentsCompletedAt" | "documentsVerified" | "directorsKycStatus" | "directorsKycCompletedAt" | "directorKycComplete" | "uboVerificationStatus" | "uboVerificationCompletedAt" | "uboKycComplete" | "businessAddressStatus" | "businessAddressCompletedAt" | "addressVerified" | "sanctionsScreeningStatus" | "sanctionsScreeningCompletedAt" | "sanctionsClean" | "businessActivityStatus" | "businessActivityCompletedAt" | "activityVerified" | "riskAssessmentStatus" | "riskAssessmentCompletedAt" | "riskScore" | "overallStatus" | "overallProgress" | "rejectionReason" | "submittedAt" | "reviewedAt" | "reviewedBy", ExtArgs["result"]["businessKycRecord"]>
+  export type BusinessKycRecordOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "businessProfileId" | "legalEntityName" | "businessRegistrationNumber" | "businessType" | "taxIdentificationNumber" | "registeredAddress" | "operationalAddress" | "contactEmail" | "contactPhoneNumber" | "sourceOfFunds" | "directorsData" | "authorizedSignatoriesData" | "certificateOfIncorporationUrl" | "taxCertificateUrl" | "articlesOfAssociationUrl" | "tradingLicenseUrl" | "sectorLicenseUrl" | "proofOfBusinessAddressUrl" | "utilityBillUrl" | "bankStatementUrl" | "boardResolutionUrl" | "representativeName" | "representativePosition" | "representativeIdType" | "representativeIdNumber" | "representativeIdFrontUrl" | "representativeIdBackUrl" | "representativeProofOfAuthorityUrl" | "beneficialOwnersData" | "businessRegistrationStatus" | "businessRegistrationCompletedAt" | "registrationVerified" | "companyDocumentsStatus" | "companyDocumentsCompletedAt" | "documentsVerified" | "directorsKycStatus" | "directorsKycCompletedAt" | "directorKycComplete" | "uboVerificationStatus" | "uboVerificationCompletedAt" | "uboKycComplete" | "businessAddressStatus" | "businessAddressCompletedAt" | "addressVerified" | "sanctionsScreeningStatus" | "sanctionsScreeningCompletedAt" | "sanctionsClean" | "businessActivityStatus" | "businessActivityCompletedAt" | "activityVerified" | "riskAssessmentStatus" | "riskAssessmentCompletedAt" | "riskScore" | "overallStatus" | "overallProgress" | "rejectionReason" | "submittedAt" | "reviewedAt" | "reviewedBy", ExtArgs["result"]["businessKycRecord"]>
   export type BusinessKycRecordInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     businessProfile?: boolean | BusinessProfileDefaultArgs<ExtArgs>
   }
@@ -42106,7 +44273,6 @@ export namespace Prisma {
       contactPhoneNumber: string | null
       sourceOfFunds: string | null
       directorsData: Prisma.JsonValue | null
-      shareholdersData: Prisma.JsonValue | null
       authorizedSignatoriesData: Prisma.JsonValue | null
       certificateOfIncorporationUrl: string
       taxCertificateUrl: string
@@ -42117,7 +44283,6 @@ export namespace Prisma {
       utilityBillUrl: string | null
       bankStatementUrl: string | null
       boardResolutionUrl: string | null
-      shareholderRegisterUrl: string | null
       representativeName: string
       representativePosition: string
       representativeIdType: string
@@ -42592,7 +44757,6 @@ export namespace Prisma {
     readonly contactPhoneNumber: FieldRef<"BusinessKycRecord", 'String'>
     readonly sourceOfFunds: FieldRef<"BusinessKycRecord", 'String'>
     readonly directorsData: FieldRef<"BusinessKycRecord", 'Json'>
-    readonly shareholdersData: FieldRef<"BusinessKycRecord", 'Json'>
     readonly authorizedSignatoriesData: FieldRef<"BusinessKycRecord", 'Json'>
     readonly certificateOfIncorporationUrl: FieldRef<"BusinessKycRecord", 'String'>
     readonly taxCertificateUrl: FieldRef<"BusinessKycRecord", 'String'>
@@ -42603,7 +44767,6 @@ export namespace Prisma {
     readonly utilityBillUrl: FieldRef<"BusinessKycRecord", 'String'>
     readonly bankStatementUrl: FieldRef<"BusinessKycRecord", 'String'>
     readonly boardResolutionUrl: FieldRef<"BusinessKycRecord", 'String'>
-    readonly shareholderRegisterUrl: FieldRef<"BusinessKycRecord", 'String'>
     readonly representativeName: FieldRef<"BusinessKycRecord", 'String'>
     readonly representativePosition: FieldRef<"BusinessKycRecord", 'String'>
     readonly representativeIdType: FieldRef<"BusinessKycRecord", 'String'>
@@ -53537,6 +55700,7 @@ export namespace Prisma {
     title: string | null
     subject: string | null
     content: string | null
+    description: string | null
     templateType: $Enums.EmailTemplateType | null
     isEnabled: boolean | null
     createdAt: Date | null
@@ -53549,6 +55713,7 @@ export namespace Prisma {
     title: string | null
     subject: string | null
     content: string | null
+    description: string | null
     templateType: $Enums.EmailTemplateType | null
     isEnabled: boolean | null
     createdAt: Date | null
@@ -53561,6 +55726,7 @@ export namespace Prisma {
     title: number
     subject: number
     content: number
+    description: number
     templateType: number
     isEnabled: number
     createdAt: number
@@ -53575,6 +55741,7 @@ export namespace Prisma {
     title?: true
     subject?: true
     content?: true
+    description?: true
     templateType?: true
     isEnabled?: true
     createdAt?: true
@@ -53587,6 +55754,7 @@ export namespace Prisma {
     title?: true
     subject?: true
     content?: true
+    description?: true
     templateType?: true
     isEnabled?: true
     createdAt?: true
@@ -53599,6 +55767,7 @@ export namespace Prisma {
     title?: true
     subject?: true
     content?: true
+    description?: true
     templateType?: true
     isEnabled?: true
     createdAt?: true
@@ -53684,6 +55853,7 @@ export namespace Prisma {
     title: string
     subject: string
     content: string
+    description: string | null
     templateType: $Enums.EmailTemplateType | null
     isEnabled: boolean
     createdAt: Date
@@ -53713,6 +55883,7 @@ export namespace Prisma {
     title?: boolean
     subject?: boolean
     content?: boolean
+    description?: boolean
     templateType?: boolean
     isEnabled?: boolean
     createdAt?: boolean
@@ -53726,6 +55897,7 @@ export namespace Prisma {
     title?: boolean
     subject?: boolean
     content?: boolean
+    description?: boolean
     templateType?: boolean
     isEnabled?: boolean
     createdAt?: boolean
@@ -53739,6 +55911,7 @@ export namespace Prisma {
     title?: boolean
     subject?: boolean
     content?: boolean
+    description?: boolean
     templateType?: boolean
     isEnabled?: boolean
     createdAt?: boolean
@@ -53752,6 +55925,7 @@ export namespace Prisma {
     title?: boolean
     subject?: boolean
     content?: boolean
+    description?: boolean
     templateType?: boolean
     isEnabled?: boolean
     createdAt?: boolean
@@ -53759,7 +55933,7 @@ export namespace Prisma {
     createdBy?: boolean
   }
 
-  export type EmailTemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "subject" | "content" | "templateType" | "isEnabled" | "createdAt" | "updatedAt" | "createdBy", ExtArgs["result"]["emailTemplate"]>
+  export type EmailTemplateOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "subject" | "content" | "description" | "templateType" | "isEnabled" | "createdAt" | "updatedAt" | "createdBy", ExtArgs["result"]["emailTemplate"]>
   export type EmailTemplateInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     creator?: boolean | StaffDefaultArgs<ExtArgs>
   }
@@ -53780,6 +55954,7 @@ export namespace Prisma {
       title: string
       subject: string
       content: string
+      description: string | null
       templateType: $Enums.EmailTemplateType | null
       isEnabled: boolean
       createdAt: Date
@@ -54213,6 +56388,7 @@ export namespace Prisma {
     readonly title: FieldRef<"EmailTemplate", 'String'>
     readonly subject: FieldRef<"EmailTemplate", 'String'>
     readonly content: FieldRef<"EmailTemplate", 'String'>
+    readonly description: FieldRef<"EmailTemplate", 'String'>
     readonly templateType: FieldRef<"EmailTemplate", 'EmailTemplateType'>
     readonly isEnabled: FieldRef<"EmailTemplate", 'Boolean'>
     readonly createdAt: FieldRef<"EmailTemplate", 'DateTime'>
@@ -54633,6 +56809,5949 @@ export namespace Prisma {
 
 
   /**
+   * Model EmailProvider
+   */
+
+  export type AggregateEmailProvider = {
+    _count: EmailProviderCountAggregateOutputType | null
+    _min: EmailProviderMinAggregateOutputType | null
+    _max: EmailProviderMaxAggregateOutputType | null
+  }
+
+  export type EmailProviderMinAggregateOutputType = {
+    id: string | null
+    provider: $Enums.EmailProviderType | null
+    apiKey: string | null
+    fromEmail: string | null
+    fromName: string | null
+    enabled: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+  }
+
+  export type EmailProviderMaxAggregateOutputType = {
+    id: string | null
+    provider: $Enums.EmailProviderType | null
+    apiKey: string | null
+    fromEmail: string | null
+    fromName: string | null
+    enabled: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+  }
+
+  export type EmailProviderCountAggregateOutputType = {
+    id: number
+    provider: number
+    apiKey: number
+    fromEmail: number
+    fromName: number
+    enabled: number
+    createdAt: number
+    updatedAt: number
+    createdBy: number
+    _all: number
+  }
+
+
+  export type EmailProviderMinAggregateInputType = {
+    id?: true
+    provider?: true
+    apiKey?: true
+    fromEmail?: true
+    fromName?: true
+    enabled?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+  }
+
+  export type EmailProviderMaxAggregateInputType = {
+    id?: true
+    provider?: true
+    apiKey?: true
+    fromEmail?: true
+    fromName?: true
+    enabled?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+  }
+
+  export type EmailProviderCountAggregateInputType = {
+    id?: true
+    provider?: true
+    apiKey?: true
+    fromEmail?: true
+    fromName?: true
+    enabled?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    _all?: true
+  }
+
+  export type EmailProviderAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailProvider to aggregate.
+     */
+    where?: EmailProviderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailProviders to fetch.
+     */
+    orderBy?: EmailProviderOrderByWithRelationInput | EmailProviderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EmailProviderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailProviders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailProviders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EmailProviders
+    **/
+    _count?: true | EmailProviderCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EmailProviderMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EmailProviderMaxAggregateInputType
+  }
+
+  export type GetEmailProviderAggregateType<T extends EmailProviderAggregateArgs> = {
+        [P in keyof T & keyof AggregateEmailProvider]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEmailProvider[P]>
+      : GetScalarType<T[P], AggregateEmailProvider[P]>
+  }
+
+
+
+
+  export type EmailProviderGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EmailProviderWhereInput
+    orderBy?: EmailProviderOrderByWithAggregationInput | EmailProviderOrderByWithAggregationInput[]
+    by: EmailProviderScalarFieldEnum[] | EmailProviderScalarFieldEnum
+    having?: EmailProviderScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EmailProviderCountAggregateInputType | true
+    _min?: EmailProviderMinAggregateInputType
+    _max?: EmailProviderMaxAggregateInputType
+  }
+
+  export type EmailProviderGroupByOutputType = {
+    id: string
+    provider: $Enums.EmailProviderType
+    apiKey: string
+    fromEmail: string
+    fromName: string
+    enabled: boolean
+    createdAt: Date
+    updatedAt: Date
+    createdBy: string
+    _count: EmailProviderCountAggregateOutputType | null
+    _min: EmailProviderMinAggregateOutputType | null
+    _max: EmailProviderMaxAggregateOutputType | null
+  }
+
+  type GetEmailProviderGroupByPayload<T extends EmailProviderGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EmailProviderGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EmailProviderGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EmailProviderGroupByOutputType[P]>
+            : GetScalarType<T[P], EmailProviderGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EmailProviderSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    provider?: boolean
+    apiKey?: boolean
+    fromEmail?: boolean
+    fromName?: boolean
+    enabled?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["emailProvider"]>
+
+  export type EmailProviderSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    provider?: boolean
+    apiKey?: boolean
+    fromEmail?: boolean
+    fromName?: boolean
+    enabled?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["emailProvider"]>
+
+  export type EmailProviderSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    provider?: boolean
+    apiKey?: boolean
+    fromEmail?: boolean
+    fromName?: boolean
+    enabled?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["emailProvider"]>
+
+  export type EmailProviderSelectScalar = {
+    id?: boolean
+    provider?: boolean
+    apiKey?: boolean
+    fromEmail?: boolean
+    fromName?: boolean
+    enabled?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+  }
+
+  export type EmailProviderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "provider" | "apiKey" | "fromEmail" | "fromName" | "enabled" | "createdAt" | "updatedAt" | "createdBy", ExtArgs["result"]["emailProvider"]>
+  export type EmailProviderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type EmailProviderIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type EmailProviderIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+
+  export type $EmailProviderPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EmailProvider"
+    objects: {
+      creator: Prisma.$StaffPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      provider: $Enums.EmailProviderType
+      apiKey: string
+      fromEmail: string
+      fromName: string
+      enabled: boolean
+      createdAt: Date
+      updatedAt: Date
+      createdBy: string
+    }, ExtArgs["result"]["emailProvider"]>
+    composites: {}
+  }
+
+  type EmailProviderGetPayload<S extends boolean | null | undefined | EmailProviderDefaultArgs> = $Result.GetResult<Prisma.$EmailProviderPayload, S>
+
+  type EmailProviderCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EmailProviderFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EmailProviderCountAggregateInputType | true
+    }
+
+  export interface EmailProviderDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EmailProvider'], meta: { name: 'EmailProvider' } }
+    /**
+     * Find zero or one EmailProvider that matches the filter.
+     * @param {EmailProviderFindUniqueArgs} args - Arguments to find a EmailProvider
+     * @example
+     * // Get one EmailProvider
+     * const emailProvider = await prisma.emailProvider.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EmailProviderFindUniqueArgs>(args: SelectSubset<T, EmailProviderFindUniqueArgs<ExtArgs>>): Prisma__EmailProviderClient<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EmailProvider that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EmailProviderFindUniqueOrThrowArgs} args - Arguments to find a EmailProvider
+     * @example
+     * // Get one EmailProvider
+     * const emailProvider = await prisma.emailProvider.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EmailProviderFindUniqueOrThrowArgs>(args: SelectSubset<T, EmailProviderFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EmailProviderClient<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EmailProvider that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailProviderFindFirstArgs} args - Arguments to find a EmailProvider
+     * @example
+     * // Get one EmailProvider
+     * const emailProvider = await prisma.emailProvider.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EmailProviderFindFirstArgs>(args?: SelectSubset<T, EmailProviderFindFirstArgs<ExtArgs>>): Prisma__EmailProviderClient<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EmailProvider that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailProviderFindFirstOrThrowArgs} args - Arguments to find a EmailProvider
+     * @example
+     * // Get one EmailProvider
+     * const emailProvider = await prisma.emailProvider.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EmailProviderFindFirstOrThrowArgs>(args?: SelectSubset<T, EmailProviderFindFirstOrThrowArgs<ExtArgs>>): Prisma__EmailProviderClient<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EmailProviders that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailProviderFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EmailProviders
+     * const emailProviders = await prisma.emailProvider.findMany()
+     * 
+     * // Get first 10 EmailProviders
+     * const emailProviders = await prisma.emailProvider.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const emailProviderWithIdOnly = await prisma.emailProvider.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EmailProviderFindManyArgs>(args?: SelectSubset<T, EmailProviderFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EmailProvider.
+     * @param {EmailProviderCreateArgs} args - Arguments to create a EmailProvider.
+     * @example
+     * // Create one EmailProvider
+     * const EmailProvider = await prisma.emailProvider.create({
+     *   data: {
+     *     // ... data to create a EmailProvider
+     *   }
+     * })
+     * 
+     */
+    create<T extends EmailProviderCreateArgs>(args: SelectSubset<T, EmailProviderCreateArgs<ExtArgs>>): Prisma__EmailProviderClient<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EmailProviders.
+     * @param {EmailProviderCreateManyArgs} args - Arguments to create many EmailProviders.
+     * @example
+     * // Create many EmailProviders
+     * const emailProvider = await prisma.emailProvider.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EmailProviderCreateManyArgs>(args?: SelectSubset<T, EmailProviderCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EmailProviders and returns the data saved in the database.
+     * @param {EmailProviderCreateManyAndReturnArgs} args - Arguments to create many EmailProviders.
+     * @example
+     * // Create many EmailProviders
+     * const emailProvider = await prisma.emailProvider.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EmailProviders and only return the `id`
+     * const emailProviderWithIdOnly = await prisma.emailProvider.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EmailProviderCreateManyAndReturnArgs>(args?: SelectSubset<T, EmailProviderCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EmailProvider.
+     * @param {EmailProviderDeleteArgs} args - Arguments to delete one EmailProvider.
+     * @example
+     * // Delete one EmailProvider
+     * const EmailProvider = await prisma.emailProvider.delete({
+     *   where: {
+     *     // ... filter to delete one EmailProvider
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EmailProviderDeleteArgs>(args: SelectSubset<T, EmailProviderDeleteArgs<ExtArgs>>): Prisma__EmailProviderClient<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EmailProvider.
+     * @param {EmailProviderUpdateArgs} args - Arguments to update one EmailProvider.
+     * @example
+     * // Update one EmailProvider
+     * const emailProvider = await prisma.emailProvider.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EmailProviderUpdateArgs>(args: SelectSubset<T, EmailProviderUpdateArgs<ExtArgs>>): Prisma__EmailProviderClient<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EmailProviders.
+     * @param {EmailProviderDeleteManyArgs} args - Arguments to filter EmailProviders to delete.
+     * @example
+     * // Delete a few EmailProviders
+     * const { count } = await prisma.emailProvider.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EmailProviderDeleteManyArgs>(args?: SelectSubset<T, EmailProviderDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EmailProviders.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailProviderUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EmailProviders
+     * const emailProvider = await prisma.emailProvider.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EmailProviderUpdateManyArgs>(args: SelectSubset<T, EmailProviderUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EmailProviders and returns the data updated in the database.
+     * @param {EmailProviderUpdateManyAndReturnArgs} args - Arguments to update many EmailProviders.
+     * @example
+     * // Update many EmailProviders
+     * const emailProvider = await prisma.emailProvider.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EmailProviders and only return the `id`
+     * const emailProviderWithIdOnly = await prisma.emailProvider.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EmailProviderUpdateManyAndReturnArgs>(args: SelectSubset<T, EmailProviderUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EmailProvider.
+     * @param {EmailProviderUpsertArgs} args - Arguments to update or create a EmailProvider.
+     * @example
+     * // Update or create a EmailProvider
+     * const emailProvider = await prisma.emailProvider.upsert({
+     *   create: {
+     *     // ... data to create a EmailProvider
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EmailProvider we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EmailProviderUpsertArgs>(args: SelectSubset<T, EmailProviderUpsertArgs<ExtArgs>>): Prisma__EmailProviderClient<$Result.GetResult<Prisma.$EmailProviderPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EmailProviders.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailProviderCountArgs} args - Arguments to filter EmailProviders to count.
+     * @example
+     * // Count the number of EmailProviders
+     * const count = await prisma.emailProvider.count({
+     *   where: {
+     *     // ... the filter for the EmailProviders we want to count
+     *   }
+     * })
+    **/
+    count<T extends EmailProviderCountArgs>(
+      args?: Subset<T, EmailProviderCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EmailProviderCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EmailProvider.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailProviderAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EmailProviderAggregateArgs>(args: Subset<T, EmailProviderAggregateArgs>): Prisma.PrismaPromise<GetEmailProviderAggregateType<T>>
+
+    /**
+     * Group by EmailProvider.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailProviderGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EmailProviderGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EmailProviderGroupByArgs['orderBy'] }
+        : { orderBy?: EmailProviderGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EmailProviderGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEmailProviderGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EmailProvider model
+   */
+  readonly fields: EmailProviderFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EmailProvider.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EmailProviderClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    creator<T extends StaffDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StaffDefaultArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EmailProvider model
+   */
+  interface EmailProviderFieldRefs {
+    readonly id: FieldRef<"EmailProvider", 'String'>
+    readonly provider: FieldRef<"EmailProvider", 'EmailProviderType'>
+    readonly apiKey: FieldRef<"EmailProvider", 'String'>
+    readonly fromEmail: FieldRef<"EmailProvider", 'String'>
+    readonly fromName: FieldRef<"EmailProvider", 'String'>
+    readonly enabled: FieldRef<"EmailProvider", 'Boolean'>
+    readonly createdAt: FieldRef<"EmailProvider", 'DateTime'>
+    readonly updatedAt: FieldRef<"EmailProvider", 'DateTime'>
+    readonly createdBy: FieldRef<"EmailProvider", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EmailProvider findUnique
+   */
+  export type EmailProviderFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailProvider to fetch.
+     */
+    where: EmailProviderWhereUniqueInput
+  }
+
+  /**
+   * EmailProvider findUniqueOrThrow
+   */
+  export type EmailProviderFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailProvider to fetch.
+     */
+    where: EmailProviderWhereUniqueInput
+  }
+
+  /**
+   * EmailProvider findFirst
+   */
+  export type EmailProviderFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailProvider to fetch.
+     */
+    where?: EmailProviderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailProviders to fetch.
+     */
+    orderBy?: EmailProviderOrderByWithRelationInput | EmailProviderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailProviders.
+     */
+    cursor?: EmailProviderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailProviders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailProviders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailProviders.
+     */
+    distinct?: EmailProviderScalarFieldEnum | EmailProviderScalarFieldEnum[]
+  }
+
+  /**
+   * EmailProvider findFirstOrThrow
+   */
+  export type EmailProviderFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailProvider to fetch.
+     */
+    where?: EmailProviderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailProviders to fetch.
+     */
+    orderBy?: EmailProviderOrderByWithRelationInput | EmailProviderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailProviders.
+     */
+    cursor?: EmailProviderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailProviders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailProviders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailProviders.
+     */
+    distinct?: EmailProviderScalarFieldEnum | EmailProviderScalarFieldEnum[]
+  }
+
+  /**
+   * EmailProvider findMany
+   */
+  export type EmailProviderFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailProviders to fetch.
+     */
+    where?: EmailProviderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailProviders to fetch.
+     */
+    orderBy?: EmailProviderOrderByWithRelationInput | EmailProviderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EmailProviders.
+     */
+    cursor?: EmailProviderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailProviders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailProviders.
+     */
+    skip?: number
+    distinct?: EmailProviderScalarFieldEnum | EmailProviderScalarFieldEnum[]
+  }
+
+  /**
+   * EmailProvider create
+   */
+  export type EmailProviderCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EmailProvider.
+     */
+    data: XOR<EmailProviderCreateInput, EmailProviderUncheckedCreateInput>
+  }
+
+  /**
+   * EmailProvider createMany
+   */
+  export type EmailProviderCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EmailProviders.
+     */
+    data: EmailProviderCreateManyInput | EmailProviderCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EmailProvider createManyAndReturn
+   */
+  export type EmailProviderCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * The data used to create many EmailProviders.
+     */
+    data: EmailProviderCreateManyInput | EmailProviderCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EmailProvider update
+   */
+  export type EmailProviderUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EmailProvider.
+     */
+    data: XOR<EmailProviderUpdateInput, EmailProviderUncheckedUpdateInput>
+    /**
+     * Choose, which EmailProvider to update.
+     */
+    where: EmailProviderWhereUniqueInput
+  }
+
+  /**
+   * EmailProvider updateMany
+   */
+  export type EmailProviderUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EmailProviders.
+     */
+    data: XOR<EmailProviderUpdateManyMutationInput, EmailProviderUncheckedUpdateManyInput>
+    /**
+     * Filter which EmailProviders to update
+     */
+    where?: EmailProviderWhereInput
+    /**
+     * Limit how many EmailProviders to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EmailProvider updateManyAndReturn
+   */
+  export type EmailProviderUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * The data used to update EmailProviders.
+     */
+    data: XOR<EmailProviderUpdateManyMutationInput, EmailProviderUncheckedUpdateManyInput>
+    /**
+     * Filter which EmailProviders to update
+     */
+    where?: EmailProviderWhereInput
+    /**
+     * Limit how many EmailProviders to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EmailProvider upsert
+   */
+  export type EmailProviderUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EmailProvider to update in case it exists.
+     */
+    where: EmailProviderWhereUniqueInput
+    /**
+     * In case the EmailProvider found by the `where` argument doesn't exist, create a new EmailProvider with this data.
+     */
+    create: XOR<EmailProviderCreateInput, EmailProviderUncheckedCreateInput>
+    /**
+     * In case the EmailProvider was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EmailProviderUpdateInput, EmailProviderUncheckedUpdateInput>
+  }
+
+  /**
+   * EmailProvider delete
+   */
+  export type EmailProviderDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+    /**
+     * Filter which EmailProvider to delete.
+     */
+    where: EmailProviderWhereUniqueInput
+  }
+
+  /**
+   * EmailProvider deleteMany
+   */
+  export type EmailProviderDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailProviders to delete
+     */
+    where?: EmailProviderWhereInput
+    /**
+     * Limit how many EmailProviders to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EmailProvider without action
+   */
+  export type EmailProviderDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailProvider
+     */
+    select?: EmailProviderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailProvider
+     */
+    omit?: EmailProviderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailProviderInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model EmailSettings
+   */
+
+  export type AggregateEmailSettings = {
+    _count: EmailSettingsCountAggregateOutputType | null
+    _min: EmailSettingsMinAggregateOutputType | null
+    _max: EmailSettingsMaxAggregateOutputType | null
+  }
+
+  export type EmailSettingsMinAggregateOutputType = {
+    id: string | null
+    defaultProvider: $Enums.EmailProviderType | null
+    securityEmail: string | null
+    providerAssignmentNotifications: $Enums.EmailProviderType | null
+    providerAssignmentMarketing: $Enums.EmailProviderType | null
+    providerAssignmentSecurityAlerts: $Enums.EmailProviderType | null
+    providerAssignmentSystemUpdates: $Enums.EmailProviderType | null
+    providerAssignmentTransactional: $Enums.EmailProviderType | null
+    brandingFrontendUrl: string | null
+    brandingEmailSignature: string | null
+    brandingCompanyName: string | null
+    brandingCompanyLogo: string | null
+    brandingPrimaryColor: string | null
+    brandingSecondaryColor: string | null
+    preferencesEnableNotifications: boolean | null
+    preferencesEnableMarketing: boolean | null
+    preferencesEnableSecurityAlerts: boolean | null
+    preferencesEnableSystemUpdates: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+  }
+
+  export type EmailSettingsMaxAggregateOutputType = {
+    id: string | null
+    defaultProvider: $Enums.EmailProviderType | null
+    securityEmail: string | null
+    providerAssignmentNotifications: $Enums.EmailProviderType | null
+    providerAssignmentMarketing: $Enums.EmailProviderType | null
+    providerAssignmentSecurityAlerts: $Enums.EmailProviderType | null
+    providerAssignmentSystemUpdates: $Enums.EmailProviderType | null
+    providerAssignmentTransactional: $Enums.EmailProviderType | null
+    brandingFrontendUrl: string | null
+    brandingEmailSignature: string | null
+    brandingCompanyName: string | null
+    brandingCompanyLogo: string | null
+    brandingPrimaryColor: string | null
+    brandingSecondaryColor: string | null
+    preferencesEnableNotifications: boolean | null
+    preferencesEnableMarketing: boolean | null
+    preferencesEnableSecurityAlerts: boolean | null
+    preferencesEnableSystemUpdates: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+  }
+
+  export type EmailSettingsCountAggregateOutputType = {
+    id: number
+    defaultProvider: number
+    securityEmail: number
+    providerAssignmentNotifications: number
+    providerAssignmentMarketing: number
+    providerAssignmentSecurityAlerts: number
+    providerAssignmentSystemUpdates: number
+    providerAssignmentTransactional: number
+    brandingFrontendUrl: number
+    brandingEmailSignature: number
+    brandingCompanyName: number
+    brandingCompanyLogo: number
+    brandingPrimaryColor: number
+    brandingSecondaryColor: number
+    preferencesEnableNotifications: number
+    preferencesEnableMarketing: number
+    preferencesEnableSecurityAlerts: number
+    preferencesEnableSystemUpdates: number
+    createdAt: number
+    updatedAt: number
+    createdBy: number
+    _all: number
+  }
+
+
+  export type EmailSettingsMinAggregateInputType = {
+    id?: true
+    defaultProvider?: true
+    securityEmail?: true
+    providerAssignmentNotifications?: true
+    providerAssignmentMarketing?: true
+    providerAssignmentSecurityAlerts?: true
+    providerAssignmentSystemUpdates?: true
+    providerAssignmentTransactional?: true
+    brandingFrontendUrl?: true
+    brandingEmailSignature?: true
+    brandingCompanyName?: true
+    brandingCompanyLogo?: true
+    brandingPrimaryColor?: true
+    brandingSecondaryColor?: true
+    preferencesEnableNotifications?: true
+    preferencesEnableMarketing?: true
+    preferencesEnableSecurityAlerts?: true
+    preferencesEnableSystemUpdates?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+  }
+
+  export type EmailSettingsMaxAggregateInputType = {
+    id?: true
+    defaultProvider?: true
+    securityEmail?: true
+    providerAssignmentNotifications?: true
+    providerAssignmentMarketing?: true
+    providerAssignmentSecurityAlerts?: true
+    providerAssignmentSystemUpdates?: true
+    providerAssignmentTransactional?: true
+    brandingFrontendUrl?: true
+    brandingEmailSignature?: true
+    brandingCompanyName?: true
+    brandingCompanyLogo?: true
+    brandingPrimaryColor?: true
+    brandingSecondaryColor?: true
+    preferencesEnableNotifications?: true
+    preferencesEnableMarketing?: true
+    preferencesEnableSecurityAlerts?: true
+    preferencesEnableSystemUpdates?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+  }
+
+  export type EmailSettingsCountAggregateInputType = {
+    id?: true
+    defaultProvider?: true
+    securityEmail?: true
+    providerAssignmentNotifications?: true
+    providerAssignmentMarketing?: true
+    providerAssignmentSecurityAlerts?: true
+    providerAssignmentSystemUpdates?: true
+    providerAssignmentTransactional?: true
+    brandingFrontendUrl?: true
+    brandingEmailSignature?: true
+    brandingCompanyName?: true
+    brandingCompanyLogo?: true
+    brandingPrimaryColor?: true
+    brandingSecondaryColor?: true
+    preferencesEnableNotifications?: true
+    preferencesEnableMarketing?: true
+    preferencesEnableSecurityAlerts?: true
+    preferencesEnableSystemUpdates?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    _all?: true
+  }
+
+  export type EmailSettingsAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailSettings to aggregate.
+     */
+    where?: EmailSettingsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailSettings to fetch.
+     */
+    orderBy?: EmailSettingsOrderByWithRelationInput | EmailSettingsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EmailSettingsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EmailSettings
+    **/
+    _count?: true | EmailSettingsCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EmailSettingsMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EmailSettingsMaxAggregateInputType
+  }
+
+  export type GetEmailSettingsAggregateType<T extends EmailSettingsAggregateArgs> = {
+        [P in keyof T & keyof AggregateEmailSettings]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEmailSettings[P]>
+      : GetScalarType<T[P], AggregateEmailSettings[P]>
+  }
+
+
+
+
+  export type EmailSettingsGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EmailSettingsWhereInput
+    orderBy?: EmailSettingsOrderByWithAggregationInput | EmailSettingsOrderByWithAggregationInput[]
+    by: EmailSettingsScalarFieldEnum[] | EmailSettingsScalarFieldEnum
+    having?: EmailSettingsScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EmailSettingsCountAggregateInputType | true
+    _min?: EmailSettingsMinAggregateInputType
+    _max?: EmailSettingsMaxAggregateInputType
+  }
+
+  export type EmailSettingsGroupByOutputType = {
+    id: string
+    defaultProvider: $Enums.EmailProviderType
+    securityEmail: string
+    providerAssignmentNotifications: $Enums.EmailProviderType
+    providerAssignmentMarketing: $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts: $Enums.EmailProviderType
+    providerAssignmentSystemUpdates: $Enums.EmailProviderType
+    providerAssignmentTransactional: $Enums.EmailProviderType
+    brandingFrontendUrl: string
+    brandingEmailSignature: string | null
+    brandingCompanyName: string
+    brandingCompanyLogo: string | null
+    brandingPrimaryColor: string
+    brandingSecondaryColor: string
+    preferencesEnableNotifications: boolean
+    preferencesEnableMarketing: boolean
+    preferencesEnableSecurityAlerts: boolean
+    preferencesEnableSystemUpdates: boolean
+    createdAt: Date
+    updatedAt: Date
+    createdBy: string
+    _count: EmailSettingsCountAggregateOutputType | null
+    _min: EmailSettingsMinAggregateOutputType | null
+    _max: EmailSettingsMaxAggregateOutputType | null
+  }
+
+  type GetEmailSettingsGroupByPayload<T extends EmailSettingsGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EmailSettingsGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EmailSettingsGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EmailSettingsGroupByOutputType[P]>
+            : GetScalarType<T[P], EmailSettingsGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EmailSettingsSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    defaultProvider?: boolean
+    securityEmail?: boolean
+    providerAssignmentNotifications?: boolean
+    providerAssignmentMarketing?: boolean
+    providerAssignmentSecurityAlerts?: boolean
+    providerAssignmentSystemUpdates?: boolean
+    providerAssignmentTransactional?: boolean
+    brandingFrontendUrl?: boolean
+    brandingEmailSignature?: boolean
+    brandingCompanyName?: boolean
+    brandingCompanyLogo?: boolean
+    brandingPrimaryColor?: boolean
+    brandingSecondaryColor?: boolean
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["emailSettings"]>
+
+  export type EmailSettingsSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    defaultProvider?: boolean
+    securityEmail?: boolean
+    providerAssignmentNotifications?: boolean
+    providerAssignmentMarketing?: boolean
+    providerAssignmentSecurityAlerts?: boolean
+    providerAssignmentSystemUpdates?: boolean
+    providerAssignmentTransactional?: boolean
+    brandingFrontendUrl?: boolean
+    brandingEmailSignature?: boolean
+    brandingCompanyName?: boolean
+    brandingCompanyLogo?: boolean
+    brandingPrimaryColor?: boolean
+    brandingSecondaryColor?: boolean
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["emailSettings"]>
+
+  export type EmailSettingsSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    defaultProvider?: boolean
+    securityEmail?: boolean
+    providerAssignmentNotifications?: boolean
+    providerAssignmentMarketing?: boolean
+    providerAssignmentSecurityAlerts?: boolean
+    providerAssignmentSystemUpdates?: boolean
+    providerAssignmentTransactional?: boolean
+    brandingFrontendUrl?: boolean
+    brandingEmailSignature?: boolean
+    brandingCompanyName?: boolean
+    brandingCompanyLogo?: boolean
+    brandingPrimaryColor?: boolean
+    brandingSecondaryColor?: boolean
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["emailSettings"]>
+
+  export type EmailSettingsSelectScalar = {
+    id?: boolean
+    defaultProvider?: boolean
+    securityEmail?: boolean
+    providerAssignmentNotifications?: boolean
+    providerAssignmentMarketing?: boolean
+    providerAssignmentSecurityAlerts?: boolean
+    providerAssignmentSystemUpdates?: boolean
+    providerAssignmentTransactional?: boolean
+    brandingFrontendUrl?: boolean
+    brandingEmailSignature?: boolean
+    brandingCompanyName?: boolean
+    brandingCompanyLogo?: boolean
+    brandingPrimaryColor?: boolean
+    brandingSecondaryColor?: boolean
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+  }
+
+  export type EmailSettingsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "defaultProvider" | "securityEmail" | "providerAssignmentNotifications" | "providerAssignmentMarketing" | "providerAssignmentSecurityAlerts" | "providerAssignmentSystemUpdates" | "providerAssignmentTransactional" | "brandingFrontendUrl" | "brandingEmailSignature" | "brandingCompanyName" | "brandingCompanyLogo" | "brandingPrimaryColor" | "brandingSecondaryColor" | "preferencesEnableNotifications" | "preferencesEnableMarketing" | "preferencesEnableSecurityAlerts" | "preferencesEnableSystemUpdates" | "createdAt" | "updatedAt" | "createdBy", ExtArgs["result"]["emailSettings"]>
+  export type EmailSettingsInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type EmailSettingsIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+  export type EmailSettingsIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+  }
+
+  export type $EmailSettingsPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EmailSettings"
+    objects: {
+      creator: Prisma.$StaffPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      defaultProvider: $Enums.EmailProviderType
+      securityEmail: string
+      providerAssignmentNotifications: $Enums.EmailProviderType
+      providerAssignmentMarketing: $Enums.EmailProviderType
+      providerAssignmentSecurityAlerts: $Enums.EmailProviderType
+      providerAssignmentSystemUpdates: $Enums.EmailProviderType
+      providerAssignmentTransactional: $Enums.EmailProviderType
+      brandingFrontendUrl: string
+      brandingEmailSignature: string | null
+      brandingCompanyName: string
+      brandingCompanyLogo: string | null
+      brandingPrimaryColor: string
+      brandingSecondaryColor: string
+      preferencesEnableNotifications: boolean
+      preferencesEnableMarketing: boolean
+      preferencesEnableSecurityAlerts: boolean
+      preferencesEnableSystemUpdates: boolean
+      createdAt: Date
+      updatedAt: Date
+      createdBy: string
+    }, ExtArgs["result"]["emailSettings"]>
+    composites: {}
+  }
+
+  type EmailSettingsGetPayload<S extends boolean | null | undefined | EmailSettingsDefaultArgs> = $Result.GetResult<Prisma.$EmailSettingsPayload, S>
+
+  type EmailSettingsCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EmailSettingsFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EmailSettingsCountAggregateInputType | true
+    }
+
+  export interface EmailSettingsDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EmailSettings'], meta: { name: 'EmailSettings' } }
+    /**
+     * Find zero or one EmailSettings that matches the filter.
+     * @param {EmailSettingsFindUniqueArgs} args - Arguments to find a EmailSettings
+     * @example
+     * // Get one EmailSettings
+     * const emailSettings = await prisma.emailSettings.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EmailSettingsFindUniqueArgs>(args: SelectSubset<T, EmailSettingsFindUniqueArgs<ExtArgs>>): Prisma__EmailSettingsClient<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EmailSettings that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EmailSettingsFindUniqueOrThrowArgs} args - Arguments to find a EmailSettings
+     * @example
+     * // Get one EmailSettings
+     * const emailSettings = await prisma.emailSettings.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EmailSettingsFindUniqueOrThrowArgs>(args: SelectSubset<T, EmailSettingsFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EmailSettingsClient<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EmailSettings that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailSettingsFindFirstArgs} args - Arguments to find a EmailSettings
+     * @example
+     * // Get one EmailSettings
+     * const emailSettings = await prisma.emailSettings.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EmailSettingsFindFirstArgs>(args?: SelectSubset<T, EmailSettingsFindFirstArgs<ExtArgs>>): Prisma__EmailSettingsClient<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EmailSettings that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailSettingsFindFirstOrThrowArgs} args - Arguments to find a EmailSettings
+     * @example
+     * // Get one EmailSettings
+     * const emailSettings = await prisma.emailSettings.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EmailSettingsFindFirstOrThrowArgs>(args?: SelectSubset<T, EmailSettingsFindFirstOrThrowArgs<ExtArgs>>): Prisma__EmailSettingsClient<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EmailSettings that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailSettingsFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EmailSettings
+     * const emailSettings = await prisma.emailSettings.findMany()
+     * 
+     * // Get first 10 EmailSettings
+     * const emailSettings = await prisma.emailSettings.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const emailSettingsWithIdOnly = await prisma.emailSettings.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EmailSettingsFindManyArgs>(args?: SelectSubset<T, EmailSettingsFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EmailSettings.
+     * @param {EmailSettingsCreateArgs} args - Arguments to create a EmailSettings.
+     * @example
+     * // Create one EmailSettings
+     * const EmailSettings = await prisma.emailSettings.create({
+     *   data: {
+     *     // ... data to create a EmailSettings
+     *   }
+     * })
+     * 
+     */
+    create<T extends EmailSettingsCreateArgs>(args: SelectSubset<T, EmailSettingsCreateArgs<ExtArgs>>): Prisma__EmailSettingsClient<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EmailSettings.
+     * @param {EmailSettingsCreateManyArgs} args - Arguments to create many EmailSettings.
+     * @example
+     * // Create many EmailSettings
+     * const emailSettings = await prisma.emailSettings.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EmailSettingsCreateManyArgs>(args?: SelectSubset<T, EmailSettingsCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EmailSettings and returns the data saved in the database.
+     * @param {EmailSettingsCreateManyAndReturnArgs} args - Arguments to create many EmailSettings.
+     * @example
+     * // Create many EmailSettings
+     * const emailSettings = await prisma.emailSettings.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EmailSettings and only return the `id`
+     * const emailSettingsWithIdOnly = await prisma.emailSettings.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EmailSettingsCreateManyAndReturnArgs>(args?: SelectSubset<T, EmailSettingsCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EmailSettings.
+     * @param {EmailSettingsDeleteArgs} args - Arguments to delete one EmailSettings.
+     * @example
+     * // Delete one EmailSettings
+     * const EmailSettings = await prisma.emailSettings.delete({
+     *   where: {
+     *     // ... filter to delete one EmailSettings
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EmailSettingsDeleteArgs>(args: SelectSubset<T, EmailSettingsDeleteArgs<ExtArgs>>): Prisma__EmailSettingsClient<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EmailSettings.
+     * @param {EmailSettingsUpdateArgs} args - Arguments to update one EmailSettings.
+     * @example
+     * // Update one EmailSettings
+     * const emailSettings = await prisma.emailSettings.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EmailSettingsUpdateArgs>(args: SelectSubset<T, EmailSettingsUpdateArgs<ExtArgs>>): Prisma__EmailSettingsClient<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EmailSettings.
+     * @param {EmailSettingsDeleteManyArgs} args - Arguments to filter EmailSettings to delete.
+     * @example
+     * // Delete a few EmailSettings
+     * const { count } = await prisma.emailSettings.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EmailSettingsDeleteManyArgs>(args?: SelectSubset<T, EmailSettingsDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EmailSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailSettingsUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EmailSettings
+     * const emailSettings = await prisma.emailSettings.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EmailSettingsUpdateManyArgs>(args: SelectSubset<T, EmailSettingsUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EmailSettings and returns the data updated in the database.
+     * @param {EmailSettingsUpdateManyAndReturnArgs} args - Arguments to update many EmailSettings.
+     * @example
+     * // Update many EmailSettings
+     * const emailSettings = await prisma.emailSettings.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EmailSettings and only return the `id`
+     * const emailSettingsWithIdOnly = await prisma.emailSettings.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EmailSettingsUpdateManyAndReturnArgs>(args: SelectSubset<T, EmailSettingsUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EmailSettings.
+     * @param {EmailSettingsUpsertArgs} args - Arguments to update or create a EmailSettings.
+     * @example
+     * // Update or create a EmailSettings
+     * const emailSettings = await prisma.emailSettings.upsert({
+     *   create: {
+     *     // ... data to create a EmailSettings
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EmailSettings we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EmailSettingsUpsertArgs>(args: SelectSubset<T, EmailSettingsUpsertArgs<ExtArgs>>): Prisma__EmailSettingsClient<$Result.GetResult<Prisma.$EmailSettingsPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EmailSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailSettingsCountArgs} args - Arguments to filter EmailSettings to count.
+     * @example
+     * // Count the number of EmailSettings
+     * const count = await prisma.emailSettings.count({
+     *   where: {
+     *     // ... the filter for the EmailSettings we want to count
+     *   }
+     * })
+    **/
+    count<T extends EmailSettingsCountArgs>(
+      args?: Subset<T, EmailSettingsCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EmailSettingsCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EmailSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailSettingsAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EmailSettingsAggregateArgs>(args: Subset<T, EmailSettingsAggregateArgs>): Prisma.PrismaPromise<GetEmailSettingsAggregateType<T>>
+
+    /**
+     * Group by EmailSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailSettingsGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EmailSettingsGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EmailSettingsGroupByArgs['orderBy'] }
+        : { orderBy?: EmailSettingsGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EmailSettingsGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEmailSettingsGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EmailSettings model
+   */
+  readonly fields: EmailSettingsFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EmailSettings.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EmailSettingsClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    creator<T extends StaffDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StaffDefaultArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EmailSettings model
+   */
+  interface EmailSettingsFieldRefs {
+    readonly id: FieldRef<"EmailSettings", 'String'>
+    readonly defaultProvider: FieldRef<"EmailSettings", 'EmailProviderType'>
+    readonly securityEmail: FieldRef<"EmailSettings", 'String'>
+    readonly providerAssignmentNotifications: FieldRef<"EmailSettings", 'EmailProviderType'>
+    readonly providerAssignmentMarketing: FieldRef<"EmailSettings", 'EmailProviderType'>
+    readonly providerAssignmentSecurityAlerts: FieldRef<"EmailSettings", 'EmailProviderType'>
+    readonly providerAssignmentSystemUpdates: FieldRef<"EmailSettings", 'EmailProviderType'>
+    readonly providerAssignmentTransactional: FieldRef<"EmailSettings", 'EmailProviderType'>
+    readonly brandingFrontendUrl: FieldRef<"EmailSettings", 'String'>
+    readonly brandingEmailSignature: FieldRef<"EmailSettings", 'String'>
+    readonly brandingCompanyName: FieldRef<"EmailSettings", 'String'>
+    readonly brandingCompanyLogo: FieldRef<"EmailSettings", 'String'>
+    readonly brandingPrimaryColor: FieldRef<"EmailSettings", 'String'>
+    readonly brandingSecondaryColor: FieldRef<"EmailSettings", 'String'>
+    readonly preferencesEnableNotifications: FieldRef<"EmailSettings", 'Boolean'>
+    readonly preferencesEnableMarketing: FieldRef<"EmailSettings", 'Boolean'>
+    readonly preferencesEnableSecurityAlerts: FieldRef<"EmailSettings", 'Boolean'>
+    readonly preferencesEnableSystemUpdates: FieldRef<"EmailSettings", 'Boolean'>
+    readonly createdAt: FieldRef<"EmailSettings", 'DateTime'>
+    readonly updatedAt: FieldRef<"EmailSettings", 'DateTime'>
+    readonly createdBy: FieldRef<"EmailSettings", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EmailSettings findUnique
+   */
+  export type EmailSettingsFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailSettings to fetch.
+     */
+    where: EmailSettingsWhereUniqueInput
+  }
+
+  /**
+   * EmailSettings findUniqueOrThrow
+   */
+  export type EmailSettingsFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailSettings to fetch.
+     */
+    where: EmailSettingsWhereUniqueInput
+  }
+
+  /**
+   * EmailSettings findFirst
+   */
+  export type EmailSettingsFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailSettings to fetch.
+     */
+    where?: EmailSettingsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailSettings to fetch.
+     */
+    orderBy?: EmailSettingsOrderByWithRelationInput | EmailSettingsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailSettings.
+     */
+    cursor?: EmailSettingsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailSettings.
+     */
+    distinct?: EmailSettingsScalarFieldEnum | EmailSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * EmailSettings findFirstOrThrow
+   */
+  export type EmailSettingsFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailSettings to fetch.
+     */
+    where?: EmailSettingsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailSettings to fetch.
+     */
+    orderBy?: EmailSettingsOrderByWithRelationInput | EmailSettingsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailSettings.
+     */
+    cursor?: EmailSettingsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailSettings.
+     */
+    distinct?: EmailSettingsScalarFieldEnum | EmailSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * EmailSettings findMany
+   */
+  export type EmailSettingsFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which EmailSettings to fetch.
+     */
+    where?: EmailSettingsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailSettings to fetch.
+     */
+    orderBy?: EmailSettingsOrderByWithRelationInput | EmailSettingsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EmailSettings.
+     */
+    cursor?: EmailSettingsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailSettings.
+     */
+    skip?: number
+    distinct?: EmailSettingsScalarFieldEnum | EmailSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * EmailSettings create
+   */
+  export type EmailSettingsCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EmailSettings.
+     */
+    data: XOR<EmailSettingsCreateInput, EmailSettingsUncheckedCreateInput>
+  }
+
+  /**
+   * EmailSettings createMany
+   */
+  export type EmailSettingsCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EmailSettings.
+     */
+    data: EmailSettingsCreateManyInput | EmailSettingsCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EmailSettings createManyAndReturn
+   */
+  export type EmailSettingsCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * The data used to create many EmailSettings.
+     */
+    data: EmailSettingsCreateManyInput | EmailSettingsCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EmailSettings update
+   */
+  export type EmailSettingsUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EmailSettings.
+     */
+    data: XOR<EmailSettingsUpdateInput, EmailSettingsUncheckedUpdateInput>
+    /**
+     * Choose, which EmailSettings to update.
+     */
+    where: EmailSettingsWhereUniqueInput
+  }
+
+  /**
+   * EmailSettings updateMany
+   */
+  export type EmailSettingsUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EmailSettings.
+     */
+    data: XOR<EmailSettingsUpdateManyMutationInput, EmailSettingsUncheckedUpdateManyInput>
+    /**
+     * Filter which EmailSettings to update
+     */
+    where?: EmailSettingsWhereInput
+    /**
+     * Limit how many EmailSettings to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EmailSettings updateManyAndReturn
+   */
+  export type EmailSettingsUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * The data used to update EmailSettings.
+     */
+    data: XOR<EmailSettingsUpdateManyMutationInput, EmailSettingsUncheckedUpdateManyInput>
+    /**
+     * Filter which EmailSettings to update
+     */
+    where?: EmailSettingsWhereInput
+    /**
+     * Limit how many EmailSettings to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EmailSettings upsert
+   */
+  export type EmailSettingsUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EmailSettings to update in case it exists.
+     */
+    where: EmailSettingsWhereUniqueInput
+    /**
+     * In case the EmailSettings found by the `where` argument doesn't exist, create a new EmailSettings with this data.
+     */
+    create: XOR<EmailSettingsCreateInput, EmailSettingsUncheckedCreateInput>
+    /**
+     * In case the EmailSettings was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EmailSettingsUpdateInput, EmailSettingsUncheckedUpdateInput>
+  }
+
+  /**
+   * EmailSettings delete
+   */
+  export type EmailSettingsDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+    /**
+     * Filter which EmailSettings to delete.
+     */
+    where: EmailSettingsWhereUniqueInput
+  }
+
+  /**
+   * EmailSettings deleteMany
+   */
+  export type EmailSettingsDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailSettings to delete
+     */
+    where?: EmailSettingsWhereInput
+    /**
+     * Limit how many EmailSettings to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EmailSettings without action
+   */
+  export type EmailSettingsDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailSettings
+     */
+    select?: EmailSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EmailSettings
+     */
+    omit?: EmailSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EmailSettingsInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model BlockchainSettings
+   */
+
+  export type AggregateBlockchainSettings = {
+    _count: BlockchainSettingsCountAggregateOutputType | null
+    _min: BlockchainSettingsMinAggregateOutputType | null
+    _max: BlockchainSettingsMaxAggregateOutputType | null
+  }
+
+  export type BlockchainSettingsMinAggregateOutputType = {
+    id: string | null
+    defaultChain: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+    updatedBy: string | null
+  }
+
+  export type BlockchainSettingsMaxAggregateOutputType = {
+    id: string | null
+    defaultChain: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+    updatedBy: string | null
+  }
+
+  export type BlockchainSettingsCountAggregateOutputType = {
+    id: number
+    defaultChain: number
+    createdAt: number
+    updatedAt: number
+    createdBy: number
+    updatedBy: number
+    _all: number
+  }
+
+
+  export type BlockchainSettingsMinAggregateInputType = {
+    id?: true
+    defaultChain?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    updatedBy?: true
+  }
+
+  export type BlockchainSettingsMaxAggregateInputType = {
+    id?: true
+    defaultChain?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    updatedBy?: true
+  }
+
+  export type BlockchainSettingsCountAggregateInputType = {
+    id?: true
+    defaultChain?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    updatedBy?: true
+    _all?: true
+  }
+
+  export type BlockchainSettingsAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BlockchainSettings to aggregate.
+     */
+    where?: BlockchainSettingsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BlockchainSettings to fetch.
+     */
+    orderBy?: BlockchainSettingsOrderByWithRelationInput | BlockchainSettingsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: BlockchainSettingsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BlockchainSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BlockchainSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned BlockchainSettings
+    **/
+    _count?: true | BlockchainSettingsCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: BlockchainSettingsMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: BlockchainSettingsMaxAggregateInputType
+  }
+
+  export type GetBlockchainSettingsAggregateType<T extends BlockchainSettingsAggregateArgs> = {
+        [P in keyof T & keyof AggregateBlockchainSettings]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateBlockchainSettings[P]>
+      : GetScalarType<T[P], AggregateBlockchainSettings[P]>
+  }
+
+
+
+
+  export type BlockchainSettingsGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: BlockchainSettingsWhereInput
+    orderBy?: BlockchainSettingsOrderByWithAggregationInput | BlockchainSettingsOrderByWithAggregationInput[]
+    by: BlockchainSettingsScalarFieldEnum[] | BlockchainSettingsScalarFieldEnum
+    having?: BlockchainSettingsScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: BlockchainSettingsCountAggregateInputType | true
+    _min?: BlockchainSettingsMinAggregateInputType
+    _max?: BlockchainSettingsMaxAggregateInputType
+  }
+
+  export type BlockchainSettingsGroupByOutputType = {
+    id: string
+    defaultChain: string
+    createdAt: Date
+    updatedAt: Date
+    createdBy: string
+    updatedBy: string | null
+    _count: BlockchainSettingsCountAggregateOutputType | null
+    _min: BlockchainSettingsMinAggregateOutputType | null
+    _max: BlockchainSettingsMaxAggregateOutputType | null
+  }
+
+  type GetBlockchainSettingsGroupByPayload<T extends BlockchainSettingsGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<BlockchainSettingsGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof BlockchainSettingsGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], BlockchainSettingsGroupByOutputType[P]>
+            : GetScalarType<T[P], BlockchainSettingsGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type BlockchainSettingsSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    defaultChain?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | BlockchainSettings$updaterArgs<ExtArgs>
+  }, ExtArgs["result"]["blockchainSettings"]>
+
+  export type BlockchainSettingsSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    defaultChain?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | BlockchainSettings$updaterArgs<ExtArgs>
+  }, ExtArgs["result"]["blockchainSettings"]>
+
+  export type BlockchainSettingsSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    defaultChain?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | BlockchainSettings$updaterArgs<ExtArgs>
+  }, ExtArgs["result"]["blockchainSettings"]>
+
+  export type BlockchainSettingsSelectScalar = {
+    id?: boolean
+    defaultChain?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+  }
+
+  export type BlockchainSettingsOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "defaultChain" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["blockchainSettings"]>
+  export type BlockchainSettingsInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | BlockchainSettings$updaterArgs<ExtArgs>
+  }
+  export type BlockchainSettingsIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | BlockchainSettings$updaterArgs<ExtArgs>
+  }
+  export type BlockchainSettingsIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | BlockchainSettings$updaterArgs<ExtArgs>
+  }
+
+  export type $BlockchainSettingsPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "BlockchainSettings"
+    objects: {
+      creator: Prisma.$StaffPayload<ExtArgs>
+      updater: Prisma.$StaffPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      defaultChain: string
+      createdAt: Date
+      updatedAt: Date
+      createdBy: string
+      updatedBy: string | null
+    }, ExtArgs["result"]["blockchainSettings"]>
+    composites: {}
+  }
+
+  type BlockchainSettingsGetPayload<S extends boolean | null | undefined | BlockchainSettingsDefaultArgs> = $Result.GetResult<Prisma.$BlockchainSettingsPayload, S>
+
+  type BlockchainSettingsCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<BlockchainSettingsFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: BlockchainSettingsCountAggregateInputType | true
+    }
+
+  export interface BlockchainSettingsDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['BlockchainSettings'], meta: { name: 'BlockchainSettings' } }
+    /**
+     * Find zero or one BlockchainSettings that matches the filter.
+     * @param {BlockchainSettingsFindUniqueArgs} args - Arguments to find a BlockchainSettings
+     * @example
+     * // Get one BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends BlockchainSettingsFindUniqueArgs>(args: SelectSubset<T, BlockchainSettingsFindUniqueArgs<ExtArgs>>): Prisma__BlockchainSettingsClient<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one BlockchainSettings that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {BlockchainSettingsFindUniqueOrThrowArgs} args - Arguments to find a BlockchainSettings
+     * @example
+     * // Get one BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends BlockchainSettingsFindUniqueOrThrowArgs>(args: SelectSubset<T, BlockchainSettingsFindUniqueOrThrowArgs<ExtArgs>>): Prisma__BlockchainSettingsClient<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first BlockchainSettings that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BlockchainSettingsFindFirstArgs} args - Arguments to find a BlockchainSettings
+     * @example
+     * // Get one BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends BlockchainSettingsFindFirstArgs>(args?: SelectSubset<T, BlockchainSettingsFindFirstArgs<ExtArgs>>): Prisma__BlockchainSettingsClient<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first BlockchainSettings that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BlockchainSettingsFindFirstOrThrowArgs} args - Arguments to find a BlockchainSettings
+     * @example
+     * // Get one BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends BlockchainSettingsFindFirstOrThrowArgs>(args?: SelectSubset<T, BlockchainSettingsFindFirstOrThrowArgs<ExtArgs>>): Prisma__BlockchainSettingsClient<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more BlockchainSettings that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BlockchainSettingsFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.findMany()
+     * 
+     * // Get first 10 BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const blockchainSettingsWithIdOnly = await prisma.blockchainSettings.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends BlockchainSettingsFindManyArgs>(args?: SelectSubset<T, BlockchainSettingsFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a BlockchainSettings.
+     * @param {BlockchainSettingsCreateArgs} args - Arguments to create a BlockchainSettings.
+     * @example
+     * // Create one BlockchainSettings
+     * const BlockchainSettings = await prisma.blockchainSettings.create({
+     *   data: {
+     *     // ... data to create a BlockchainSettings
+     *   }
+     * })
+     * 
+     */
+    create<T extends BlockchainSettingsCreateArgs>(args: SelectSubset<T, BlockchainSettingsCreateArgs<ExtArgs>>): Prisma__BlockchainSettingsClient<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many BlockchainSettings.
+     * @param {BlockchainSettingsCreateManyArgs} args - Arguments to create many BlockchainSettings.
+     * @example
+     * // Create many BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends BlockchainSettingsCreateManyArgs>(args?: SelectSubset<T, BlockchainSettingsCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many BlockchainSettings and returns the data saved in the database.
+     * @param {BlockchainSettingsCreateManyAndReturnArgs} args - Arguments to create many BlockchainSettings.
+     * @example
+     * // Create many BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many BlockchainSettings and only return the `id`
+     * const blockchainSettingsWithIdOnly = await prisma.blockchainSettings.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends BlockchainSettingsCreateManyAndReturnArgs>(args?: SelectSubset<T, BlockchainSettingsCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a BlockchainSettings.
+     * @param {BlockchainSettingsDeleteArgs} args - Arguments to delete one BlockchainSettings.
+     * @example
+     * // Delete one BlockchainSettings
+     * const BlockchainSettings = await prisma.blockchainSettings.delete({
+     *   where: {
+     *     // ... filter to delete one BlockchainSettings
+     *   }
+     * })
+     * 
+     */
+    delete<T extends BlockchainSettingsDeleteArgs>(args: SelectSubset<T, BlockchainSettingsDeleteArgs<ExtArgs>>): Prisma__BlockchainSettingsClient<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one BlockchainSettings.
+     * @param {BlockchainSettingsUpdateArgs} args - Arguments to update one BlockchainSettings.
+     * @example
+     * // Update one BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends BlockchainSettingsUpdateArgs>(args: SelectSubset<T, BlockchainSettingsUpdateArgs<ExtArgs>>): Prisma__BlockchainSettingsClient<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more BlockchainSettings.
+     * @param {BlockchainSettingsDeleteManyArgs} args - Arguments to filter BlockchainSettings to delete.
+     * @example
+     * // Delete a few BlockchainSettings
+     * const { count } = await prisma.blockchainSettings.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends BlockchainSettingsDeleteManyArgs>(args?: SelectSubset<T, BlockchainSettingsDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BlockchainSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BlockchainSettingsUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends BlockchainSettingsUpdateManyArgs>(args: SelectSubset<T, BlockchainSettingsUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more BlockchainSettings and returns the data updated in the database.
+     * @param {BlockchainSettingsUpdateManyAndReturnArgs} args - Arguments to update many BlockchainSettings.
+     * @example
+     * // Update many BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more BlockchainSettings and only return the `id`
+     * const blockchainSettingsWithIdOnly = await prisma.blockchainSettings.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends BlockchainSettingsUpdateManyAndReturnArgs>(args: SelectSubset<T, BlockchainSettingsUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one BlockchainSettings.
+     * @param {BlockchainSettingsUpsertArgs} args - Arguments to update or create a BlockchainSettings.
+     * @example
+     * // Update or create a BlockchainSettings
+     * const blockchainSettings = await prisma.blockchainSettings.upsert({
+     *   create: {
+     *     // ... data to create a BlockchainSettings
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the BlockchainSettings we want to update
+     *   }
+     * })
+     */
+    upsert<T extends BlockchainSettingsUpsertArgs>(args: SelectSubset<T, BlockchainSettingsUpsertArgs<ExtArgs>>): Prisma__BlockchainSettingsClient<$Result.GetResult<Prisma.$BlockchainSettingsPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of BlockchainSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BlockchainSettingsCountArgs} args - Arguments to filter BlockchainSettings to count.
+     * @example
+     * // Count the number of BlockchainSettings
+     * const count = await prisma.blockchainSettings.count({
+     *   where: {
+     *     // ... the filter for the BlockchainSettings we want to count
+     *   }
+     * })
+    **/
+    count<T extends BlockchainSettingsCountArgs>(
+      args?: Subset<T, BlockchainSettingsCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], BlockchainSettingsCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a BlockchainSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BlockchainSettingsAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends BlockchainSettingsAggregateArgs>(args: Subset<T, BlockchainSettingsAggregateArgs>): Prisma.PrismaPromise<GetBlockchainSettingsAggregateType<T>>
+
+    /**
+     * Group by BlockchainSettings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {BlockchainSettingsGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends BlockchainSettingsGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: BlockchainSettingsGroupByArgs['orderBy'] }
+        : { orderBy?: BlockchainSettingsGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, BlockchainSettingsGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetBlockchainSettingsGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the BlockchainSettings model
+   */
+  readonly fields: BlockchainSettingsFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for BlockchainSettings.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__BlockchainSettingsClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    creator<T extends StaffDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StaffDefaultArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    updater<T extends BlockchainSettings$updaterArgs<ExtArgs> = {}>(args?: Subset<T, BlockchainSettings$updaterArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the BlockchainSettings model
+   */
+  interface BlockchainSettingsFieldRefs {
+    readonly id: FieldRef<"BlockchainSettings", 'String'>
+    readonly defaultChain: FieldRef<"BlockchainSettings", 'String'>
+    readonly createdAt: FieldRef<"BlockchainSettings", 'DateTime'>
+    readonly updatedAt: FieldRef<"BlockchainSettings", 'DateTime'>
+    readonly createdBy: FieldRef<"BlockchainSettings", 'String'>
+    readonly updatedBy: FieldRef<"BlockchainSettings", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * BlockchainSettings findUnique
+   */
+  export type BlockchainSettingsFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which BlockchainSettings to fetch.
+     */
+    where: BlockchainSettingsWhereUniqueInput
+  }
+
+  /**
+   * BlockchainSettings findUniqueOrThrow
+   */
+  export type BlockchainSettingsFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which BlockchainSettings to fetch.
+     */
+    where: BlockchainSettingsWhereUniqueInput
+  }
+
+  /**
+   * BlockchainSettings findFirst
+   */
+  export type BlockchainSettingsFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which BlockchainSettings to fetch.
+     */
+    where?: BlockchainSettingsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BlockchainSettings to fetch.
+     */
+    orderBy?: BlockchainSettingsOrderByWithRelationInput | BlockchainSettingsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BlockchainSettings.
+     */
+    cursor?: BlockchainSettingsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BlockchainSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BlockchainSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BlockchainSettings.
+     */
+    distinct?: BlockchainSettingsScalarFieldEnum | BlockchainSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * BlockchainSettings findFirstOrThrow
+   */
+  export type BlockchainSettingsFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which BlockchainSettings to fetch.
+     */
+    where?: BlockchainSettingsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BlockchainSettings to fetch.
+     */
+    orderBy?: BlockchainSettingsOrderByWithRelationInput | BlockchainSettingsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for BlockchainSettings.
+     */
+    cursor?: BlockchainSettingsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BlockchainSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BlockchainSettings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of BlockchainSettings.
+     */
+    distinct?: BlockchainSettingsScalarFieldEnum | BlockchainSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * BlockchainSettings findMany
+   */
+  export type BlockchainSettingsFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    /**
+     * Filter, which BlockchainSettings to fetch.
+     */
+    where?: BlockchainSettingsWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of BlockchainSettings to fetch.
+     */
+    orderBy?: BlockchainSettingsOrderByWithRelationInput | BlockchainSettingsOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing BlockchainSettings.
+     */
+    cursor?: BlockchainSettingsWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` BlockchainSettings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` BlockchainSettings.
+     */
+    skip?: number
+    distinct?: BlockchainSettingsScalarFieldEnum | BlockchainSettingsScalarFieldEnum[]
+  }
+
+  /**
+   * BlockchainSettings create
+   */
+  export type BlockchainSettingsCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    /**
+     * The data needed to create a BlockchainSettings.
+     */
+    data: XOR<BlockchainSettingsCreateInput, BlockchainSettingsUncheckedCreateInput>
+  }
+
+  /**
+   * BlockchainSettings createMany
+   */
+  export type BlockchainSettingsCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many BlockchainSettings.
+     */
+    data: BlockchainSettingsCreateManyInput | BlockchainSettingsCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * BlockchainSettings createManyAndReturn
+   */
+  export type BlockchainSettingsCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * The data used to create many BlockchainSettings.
+     */
+    data: BlockchainSettingsCreateManyInput | BlockchainSettingsCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * BlockchainSettings update
+   */
+  export type BlockchainSettingsUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    /**
+     * The data needed to update a BlockchainSettings.
+     */
+    data: XOR<BlockchainSettingsUpdateInput, BlockchainSettingsUncheckedUpdateInput>
+    /**
+     * Choose, which BlockchainSettings to update.
+     */
+    where: BlockchainSettingsWhereUniqueInput
+  }
+
+  /**
+   * BlockchainSettings updateMany
+   */
+  export type BlockchainSettingsUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update BlockchainSettings.
+     */
+    data: XOR<BlockchainSettingsUpdateManyMutationInput, BlockchainSettingsUncheckedUpdateManyInput>
+    /**
+     * Filter which BlockchainSettings to update
+     */
+    where?: BlockchainSettingsWhereInput
+    /**
+     * Limit how many BlockchainSettings to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * BlockchainSettings updateManyAndReturn
+   */
+  export type BlockchainSettingsUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * The data used to update BlockchainSettings.
+     */
+    data: XOR<BlockchainSettingsUpdateManyMutationInput, BlockchainSettingsUncheckedUpdateManyInput>
+    /**
+     * Filter which BlockchainSettings to update
+     */
+    where?: BlockchainSettingsWhereInput
+    /**
+     * Limit how many BlockchainSettings to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * BlockchainSettings upsert
+   */
+  export type BlockchainSettingsUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    /**
+     * The filter to search for the BlockchainSettings to update in case it exists.
+     */
+    where: BlockchainSettingsWhereUniqueInput
+    /**
+     * In case the BlockchainSettings found by the `where` argument doesn't exist, create a new BlockchainSettings with this data.
+     */
+    create: XOR<BlockchainSettingsCreateInput, BlockchainSettingsUncheckedCreateInput>
+    /**
+     * In case the BlockchainSettings was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<BlockchainSettingsUpdateInput, BlockchainSettingsUncheckedUpdateInput>
+  }
+
+  /**
+   * BlockchainSettings delete
+   */
+  export type BlockchainSettingsDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+    /**
+     * Filter which BlockchainSettings to delete.
+     */
+    where: BlockchainSettingsWhereUniqueInput
+  }
+
+  /**
+   * BlockchainSettings deleteMany
+   */
+  export type BlockchainSettingsDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which BlockchainSettings to delete
+     */
+    where?: BlockchainSettingsWhereInput
+    /**
+     * Limit how many BlockchainSettings to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * BlockchainSettings.updater
+   */
+  export type BlockchainSettings$updaterArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Staff
+     */
+    select?: StaffSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Staff
+     */
+    omit?: StaffOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffInclude<ExtArgs> | null
+    where?: StaffWhereInput
+  }
+
+  /**
+   * BlockchainSettings without action
+   */
+  export type BlockchainSettingsDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the BlockchainSettings
+     */
+    select?: BlockchainSettingsSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the BlockchainSettings
+     */
+    omit?: BlockchainSettingsOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: BlockchainSettingsInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model SmartContract
+   */
+
+  export type AggregateSmartContract = {
+    _count: SmartContractCountAggregateOutputType | null
+    _min: SmartContractMinAggregateOutputType | null
+    _max: SmartContractMaxAggregateOutputType | null
+  }
+
+  export type SmartContractMinAggregateOutputType = {
+    id: string | null
+    chainId: string | null
+    chainName: string | null
+    contractAddress: string | null
+    isTestnet: boolean | null
+    isActive: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+    updatedBy: string | null
+  }
+
+  export type SmartContractMaxAggregateOutputType = {
+    id: string | null
+    chainId: string | null
+    chainName: string | null
+    contractAddress: string | null
+    isTestnet: boolean | null
+    isActive: boolean | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+    updatedBy: string | null
+  }
+
+  export type SmartContractCountAggregateOutputType = {
+    id: number
+    chainId: number
+    chainName: number
+    contractAddress: number
+    abi: number
+    isTestnet: number
+    isActive: number
+    createdAt: number
+    updatedAt: number
+    createdBy: number
+    updatedBy: number
+    _all: number
+  }
+
+
+  export type SmartContractMinAggregateInputType = {
+    id?: true
+    chainId?: true
+    chainName?: true
+    contractAddress?: true
+    isTestnet?: true
+    isActive?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    updatedBy?: true
+  }
+
+  export type SmartContractMaxAggregateInputType = {
+    id?: true
+    chainId?: true
+    chainName?: true
+    contractAddress?: true
+    isTestnet?: true
+    isActive?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    updatedBy?: true
+  }
+
+  export type SmartContractCountAggregateInputType = {
+    id?: true
+    chainId?: true
+    chainName?: true
+    contractAddress?: true
+    abi?: true
+    isTestnet?: true
+    isActive?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    updatedBy?: true
+    _all?: true
+  }
+
+  export type SmartContractAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SmartContract to aggregate.
+     */
+    where?: SmartContractWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SmartContracts to fetch.
+     */
+    orderBy?: SmartContractOrderByWithRelationInput | SmartContractOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: SmartContractWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SmartContracts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SmartContracts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned SmartContracts
+    **/
+    _count?: true | SmartContractCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: SmartContractMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: SmartContractMaxAggregateInputType
+  }
+
+  export type GetSmartContractAggregateType<T extends SmartContractAggregateArgs> = {
+        [P in keyof T & keyof AggregateSmartContract]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateSmartContract[P]>
+      : GetScalarType<T[P], AggregateSmartContract[P]>
+  }
+
+
+
+
+  export type SmartContractGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: SmartContractWhereInput
+    orderBy?: SmartContractOrderByWithAggregationInput | SmartContractOrderByWithAggregationInput[]
+    by: SmartContractScalarFieldEnum[] | SmartContractScalarFieldEnum
+    having?: SmartContractScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: SmartContractCountAggregateInputType | true
+    _min?: SmartContractMinAggregateInputType
+    _max?: SmartContractMaxAggregateInputType
+  }
+
+  export type SmartContractGroupByOutputType = {
+    id: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonValue
+    isTestnet: boolean
+    isActive: boolean
+    createdAt: Date
+    updatedAt: Date
+    createdBy: string
+    updatedBy: string | null
+    _count: SmartContractCountAggregateOutputType | null
+    _min: SmartContractMinAggregateOutputType | null
+    _max: SmartContractMaxAggregateOutputType | null
+  }
+
+  type GetSmartContractGroupByPayload<T extends SmartContractGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<SmartContractGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof SmartContractGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], SmartContractGroupByOutputType[P]>
+            : GetScalarType<T[P], SmartContractGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type SmartContractSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    chainId?: boolean
+    chainName?: boolean
+    contractAddress?: boolean
+    abi?: boolean
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | SmartContract$updaterArgs<ExtArgs>
+  }, ExtArgs["result"]["smartContract"]>
+
+  export type SmartContractSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    chainId?: boolean
+    chainName?: boolean
+    contractAddress?: boolean
+    abi?: boolean
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | SmartContract$updaterArgs<ExtArgs>
+  }, ExtArgs["result"]["smartContract"]>
+
+  export type SmartContractSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    chainId?: boolean
+    chainName?: boolean
+    contractAddress?: boolean
+    abi?: boolean
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | SmartContract$updaterArgs<ExtArgs>
+  }, ExtArgs["result"]["smartContract"]>
+
+  export type SmartContractSelectScalar = {
+    id?: boolean
+    chainId?: boolean
+    chainName?: boolean
+    contractAddress?: boolean
+    abi?: boolean
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+  }
+
+  export type SmartContractOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chainId" | "chainName" | "contractAddress" | "abi" | "isTestnet" | "isActive" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["smartContract"]>
+  export type SmartContractInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | SmartContract$updaterArgs<ExtArgs>
+  }
+  export type SmartContractIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | SmartContract$updaterArgs<ExtArgs>
+  }
+  export type SmartContractIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | SmartContract$updaterArgs<ExtArgs>
+  }
+
+  export type $SmartContractPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "SmartContract"
+    objects: {
+      creator: Prisma.$StaffPayload<ExtArgs>
+      updater: Prisma.$StaffPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      chainId: string
+      chainName: string
+      contractAddress: string
+      abi: Prisma.JsonValue
+      isTestnet: boolean
+      isActive: boolean
+      createdAt: Date
+      updatedAt: Date
+      createdBy: string
+      updatedBy: string | null
+    }, ExtArgs["result"]["smartContract"]>
+    composites: {}
+  }
+
+  type SmartContractGetPayload<S extends boolean | null | undefined | SmartContractDefaultArgs> = $Result.GetResult<Prisma.$SmartContractPayload, S>
+
+  type SmartContractCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<SmartContractFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: SmartContractCountAggregateInputType | true
+    }
+
+  export interface SmartContractDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['SmartContract'], meta: { name: 'SmartContract' } }
+    /**
+     * Find zero or one SmartContract that matches the filter.
+     * @param {SmartContractFindUniqueArgs} args - Arguments to find a SmartContract
+     * @example
+     * // Get one SmartContract
+     * const smartContract = await prisma.smartContract.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends SmartContractFindUniqueArgs>(args: SelectSubset<T, SmartContractFindUniqueArgs<ExtArgs>>): Prisma__SmartContractClient<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one SmartContract that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {SmartContractFindUniqueOrThrowArgs} args - Arguments to find a SmartContract
+     * @example
+     * // Get one SmartContract
+     * const smartContract = await prisma.smartContract.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends SmartContractFindUniqueOrThrowArgs>(args: SelectSubset<T, SmartContractFindUniqueOrThrowArgs<ExtArgs>>): Prisma__SmartContractClient<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SmartContract that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SmartContractFindFirstArgs} args - Arguments to find a SmartContract
+     * @example
+     * // Get one SmartContract
+     * const smartContract = await prisma.smartContract.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends SmartContractFindFirstArgs>(args?: SelectSubset<T, SmartContractFindFirstArgs<ExtArgs>>): Prisma__SmartContractClient<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first SmartContract that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SmartContractFindFirstOrThrowArgs} args - Arguments to find a SmartContract
+     * @example
+     * // Get one SmartContract
+     * const smartContract = await prisma.smartContract.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends SmartContractFindFirstOrThrowArgs>(args?: SelectSubset<T, SmartContractFindFirstOrThrowArgs<ExtArgs>>): Prisma__SmartContractClient<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more SmartContracts that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SmartContractFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all SmartContracts
+     * const smartContracts = await prisma.smartContract.findMany()
+     * 
+     * // Get first 10 SmartContracts
+     * const smartContracts = await prisma.smartContract.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const smartContractWithIdOnly = await prisma.smartContract.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends SmartContractFindManyArgs>(args?: SelectSubset<T, SmartContractFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a SmartContract.
+     * @param {SmartContractCreateArgs} args - Arguments to create a SmartContract.
+     * @example
+     * // Create one SmartContract
+     * const SmartContract = await prisma.smartContract.create({
+     *   data: {
+     *     // ... data to create a SmartContract
+     *   }
+     * })
+     * 
+     */
+    create<T extends SmartContractCreateArgs>(args: SelectSubset<T, SmartContractCreateArgs<ExtArgs>>): Prisma__SmartContractClient<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many SmartContracts.
+     * @param {SmartContractCreateManyArgs} args - Arguments to create many SmartContracts.
+     * @example
+     * // Create many SmartContracts
+     * const smartContract = await prisma.smartContract.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends SmartContractCreateManyArgs>(args?: SelectSubset<T, SmartContractCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many SmartContracts and returns the data saved in the database.
+     * @param {SmartContractCreateManyAndReturnArgs} args - Arguments to create many SmartContracts.
+     * @example
+     * // Create many SmartContracts
+     * const smartContract = await prisma.smartContract.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many SmartContracts and only return the `id`
+     * const smartContractWithIdOnly = await prisma.smartContract.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends SmartContractCreateManyAndReturnArgs>(args?: SelectSubset<T, SmartContractCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a SmartContract.
+     * @param {SmartContractDeleteArgs} args - Arguments to delete one SmartContract.
+     * @example
+     * // Delete one SmartContract
+     * const SmartContract = await prisma.smartContract.delete({
+     *   where: {
+     *     // ... filter to delete one SmartContract
+     *   }
+     * })
+     * 
+     */
+    delete<T extends SmartContractDeleteArgs>(args: SelectSubset<T, SmartContractDeleteArgs<ExtArgs>>): Prisma__SmartContractClient<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one SmartContract.
+     * @param {SmartContractUpdateArgs} args - Arguments to update one SmartContract.
+     * @example
+     * // Update one SmartContract
+     * const smartContract = await prisma.smartContract.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends SmartContractUpdateArgs>(args: SelectSubset<T, SmartContractUpdateArgs<ExtArgs>>): Prisma__SmartContractClient<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more SmartContracts.
+     * @param {SmartContractDeleteManyArgs} args - Arguments to filter SmartContracts to delete.
+     * @example
+     * // Delete a few SmartContracts
+     * const { count } = await prisma.smartContract.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends SmartContractDeleteManyArgs>(args?: SelectSubset<T, SmartContractDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SmartContracts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SmartContractUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many SmartContracts
+     * const smartContract = await prisma.smartContract.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends SmartContractUpdateManyArgs>(args: SelectSubset<T, SmartContractUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more SmartContracts and returns the data updated in the database.
+     * @param {SmartContractUpdateManyAndReturnArgs} args - Arguments to update many SmartContracts.
+     * @example
+     * // Update many SmartContracts
+     * const smartContract = await prisma.smartContract.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more SmartContracts and only return the `id`
+     * const smartContractWithIdOnly = await prisma.smartContract.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends SmartContractUpdateManyAndReturnArgs>(args: SelectSubset<T, SmartContractUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one SmartContract.
+     * @param {SmartContractUpsertArgs} args - Arguments to update or create a SmartContract.
+     * @example
+     * // Update or create a SmartContract
+     * const smartContract = await prisma.smartContract.upsert({
+     *   create: {
+     *     // ... data to create a SmartContract
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the SmartContract we want to update
+     *   }
+     * })
+     */
+    upsert<T extends SmartContractUpsertArgs>(args: SelectSubset<T, SmartContractUpsertArgs<ExtArgs>>): Prisma__SmartContractClient<$Result.GetResult<Prisma.$SmartContractPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of SmartContracts.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SmartContractCountArgs} args - Arguments to filter SmartContracts to count.
+     * @example
+     * // Count the number of SmartContracts
+     * const count = await prisma.smartContract.count({
+     *   where: {
+     *     // ... the filter for the SmartContracts we want to count
+     *   }
+     * })
+    **/
+    count<T extends SmartContractCountArgs>(
+      args?: Subset<T, SmartContractCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], SmartContractCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a SmartContract.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SmartContractAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends SmartContractAggregateArgs>(args: Subset<T, SmartContractAggregateArgs>): Prisma.PrismaPromise<GetSmartContractAggregateType<T>>
+
+    /**
+     * Group by SmartContract.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {SmartContractGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends SmartContractGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: SmartContractGroupByArgs['orderBy'] }
+        : { orderBy?: SmartContractGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, SmartContractGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetSmartContractGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the SmartContract model
+   */
+  readonly fields: SmartContractFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for SmartContract.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__SmartContractClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    creator<T extends StaffDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StaffDefaultArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    updater<T extends SmartContract$updaterArgs<ExtArgs> = {}>(args?: Subset<T, SmartContract$updaterArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the SmartContract model
+   */
+  interface SmartContractFieldRefs {
+    readonly id: FieldRef<"SmartContract", 'String'>
+    readonly chainId: FieldRef<"SmartContract", 'String'>
+    readonly chainName: FieldRef<"SmartContract", 'String'>
+    readonly contractAddress: FieldRef<"SmartContract", 'String'>
+    readonly abi: FieldRef<"SmartContract", 'Json'>
+    readonly isTestnet: FieldRef<"SmartContract", 'Boolean'>
+    readonly isActive: FieldRef<"SmartContract", 'Boolean'>
+    readonly createdAt: FieldRef<"SmartContract", 'DateTime'>
+    readonly updatedAt: FieldRef<"SmartContract", 'DateTime'>
+    readonly createdBy: FieldRef<"SmartContract", 'String'>
+    readonly updatedBy: FieldRef<"SmartContract", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * SmartContract findUnique
+   */
+  export type SmartContractFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    /**
+     * Filter, which SmartContract to fetch.
+     */
+    where: SmartContractWhereUniqueInput
+  }
+
+  /**
+   * SmartContract findUniqueOrThrow
+   */
+  export type SmartContractFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    /**
+     * Filter, which SmartContract to fetch.
+     */
+    where: SmartContractWhereUniqueInput
+  }
+
+  /**
+   * SmartContract findFirst
+   */
+  export type SmartContractFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    /**
+     * Filter, which SmartContract to fetch.
+     */
+    where?: SmartContractWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SmartContracts to fetch.
+     */
+    orderBy?: SmartContractOrderByWithRelationInput | SmartContractOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SmartContracts.
+     */
+    cursor?: SmartContractWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SmartContracts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SmartContracts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SmartContracts.
+     */
+    distinct?: SmartContractScalarFieldEnum | SmartContractScalarFieldEnum[]
+  }
+
+  /**
+   * SmartContract findFirstOrThrow
+   */
+  export type SmartContractFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    /**
+     * Filter, which SmartContract to fetch.
+     */
+    where?: SmartContractWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SmartContracts to fetch.
+     */
+    orderBy?: SmartContractOrderByWithRelationInput | SmartContractOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for SmartContracts.
+     */
+    cursor?: SmartContractWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SmartContracts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SmartContracts.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of SmartContracts.
+     */
+    distinct?: SmartContractScalarFieldEnum | SmartContractScalarFieldEnum[]
+  }
+
+  /**
+   * SmartContract findMany
+   */
+  export type SmartContractFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    /**
+     * Filter, which SmartContracts to fetch.
+     */
+    where?: SmartContractWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of SmartContracts to fetch.
+     */
+    orderBy?: SmartContractOrderByWithRelationInput | SmartContractOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing SmartContracts.
+     */
+    cursor?: SmartContractWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` SmartContracts from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` SmartContracts.
+     */
+    skip?: number
+    distinct?: SmartContractScalarFieldEnum | SmartContractScalarFieldEnum[]
+  }
+
+  /**
+   * SmartContract create
+   */
+  export type SmartContractCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    /**
+     * The data needed to create a SmartContract.
+     */
+    data: XOR<SmartContractCreateInput, SmartContractUncheckedCreateInput>
+  }
+
+  /**
+   * SmartContract createMany
+   */
+  export type SmartContractCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many SmartContracts.
+     */
+    data: SmartContractCreateManyInput | SmartContractCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * SmartContract createManyAndReturn
+   */
+  export type SmartContractCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * The data used to create many SmartContracts.
+     */
+    data: SmartContractCreateManyInput | SmartContractCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SmartContract update
+   */
+  export type SmartContractUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    /**
+     * The data needed to update a SmartContract.
+     */
+    data: XOR<SmartContractUpdateInput, SmartContractUncheckedUpdateInput>
+    /**
+     * Choose, which SmartContract to update.
+     */
+    where: SmartContractWhereUniqueInput
+  }
+
+  /**
+   * SmartContract updateMany
+   */
+  export type SmartContractUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update SmartContracts.
+     */
+    data: XOR<SmartContractUpdateManyMutationInput, SmartContractUncheckedUpdateManyInput>
+    /**
+     * Filter which SmartContracts to update
+     */
+    where?: SmartContractWhereInput
+    /**
+     * Limit how many SmartContracts to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * SmartContract updateManyAndReturn
+   */
+  export type SmartContractUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * The data used to update SmartContracts.
+     */
+    data: XOR<SmartContractUpdateManyMutationInput, SmartContractUncheckedUpdateManyInput>
+    /**
+     * Filter which SmartContracts to update
+     */
+    where?: SmartContractWhereInput
+    /**
+     * Limit how many SmartContracts to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * SmartContract upsert
+   */
+  export type SmartContractUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    /**
+     * The filter to search for the SmartContract to update in case it exists.
+     */
+    where: SmartContractWhereUniqueInput
+    /**
+     * In case the SmartContract found by the `where` argument doesn't exist, create a new SmartContract with this data.
+     */
+    create: XOR<SmartContractCreateInput, SmartContractUncheckedCreateInput>
+    /**
+     * In case the SmartContract was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<SmartContractUpdateInput, SmartContractUncheckedUpdateInput>
+  }
+
+  /**
+   * SmartContract delete
+   */
+  export type SmartContractDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+    /**
+     * Filter which SmartContract to delete.
+     */
+    where: SmartContractWhereUniqueInput
+  }
+
+  /**
+   * SmartContract deleteMany
+   */
+  export type SmartContractDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which SmartContracts to delete
+     */
+    where?: SmartContractWhereInput
+    /**
+     * Limit how many SmartContracts to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * SmartContract.updater
+   */
+  export type SmartContract$updaterArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Staff
+     */
+    select?: StaffSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Staff
+     */
+    omit?: StaffOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffInclude<ExtArgs> | null
+    where?: StaffWhereInput
+  }
+
+  /**
+   * SmartContract without action
+   */
+  export type SmartContractDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the SmartContract
+     */
+    select?: SmartContractSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the SmartContract
+     */
+    omit?: SmartContractOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: SmartContractInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model ChainConfiguration
+   */
+
+  export type AggregateChainConfiguration = {
+    _count: ChainConfigurationCountAggregateOutputType | null
+    _avg: ChainConfigurationAvgAggregateOutputType | null
+    _sum: ChainConfigurationSumAggregateOutputType | null
+    _min: ChainConfigurationMinAggregateOutputType | null
+    _max: ChainConfigurationMaxAggregateOutputType | null
+  }
+
+  export type ChainConfigurationAvgAggregateOutputType = {
+    nativeCurrencyDecimals: number | null
+  }
+
+  export type ChainConfigurationSumAggregateOutputType = {
+    nativeCurrencyDecimals: number | null
+  }
+
+  export type ChainConfigurationMinAggregateOutputType = {
+    id: string | null
+    chainId: string | null
+    chainIdHex: string | null
+    name: string | null
+    shortName: string | null
+    rpcUrl: string | null
+    nativeCurrencyName: string | null
+    nativeCurrencySymbol: string | null
+    nativeCurrencyDecimals: number | null
+    blockExplorer: string | null
+    blockExplorerApi: string | null
+    isTestnet: boolean | null
+    isActive: boolean | null
+    gasPriceMin: string | null
+    gasPriceMax: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+    updatedBy: string | null
+  }
+
+  export type ChainConfigurationMaxAggregateOutputType = {
+    id: string | null
+    chainId: string | null
+    chainIdHex: string | null
+    name: string | null
+    shortName: string | null
+    rpcUrl: string | null
+    nativeCurrencyName: string | null
+    nativeCurrencySymbol: string | null
+    nativeCurrencyDecimals: number | null
+    blockExplorer: string | null
+    blockExplorerApi: string | null
+    isTestnet: boolean | null
+    isActive: boolean | null
+    gasPriceMin: string | null
+    gasPriceMax: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    createdBy: string | null
+    updatedBy: string | null
+  }
+
+  export type ChainConfigurationCountAggregateOutputType = {
+    id: number
+    chainId: number
+    chainIdHex: number
+    name: number
+    shortName: number
+    rpcUrl: number
+    rpcUrls: number
+    nativeCurrencyName: number
+    nativeCurrencySymbol: number
+    nativeCurrencyDecimals: number
+    blockExplorer: number
+    blockExplorerApi: number
+    isTestnet: number
+    isActive: number
+    gasPriceMin: number
+    gasPriceMax: number
+    createdAt: number
+    updatedAt: number
+    createdBy: number
+    updatedBy: number
+    _all: number
+  }
+
+
+  export type ChainConfigurationAvgAggregateInputType = {
+    nativeCurrencyDecimals?: true
+  }
+
+  export type ChainConfigurationSumAggregateInputType = {
+    nativeCurrencyDecimals?: true
+  }
+
+  export type ChainConfigurationMinAggregateInputType = {
+    id?: true
+    chainId?: true
+    chainIdHex?: true
+    name?: true
+    shortName?: true
+    rpcUrl?: true
+    nativeCurrencyName?: true
+    nativeCurrencySymbol?: true
+    nativeCurrencyDecimals?: true
+    blockExplorer?: true
+    blockExplorerApi?: true
+    isTestnet?: true
+    isActive?: true
+    gasPriceMin?: true
+    gasPriceMax?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    updatedBy?: true
+  }
+
+  export type ChainConfigurationMaxAggregateInputType = {
+    id?: true
+    chainId?: true
+    chainIdHex?: true
+    name?: true
+    shortName?: true
+    rpcUrl?: true
+    nativeCurrencyName?: true
+    nativeCurrencySymbol?: true
+    nativeCurrencyDecimals?: true
+    blockExplorer?: true
+    blockExplorerApi?: true
+    isTestnet?: true
+    isActive?: true
+    gasPriceMin?: true
+    gasPriceMax?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    updatedBy?: true
+  }
+
+  export type ChainConfigurationCountAggregateInputType = {
+    id?: true
+    chainId?: true
+    chainIdHex?: true
+    name?: true
+    shortName?: true
+    rpcUrl?: true
+    rpcUrls?: true
+    nativeCurrencyName?: true
+    nativeCurrencySymbol?: true
+    nativeCurrencyDecimals?: true
+    blockExplorer?: true
+    blockExplorerApi?: true
+    isTestnet?: true
+    isActive?: true
+    gasPriceMin?: true
+    gasPriceMax?: true
+    createdAt?: true
+    updatedAt?: true
+    createdBy?: true
+    updatedBy?: true
+    _all?: true
+  }
+
+  export type ChainConfigurationAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ChainConfiguration to aggregate.
+     */
+    where?: ChainConfigurationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChainConfigurations to fetch.
+     */
+    orderBy?: ChainConfigurationOrderByWithRelationInput | ChainConfigurationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ChainConfigurationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChainConfigurations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChainConfigurations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ChainConfigurations
+    **/
+    _count?: true | ChainConfigurationCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ChainConfigurationAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ChainConfigurationSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ChainConfigurationMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ChainConfigurationMaxAggregateInputType
+  }
+
+  export type GetChainConfigurationAggregateType<T extends ChainConfigurationAggregateArgs> = {
+        [P in keyof T & keyof AggregateChainConfiguration]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateChainConfiguration[P]>
+      : GetScalarType<T[P], AggregateChainConfiguration[P]>
+  }
+
+
+
+
+  export type ChainConfigurationGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ChainConfigurationWhereInput
+    orderBy?: ChainConfigurationOrderByWithAggregationInput | ChainConfigurationOrderByWithAggregationInput[]
+    by: ChainConfigurationScalarFieldEnum[] | ChainConfigurationScalarFieldEnum
+    having?: ChainConfigurationScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ChainConfigurationCountAggregateInputType | true
+    _avg?: ChainConfigurationAvgAggregateInputType
+    _sum?: ChainConfigurationSumAggregateInputType
+    _min?: ChainConfigurationMinAggregateInputType
+    _max?: ChainConfigurationMaxAggregateInputType
+  }
+
+  export type ChainConfigurationGroupByOutputType = {
+    id: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls: string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi: string | null
+    isTestnet: boolean
+    isActive: boolean
+    gasPriceMin: string | null
+    gasPriceMax: string | null
+    createdAt: Date
+    updatedAt: Date
+    createdBy: string
+    updatedBy: string | null
+    _count: ChainConfigurationCountAggregateOutputType | null
+    _avg: ChainConfigurationAvgAggregateOutputType | null
+    _sum: ChainConfigurationSumAggregateOutputType | null
+    _min: ChainConfigurationMinAggregateOutputType | null
+    _max: ChainConfigurationMaxAggregateOutputType | null
+  }
+
+  type GetChainConfigurationGroupByPayload<T extends ChainConfigurationGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ChainConfigurationGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ChainConfigurationGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ChainConfigurationGroupByOutputType[P]>
+            : GetScalarType<T[P], ChainConfigurationGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ChainConfigurationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    chainId?: boolean
+    chainIdHex?: boolean
+    name?: boolean
+    shortName?: boolean
+    rpcUrl?: boolean
+    rpcUrls?: boolean
+    nativeCurrencyName?: boolean
+    nativeCurrencySymbol?: boolean
+    nativeCurrencyDecimals?: boolean
+    blockExplorer?: boolean
+    blockExplorerApi?: boolean
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: boolean
+    gasPriceMax?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | ChainConfiguration$updaterArgs<ExtArgs>
+  }, ExtArgs["result"]["chainConfiguration"]>
+
+  export type ChainConfigurationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    chainId?: boolean
+    chainIdHex?: boolean
+    name?: boolean
+    shortName?: boolean
+    rpcUrl?: boolean
+    rpcUrls?: boolean
+    nativeCurrencyName?: boolean
+    nativeCurrencySymbol?: boolean
+    nativeCurrencyDecimals?: boolean
+    blockExplorer?: boolean
+    blockExplorerApi?: boolean
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: boolean
+    gasPriceMax?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | ChainConfiguration$updaterArgs<ExtArgs>
+  }, ExtArgs["result"]["chainConfiguration"]>
+
+  export type ChainConfigurationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    chainId?: boolean
+    chainIdHex?: boolean
+    name?: boolean
+    shortName?: boolean
+    rpcUrl?: boolean
+    rpcUrls?: boolean
+    nativeCurrencyName?: boolean
+    nativeCurrencySymbol?: boolean
+    nativeCurrencyDecimals?: boolean
+    blockExplorer?: boolean
+    blockExplorerApi?: boolean
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: boolean
+    gasPriceMax?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | ChainConfiguration$updaterArgs<ExtArgs>
+  }, ExtArgs["result"]["chainConfiguration"]>
+
+  export type ChainConfigurationSelectScalar = {
+    id?: boolean
+    chainId?: boolean
+    chainIdHex?: boolean
+    name?: boolean
+    shortName?: boolean
+    rpcUrl?: boolean
+    rpcUrls?: boolean
+    nativeCurrencyName?: boolean
+    nativeCurrencySymbol?: boolean
+    nativeCurrencyDecimals?: boolean
+    blockExplorer?: boolean
+    blockExplorerApi?: boolean
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: boolean
+    gasPriceMax?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    createdBy?: boolean
+    updatedBy?: boolean
+  }
+
+  export type ChainConfigurationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "chainId" | "chainIdHex" | "name" | "shortName" | "rpcUrl" | "rpcUrls" | "nativeCurrencyName" | "nativeCurrencySymbol" | "nativeCurrencyDecimals" | "blockExplorer" | "blockExplorerApi" | "isTestnet" | "isActive" | "gasPriceMin" | "gasPriceMax" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy", ExtArgs["result"]["chainConfiguration"]>
+  export type ChainConfigurationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | ChainConfiguration$updaterArgs<ExtArgs>
+  }
+  export type ChainConfigurationIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | ChainConfiguration$updaterArgs<ExtArgs>
+  }
+  export type ChainConfigurationIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    creator?: boolean | StaffDefaultArgs<ExtArgs>
+    updater?: boolean | ChainConfiguration$updaterArgs<ExtArgs>
+  }
+
+  export type $ChainConfigurationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ChainConfiguration"
+    objects: {
+      creator: Prisma.$StaffPayload<ExtArgs>
+      updater: Prisma.$StaffPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      chainId: string
+      chainIdHex: string
+      name: string
+      shortName: string
+      rpcUrl: string
+      rpcUrls: string[]
+      nativeCurrencyName: string
+      nativeCurrencySymbol: string
+      nativeCurrencyDecimals: number
+      blockExplorer: string
+      blockExplorerApi: string | null
+      isTestnet: boolean
+      isActive: boolean
+      gasPriceMin: string | null
+      gasPriceMax: string | null
+      createdAt: Date
+      updatedAt: Date
+      createdBy: string
+      updatedBy: string | null
+    }, ExtArgs["result"]["chainConfiguration"]>
+    composites: {}
+  }
+
+  type ChainConfigurationGetPayload<S extends boolean | null | undefined | ChainConfigurationDefaultArgs> = $Result.GetResult<Prisma.$ChainConfigurationPayload, S>
+
+  type ChainConfigurationCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ChainConfigurationFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ChainConfigurationCountAggregateInputType | true
+    }
+
+  export interface ChainConfigurationDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ChainConfiguration'], meta: { name: 'ChainConfiguration' } }
+    /**
+     * Find zero or one ChainConfiguration that matches the filter.
+     * @param {ChainConfigurationFindUniqueArgs} args - Arguments to find a ChainConfiguration
+     * @example
+     * // Get one ChainConfiguration
+     * const chainConfiguration = await prisma.chainConfiguration.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ChainConfigurationFindUniqueArgs>(args: SelectSubset<T, ChainConfigurationFindUniqueArgs<ExtArgs>>): Prisma__ChainConfigurationClient<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ChainConfiguration that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ChainConfigurationFindUniqueOrThrowArgs} args - Arguments to find a ChainConfiguration
+     * @example
+     * // Get one ChainConfiguration
+     * const chainConfiguration = await prisma.chainConfiguration.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ChainConfigurationFindUniqueOrThrowArgs>(args: SelectSubset<T, ChainConfigurationFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ChainConfigurationClient<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ChainConfiguration that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChainConfigurationFindFirstArgs} args - Arguments to find a ChainConfiguration
+     * @example
+     * // Get one ChainConfiguration
+     * const chainConfiguration = await prisma.chainConfiguration.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ChainConfigurationFindFirstArgs>(args?: SelectSubset<T, ChainConfigurationFindFirstArgs<ExtArgs>>): Prisma__ChainConfigurationClient<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ChainConfiguration that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChainConfigurationFindFirstOrThrowArgs} args - Arguments to find a ChainConfiguration
+     * @example
+     * // Get one ChainConfiguration
+     * const chainConfiguration = await prisma.chainConfiguration.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ChainConfigurationFindFirstOrThrowArgs>(args?: SelectSubset<T, ChainConfigurationFindFirstOrThrowArgs<ExtArgs>>): Prisma__ChainConfigurationClient<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ChainConfigurations that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChainConfigurationFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ChainConfigurations
+     * const chainConfigurations = await prisma.chainConfiguration.findMany()
+     * 
+     * // Get first 10 ChainConfigurations
+     * const chainConfigurations = await prisma.chainConfiguration.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const chainConfigurationWithIdOnly = await prisma.chainConfiguration.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ChainConfigurationFindManyArgs>(args?: SelectSubset<T, ChainConfigurationFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ChainConfiguration.
+     * @param {ChainConfigurationCreateArgs} args - Arguments to create a ChainConfiguration.
+     * @example
+     * // Create one ChainConfiguration
+     * const ChainConfiguration = await prisma.chainConfiguration.create({
+     *   data: {
+     *     // ... data to create a ChainConfiguration
+     *   }
+     * })
+     * 
+     */
+    create<T extends ChainConfigurationCreateArgs>(args: SelectSubset<T, ChainConfigurationCreateArgs<ExtArgs>>): Prisma__ChainConfigurationClient<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ChainConfigurations.
+     * @param {ChainConfigurationCreateManyArgs} args - Arguments to create many ChainConfigurations.
+     * @example
+     * // Create many ChainConfigurations
+     * const chainConfiguration = await prisma.chainConfiguration.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ChainConfigurationCreateManyArgs>(args?: SelectSubset<T, ChainConfigurationCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ChainConfigurations and returns the data saved in the database.
+     * @param {ChainConfigurationCreateManyAndReturnArgs} args - Arguments to create many ChainConfigurations.
+     * @example
+     * // Create many ChainConfigurations
+     * const chainConfiguration = await prisma.chainConfiguration.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ChainConfigurations and only return the `id`
+     * const chainConfigurationWithIdOnly = await prisma.chainConfiguration.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ChainConfigurationCreateManyAndReturnArgs>(args?: SelectSubset<T, ChainConfigurationCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ChainConfiguration.
+     * @param {ChainConfigurationDeleteArgs} args - Arguments to delete one ChainConfiguration.
+     * @example
+     * // Delete one ChainConfiguration
+     * const ChainConfiguration = await prisma.chainConfiguration.delete({
+     *   where: {
+     *     // ... filter to delete one ChainConfiguration
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ChainConfigurationDeleteArgs>(args: SelectSubset<T, ChainConfigurationDeleteArgs<ExtArgs>>): Prisma__ChainConfigurationClient<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ChainConfiguration.
+     * @param {ChainConfigurationUpdateArgs} args - Arguments to update one ChainConfiguration.
+     * @example
+     * // Update one ChainConfiguration
+     * const chainConfiguration = await prisma.chainConfiguration.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ChainConfigurationUpdateArgs>(args: SelectSubset<T, ChainConfigurationUpdateArgs<ExtArgs>>): Prisma__ChainConfigurationClient<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ChainConfigurations.
+     * @param {ChainConfigurationDeleteManyArgs} args - Arguments to filter ChainConfigurations to delete.
+     * @example
+     * // Delete a few ChainConfigurations
+     * const { count } = await prisma.chainConfiguration.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ChainConfigurationDeleteManyArgs>(args?: SelectSubset<T, ChainConfigurationDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ChainConfigurations.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChainConfigurationUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ChainConfigurations
+     * const chainConfiguration = await prisma.chainConfiguration.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ChainConfigurationUpdateManyArgs>(args: SelectSubset<T, ChainConfigurationUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ChainConfigurations and returns the data updated in the database.
+     * @param {ChainConfigurationUpdateManyAndReturnArgs} args - Arguments to update many ChainConfigurations.
+     * @example
+     * // Update many ChainConfigurations
+     * const chainConfiguration = await prisma.chainConfiguration.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ChainConfigurations and only return the `id`
+     * const chainConfigurationWithIdOnly = await prisma.chainConfiguration.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ChainConfigurationUpdateManyAndReturnArgs>(args: SelectSubset<T, ChainConfigurationUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ChainConfiguration.
+     * @param {ChainConfigurationUpsertArgs} args - Arguments to update or create a ChainConfiguration.
+     * @example
+     * // Update or create a ChainConfiguration
+     * const chainConfiguration = await prisma.chainConfiguration.upsert({
+     *   create: {
+     *     // ... data to create a ChainConfiguration
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ChainConfiguration we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ChainConfigurationUpsertArgs>(args: SelectSubset<T, ChainConfigurationUpsertArgs<ExtArgs>>): Prisma__ChainConfigurationClient<$Result.GetResult<Prisma.$ChainConfigurationPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ChainConfigurations.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChainConfigurationCountArgs} args - Arguments to filter ChainConfigurations to count.
+     * @example
+     * // Count the number of ChainConfigurations
+     * const count = await prisma.chainConfiguration.count({
+     *   where: {
+     *     // ... the filter for the ChainConfigurations we want to count
+     *   }
+     * })
+    **/
+    count<T extends ChainConfigurationCountArgs>(
+      args?: Subset<T, ChainConfigurationCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ChainConfigurationCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ChainConfiguration.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChainConfigurationAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ChainConfigurationAggregateArgs>(args: Subset<T, ChainConfigurationAggregateArgs>): Prisma.PrismaPromise<GetChainConfigurationAggregateType<T>>
+
+    /**
+     * Group by ChainConfiguration.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ChainConfigurationGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ChainConfigurationGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ChainConfigurationGroupByArgs['orderBy'] }
+        : { orderBy?: ChainConfigurationGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ChainConfigurationGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetChainConfigurationGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ChainConfiguration model
+   */
+  readonly fields: ChainConfigurationFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ChainConfiguration.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ChainConfigurationClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    creator<T extends StaffDefaultArgs<ExtArgs> = {}>(args?: Subset<T, StaffDefaultArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    updater<T extends ChainConfiguration$updaterArgs<ExtArgs> = {}>(args?: Subset<T, ChainConfiguration$updaterArgs<ExtArgs>>): Prisma__StaffClient<$Result.GetResult<Prisma.$StaffPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ChainConfiguration model
+   */
+  interface ChainConfigurationFieldRefs {
+    readonly id: FieldRef<"ChainConfiguration", 'String'>
+    readonly chainId: FieldRef<"ChainConfiguration", 'String'>
+    readonly chainIdHex: FieldRef<"ChainConfiguration", 'String'>
+    readonly name: FieldRef<"ChainConfiguration", 'String'>
+    readonly shortName: FieldRef<"ChainConfiguration", 'String'>
+    readonly rpcUrl: FieldRef<"ChainConfiguration", 'String'>
+    readonly rpcUrls: FieldRef<"ChainConfiguration", 'String[]'>
+    readonly nativeCurrencyName: FieldRef<"ChainConfiguration", 'String'>
+    readonly nativeCurrencySymbol: FieldRef<"ChainConfiguration", 'String'>
+    readonly nativeCurrencyDecimals: FieldRef<"ChainConfiguration", 'Int'>
+    readonly blockExplorer: FieldRef<"ChainConfiguration", 'String'>
+    readonly blockExplorerApi: FieldRef<"ChainConfiguration", 'String'>
+    readonly isTestnet: FieldRef<"ChainConfiguration", 'Boolean'>
+    readonly isActive: FieldRef<"ChainConfiguration", 'Boolean'>
+    readonly gasPriceMin: FieldRef<"ChainConfiguration", 'String'>
+    readonly gasPriceMax: FieldRef<"ChainConfiguration", 'String'>
+    readonly createdAt: FieldRef<"ChainConfiguration", 'DateTime'>
+    readonly updatedAt: FieldRef<"ChainConfiguration", 'DateTime'>
+    readonly createdBy: FieldRef<"ChainConfiguration", 'String'>
+    readonly updatedBy: FieldRef<"ChainConfiguration", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ChainConfiguration findUnique
+   */
+  export type ChainConfigurationFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    /**
+     * Filter, which ChainConfiguration to fetch.
+     */
+    where: ChainConfigurationWhereUniqueInput
+  }
+
+  /**
+   * ChainConfiguration findUniqueOrThrow
+   */
+  export type ChainConfigurationFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    /**
+     * Filter, which ChainConfiguration to fetch.
+     */
+    where: ChainConfigurationWhereUniqueInput
+  }
+
+  /**
+   * ChainConfiguration findFirst
+   */
+  export type ChainConfigurationFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    /**
+     * Filter, which ChainConfiguration to fetch.
+     */
+    where?: ChainConfigurationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChainConfigurations to fetch.
+     */
+    orderBy?: ChainConfigurationOrderByWithRelationInput | ChainConfigurationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ChainConfigurations.
+     */
+    cursor?: ChainConfigurationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChainConfigurations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChainConfigurations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ChainConfigurations.
+     */
+    distinct?: ChainConfigurationScalarFieldEnum | ChainConfigurationScalarFieldEnum[]
+  }
+
+  /**
+   * ChainConfiguration findFirstOrThrow
+   */
+  export type ChainConfigurationFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    /**
+     * Filter, which ChainConfiguration to fetch.
+     */
+    where?: ChainConfigurationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChainConfigurations to fetch.
+     */
+    orderBy?: ChainConfigurationOrderByWithRelationInput | ChainConfigurationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ChainConfigurations.
+     */
+    cursor?: ChainConfigurationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChainConfigurations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChainConfigurations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ChainConfigurations.
+     */
+    distinct?: ChainConfigurationScalarFieldEnum | ChainConfigurationScalarFieldEnum[]
+  }
+
+  /**
+   * ChainConfiguration findMany
+   */
+  export type ChainConfigurationFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    /**
+     * Filter, which ChainConfigurations to fetch.
+     */
+    where?: ChainConfigurationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ChainConfigurations to fetch.
+     */
+    orderBy?: ChainConfigurationOrderByWithRelationInput | ChainConfigurationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ChainConfigurations.
+     */
+    cursor?: ChainConfigurationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ChainConfigurations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ChainConfigurations.
+     */
+    skip?: number
+    distinct?: ChainConfigurationScalarFieldEnum | ChainConfigurationScalarFieldEnum[]
+  }
+
+  /**
+   * ChainConfiguration create
+   */
+  export type ChainConfigurationCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ChainConfiguration.
+     */
+    data: XOR<ChainConfigurationCreateInput, ChainConfigurationUncheckedCreateInput>
+  }
+
+  /**
+   * ChainConfiguration createMany
+   */
+  export type ChainConfigurationCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ChainConfigurations.
+     */
+    data: ChainConfigurationCreateManyInput | ChainConfigurationCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ChainConfiguration createManyAndReturn
+   */
+  export type ChainConfigurationCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * The data used to create many ChainConfigurations.
+     */
+    data: ChainConfigurationCreateManyInput | ChainConfigurationCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ChainConfiguration update
+   */
+  export type ChainConfigurationUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ChainConfiguration.
+     */
+    data: XOR<ChainConfigurationUpdateInput, ChainConfigurationUncheckedUpdateInput>
+    /**
+     * Choose, which ChainConfiguration to update.
+     */
+    where: ChainConfigurationWhereUniqueInput
+  }
+
+  /**
+   * ChainConfiguration updateMany
+   */
+  export type ChainConfigurationUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ChainConfigurations.
+     */
+    data: XOR<ChainConfigurationUpdateManyMutationInput, ChainConfigurationUncheckedUpdateManyInput>
+    /**
+     * Filter which ChainConfigurations to update
+     */
+    where?: ChainConfigurationWhereInput
+    /**
+     * Limit how many ChainConfigurations to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ChainConfiguration updateManyAndReturn
+   */
+  export type ChainConfigurationUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * The data used to update ChainConfigurations.
+     */
+    data: XOR<ChainConfigurationUpdateManyMutationInput, ChainConfigurationUncheckedUpdateManyInput>
+    /**
+     * Filter which ChainConfigurations to update
+     */
+    where?: ChainConfigurationWhereInput
+    /**
+     * Limit how many ChainConfigurations to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ChainConfiguration upsert
+   */
+  export type ChainConfigurationUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ChainConfiguration to update in case it exists.
+     */
+    where: ChainConfigurationWhereUniqueInput
+    /**
+     * In case the ChainConfiguration found by the `where` argument doesn't exist, create a new ChainConfiguration with this data.
+     */
+    create: XOR<ChainConfigurationCreateInput, ChainConfigurationUncheckedCreateInput>
+    /**
+     * In case the ChainConfiguration was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ChainConfigurationUpdateInput, ChainConfigurationUncheckedUpdateInput>
+  }
+
+  /**
+   * ChainConfiguration delete
+   */
+  export type ChainConfigurationDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+    /**
+     * Filter which ChainConfiguration to delete.
+     */
+    where: ChainConfigurationWhereUniqueInput
+  }
+
+  /**
+   * ChainConfiguration deleteMany
+   */
+  export type ChainConfigurationDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ChainConfigurations to delete
+     */
+    where?: ChainConfigurationWhereInput
+    /**
+     * Limit how many ChainConfigurations to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ChainConfiguration.updater
+   */
+  export type ChainConfiguration$updaterArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the Staff
+     */
+    select?: StaffSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the Staff
+     */
+    omit?: StaffOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: StaffInclude<ExtArgs> | null
+    where?: StaffWhereInput
+  }
+
+  /**
+   * ChainConfiguration without action
+   */
+  export type ChainConfigurationDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ChainConfiguration
+     */
+    select?: ChainConfigurationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ChainConfiguration
+     */
+    omit?: ChainConfigurationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ChainConfigurationInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -55040,7 +63159,6 @@ export namespace Prisma {
     numberOfDirectors: 'numberOfDirectors',
     beneficialOwners: 'beneficialOwners',
     numberOfUBOs: 'numberOfUBOs',
-    shareholders: 'shareholders',
     currentKycId: 'currentKycId',
     kycStatus: 'kycStatus',
     kycTier: 'kycTier',
@@ -55116,8 +63234,6 @@ export namespace Prisma {
     chainId: 'chainId',
     chainName: 'chainName',
     address: 'address',
-    encryptedPrivateKey: 'encryptedPrivateKey',
-    keyVersion: 'keyVersion',
     isActive: 'isActive',
     purpose: 'purpose',
     totalReceived: 'totalReceived',
@@ -55268,6 +63384,27 @@ export namespace Prisma {
   };
 
   export type TokenBalanceScalarFieldEnum = (typeof TokenBalanceScalarFieldEnum)[keyof typeof TokenBalanceScalarFieldEnum]
+
+
+  export const TokenBalancePerChainScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    chainId: 'chainId',
+    platformMinted: 'platformMinted',
+    platformBurned: 'platformBurned',
+    netPlatformBalance: 'netPlatformBalance',
+    actualBalance: 'actualBalance',
+    lastSyncedAt: 'lastSyncedAt',
+    lastSyncedBalance: 'lastSyncedBalance',
+    balanceDiscrepancy: 'balanceDiscrepancy',
+    balanceVersion: 'balanceVersion',
+    lastTransactionAt: 'lastTransactionAt',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    tokenBalanceId: 'tokenBalanceId'
+  };
+
+  export type TokenBalancePerChainScalarFieldEnum = (typeof TokenBalancePerChainScalarFieldEnum)[keyof typeof TokenBalancePerChainScalarFieldEnum]
 
 
   export const TokenLedgerEntryScalarFieldEnum: {
@@ -55436,7 +63573,6 @@ export namespace Prisma {
     contactPhoneNumber: 'contactPhoneNumber',
     sourceOfFunds: 'sourceOfFunds',
     directorsData: 'directorsData',
-    shareholdersData: 'shareholdersData',
     authorizedSignatoriesData: 'authorizedSignatoriesData',
     certificateOfIncorporationUrl: 'certificateOfIncorporationUrl',
     taxCertificateUrl: 'taxCertificateUrl',
@@ -55447,7 +63583,6 @@ export namespace Prisma {
     utilityBillUrl: 'utilityBillUrl',
     bankStatementUrl: 'bankStatementUrl',
     boardResolutionUrl: 'boardResolutionUrl',
-    shareholderRegisterUrl: 'shareholderRegisterUrl',
     representativeName: 'representativeName',
     representativePosition: 'representativePosition',
     representativeIdType: 'representativeIdType',
@@ -55646,6 +63781,7 @@ export namespace Prisma {
     title: 'title',
     subject: 'subject',
     content: 'content',
+    description: 'description',
     templateType: 'templateType',
     isEnabled: 'isEnabled',
     createdAt: 'createdAt',
@@ -55654,6 +63790,103 @@ export namespace Prisma {
   };
 
   export type EmailTemplateScalarFieldEnum = (typeof EmailTemplateScalarFieldEnum)[keyof typeof EmailTemplateScalarFieldEnum]
+
+
+  export const EmailProviderScalarFieldEnum: {
+    id: 'id',
+    provider: 'provider',
+    apiKey: 'apiKey',
+    fromEmail: 'fromEmail',
+    fromName: 'fromName',
+    enabled: 'enabled',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    createdBy: 'createdBy'
+  };
+
+  export type EmailProviderScalarFieldEnum = (typeof EmailProviderScalarFieldEnum)[keyof typeof EmailProviderScalarFieldEnum]
+
+
+  export const EmailSettingsScalarFieldEnum: {
+    id: 'id',
+    defaultProvider: 'defaultProvider',
+    securityEmail: 'securityEmail',
+    providerAssignmentNotifications: 'providerAssignmentNotifications',
+    providerAssignmentMarketing: 'providerAssignmentMarketing',
+    providerAssignmentSecurityAlerts: 'providerAssignmentSecurityAlerts',
+    providerAssignmentSystemUpdates: 'providerAssignmentSystemUpdates',
+    providerAssignmentTransactional: 'providerAssignmentTransactional',
+    brandingFrontendUrl: 'brandingFrontendUrl',
+    brandingEmailSignature: 'brandingEmailSignature',
+    brandingCompanyName: 'brandingCompanyName',
+    brandingCompanyLogo: 'brandingCompanyLogo',
+    brandingPrimaryColor: 'brandingPrimaryColor',
+    brandingSecondaryColor: 'brandingSecondaryColor',
+    preferencesEnableNotifications: 'preferencesEnableNotifications',
+    preferencesEnableMarketing: 'preferencesEnableMarketing',
+    preferencesEnableSecurityAlerts: 'preferencesEnableSecurityAlerts',
+    preferencesEnableSystemUpdates: 'preferencesEnableSystemUpdates',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    createdBy: 'createdBy'
+  };
+
+  export type EmailSettingsScalarFieldEnum = (typeof EmailSettingsScalarFieldEnum)[keyof typeof EmailSettingsScalarFieldEnum]
+
+
+  export const BlockchainSettingsScalarFieldEnum: {
+    id: 'id',
+    defaultChain: 'defaultChain',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    createdBy: 'createdBy',
+    updatedBy: 'updatedBy'
+  };
+
+  export type BlockchainSettingsScalarFieldEnum = (typeof BlockchainSettingsScalarFieldEnum)[keyof typeof BlockchainSettingsScalarFieldEnum]
+
+
+  export const SmartContractScalarFieldEnum: {
+    id: 'id',
+    chainId: 'chainId',
+    chainName: 'chainName',
+    contractAddress: 'contractAddress',
+    abi: 'abi',
+    isTestnet: 'isTestnet',
+    isActive: 'isActive',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    createdBy: 'createdBy',
+    updatedBy: 'updatedBy'
+  };
+
+  export type SmartContractScalarFieldEnum = (typeof SmartContractScalarFieldEnum)[keyof typeof SmartContractScalarFieldEnum]
+
+
+  export const ChainConfigurationScalarFieldEnum: {
+    id: 'id',
+    chainId: 'chainId',
+    chainIdHex: 'chainIdHex',
+    name: 'name',
+    shortName: 'shortName',
+    rpcUrl: 'rpcUrl',
+    rpcUrls: 'rpcUrls',
+    nativeCurrencyName: 'nativeCurrencyName',
+    nativeCurrencySymbol: 'nativeCurrencySymbol',
+    nativeCurrencyDecimals: 'nativeCurrencyDecimals',
+    blockExplorer: 'blockExplorer',
+    blockExplorerApi: 'blockExplorerApi',
+    isTestnet: 'isTestnet',
+    isActive: 'isActive',
+    gasPriceMin: 'gasPriceMin',
+    gasPriceMax: 'gasPriceMax',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    createdBy: 'createdBy',
+    updatedBy: 'updatedBy'
+  };
+
+  export type ChainConfigurationScalarFieldEnum = (typeof ChainConfigurationScalarFieldEnum)[keyof typeof ChainConfigurationScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -56204,6 +64437,20 @@ export namespace Prisma {
    */
   export type ListEnumEmailTemplateTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailTemplateType[]'>
     
+
+
+  /**
+   * Reference to a field of type 'EmailProviderType'
+   */
+  export type EnumEmailProviderTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailProviderType'>
+    
+
+
+  /**
+   * Reference to a field of type 'EmailProviderType[]'
+   */
+  export type ListEnumEmailProviderTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EmailProviderType[]'>
+    
   /**
    * Deep Input Types
    */
@@ -56281,6 +64528,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyListRelationFilter
     staffMfaSessions?: StaffMfaSessionListRelationFilter
     emailTemplates?: EmailTemplateListRelationFilter
+    emailProviders?: EmailProviderListRelationFilter
+    emailSettings?: EmailSettingsListRelationFilter
+    blockchainSettingsCreated?: BlockchainSettingsListRelationFilter
+    blockchainSettingsUpdated?: BlockchainSettingsListRelationFilter
+    smartContractsCreated?: SmartContractListRelationFilter
+    smartContractsUpdated?: SmartContractListRelationFilter
+    chainConfigurationsCreated?: ChainConfigurationListRelationFilter
+    chainConfigurationsUpdated?: ChainConfigurationListRelationFilter
   }
 
   export type StaffOrderByWithRelationInput = {
@@ -56352,6 +64607,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyOrderByRelationAggregateInput
     staffMfaSessions?: StaffMfaSessionOrderByRelationAggregateInput
     emailTemplates?: EmailTemplateOrderByRelationAggregateInput
+    emailProviders?: EmailProviderOrderByRelationAggregateInput
+    emailSettings?: EmailSettingsOrderByRelationAggregateInput
+    blockchainSettingsCreated?: BlockchainSettingsOrderByRelationAggregateInput
+    blockchainSettingsUpdated?: BlockchainSettingsOrderByRelationAggregateInput
+    smartContractsCreated?: SmartContractOrderByRelationAggregateInput
+    smartContractsUpdated?: SmartContractOrderByRelationAggregateInput
+    chainConfigurationsCreated?: ChainConfigurationOrderByRelationAggregateInput
+    chainConfigurationsUpdated?: ChainConfigurationOrderByRelationAggregateInput
   }
 
   export type StaffWhereUniqueInput = Prisma.AtLeast<{
@@ -56426,6 +64689,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyListRelationFilter
     staffMfaSessions?: StaffMfaSessionListRelationFilter
     emailTemplates?: EmailTemplateListRelationFilter
+    emailProviders?: EmailProviderListRelationFilter
+    emailSettings?: EmailSettingsListRelationFilter
+    blockchainSettingsCreated?: BlockchainSettingsListRelationFilter
+    blockchainSettingsUpdated?: BlockchainSettingsListRelationFilter
+    smartContractsCreated?: SmartContractListRelationFilter
+    smartContractsUpdated?: SmartContractListRelationFilter
+    chainConfigurationsCreated?: ChainConfigurationListRelationFilter
+    chainConfigurationsUpdated?: ChainConfigurationListRelationFilter
   }, "id" | "email" | "employeeId" | "hardwareKeyId">
 
   export type StaffOrderByWithAggregationInput = {
@@ -57572,6 +65843,7 @@ export namespace Prisma {
     kycTierLimit?: XOR<KycTierLimitNullableScalarRelationFilter, KycTierLimitWhereInput> | null
     fiatBalance?: XOR<FiatBalanceNullableScalarRelationFilter, FiatBalanceWhereInput> | null
     tokenBalance?: XOR<TokenBalanceNullableScalarRelationFilter, TokenBalanceWhereInput> | null
+    tokenBalancePerChain?: TokenBalancePerChainListRelationFilter
     wallets?: WalletListRelationFilter
     tokenTransactions?: TokenTransactionListRelationFilter
     fiatAccounts?: FiatAccountListRelationFilter
@@ -57693,6 +65965,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitOrderByWithRelationInput
     fiatBalance?: FiatBalanceOrderByWithRelationInput
     tokenBalance?: TokenBalanceOrderByWithRelationInput
+    tokenBalancePerChain?: TokenBalancePerChainOrderByRelationAggregateInput
     wallets?: WalletOrderByRelationAggregateInput
     tokenTransactions?: TokenTransactionOrderByRelationAggregateInput
     fiatAccounts?: FiatAccountOrderByRelationAggregateInput
@@ -57817,6 +66090,7 @@ export namespace Prisma {
     kycTierLimit?: XOR<KycTierLimitNullableScalarRelationFilter, KycTierLimitWhereInput> | null
     fiatBalance?: XOR<FiatBalanceNullableScalarRelationFilter, FiatBalanceWhereInput> | null
     tokenBalance?: XOR<TokenBalanceNullableScalarRelationFilter, TokenBalanceWhereInput> | null
+    tokenBalancePerChain?: TokenBalancePerChainListRelationFilter
     wallets?: WalletListRelationFilter
     tokenTransactions?: TokenTransactionListRelationFilter
     fiatAccounts?: FiatAccountListRelationFilter
@@ -58097,7 +66371,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFilter<"BusinessProfile"> | number
     beneficialOwners?: JsonFilter<"BusinessProfile">
     numberOfUBOs?: IntFilter<"BusinessProfile"> | number
-    shareholders?: JsonNullableFilter<"BusinessProfile">
     currentKycId?: StringNullableFilter<"BusinessProfile"> | string | null
     kycStatus?: EnumKycStatusFilter<"BusinessProfile"> | $Enums.KycStatus
     kycTier?: EnumKycTierFilter<"BusinessProfile"> | $Enums.KycTier
@@ -58180,7 +66453,6 @@ export namespace Prisma {
     numberOfDirectors?: SortOrder
     beneficialOwners?: SortOrder
     numberOfUBOs?: SortOrder
-    shareholders?: SortOrderInput | SortOrder
     currentKycId?: SortOrderInput | SortOrder
     kycStatus?: SortOrder
     kycTier?: SortOrder
@@ -58266,7 +66538,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFilter<"BusinessProfile"> | number
     beneficialOwners?: JsonFilter<"BusinessProfile">
     numberOfUBOs?: IntFilter<"BusinessProfile"> | number
-    shareholders?: JsonNullableFilter<"BusinessProfile">
     currentKycId?: StringNullableFilter<"BusinessProfile"> | string | null
     kycStatus?: EnumKycStatusFilter<"BusinessProfile"> | $Enums.KycStatus
     kycTier?: EnumKycTierFilter<"BusinessProfile"> | $Enums.KycTier
@@ -58349,7 +66620,6 @@ export namespace Prisma {
     numberOfDirectors?: SortOrder
     beneficialOwners?: SortOrder
     numberOfUBOs?: SortOrder
-    shareholders?: SortOrderInput | SortOrder
     currentKycId?: SortOrderInput | SortOrder
     kycStatus?: SortOrder
     kycTier?: SortOrder
@@ -58432,7 +66702,6 @@ export namespace Prisma {
     numberOfDirectors?: IntWithAggregatesFilter<"BusinessProfile"> | number
     beneficialOwners?: JsonWithAggregatesFilter<"BusinessProfile">
     numberOfUBOs?: IntWithAggregatesFilter<"BusinessProfile"> | number
-    shareholders?: JsonNullableWithAggregatesFilter<"BusinessProfile">
     currentKycId?: StringNullableWithAggregatesFilter<"BusinessProfile"> | string | null
     kycStatus?: EnumKycStatusWithAggregatesFilter<"BusinessProfile"> | $Enums.KycStatus
     kycTier?: EnumKycTierWithAggregatesFilter<"BusinessProfile"> | $Enums.KycTier
@@ -58687,8 +66956,6 @@ export namespace Prisma {
     chainId?: StringFilter<"BurnWallet"> | string
     chainName?: StringFilter<"BurnWallet"> | string
     address?: StringFilter<"BurnWallet"> | string
-    encryptedPrivateKey?: StringFilter<"BurnWallet"> | string
-    keyVersion?: IntFilter<"BurnWallet"> | number
     isActive?: BoolFilter<"BurnWallet"> | boolean
     purpose?: StringFilter<"BurnWallet"> | string
     totalReceived?: DecimalFilter<"BurnWallet"> | Decimal | DecimalJsLike | number | string
@@ -58703,8 +66970,6 @@ export namespace Prisma {
     chainId?: SortOrder
     chainName?: SortOrder
     address?: SortOrder
-    encryptedPrivateKey?: SortOrder
-    keyVersion?: SortOrder
     isActive?: SortOrder
     purpose?: SortOrder
     totalReceived?: SortOrder
@@ -58722,8 +66987,6 @@ export namespace Prisma {
     NOT?: BurnWalletWhereInput | BurnWalletWhereInput[]
     chainId?: StringFilter<"BurnWallet"> | string
     chainName?: StringFilter<"BurnWallet"> | string
-    encryptedPrivateKey?: StringFilter<"BurnWallet"> | string
-    keyVersion?: IntFilter<"BurnWallet"> | number
     isActive?: BoolFilter<"BurnWallet"> | boolean
     purpose?: StringFilter<"BurnWallet"> | string
     totalReceived?: DecimalFilter<"BurnWallet"> | Decimal | DecimalJsLike | number | string
@@ -58738,8 +67001,6 @@ export namespace Prisma {
     chainId?: SortOrder
     chainName?: SortOrder
     address?: SortOrder
-    encryptedPrivateKey?: SortOrder
-    keyVersion?: SortOrder
     isActive?: SortOrder
     purpose?: SortOrder
     totalReceived?: SortOrder
@@ -58762,8 +67023,6 @@ export namespace Prisma {
     chainId?: StringWithAggregatesFilter<"BurnWallet"> | string
     chainName?: StringWithAggregatesFilter<"BurnWallet"> | string
     address?: StringWithAggregatesFilter<"BurnWallet"> | string
-    encryptedPrivateKey?: StringWithAggregatesFilter<"BurnWallet"> | string
-    keyVersion?: IntWithAggregatesFilter<"BurnWallet"> | number
     isActive?: BoolWithAggregatesFilter<"BurnWallet"> | boolean
     purpose?: StringWithAggregatesFilter<"BurnWallet"> | string
     totalReceived?: DecimalWithAggregatesFilter<"BurnWallet"> | Decimal | DecimalJsLike | number | string
@@ -59433,6 +67692,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"TokenBalance"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     ledgerEntries?: TokenLedgerEntryListRelationFilter
+    perChainBalances?: TokenBalancePerChainListRelationFilter
   }
 
   export type TokenBalanceOrderByWithRelationInput = {
@@ -59451,6 +67711,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     user?: UserOrderByWithRelationInput
     ledgerEntries?: TokenLedgerEntryOrderByRelationAggregateInput
+    perChainBalances?: TokenBalancePerChainOrderByRelationAggregateInput
   }
 
   export type TokenBalanceWhereUniqueInput = Prisma.AtLeast<{
@@ -59472,6 +67733,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"TokenBalance"> | Date | string
     user?: XOR<UserScalarRelationFilter, UserWhereInput>
     ledgerEntries?: TokenLedgerEntryListRelationFilter
+    perChainBalances?: TokenBalancePerChainListRelationFilter
   }, "id" | "userId">
 
   export type TokenBalanceOrderByWithAggregationInput = {
@@ -59512,6 +67774,117 @@ export namespace Prisma {
     lastTransactionAt?: DateTimeNullableWithAggregatesFilter<"TokenBalance"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"TokenBalance"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"TokenBalance"> | Date | string
+  }
+
+  export type TokenBalancePerChainWhereInput = {
+    AND?: TokenBalancePerChainWhereInput | TokenBalancePerChainWhereInput[]
+    OR?: TokenBalancePerChainWhereInput[]
+    NOT?: TokenBalancePerChainWhereInput | TokenBalancePerChainWhereInput[]
+    id?: StringFilter<"TokenBalancePerChain"> | string
+    userId?: StringFilter<"TokenBalancePerChain"> | string
+    chainId?: StringFilter<"TokenBalancePerChain"> | string
+    platformMinted?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: DateTimeNullableFilter<"TokenBalancePerChain"> | Date | string | null
+    lastSyncedBalance?: DecimalNullableFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFilter<"TokenBalancePerChain"> | number
+    lastTransactionAt?: DateTimeNullableFilter<"TokenBalancePerChain"> | Date | string | null
+    createdAt?: DateTimeFilter<"TokenBalancePerChain"> | Date | string
+    updatedAt?: DateTimeFilter<"TokenBalancePerChain"> | Date | string
+    tokenBalanceId?: StringNullableFilter<"TokenBalancePerChain"> | string | null
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    tokenBalance?: XOR<TokenBalanceNullableScalarRelationFilter, TokenBalanceWhereInput> | null
+  }
+
+  export type TokenBalancePerChainOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    chainId?: SortOrder
+    platformMinted?: SortOrder
+    platformBurned?: SortOrder
+    netPlatformBalance?: SortOrder
+    actualBalance?: SortOrder
+    lastSyncedAt?: SortOrderInput | SortOrder
+    lastSyncedBalance?: SortOrderInput | SortOrder
+    balanceDiscrepancy?: SortOrder
+    balanceVersion?: SortOrder
+    lastTransactionAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    tokenBalanceId?: SortOrderInput | SortOrder
+    user?: UserOrderByWithRelationInput
+    tokenBalance?: TokenBalanceOrderByWithRelationInput
+  }
+
+  export type TokenBalancePerChainWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    userId_chainId?: TokenBalancePerChainUserIdChainIdCompoundUniqueInput
+    AND?: TokenBalancePerChainWhereInput | TokenBalancePerChainWhereInput[]
+    OR?: TokenBalancePerChainWhereInput[]
+    NOT?: TokenBalancePerChainWhereInput | TokenBalancePerChainWhereInput[]
+    userId?: StringFilter<"TokenBalancePerChain"> | string
+    chainId?: StringFilter<"TokenBalancePerChain"> | string
+    platformMinted?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: DateTimeNullableFilter<"TokenBalancePerChain"> | Date | string | null
+    lastSyncedBalance?: DecimalNullableFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFilter<"TokenBalancePerChain"> | number
+    lastTransactionAt?: DateTimeNullableFilter<"TokenBalancePerChain"> | Date | string | null
+    createdAt?: DateTimeFilter<"TokenBalancePerChain"> | Date | string
+    updatedAt?: DateTimeFilter<"TokenBalancePerChain"> | Date | string
+    tokenBalanceId?: StringNullableFilter<"TokenBalancePerChain"> | string | null
+    user?: XOR<UserScalarRelationFilter, UserWhereInput>
+    tokenBalance?: XOR<TokenBalanceNullableScalarRelationFilter, TokenBalanceWhereInput> | null
+  }, "id" | "userId_chainId">
+
+  export type TokenBalancePerChainOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    chainId?: SortOrder
+    platformMinted?: SortOrder
+    platformBurned?: SortOrder
+    netPlatformBalance?: SortOrder
+    actualBalance?: SortOrder
+    lastSyncedAt?: SortOrderInput | SortOrder
+    lastSyncedBalance?: SortOrderInput | SortOrder
+    balanceDiscrepancy?: SortOrder
+    balanceVersion?: SortOrder
+    lastTransactionAt?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    tokenBalanceId?: SortOrderInput | SortOrder
+    _count?: TokenBalancePerChainCountOrderByAggregateInput
+    _avg?: TokenBalancePerChainAvgOrderByAggregateInput
+    _max?: TokenBalancePerChainMaxOrderByAggregateInput
+    _min?: TokenBalancePerChainMinOrderByAggregateInput
+    _sum?: TokenBalancePerChainSumOrderByAggregateInput
+  }
+
+  export type TokenBalancePerChainScalarWhereWithAggregatesInput = {
+    AND?: TokenBalancePerChainScalarWhereWithAggregatesInput | TokenBalancePerChainScalarWhereWithAggregatesInput[]
+    OR?: TokenBalancePerChainScalarWhereWithAggregatesInput[]
+    NOT?: TokenBalancePerChainScalarWhereWithAggregatesInput | TokenBalancePerChainScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"TokenBalancePerChain"> | string
+    userId?: StringWithAggregatesFilter<"TokenBalancePerChain"> | string
+    chainId?: StringWithAggregatesFilter<"TokenBalancePerChain"> | string
+    platformMinted?: DecimalWithAggregatesFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalWithAggregatesFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalWithAggregatesFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalWithAggregatesFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: DateTimeNullableWithAggregatesFilter<"TokenBalancePerChain"> | Date | string | null
+    lastSyncedBalance?: DecimalNullableWithAggregatesFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalWithAggregatesFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntWithAggregatesFilter<"TokenBalancePerChain"> | number
+    lastTransactionAt?: DateTimeNullableWithAggregatesFilter<"TokenBalancePerChain"> | Date | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"TokenBalancePerChain"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"TokenBalancePerChain"> | Date | string
+    tokenBalanceId?: StringNullableWithAggregatesFilter<"TokenBalancePerChain"> | string | null
   }
 
   export type TokenLedgerEntryWhereInput = {
@@ -60311,7 +68684,6 @@ export namespace Prisma {
     contactPhoneNumber?: StringNullableFilter<"BusinessKycRecord"> | string | null
     sourceOfFunds?: StringNullableFilter<"BusinessKycRecord"> | string | null
     directorsData?: JsonNullableFilter<"BusinessKycRecord">
-    shareholdersData?: JsonNullableFilter<"BusinessKycRecord">
     authorizedSignatoriesData?: JsonNullableFilter<"BusinessKycRecord">
     certificateOfIncorporationUrl?: StringFilter<"BusinessKycRecord"> | string
     taxCertificateUrl?: StringFilter<"BusinessKycRecord"> | string
@@ -60322,7 +68694,6 @@ export namespace Prisma {
     utilityBillUrl?: StringNullableFilter<"BusinessKycRecord"> | string | null
     bankStatementUrl?: StringNullableFilter<"BusinessKycRecord"> | string | null
     boardResolutionUrl?: StringNullableFilter<"BusinessKycRecord"> | string | null
-    shareholderRegisterUrl?: StringNullableFilter<"BusinessKycRecord"> | string | null
     representativeName?: StringFilter<"BusinessKycRecord"> | string
     representativePosition?: StringFilter<"BusinessKycRecord"> | string
     representativeIdType?: StringFilter<"BusinessKycRecord"> | string
@@ -60377,7 +68748,6 @@ export namespace Prisma {
     contactPhoneNumber?: SortOrderInput | SortOrder
     sourceOfFunds?: SortOrderInput | SortOrder
     directorsData?: SortOrderInput | SortOrder
-    shareholdersData?: SortOrderInput | SortOrder
     authorizedSignatoriesData?: SortOrderInput | SortOrder
     certificateOfIncorporationUrl?: SortOrder
     taxCertificateUrl?: SortOrder
@@ -60388,7 +68758,6 @@ export namespace Prisma {
     utilityBillUrl?: SortOrderInput | SortOrder
     bankStatementUrl?: SortOrderInput | SortOrder
     boardResolutionUrl?: SortOrderInput | SortOrder
-    shareholderRegisterUrl?: SortOrderInput | SortOrder
     representativeName?: SortOrder
     representativePosition?: SortOrder
     representativeIdType?: SortOrder
@@ -60446,7 +68815,6 @@ export namespace Prisma {
     contactPhoneNumber?: StringNullableFilter<"BusinessKycRecord"> | string | null
     sourceOfFunds?: StringNullableFilter<"BusinessKycRecord"> | string | null
     directorsData?: JsonNullableFilter<"BusinessKycRecord">
-    shareholdersData?: JsonNullableFilter<"BusinessKycRecord">
     authorizedSignatoriesData?: JsonNullableFilter<"BusinessKycRecord">
     certificateOfIncorporationUrl?: StringFilter<"BusinessKycRecord"> | string
     taxCertificateUrl?: StringFilter<"BusinessKycRecord"> | string
@@ -60457,7 +68825,6 @@ export namespace Prisma {
     utilityBillUrl?: StringNullableFilter<"BusinessKycRecord"> | string | null
     bankStatementUrl?: StringNullableFilter<"BusinessKycRecord"> | string | null
     boardResolutionUrl?: StringNullableFilter<"BusinessKycRecord"> | string | null
-    shareholderRegisterUrl?: StringNullableFilter<"BusinessKycRecord"> | string | null
     representativeName?: StringFilter<"BusinessKycRecord"> | string
     representativePosition?: StringFilter<"BusinessKycRecord"> | string
     representativeIdType?: StringFilter<"BusinessKycRecord"> | string
@@ -60512,7 +68879,6 @@ export namespace Prisma {
     contactPhoneNumber?: SortOrderInput | SortOrder
     sourceOfFunds?: SortOrderInput | SortOrder
     directorsData?: SortOrderInput | SortOrder
-    shareholdersData?: SortOrderInput | SortOrder
     authorizedSignatoriesData?: SortOrderInput | SortOrder
     certificateOfIncorporationUrl?: SortOrder
     taxCertificateUrl?: SortOrder
@@ -60523,7 +68889,6 @@ export namespace Prisma {
     utilityBillUrl?: SortOrderInput | SortOrder
     bankStatementUrl?: SortOrderInput | SortOrder
     boardResolutionUrl?: SortOrderInput | SortOrder
-    shareholderRegisterUrl?: SortOrderInput | SortOrder
     representativeName?: SortOrder
     representativePosition?: SortOrder
     representativeIdType?: SortOrder
@@ -60585,7 +68950,6 @@ export namespace Prisma {
     contactPhoneNumber?: StringNullableWithAggregatesFilter<"BusinessKycRecord"> | string | null
     sourceOfFunds?: StringNullableWithAggregatesFilter<"BusinessKycRecord"> | string | null
     directorsData?: JsonNullableWithAggregatesFilter<"BusinessKycRecord">
-    shareholdersData?: JsonNullableWithAggregatesFilter<"BusinessKycRecord">
     authorizedSignatoriesData?: JsonNullableWithAggregatesFilter<"BusinessKycRecord">
     certificateOfIncorporationUrl?: StringWithAggregatesFilter<"BusinessKycRecord"> | string
     taxCertificateUrl?: StringWithAggregatesFilter<"BusinessKycRecord"> | string
@@ -60596,7 +68960,6 @@ export namespace Prisma {
     utilityBillUrl?: StringNullableWithAggregatesFilter<"BusinessKycRecord"> | string | null
     bankStatementUrl?: StringNullableWithAggregatesFilter<"BusinessKycRecord"> | string | null
     boardResolutionUrl?: StringNullableWithAggregatesFilter<"BusinessKycRecord"> | string | null
-    shareholderRegisterUrl?: StringNullableWithAggregatesFilter<"BusinessKycRecord"> | string | null
     representativeName?: StringWithAggregatesFilter<"BusinessKycRecord"> | string
     representativePosition?: StringWithAggregatesFilter<"BusinessKycRecord"> | string
     representativeIdType?: StringWithAggregatesFilter<"BusinessKycRecord"> | string
@@ -61414,6 +69777,7 @@ export namespace Prisma {
     title?: StringFilter<"EmailTemplate"> | string
     subject?: StringFilter<"EmailTemplate"> | string
     content?: StringFilter<"EmailTemplate"> | string
+    description?: StringNullableFilter<"EmailTemplate"> | string | null
     templateType?: EnumEmailTemplateTypeNullableFilter<"EmailTemplate"> | $Enums.EmailTemplateType | null
     isEnabled?: BoolFilter<"EmailTemplate"> | boolean
     createdAt?: DateTimeFilter<"EmailTemplate"> | Date | string
@@ -61427,6 +69791,7 @@ export namespace Prisma {
     title?: SortOrder
     subject?: SortOrder
     content?: SortOrder
+    description?: SortOrderInput | SortOrder
     templateType?: SortOrderInput | SortOrder
     isEnabled?: SortOrder
     createdAt?: SortOrder
@@ -61444,6 +69809,7 @@ export namespace Prisma {
     title?: StringFilter<"EmailTemplate"> | string
     subject?: StringFilter<"EmailTemplate"> | string
     content?: StringFilter<"EmailTemplate"> | string
+    description?: StringNullableFilter<"EmailTemplate"> | string | null
     isEnabled?: BoolFilter<"EmailTemplate"> | boolean
     createdAt?: DateTimeFilter<"EmailTemplate"> | Date | string
     updatedAt?: DateTimeFilter<"EmailTemplate"> | Date | string
@@ -61456,6 +69822,7 @@ export namespace Prisma {
     title?: SortOrder
     subject?: SortOrder
     content?: SortOrder
+    description?: SortOrderInput | SortOrder
     templateType?: SortOrderInput | SortOrder
     isEnabled?: SortOrder
     createdAt?: SortOrder
@@ -61474,11 +69841,508 @@ export namespace Prisma {
     title?: StringWithAggregatesFilter<"EmailTemplate"> | string
     subject?: StringWithAggregatesFilter<"EmailTemplate"> | string
     content?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    description?: StringNullableWithAggregatesFilter<"EmailTemplate"> | string | null
     templateType?: EnumEmailTemplateTypeNullableWithAggregatesFilter<"EmailTemplate"> | $Enums.EmailTemplateType | null
     isEnabled?: BoolWithAggregatesFilter<"EmailTemplate"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"EmailTemplate"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"EmailTemplate"> | Date | string
     createdBy?: StringWithAggregatesFilter<"EmailTemplate"> | string
+  }
+
+  export type EmailProviderWhereInput = {
+    AND?: EmailProviderWhereInput | EmailProviderWhereInput[]
+    OR?: EmailProviderWhereInput[]
+    NOT?: EmailProviderWhereInput | EmailProviderWhereInput[]
+    id?: StringFilter<"EmailProvider"> | string
+    provider?: EnumEmailProviderTypeFilter<"EmailProvider"> | $Enums.EmailProviderType
+    apiKey?: StringFilter<"EmailProvider"> | string
+    fromEmail?: StringFilter<"EmailProvider"> | string
+    fromName?: StringFilter<"EmailProvider"> | string
+    enabled?: BoolFilter<"EmailProvider"> | boolean
+    createdAt?: DateTimeFilter<"EmailProvider"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailProvider"> | Date | string
+    createdBy?: StringFilter<"EmailProvider"> | string
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }
+
+  export type EmailProviderOrderByWithRelationInput = {
+    id?: SortOrder
+    provider?: SortOrder
+    apiKey?: SortOrder
+    fromEmail?: SortOrder
+    fromName?: SortOrder
+    enabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    creator?: StaffOrderByWithRelationInput
+  }
+
+  export type EmailProviderWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    provider?: $Enums.EmailProviderType
+    AND?: EmailProviderWhereInput | EmailProviderWhereInput[]
+    OR?: EmailProviderWhereInput[]
+    NOT?: EmailProviderWhereInput | EmailProviderWhereInput[]
+    apiKey?: StringFilter<"EmailProvider"> | string
+    fromEmail?: StringFilter<"EmailProvider"> | string
+    fromName?: StringFilter<"EmailProvider"> | string
+    enabled?: BoolFilter<"EmailProvider"> | boolean
+    createdAt?: DateTimeFilter<"EmailProvider"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailProvider"> | Date | string
+    createdBy?: StringFilter<"EmailProvider"> | string
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }, "id" | "provider">
+
+  export type EmailProviderOrderByWithAggregationInput = {
+    id?: SortOrder
+    provider?: SortOrder
+    apiKey?: SortOrder
+    fromEmail?: SortOrder
+    fromName?: SortOrder
+    enabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    _count?: EmailProviderCountOrderByAggregateInput
+    _max?: EmailProviderMaxOrderByAggregateInput
+    _min?: EmailProviderMinOrderByAggregateInput
+  }
+
+  export type EmailProviderScalarWhereWithAggregatesInput = {
+    AND?: EmailProviderScalarWhereWithAggregatesInput | EmailProviderScalarWhereWithAggregatesInput[]
+    OR?: EmailProviderScalarWhereWithAggregatesInput[]
+    NOT?: EmailProviderScalarWhereWithAggregatesInput | EmailProviderScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EmailProvider"> | string
+    provider?: EnumEmailProviderTypeWithAggregatesFilter<"EmailProvider"> | $Enums.EmailProviderType
+    apiKey?: StringWithAggregatesFilter<"EmailProvider"> | string
+    fromEmail?: StringWithAggregatesFilter<"EmailProvider"> | string
+    fromName?: StringWithAggregatesFilter<"EmailProvider"> | string
+    enabled?: BoolWithAggregatesFilter<"EmailProvider"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"EmailProvider"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"EmailProvider"> | Date | string
+    createdBy?: StringWithAggregatesFilter<"EmailProvider"> | string
+  }
+
+  export type EmailSettingsWhereInput = {
+    AND?: EmailSettingsWhereInput | EmailSettingsWhereInput[]
+    OR?: EmailSettingsWhereInput[]
+    NOT?: EmailSettingsWhereInput | EmailSettingsWhereInput[]
+    id?: StringFilter<"EmailSettings"> | string
+    defaultProvider?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    securityEmail?: StringFilter<"EmailSettings"> | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFilter<"EmailSettings"> | string
+    brandingEmailSignature?: StringNullableFilter<"EmailSettings"> | string | null
+    brandingCompanyName?: StringFilter<"EmailSettings"> | string
+    brandingCompanyLogo?: StringNullableFilter<"EmailSettings"> | string | null
+    brandingPrimaryColor?: StringFilter<"EmailSettings"> | string
+    brandingSecondaryColor?: StringFilter<"EmailSettings"> | string
+    preferencesEnableNotifications?: BoolFilter<"EmailSettings"> | boolean
+    preferencesEnableMarketing?: BoolFilter<"EmailSettings"> | boolean
+    preferencesEnableSecurityAlerts?: BoolFilter<"EmailSettings"> | boolean
+    preferencesEnableSystemUpdates?: BoolFilter<"EmailSettings"> | boolean
+    createdAt?: DateTimeFilter<"EmailSettings"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailSettings"> | Date | string
+    createdBy?: StringFilter<"EmailSettings"> | string
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }
+
+  export type EmailSettingsOrderByWithRelationInput = {
+    id?: SortOrder
+    defaultProvider?: SortOrder
+    securityEmail?: SortOrder
+    providerAssignmentNotifications?: SortOrder
+    providerAssignmentMarketing?: SortOrder
+    providerAssignmentSecurityAlerts?: SortOrder
+    providerAssignmentSystemUpdates?: SortOrder
+    providerAssignmentTransactional?: SortOrder
+    brandingFrontendUrl?: SortOrder
+    brandingEmailSignature?: SortOrderInput | SortOrder
+    brandingCompanyName?: SortOrder
+    brandingCompanyLogo?: SortOrderInput | SortOrder
+    brandingPrimaryColor?: SortOrder
+    brandingSecondaryColor?: SortOrder
+    preferencesEnableNotifications?: SortOrder
+    preferencesEnableMarketing?: SortOrder
+    preferencesEnableSecurityAlerts?: SortOrder
+    preferencesEnableSystemUpdates?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    creator?: StaffOrderByWithRelationInput
+  }
+
+  export type EmailSettingsWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: EmailSettingsWhereInput | EmailSettingsWhereInput[]
+    OR?: EmailSettingsWhereInput[]
+    NOT?: EmailSettingsWhereInput | EmailSettingsWhereInput[]
+    defaultProvider?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    securityEmail?: StringFilter<"EmailSettings"> | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFilter<"EmailSettings"> | string
+    brandingEmailSignature?: StringNullableFilter<"EmailSettings"> | string | null
+    brandingCompanyName?: StringFilter<"EmailSettings"> | string
+    brandingCompanyLogo?: StringNullableFilter<"EmailSettings"> | string | null
+    brandingPrimaryColor?: StringFilter<"EmailSettings"> | string
+    brandingSecondaryColor?: StringFilter<"EmailSettings"> | string
+    preferencesEnableNotifications?: BoolFilter<"EmailSettings"> | boolean
+    preferencesEnableMarketing?: BoolFilter<"EmailSettings"> | boolean
+    preferencesEnableSecurityAlerts?: BoolFilter<"EmailSettings"> | boolean
+    preferencesEnableSystemUpdates?: BoolFilter<"EmailSettings"> | boolean
+    createdAt?: DateTimeFilter<"EmailSettings"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailSettings"> | Date | string
+    createdBy?: StringFilter<"EmailSettings"> | string
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+  }, "id" | "id">
+
+  export type EmailSettingsOrderByWithAggregationInput = {
+    id?: SortOrder
+    defaultProvider?: SortOrder
+    securityEmail?: SortOrder
+    providerAssignmentNotifications?: SortOrder
+    providerAssignmentMarketing?: SortOrder
+    providerAssignmentSecurityAlerts?: SortOrder
+    providerAssignmentSystemUpdates?: SortOrder
+    providerAssignmentTransactional?: SortOrder
+    brandingFrontendUrl?: SortOrder
+    brandingEmailSignature?: SortOrderInput | SortOrder
+    brandingCompanyName?: SortOrder
+    brandingCompanyLogo?: SortOrderInput | SortOrder
+    brandingPrimaryColor?: SortOrder
+    brandingSecondaryColor?: SortOrder
+    preferencesEnableNotifications?: SortOrder
+    preferencesEnableMarketing?: SortOrder
+    preferencesEnableSecurityAlerts?: SortOrder
+    preferencesEnableSystemUpdates?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    _count?: EmailSettingsCountOrderByAggregateInput
+    _max?: EmailSettingsMaxOrderByAggregateInput
+    _min?: EmailSettingsMinOrderByAggregateInput
+  }
+
+  export type EmailSettingsScalarWhereWithAggregatesInput = {
+    AND?: EmailSettingsScalarWhereWithAggregatesInput | EmailSettingsScalarWhereWithAggregatesInput[]
+    OR?: EmailSettingsScalarWhereWithAggregatesInput[]
+    NOT?: EmailSettingsScalarWhereWithAggregatesInput | EmailSettingsScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EmailSettings"> | string
+    defaultProvider?: EnumEmailProviderTypeWithAggregatesFilter<"EmailSettings"> | $Enums.EmailProviderType
+    securityEmail?: StringWithAggregatesFilter<"EmailSettings"> | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeWithAggregatesFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeWithAggregatesFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeWithAggregatesFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeWithAggregatesFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeWithAggregatesFilter<"EmailSettings"> | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringWithAggregatesFilter<"EmailSettings"> | string
+    brandingEmailSignature?: StringNullableWithAggregatesFilter<"EmailSettings"> | string | null
+    brandingCompanyName?: StringWithAggregatesFilter<"EmailSettings"> | string
+    brandingCompanyLogo?: StringNullableWithAggregatesFilter<"EmailSettings"> | string | null
+    brandingPrimaryColor?: StringWithAggregatesFilter<"EmailSettings"> | string
+    brandingSecondaryColor?: StringWithAggregatesFilter<"EmailSettings"> | string
+    preferencesEnableNotifications?: BoolWithAggregatesFilter<"EmailSettings"> | boolean
+    preferencesEnableMarketing?: BoolWithAggregatesFilter<"EmailSettings"> | boolean
+    preferencesEnableSecurityAlerts?: BoolWithAggregatesFilter<"EmailSettings"> | boolean
+    preferencesEnableSystemUpdates?: BoolWithAggregatesFilter<"EmailSettings"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"EmailSettings"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"EmailSettings"> | Date | string
+    createdBy?: StringWithAggregatesFilter<"EmailSettings"> | string
+  }
+
+  export type BlockchainSettingsWhereInput = {
+    AND?: BlockchainSettingsWhereInput | BlockchainSettingsWhereInput[]
+    OR?: BlockchainSettingsWhereInput[]
+    NOT?: BlockchainSettingsWhereInput | BlockchainSettingsWhereInput[]
+    id?: StringFilter<"BlockchainSettings"> | string
+    defaultChain?: StringFilter<"BlockchainSettings"> | string
+    createdAt?: DateTimeFilter<"BlockchainSettings"> | Date | string
+    updatedAt?: DateTimeFilter<"BlockchainSettings"> | Date | string
+    createdBy?: StringFilter<"BlockchainSettings"> | string
+    updatedBy?: StringNullableFilter<"BlockchainSettings"> | string | null
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+    updater?: XOR<StaffNullableScalarRelationFilter, StaffWhereInput> | null
+  }
+
+  export type BlockchainSettingsOrderByWithRelationInput = {
+    id?: SortOrder
+    defaultChain?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    creator?: StaffOrderByWithRelationInput
+    updater?: StaffOrderByWithRelationInput
+  }
+
+  export type BlockchainSettingsWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: BlockchainSettingsWhereInput | BlockchainSettingsWhereInput[]
+    OR?: BlockchainSettingsWhereInput[]
+    NOT?: BlockchainSettingsWhereInput | BlockchainSettingsWhereInput[]
+    defaultChain?: StringFilter<"BlockchainSettings"> | string
+    createdAt?: DateTimeFilter<"BlockchainSettings"> | Date | string
+    updatedAt?: DateTimeFilter<"BlockchainSettings"> | Date | string
+    createdBy?: StringFilter<"BlockchainSettings"> | string
+    updatedBy?: StringNullableFilter<"BlockchainSettings"> | string | null
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+    updater?: XOR<StaffNullableScalarRelationFilter, StaffWhereInput> | null
+  }, "id" | "id">
+
+  export type BlockchainSettingsOrderByWithAggregationInput = {
+    id?: SortOrder
+    defaultChain?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    _count?: BlockchainSettingsCountOrderByAggregateInput
+    _max?: BlockchainSettingsMaxOrderByAggregateInput
+    _min?: BlockchainSettingsMinOrderByAggregateInput
+  }
+
+  export type BlockchainSettingsScalarWhereWithAggregatesInput = {
+    AND?: BlockchainSettingsScalarWhereWithAggregatesInput | BlockchainSettingsScalarWhereWithAggregatesInput[]
+    OR?: BlockchainSettingsScalarWhereWithAggregatesInput[]
+    NOT?: BlockchainSettingsScalarWhereWithAggregatesInput | BlockchainSettingsScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"BlockchainSettings"> | string
+    defaultChain?: StringWithAggregatesFilter<"BlockchainSettings"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"BlockchainSettings"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"BlockchainSettings"> | Date | string
+    createdBy?: StringWithAggregatesFilter<"BlockchainSettings"> | string
+    updatedBy?: StringNullableWithAggregatesFilter<"BlockchainSettings"> | string | null
+  }
+
+  export type SmartContractWhereInput = {
+    AND?: SmartContractWhereInput | SmartContractWhereInput[]
+    OR?: SmartContractWhereInput[]
+    NOT?: SmartContractWhereInput | SmartContractWhereInput[]
+    id?: StringFilter<"SmartContract"> | string
+    chainId?: StringFilter<"SmartContract"> | string
+    chainName?: StringFilter<"SmartContract"> | string
+    contractAddress?: StringFilter<"SmartContract"> | string
+    abi?: JsonFilter<"SmartContract">
+    isTestnet?: BoolFilter<"SmartContract"> | boolean
+    isActive?: BoolFilter<"SmartContract"> | boolean
+    createdAt?: DateTimeFilter<"SmartContract"> | Date | string
+    updatedAt?: DateTimeFilter<"SmartContract"> | Date | string
+    createdBy?: StringFilter<"SmartContract"> | string
+    updatedBy?: StringNullableFilter<"SmartContract"> | string | null
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+    updater?: XOR<StaffNullableScalarRelationFilter, StaffWhereInput> | null
+  }
+
+  export type SmartContractOrderByWithRelationInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainName?: SortOrder
+    contractAddress?: SortOrder
+    abi?: SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    creator?: StaffOrderByWithRelationInput
+    updater?: StaffOrderByWithRelationInput
+  }
+
+  export type SmartContractWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    contractAddress?: string
+    AND?: SmartContractWhereInput | SmartContractWhereInput[]
+    OR?: SmartContractWhereInput[]
+    NOT?: SmartContractWhereInput | SmartContractWhereInput[]
+    chainId?: StringFilter<"SmartContract"> | string
+    chainName?: StringFilter<"SmartContract"> | string
+    abi?: JsonFilter<"SmartContract">
+    isTestnet?: BoolFilter<"SmartContract"> | boolean
+    isActive?: BoolFilter<"SmartContract"> | boolean
+    createdAt?: DateTimeFilter<"SmartContract"> | Date | string
+    updatedAt?: DateTimeFilter<"SmartContract"> | Date | string
+    createdBy?: StringFilter<"SmartContract"> | string
+    updatedBy?: StringNullableFilter<"SmartContract"> | string | null
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+    updater?: XOR<StaffNullableScalarRelationFilter, StaffWhereInput> | null
+  }, "id" | "contractAddress">
+
+  export type SmartContractOrderByWithAggregationInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainName?: SortOrder
+    contractAddress?: SortOrder
+    abi?: SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    _count?: SmartContractCountOrderByAggregateInput
+    _max?: SmartContractMaxOrderByAggregateInput
+    _min?: SmartContractMinOrderByAggregateInput
+  }
+
+  export type SmartContractScalarWhereWithAggregatesInput = {
+    AND?: SmartContractScalarWhereWithAggregatesInput | SmartContractScalarWhereWithAggregatesInput[]
+    OR?: SmartContractScalarWhereWithAggregatesInput[]
+    NOT?: SmartContractScalarWhereWithAggregatesInput | SmartContractScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"SmartContract"> | string
+    chainId?: StringWithAggregatesFilter<"SmartContract"> | string
+    chainName?: StringWithAggregatesFilter<"SmartContract"> | string
+    contractAddress?: StringWithAggregatesFilter<"SmartContract"> | string
+    abi?: JsonWithAggregatesFilter<"SmartContract">
+    isTestnet?: BoolWithAggregatesFilter<"SmartContract"> | boolean
+    isActive?: BoolWithAggregatesFilter<"SmartContract"> | boolean
+    createdAt?: DateTimeWithAggregatesFilter<"SmartContract"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"SmartContract"> | Date | string
+    createdBy?: StringWithAggregatesFilter<"SmartContract"> | string
+    updatedBy?: StringNullableWithAggregatesFilter<"SmartContract"> | string | null
+  }
+
+  export type ChainConfigurationWhereInput = {
+    AND?: ChainConfigurationWhereInput | ChainConfigurationWhereInput[]
+    OR?: ChainConfigurationWhereInput[]
+    NOT?: ChainConfigurationWhereInput | ChainConfigurationWhereInput[]
+    id?: StringFilter<"ChainConfiguration"> | string
+    chainId?: StringFilter<"ChainConfiguration"> | string
+    chainIdHex?: StringFilter<"ChainConfiguration"> | string
+    name?: StringFilter<"ChainConfiguration"> | string
+    shortName?: StringFilter<"ChainConfiguration"> | string
+    rpcUrl?: StringFilter<"ChainConfiguration"> | string
+    rpcUrls?: StringNullableListFilter<"ChainConfiguration">
+    nativeCurrencyName?: StringFilter<"ChainConfiguration"> | string
+    nativeCurrencySymbol?: StringFilter<"ChainConfiguration"> | string
+    nativeCurrencyDecimals?: IntFilter<"ChainConfiguration"> | number
+    blockExplorer?: StringFilter<"ChainConfiguration"> | string
+    blockExplorerApi?: StringNullableFilter<"ChainConfiguration"> | string | null
+    isTestnet?: BoolFilter<"ChainConfiguration"> | boolean
+    isActive?: BoolFilter<"ChainConfiguration"> | boolean
+    gasPriceMin?: StringNullableFilter<"ChainConfiguration"> | string | null
+    gasPriceMax?: StringNullableFilter<"ChainConfiguration"> | string | null
+    createdAt?: DateTimeFilter<"ChainConfiguration"> | Date | string
+    updatedAt?: DateTimeFilter<"ChainConfiguration"> | Date | string
+    createdBy?: StringFilter<"ChainConfiguration"> | string
+    updatedBy?: StringNullableFilter<"ChainConfiguration"> | string | null
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+    updater?: XOR<StaffNullableScalarRelationFilter, StaffWhereInput> | null
+  }
+
+  export type ChainConfigurationOrderByWithRelationInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainIdHex?: SortOrder
+    name?: SortOrder
+    shortName?: SortOrder
+    rpcUrl?: SortOrder
+    rpcUrls?: SortOrder
+    nativeCurrencyName?: SortOrder
+    nativeCurrencySymbol?: SortOrder
+    nativeCurrencyDecimals?: SortOrder
+    blockExplorer?: SortOrder
+    blockExplorerApi?: SortOrderInput | SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    gasPriceMin?: SortOrderInput | SortOrder
+    gasPriceMax?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    creator?: StaffOrderByWithRelationInput
+    updater?: StaffOrderByWithRelationInput
+  }
+
+  export type ChainConfigurationWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    chainId?: string
+    AND?: ChainConfigurationWhereInput | ChainConfigurationWhereInput[]
+    OR?: ChainConfigurationWhereInput[]
+    NOT?: ChainConfigurationWhereInput | ChainConfigurationWhereInput[]
+    chainIdHex?: StringFilter<"ChainConfiguration"> | string
+    name?: StringFilter<"ChainConfiguration"> | string
+    shortName?: StringFilter<"ChainConfiguration"> | string
+    rpcUrl?: StringFilter<"ChainConfiguration"> | string
+    rpcUrls?: StringNullableListFilter<"ChainConfiguration">
+    nativeCurrencyName?: StringFilter<"ChainConfiguration"> | string
+    nativeCurrencySymbol?: StringFilter<"ChainConfiguration"> | string
+    nativeCurrencyDecimals?: IntFilter<"ChainConfiguration"> | number
+    blockExplorer?: StringFilter<"ChainConfiguration"> | string
+    blockExplorerApi?: StringNullableFilter<"ChainConfiguration"> | string | null
+    isTestnet?: BoolFilter<"ChainConfiguration"> | boolean
+    isActive?: BoolFilter<"ChainConfiguration"> | boolean
+    gasPriceMin?: StringNullableFilter<"ChainConfiguration"> | string | null
+    gasPriceMax?: StringNullableFilter<"ChainConfiguration"> | string | null
+    createdAt?: DateTimeFilter<"ChainConfiguration"> | Date | string
+    updatedAt?: DateTimeFilter<"ChainConfiguration"> | Date | string
+    createdBy?: StringFilter<"ChainConfiguration"> | string
+    updatedBy?: StringNullableFilter<"ChainConfiguration"> | string | null
+    creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
+    updater?: XOR<StaffNullableScalarRelationFilter, StaffWhereInput> | null
+  }, "id" | "chainId">
+
+  export type ChainConfigurationOrderByWithAggregationInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainIdHex?: SortOrder
+    name?: SortOrder
+    shortName?: SortOrder
+    rpcUrl?: SortOrder
+    rpcUrls?: SortOrder
+    nativeCurrencyName?: SortOrder
+    nativeCurrencySymbol?: SortOrder
+    nativeCurrencyDecimals?: SortOrder
+    blockExplorer?: SortOrder
+    blockExplorerApi?: SortOrderInput | SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    gasPriceMin?: SortOrderInput | SortOrder
+    gasPriceMax?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    _count?: ChainConfigurationCountOrderByAggregateInput
+    _avg?: ChainConfigurationAvgOrderByAggregateInput
+    _max?: ChainConfigurationMaxOrderByAggregateInput
+    _min?: ChainConfigurationMinOrderByAggregateInput
+    _sum?: ChainConfigurationSumOrderByAggregateInput
+  }
+
+  export type ChainConfigurationScalarWhereWithAggregatesInput = {
+    AND?: ChainConfigurationScalarWhereWithAggregatesInput | ChainConfigurationScalarWhereWithAggregatesInput[]
+    OR?: ChainConfigurationScalarWhereWithAggregatesInput[]
+    NOT?: ChainConfigurationScalarWhereWithAggregatesInput | ChainConfigurationScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    chainId?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    chainIdHex?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    name?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    shortName?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    rpcUrl?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    rpcUrls?: StringNullableListFilter<"ChainConfiguration">
+    nativeCurrencyName?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    nativeCurrencySymbol?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    nativeCurrencyDecimals?: IntWithAggregatesFilter<"ChainConfiguration"> | number
+    blockExplorer?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    blockExplorerApi?: StringNullableWithAggregatesFilter<"ChainConfiguration"> | string | null
+    isTestnet?: BoolWithAggregatesFilter<"ChainConfiguration"> | boolean
+    isActive?: BoolWithAggregatesFilter<"ChainConfiguration"> | boolean
+    gasPriceMin?: StringNullableWithAggregatesFilter<"ChainConfiguration"> | string | null
+    gasPriceMax?: StringNullableWithAggregatesFilter<"ChainConfiguration"> | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"ChainConfiguration"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"ChainConfiguration"> | Date | string
+    createdBy?: StringWithAggregatesFilter<"ChainConfiguration"> | string
+    updatedBy?: StringNullableWithAggregatesFilter<"ChainConfiguration"> | string | null
   }
 
   export type StaffCreateInput = {
@@ -61548,6 +70412,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateInput = {
@@ -61617,6 +70489,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUpdateInput = {
@@ -61686,6 +70566,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateInput = {
@@ -61755,6 +70643,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffCreateManyInput = {
@@ -63086,6 +71982,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -63206,6 +72103,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -63324,6 +72222,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -63444,6 +72343,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -63811,7 +72711,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -63893,7 +72792,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycTier?: $Enums.KycTier
@@ -63973,7 +72871,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -64055,7 +72952,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
@@ -64136,7 +73032,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycTier?: $Enums.KycTier
@@ -64210,7 +73105,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -64284,7 +73178,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
@@ -64570,8 +73463,6 @@ export namespace Prisma {
     chainId: string
     chainName: string
     address: string
-    encryptedPrivateKey: string
-    keyVersion?: number
     isActive?: boolean
     purpose: string
     totalReceived?: Decimal | DecimalJsLike | number | string
@@ -64586,8 +73477,6 @@ export namespace Prisma {
     chainId: string
     chainName: string
     address: string
-    encryptedPrivateKey: string
-    keyVersion?: number
     isActive?: boolean
     purpose: string
     totalReceived?: Decimal | DecimalJsLike | number | string
@@ -64602,8 +73491,6 @@ export namespace Prisma {
     chainId?: StringFieldUpdateOperationsInput | string
     chainName?: StringFieldUpdateOperationsInput | string
     address?: StringFieldUpdateOperationsInput | string
-    encryptedPrivateKey?: StringFieldUpdateOperationsInput | string
-    keyVersion?: IntFieldUpdateOperationsInput | number
     isActive?: BoolFieldUpdateOperationsInput | boolean
     purpose?: StringFieldUpdateOperationsInput | string
     totalReceived?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -64618,8 +73505,6 @@ export namespace Prisma {
     chainId?: StringFieldUpdateOperationsInput | string
     chainName?: StringFieldUpdateOperationsInput | string
     address?: StringFieldUpdateOperationsInput | string
-    encryptedPrivateKey?: StringFieldUpdateOperationsInput | string
-    keyVersion?: IntFieldUpdateOperationsInput | number
     isActive?: BoolFieldUpdateOperationsInput | boolean
     purpose?: StringFieldUpdateOperationsInput | string
     totalReceived?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -64634,8 +73519,6 @@ export namespace Prisma {
     chainId: string
     chainName: string
     address: string
-    encryptedPrivateKey: string
-    keyVersion?: number
     isActive?: boolean
     purpose: string
     totalReceived?: Decimal | DecimalJsLike | number | string
@@ -64650,8 +73533,6 @@ export namespace Prisma {
     chainId?: StringFieldUpdateOperationsInput | string
     chainName?: StringFieldUpdateOperationsInput | string
     address?: StringFieldUpdateOperationsInput | string
-    encryptedPrivateKey?: StringFieldUpdateOperationsInput | string
-    keyVersion?: IntFieldUpdateOperationsInput | number
     isActive?: BoolFieldUpdateOperationsInput | boolean
     purpose?: StringFieldUpdateOperationsInput | string
     totalReceived?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -64666,8 +73547,6 @@ export namespace Prisma {
     chainId?: StringFieldUpdateOperationsInput | string
     chainName?: StringFieldUpdateOperationsInput | string
     address?: StringFieldUpdateOperationsInput | string
-    encryptedPrivateKey?: StringFieldUpdateOperationsInput | string
-    keyVersion?: IntFieldUpdateOperationsInput | number
     isActive?: BoolFieldUpdateOperationsInput | boolean
     purpose?: StringFieldUpdateOperationsInput | string
     totalReceived?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
@@ -65462,6 +74341,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutTokenBalanceInput
     ledgerEntries?: TokenLedgerEntryCreateNestedManyWithoutTokenBalanceInput
+    perChainBalances?: TokenBalancePerChainCreateNestedManyWithoutTokenBalanceInput
   }
 
   export type TokenBalanceUncheckedCreateInput = {
@@ -65479,6 +74359,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     ledgerEntries?: TokenLedgerEntryUncheckedCreateNestedManyWithoutTokenBalanceInput
+    perChainBalances?: TokenBalancePerChainUncheckedCreateNestedManyWithoutTokenBalanceInput
   }
 
   export type TokenBalanceUpdateInput = {
@@ -65496,6 +74377,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutTokenBalanceNestedInput
     ledgerEntries?: TokenLedgerEntryUpdateManyWithoutTokenBalanceNestedInput
+    perChainBalances?: TokenBalancePerChainUpdateManyWithoutTokenBalanceNestedInput
   }
 
   export type TokenBalanceUncheckedUpdateInput = {
@@ -65513,6 +74395,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ledgerEntries?: TokenLedgerEntryUncheckedUpdateManyWithoutTokenBalanceNestedInput
+    perChainBalances?: TokenBalancePerChainUncheckedUpdateManyWithoutTokenBalanceNestedInput
   }
 
   export type TokenBalanceCreateManyInput = {
@@ -65560,6 +74443,130 @@ export namespace Prisma {
     lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TokenBalancePerChainCreateInput = {
+    id?: string
+    chainId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutTokenBalancePerChainInput
+    tokenBalance?: TokenBalanceCreateNestedOneWithoutPerChainBalancesInput
+  }
+
+  export type TokenBalancePerChainUncheckedCreateInput = {
+    id?: string
+    userId: string
+    chainId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tokenBalanceId?: string | null
+  }
+
+  export type TokenBalancePerChainUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutTokenBalancePerChainNestedInput
+    tokenBalance?: TokenBalanceUpdateOneWithoutPerChainBalancesNestedInput
+  }
+
+  export type TokenBalancePerChainUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tokenBalanceId?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type TokenBalancePerChainCreateManyInput = {
+    id?: string
+    userId: string
+    chainId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tokenBalanceId?: string | null
+  }
+
+  export type TokenBalancePerChainUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TokenBalancePerChainUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tokenBalanceId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type TokenLedgerEntryCreateInput = {
@@ -66533,7 +75540,6 @@ export namespace Prisma {
     contactPhoneNumber?: string | null
     sourceOfFunds?: string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl: string
     taxCertificateUrl: string
@@ -66544,7 +75550,6 @@ export namespace Prisma {
     utilityBillUrl?: string | null
     bankStatementUrl?: string | null
     boardResolutionUrl?: string | null
-    shareholderRegisterUrl?: string | null
     representativeName: string
     representativePosition: string
     representativeIdType: string
@@ -66599,7 +75604,6 @@ export namespace Prisma {
     contactPhoneNumber?: string | null
     sourceOfFunds?: string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl: string
     taxCertificateUrl: string
@@ -66610,7 +75614,6 @@ export namespace Prisma {
     utilityBillUrl?: string | null
     bankStatementUrl?: string | null
     boardResolutionUrl?: string | null
-    shareholderRegisterUrl?: string | null
     representativeName: string
     representativePosition: string
     representativeIdType: string
@@ -66663,7 +75666,6 @@ export namespace Prisma {
     contactPhoneNumber?: NullableStringFieldUpdateOperationsInput | string | null
     sourceOfFunds?: NullableStringFieldUpdateOperationsInput | string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl?: StringFieldUpdateOperationsInput | string
     taxCertificateUrl?: StringFieldUpdateOperationsInput | string
@@ -66674,7 +75676,6 @@ export namespace Prisma {
     utilityBillUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bankStatementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     boardResolutionUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    shareholderRegisterUrl?: NullableStringFieldUpdateOperationsInput | string | null
     representativeName?: StringFieldUpdateOperationsInput | string
     representativePosition?: StringFieldUpdateOperationsInput | string
     representativeIdType?: StringFieldUpdateOperationsInput | string
@@ -66729,7 +75730,6 @@ export namespace Prisma {
     contactPhoneNumber?: NullableStringFieldUpdateOperationsInput | string | null
     sourceOfFunds?: NullableStringFieldUpdateOperationsInput | string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl?: StringFieldUpdateOperationsInput | string
     taxCertificateUrl?: StringFieldUpdateOperationsInput | string
@@ -66740,7 +75740,6 @@ export namespace Prisma {
     utilityBillUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bankStatementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     boardResolutionUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    shareholderRegisterUrl?: NullableStringFieldUpdateOperationsInput | string | null
     representativeName?: StringFieldUpdateOperationsInput | string
     representativePosition?: StringFieldUpdateOperationsInput | string
     representativeIdType?: StringFieldUpdateOperationsInput | string
@@ -66794,7 +75793,6 @@ export namespace Prisma {
     contactPhoneNumber?: string | null
     sourceOfFunds?: string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl: string
     taxCertificateUrl: string
@@ -66805,7 +75803,6 @@ export namespace Prisma {
     utilityBillUrl?: string | null
     bankStatementUrl?: string | null
     boardResolutionUrl?: string | null
-    shareholderRegisterUrl?: string | null
     representativeName: string
     representativePosition: string
     representativeIdType: string
@@ -66858,7 +75855,6 @@ export namespace Prisma {
     contactPhoneNumber?: NullableStringFieldUpdateOperationsInput | string | null
     sourceOfFunds?: NullableStringFieldUpdateOperationsInput | string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl?: StringFieldUpdateOperationsInput | string
     taxCertificateUrl?: StringFieldUpdateOperationsInput | string
@@ -66869,7 +75865,6 @@ export namespace Prisma {
     utilityBillUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bankStatementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     boardResolutionUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    shareholderRegisterUrl?: NullableStringFieldUpdateOperationsInput | string | null
     representativeName?: StringFieldUpdateOperationsInput | string
     representativePosition?: StringFieldUpdateOperationsInput | string
     representativeIdType?: StringFieldUpdateOperationsInput | string
@@ -66923,7 +75918,6 @@ export namespace Prisma {
     contactPhoneNumber?: NullableStringFieldUpdateOperationsInput | string | null
     sourceOfFunds?: NullableStringFieldUpdateOperationsInput | string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl?: StringFieldUpdateOperationsInput | string
     taxCertificateUrl?: StringFieldUpdateOperationsInput | string
@@ -66934,7 +75928,6 @@ export namespace Prisma {
     utilityBillUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bankStatementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     boardResolutionUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    shareholderRegisterUrl?: NullableStringFieldUpdateOperationsInput | string | null
     representativeName?: StringFieldUpdateOperationsInput | string
     representativePosition?: StringFieldUpdateOperationsInput | string
     representativeIdType?: StringFieldUpdateOperationsInput | string
@@ -66984,7 +75977,7 @@ export namespace Prisma {
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
-    minimumDeposit: Decimal | DecimalJsLike | number | string
+    minimumDeposit?: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -67001,7 +75994,7 @@ export namespace Prisma {
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
-    minimumDeposit: Decimal | DecimalJsLike | number | string
+    minimumDeposit?: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -67052,7 +76045,7 @@ export namespace Prisma {
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
-    minimumDeposit: Decimal | DecimalJsLike | number | string
+    minimumDeposit?: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -67837,6 +76830,7 @@ export namespace Prisma {
     title: string
     subject: string
     content: string
+    description?: string | null
     templateType?: $Enums.EmailTemplateType | null
     isEnabled?: boolean
     createdAt?: Date | string
@@ -67849,6 +76843,7 @@ export namespace Prisma {
     title: string
     subject: string
     content: string
+    description?: string | null
     templateType?: $Enums.EmailTemplateType | null
     isEnabled?: boolean
     createdAt?: Date | string
@@ -67861,6 +76856,7 @@ export namespace Prisma {
     title?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
     templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
     isEnabled?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -67873,6 +76869,7 @@ export namespace Prisma {
     title?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
     templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
     isEnabled?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -67885,6 +76882,7 @@ export namespace Prisma {
     title: string
     subject: string
     content: string
+    description?: string | null
     templateType?: $Enums.EmailTemplateType | null
     isEnabled?: boolean
     createdAt?: Date | string
@@ -67897,6 +76895,7 @@ export namespace Prisma {
     title?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
     templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
     isEnabled?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -67908,11 +76907,578 @@ export namespace Prisma {
     title?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
     templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
     isEnabled?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type EmailProviderCreateInput = {
+    id?: string
+    provider: $Enums.EmailProviderType
+    apiKey: string
+    fromEmail: string
+    fromName: string
+    enabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutEmailProvidersInput
+  }
+
+  export type EmailProviderUncheckedCreateInput = {
+    id?: string
+    provider: $Enums.EmailProviderType
+    apiKey: string
+    fromEmail: string
+    fromName: string
+    enabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type EmailProviderUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    apiKey?: StringFieldUpdateOperationsInput | string
+    fromEmail?: StringFieldUpdateOperationsInput | string
+    fromName?: StringFieldUpdateOperationsInput | string
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutEmailProvidersNestedInput
+  }
+
+  export type EmailProviderUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    apiKey?: StringFieldUpdateOperationsInput | string
+    fromEmail?: StringFieldUpdateOperationsInput | string
+    fromName?: StringFieldUpdateOperationsInput | string
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type EmailProviderCreateManyInput = {
+    id?: string
+    provider: $Enums.EmailProviderType
+    apiKey: string
+    fromEmail: string
+    fromName: string
+    enabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type EmailProviderUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    apiKey?: StringFieldUpdateOperationsInput | string
+    fromEmail?: StringFieldUpdateOperationsInput | string
+    fromName?: StringFieldUpdateOperationsInput | string
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailProviderUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    apiKey?: StringFieldUpdateOperationsInput | string
+    fromEmail?: StringFieldUpdateOperationsInput | string
+    fromName?: StringFieldUpdateOperationsInput | string
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type EmailSettingsCreateInput = {
+    id?: string
+    defaultProvider?: $Enums.EmailProviderType
+    securityEmail: string
+    providerAssignmentNotifications?: $Enums.EmailProviderType
+    providerAssignmentMarketing?: $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: $Enums.EmailProviderType
+    providerAssignmentTransactional?: $Enums.EmailProviderType
+    brandingFrontendUrl?: string
+    brandingEmailSignature?: string | null
+    brandingCompanyName?: string
+    brandingCompanyLogo?: string | null
+    brandingPrimaryColor?: string
+    brandingSecondaryColor?: string
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutEmailSettingsInput
+  }
+
+  export type EmailSettingsUncheckedCreateInput = {
+    id?: string
+    defaultProvider?: $Enums.EmailProviderType
+    securityEmail: string
+    providerAssignmentNotifications?: $Enums.EmailProviderType
+    providerAssignmentMarketing?: $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: $Enums.EmailProviderType
+    providerAssignmentTransactional?: $Enums.EmailProviderType
+    brandingFrontendUrl?: string
+    brandingEmailSignature?: string | null
+    brandingCompanyName?: string
+    brandingCompanyLogo?: string | null
+    brandingPrimaryColor?: string
+    brandingSecondaryColor?: string
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type EmailSettingsUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultProvider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    securityEmail?: StringFieldUpdateOperationsInput | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFieldUpdateOperationsInput | string
+    brandingEmailSignature?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingCompanyName?: StringFieldUpdateOperationsInput | string
+    brandingCompanyLogo?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingPrimaryColor?: StringFieldUpdateOperationsInput | string
+    brandingSecondaryColor?: StringFieldUpdateOperationsInput | string
+    preferencesEnableNotifications?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableMarketing?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSecurityAlerts?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSystemUpdates?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutEmailSettingsNestedInput
+  }
+
+  export type EmailSettingsUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultProvider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    securityEmail?: StringFieldUpdateOperationsInput | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFieldUpdateOperationsInput | string
+    brandingEmailSignature?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingCompanyName?: StringFieldUpdateOperationsInput | string
+    brandingCompanyLogo?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingPrimaryColor?: StringFieldUpdateOperationsInput | string
+    brandingSecondaryColor?: StringFieldUpdateOperationsInput | string
+    preferencesEnableNotifications?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableMarketing?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSecurityAlerts?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSystemUpdates?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type EmailSettingsCreateManyInput = {
+    id?: string
+    defaultProvider?: $Enums.EmailProviderType
+    securityEmail: string
+    providerAssignmentNotifications?: $Enums.EmailProviderType
+    providerAssignmentMarketing?: $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: $Enums.EmailProviderType
+    providerAssignmentTransactional?: $Enums.EmailProviderType
+    brandingFrontendUrl?: string
+    brandingEmailSignature?: string | null
+    brandingCompanyName?: string
+    brandingCompanyLogo?: string | null
+    brandingPrimaryColor?: string
+    brandingSecondaryColor?: string
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type EmailSettingsUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultProvider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    securityEmail?: StringFieldUpdateOperationsInput | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFieldUpdateOperationsInput | string
+    brandingEmailSignature?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingCompanyName?: StringFieldUpdateOperationsInput | string
+    brandingCompanyLogo?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingPrimaryColor?: StringFieldUpdateOperationsInput | string
+    brandingSecondaryColor?: StringFieldUpdateOperationsInput | string
+    preferencesEnableNotifications?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableMarketing?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSecurityAlerts?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSystemUpdates?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailSettingsUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultProvider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    securityEmail?: StringFieldUpdateOperationsInput | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFieldUpdateOperationsInput | string
+    brandingEmailSignature?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingCompanyName?: StringFieldUpdateOperationsInput | string
+    brandingCompanyLogo?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingPrimaryColor?: StringFieldUpdateOperationsInput | string
+    brandingSecondaryColor?: StringFieldUpdateOperationsInput | string
+    preferencesEnableNotifications?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableMarketing?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSecurityAlerts?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSystemUpdates?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type BlockchainSettingsCreateInput = {
+    id?: string
+    defaultChain: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutBlockchainSettingsCreatedInput
+    updater?: StaffCreateNestedOneWithoutBlockchainSettingsUpdatedInput
+  }
+
+  export type BlockchainSettingsUncheckedCreateInput = {
+    id?: string
+    defaultChain: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+    updatedBy?: string | null
+  }
+
+  export type BlockchainSettingsUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutBlockchainSettingsCreatedNestedInput
+    updater?: StaffUpdateOneWithoutBlockchainSettingsUpdatedNestedInput
+  }
+
+  export type BlockchainSettingsUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type BlockchainSettingsCreateManyInput = {
+    id?: string
+    defaultChain: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+    updatedBy?: string | null
+  }
+
+  export type BlockchainSettingsUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BlockchainSettingsUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type SmartContractCreateInput = {
+    id?: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonNullValueInput | InputJsonValue
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutSmartContractsCreatedInput
+    updater?: StaffCreateNestedOneWithoutSmartContractsUpdatedInput
+  }
+
+  export type SmartContractUncheckedCreateInput = {
+    id?: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonNullValueInput | InputJsonValue
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+    updatedBy?: string | null
+  }
+
+  export type SmartContractUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutSmartContractsCreatedNestedInput
+    updater?: StaffUpdateOneWithoutSmartContractsUpdatedNestedInput
+  }
+
+  export type SmartContractUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type SmartContractCreateManyInput = {
+    id?: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonNullValueInput | InputJsonValue
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+    updatedBy?: string | null
+  }
+
+  export type SmartContractUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type SmartContractUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ChainConfigurationCreateInput = {
+    id?: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls?: ChainConfigurationCreaterpcUrlsInput | string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi?: string | null
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: string | null
+    gasPriceMax?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutChainConfigurationsCreatedInput
+    updater?: StaffCreateNestedOneWithoutChainConfigurationsUpdatedInput
+  }
+
+  export type ChainConfigurationUncheckedCreateInput = {
+    id?: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls?: ChainConfigurationCreaterpcUrlsInput | string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi?: string | null
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: string | null
+    gasPriceMax?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+    updatedBy?: string | null
+  }
+
+  export type ChainConfigurationUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutChainConfigurationsCreatedNestedInput
+    updater?: StaffUpdateOneWithoutChainConfigurationsUpdatedNestedInput
+  }
+
+  export type ChainConfigurationUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ChainConfigurationCreateManyInput = {
+    id?: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls?: ChainConfigurationCreaterpcUrlsInput | string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi?: string | null
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: string | null
+    gasPriceMax?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+    updatedBy?: string | null
+  }
+
+  export type ChainConfigurationUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ChainConfigurationUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type StringFilter<$PrismaModel = never> = {
@@ -68125,6 +77691,36 @@ export namespace Prisma {
     none?: EmailTemplateWhereInput
   }
 
+  export type EmailProviderListRelationFilter = {
+    every?: EmailProviderWhereInput
+    some?: EmailProviderWhereInput
+    none?: EmailProviderWhereInput
+  }
+
+  export type EmailSettingsListRelationFilter = {
+    every?: EmailSettingsWhereInput
+    some?: EmailSettingsWhereInput
+    none?: EmailSettingsWhereInput
+  }
+
+  export type BlockchainSettingsListRelationFilter = {
+    every?: BlockchainSettingsWhereInput
+    some?: BlockchainSettingsWhereInput
+    none?: BlockchainSettingsWhereInput
+  }
+
+  export type SmartContractListRelationFilter = {
+    every?: SmartContractWhereInput
+    some?: SmartContractWhereInput
+    none?: SmartContractWhereInput
+  }
+
+  export type ChainConfigurationListRelationFilter = {
+    every?: ChainConfigurationWhereInput
+    some?: ChainConfigurationWhereInput
+    none?: ChainConfigurationWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -68175,6 +77771,26 @@ export namespace Prisma {
   }
 
   export type EmailTemplateOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EmailProviderOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EmailSettingsOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type BlockchainSettingsOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type SmartContractOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ChainConfigurationOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -69237,6 +78853,12 @@ export namespace Prisma {
     isNot?: TokenBalanceWhereInput | null
   }
 
+  export type TokenBalancePerChainListRelationFilter = {
+    every?: TokenBalancePerChainWhereInput
+    some?: TokenBalancePerChainWhereInput
+    none?: TokenBalancePerChainWhereInput
+  }
+
   export type WalletListRelationFilter = {
     every?: WalletWhereInput
     some?: WalletWhereInput
@@ -69296,6 +78918,10 @@ export namespace Prisma {
   }
 
   export type KycRecordOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type TokenBalancePerChainOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -69874,7 +79500,6 @@ export namespace Prisma {
     numberOfDirectors?: SortOrder
     beneficialOwners?: SortOrder
     numberOfUBOs?: SortOrder
-    shareholders?: SortOrder
     currentKycId?: SortOrder
     kycStatus?: SortOrder
     kycTier?: SortOrder
@@ -70246,8 +79871,6 @@ export namespace Prisma {
     chainId?: SortOrder
     chainName?: SortOrder
     address?: SortOrder
-    encryptedPrivateKey?: SortOrder
-    keyVersion?: SortOrder
     isActive?: SortOrder
     purpose?: SortOrder
     totalReceived?: SortOrder
@@ -70258,7 +79881,6 @@ export namespace Prisma {
   }
 
   export type BurnWalletAvgOrderByAggregateInput = {
-    keyVersion?: SortOrder
     totalReceived?: SortOrder
     totalBurned?: SortOrder
   }
@@ -70268,8 +79890,6 @@ export namespace Prisma {
     chainId?: SortOrder
     chainName?: SortOrder
     address?: SortOrder
-    encryptedPrivateKey?: SortOrder
-    keyVersion?: SortOrder
     isActive?: SortOrder
     purpose?: SortOrder
     totalReceived?: SortOrder
@@ -70284,8 +79904,6 @@ export namespace Prisma {
     chainId?: SortOrder
     chainName?: SortOrder
     address?: SortOrder
-    encryptedPrivateKey?: SortOrder
-    keyVersion?: SortOrder
     isActive?: SortOrder
     purpose?: SortOrder
     totalReceived?: SortOrder
@@ -70296,7 +79914,6 @@ export namespace Prisma {
   }
 
   export type BurnWalletSumOrderByAggregateInput = {
-    keyVersion?: SortOrder
     totalReceived?: SortOrder
     totalBurned?: SortOrder
   }
@@ -70901,6 +80518,85 @@ export namespace Prisma {
     balanceVersion?: SortOrder
   }
 
+  export type TokenBalancePerChainUserIdChainIdCompoundUniqueInput = {
+    userId: string
+    chainId: string
+  }
+
+  export type TokenBalancePerChainCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    chainId?: SortOrder
+    platformMinted?: SortOrder
+    platformBurned?: SortOrder
+    netPlatformBalance?: SortOrder
+    actualBalance?: SortOrder
+    lastSyncedAt?: SortOrder
+    lastSyncedBalance?: SortOrder
+    balanceDiscrepancy?: SortOrder
+    balanceVersion?: SortOrder
+    lastTransactionAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    tokenBalanceId?: SortOrder
+  }
+
+  export type TokenBalancePerChainAvgOrderByAggregateInput = {
+    platformMinted?: SortOrder
+    platformBurned?: SortOrder
+    netPlatformBalance?: SortOrder
+    actualBalance?: SortOrder
+    lastSyncedBalance?: SortOrder
+    balanceDiscrepancy?: SortOrder
+    balanceVersion?: SortOrder
+  }
+
+  export type TokenBalancePerChainMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    chainId?: SortOrder
+    platformMinted?: SortOrder
+    platformBurned?: SortOrder
+    netPlatformBalance?: SortOrder
+    actualBalance?: SortOrder
+    lastSyncedAt?: SortOrder
+    lastSyncedBalance?: SortOrder
+    balanceDiscrepancy?: SortOrder
+    balanceVersion?: SortOrder
+    lastTransactionAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    tokenBalanceId?: SortOrder
+  }
+
+  export type TokenBalancePerChainMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    chainId?: SortOrder
+    platformMinted?: SortOrder
+    platformBurned?: SortOrder
+    netPlatformBalance?: SortOrder
+    actualBalance?: SortOrder
+    lastSyncedAt?: SortOrder
+    lastSyncedBalance?: SortOrder
+    balanceDiscrepancy?: SortOrder
+    balanceVersion?: SortOrder
+    lastTransactionAt?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    tokenBalanceId?: SortOrder
+  }
+
+  export type TokenBalancePerChainSumOrderByAggregateInput = {
+    platformMinted?: SortOrder
+    platformBurned?: SortOrder
+    netPlatformBalance?: SortOrder
+    actualBalance?: SortOrder
+    lastSyncedBalance?: SortOrder
+    balanceDiscrepancy?: SortOrder
+    balanceVersion?: SortOrder
+  }
+
   export type EnumTokenLedgerTypeFilter<$PrismaModel = never> = {
     equals?: $Enums.TokenLedgerType | EnumTokenLedgerTypeFieldRefInput<$PrismaModel>
     in?: $Enums.TokenLedgerType[] | ListEnumTokenLedgerTypeFieldRefInput<$PrismaModel>
@@ -71478,7 +81174,6 @@ export namespace Prisma {
     contactPhoneNumber?: SortOrder
     sourceOfFunds?: SortOrder
     directorsData?: SortOrder
-    shareholdersData?: SortOrder
     authorizedSignatoriesData?: SortOrder
     certificateOfIncorporationUrl?: SortOrder
     taxCertificateUrl?: SortOrder
@@ -71489,7 +81184,6 @@ export namespace Prisma {
     utilityBillUrl?: SortOrder
     bankStatementUrl?: SortOrder
     boardResolutionUrl?: SortOrder
-    shareholderRegisterUrl?: SortOrder
     representativeName?: SortOrder
     representativePosition?: SortOrder
     representativeIdType?: SortOrder
@@ -71555,7 +81249,6 @@ export namespace Prisma {
     utilityBillUrl?: SortOrder
     bankStatementUrl?: SortOrder
     boardResolutionUrl?: SortOrder
-    shareholderRegisterUrl?: SortOrder
     representativeName?: SortOrder
     representativePosition?: SortOrder
     representativeIdType?: SortOrder
@@ -71616,7 +81309,6 @@ export namespace Prisma {
     utilityBillUrl?: SortOrder
     bankStatementUrl?: SortOrder
     boardResolutionUrl?: SortOrder
-    shareholderRegisterUrl?: SortOrder
     representativeName?: SortOrder
     representativePosition?: SortOrder
     representativeIdType?: SortOrder
@@ -72099,6 +81791,7 @@ export namespace Prisma {
     title?: SortOrder
     subject?: SortOrder
     content?: SortOrder
+    description?: SortOrder
     templateType?: SortOrder
     isEnabled?: SortOrder
     createdAt?: SortOrder
@@ -72111,6 +81804,7 @@ export namespace Prisma {
     title?: SortOrder
     subject?: SortOrder
     content?: SortOrder
+    description?: SortOrder
     templateType?: SortOrder
     isEnabled?: SortOrder
     createdAt?: SortOrder
@@ -72123,6 +81817,7 @@ export namespace Prisma {
     title?: SortOrder
     subject?: SortOrder
     content?: SortOrder
+    description?: SortOrder
     templateType?: SortOrder
     isEnabled?: SortOrder
     createdAt?: SortOrder
@@ -72138,6 +81833,273 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel>
     _max?: NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel>
+  }
+
+  export type EnumEmailProviderTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailProviderType | EnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailProviderType[] | ListEnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailProviderType[] | ListEnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailProviderTypeFilter<$PrismaModel> | $Enums.EmailProviderType
+  }
+
+  export type EmailProviderCountOrderByAggregateInput = {
+    id?: SortOrder
+    provider?: SortOrder
+    apiKey?: SortOrder
+    fromEmail?: SortOrder
+    fromName?: SortOrder
+    enabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type EmailProviderMaxOrderByAggregateInput = {
+    id?: SortOrder
+    provider?: SortOrder
+    apiKey?: SortOrder
+    fromEmail?: SortOrder
+    fromName?: SortOrder
+    enabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type EmailProviderMinOrderByAggregateInput = {
+    id?: SortOrder
+    provider?: SortOrder
+    apiKey?: SortOrder
+    fromEmail?: SortOrder
+    fromName?: SortOrder
+    enabled?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type EnumEmailProviderTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailProviderType | EnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailProviderType[] | ListEnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailProviderType[] | ListEnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailProviderTypeWithAggregatesFilter<$PrismaModel> | $Enums.EmailProviderType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumEmailProviderTypeFilter<$PrismaModel>
+    _max?: NestedEnumEmailProviderTypeFilter<$PrismaModel>
+  }
+
+  export type EmailSettingsCountOrderByAggregateInput = {
+    id?: SortOrder
+    defaultProvider?: SortOrder
+    securityEmail?: SortOrder
+    providerAssignmentNotifications?: SortOrder
+    providerAssignmentMarketing?: SortOrder
+    providerAssignmentSecurityAlerts?: SortOrder
+    providerAssignmentSystemUpdates?: SortOrder
+    providerAssignmentTransactional?: SortOrder
+    brandingFrontendUrl?: SortOrder
+    brandingEmailSignature?: SortOrder
+    brandingCompanyName?: SortOrder
+    brandingCompanyLogo?: SortOrder
+    brandingPrimaryColor?: SortOrder
+    brandingSecondaryColor?: SortOrder
+    preferencesEnableNotifications?: SortOrder
+    preferencesEnableMarketing?: SortOrder
+    preferencesEnableSecurityAlerts?: SortOrder
+    preferencesEnableSystemUpdates?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type EmailSettingsMaxOrderByAggregateInput = {
+    id?: SortOrder
+    defaultProvider?: SortOrder
+    securityEmail?: SortOrder
+    providerAssignmentNotifications?: SortOrder
+    providerAssignmentMarketing?: SortOrder
+    providerAssignmentSecurityAlerts?: SortOrder
+    providerAssignmentSystemUpdates?: SortOrder
+    providerAssignmentTransactional?: SortOrder
+    brandingFrontendUrl?: SortOrder
+    brandingEmailSignature?: SortOrder
+    brandingCompanyName?: SortOrder
+    brandingCompanyLogo?: SortOrder
+    brandingPrimaryColor?: SortOrder
+    brandingSecondaryColor?: SortOrder
+    preferencesEnableNotifications?: SortOrder
+    preferencesEnableMarketing?: SortOrder
+    preferencesEnableSecurityAlerts?: SortOrder
+    preferencesEnableSystemUpdates?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type EmailSettingsMinOrderByAggregateInput = {
+    id?: SortOrder
+    defaultProvider?: SortOrder
+    securityEmail?: SortOrder
+    providerAssignmentNotifications?: SortOrder
+    providerAssignmentMarketing?: SortOrder
+    providerAssignmentSecurityAlerts?: SortOrder
+    providerAssignmentSystemUpdates?: SortOrder
+    providerAssignmentTransactional?: SortOrder
+    brandingFrontendUrl?: SortOrder
+    brandingEmailSignature?: SortOrder
+    brandingCompanyName?: SortOrder
+    brandingCompanyLogo?: SortOrder
+    brandingPrimaryColor?: SortOrder
+    brandingSecondaryColor?: SortOrder
+    preferencesEnableNotifications?: SortOrder
+    preferencesEnableMarketing?: SortOrder
+    preferencesEnableSecurityAlerts?: SortOrder
+    preferencesEnableSystemUpdates?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+  }
+
+  export type BlockchainSettingsCountOrderByAggregateInput = {
+    id?: SortOrder
+    defaultChain?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type BlockchainSettingsMaxOrderByAggregateInput = {
+    id?: SortOrder
+    defaultChain?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type BlockchainSettingsMinOrderByAggregateInput = {
+    id?: SortOrder
+    defaultChain?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type SmartContractCountOrderByAggregateInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainName?: SortOrder
+    contractAddress?: SortOrder
+    abi?: SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type SmartContractMaxOrderByAggregateInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainName?: SortOrder
+    contractAddress?: SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type SmartContractMinOrderByAggregateInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainName?: SortOrder
+    contractAddress?: SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type ChainConfigurationCountOrderByAggregateInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainIdHex?: SortOrder
+    name?: SortOrder
+    shortName?: SortOrder
+    rpcUrl?: SortOrder
+    rpcUrls?: SortOrder
+    nativeCurrencyName?: SortOrder
+    nativeCurrencySymbol?: SortOrder
+    nativeCurrencyDecimals?: SortOrder
+    blockExplorer?: SortOrder
+    blockExplorerApi?: SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    gasPriceMin?: SortOrder
+    gasPriceMax?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type ChainConfigurationAvgOrderByAggregateInput = {
+    nativeCurrencyDecimals?: SortOrder
+  }
+
+  export type ChainConfigurationMaxOrderByAggregateInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainIdHex?: SortOrder
+    name?: SortOrder
+    shortName?: SortOrder
+    rpcUrl?: SortOrder
+    nativeCurrencyName?: SortOrder
+    nativeCurrencySymbol?: SortOrder
+    nativeCurrencyDecimals?: SortOrder
+    blockExplorer?: SortOrder
+    blockExplorerApi?: SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    gasPriceMin?: SortOrder
+    gasPriceMax?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type ChainConfigurationMinOrderByAggregateInput = {
+    id?: SortOrder
+    chainId?: SortOrder
+    chainIdHex?: SortOrder
+    name?: SortOrder
+    shortName?: SortOrder
+    rpcUrl?: SortOrder
+    nativeCurrencyName?: SortOrder
+    nativeCurrencySymbol?: SortOrder
+    nativeCurrencyDecimals?: SortOrder
+    blockExplorer?: SortOrder
+    blockExplorerApi?: SortOrder
+    isTestnet?: SortOrder
+    isActive?: SortOrder
+    gasPriceMin?: SortOrder
+    gasPriceMax?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    createdBy?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type ChainConfigurationSumOrderByAggregateInput = {
+    nativeCurrencyDecimals?: SortOrder
   }
 
   export type StaffCreatepasswordHistoryInput = {
@@ -72251,6 +82213,62 @@ export namespace Prisma {
     connect?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
   }
 
+  export type EmailProviderCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<EmailProviderCreateWithoutCreatorInput, EmailProviderUncheckedCreateWithoutCreatorInput> | EmailProviderCreateWithoutCreatorInput[] | EmailProviderUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailProviderCreateOrConnectWithoutCreatorInput | EmailProviderCreateOrConnectWithoutCreatorInput[]
+    createMany?: EmailProviderCreateManyCreatorInputEnvelope
+    connect?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+  }
+
+  export type EmailSettingsCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<EmailSettingsCreateWithoutCreatorInput, EmailSettingsUncheckedCreateWithoutCreatorInput> | EmailSettingsCreateWithoutCreatorInput[] | EmailSettingsUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailSettingsCreateOrConnectWithoutCreatorInput | EmailSettingsCreateOrConnectWithoutCreatorInput[]
+    createMany?: EmailSettingsCreateManyCreatorInputEnvelope
+    connect?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+  }
+
+  export type BlockchainSettingsCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<BlockchainSettingsCreateWithoutCreatorInput, BlockchainSettingsUncheckedCreateWithoutCreatorInput> | BlockchainSettingsCreateWithoutCreatorInput[] | BlockchainSettingsUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: BlockchainSettingsCreateOrConnectWithoutCreatorInput | BlockchainSettingsCreateOrConnectWithoutCreatorInput[]
+    createMany?: BlockchainSettingsCreateManyCreatorInputEnvelope
+    connect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+  }
+
+  export type BlockchainSettingsCreateNestedManyWithoutUpdaterInput = {
+    create?: XOR<BlockchainSettingsCreateWithoutUpdaterInput, BlockchainSettingsUncheckedCreateWithoutUpdaterInput> | BlockchainSettingsCreateWithoutUpdaterInput[] | BlockchainSettingsUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: BlockchainSettingsCreateOrConnectWithoutUpdaterInput | BlockchainSettingsCreateOrConnectWithoutUpdaterInput[]
+    createMany?: BlockchainSettingsCreateManyUpdaterInputEnvelope
+    connect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+  }
+
+  export type SmartContractCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<SmartContractCreateWithoutCreatorInput, SmartContractUncheckedCreateWithoutCreatorInput> | SmartContractCreateWithoutCreatorInput[] | SmartContractUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: SmartContractCreateOrConnectWithoutCreatorInput | SmartContractCreateOrConnectWithoutCreatorInput[]
+    createMany?: SmartContractCreateManyCreatorInputEnvelope
+    connect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+  }
+
+  export type SmartContractCreateNestedManyWithoutUpdaterInput = {
+    create?: XOR<SmartContractCreateWithoutUpdaterInput, SmartContractUncheckedCreateWithoutUpdaterInput> | SmartContractCreateWithoutUpdaterInput[] | SmartContractUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: SmartContractCreateOrConnectWithoutUpdaterInput | SmartContractCreateOrConnectWithoutUpdaterInput[]
+    createMany?: SmartContractCreateManyUpdaterInputEnvelope
+    connect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+  }
+
+  export type ChainConfigurationCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<ChainConfigurationCreateWithoutCreatorInput, ChainConfigurationUncheckedCreateWithoutCreatorInput> | ChainConfigurationCreateWithoutCreatorInput[] | ChainConfigurationUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: ChainConfigurationCreateOrConnectWithoutCreatorInput | ChainConfigurationCreateOrConnectWithoutCreatorInput[]
+    createMany?: ChainConfigurationCreateManyCreatorInputEnvelope
+    connect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+  }
+
+  export type ChainConfigurationCreateNestedManyWithoutUpdaterInput = {
+    create?: XOR<ChainConfigurationCreateWithoutUpdaterInput, ChainConfigurationUncheckedCreateWithoutUpdaterInput> | ChainConfigurationCreateWithoutUpdaterInput[] | ChainConfigurationUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: ChainConfigurationCreateOrConnectWithoutUpdaterInput | ChainConfigurationCreateOrConnectWithoutUpdaterInput[]
+    createMany?: ChainConfigurationCreateManyUpdaterInputEnvelope
+    connect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+  }
+
   export type RecentActivityUncheckedCreateNestedManyWithoutStaffInput = {
     create?: XOR<RecentActivityCreateWithoutStaffInput, RecentActivityUncheckedCreateWithoutStaffInput> | RecentActivityCreateWithoutStaffInput[] | RecentActivityUncheckedCreateWithoutStaffInput[]
     connectOrCreate?: RecentActivityCreateOrConnectWithoutStaffInput | RecentActivityCreateOrConnectWithoutStaffInput[]
@@ -72340,6 +82358,62 @@ export namespace Prisma {
     connectOrCreate?: EmailTemplateCreateOrConnectWithoutCreatorInput | EmailTemplateCreateOrConnectWithoutCreatorInput[]
     createMany?: EmailTemplateCreateManyCreatorInputEnvelope
     connect?: EmailTemplateWhereUniqueInput | EmailTemplateWhereUniqueInput[]
+  }
+
+  export type EmailProviderUncheckedCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<EmailProviderCreateWithoutCreatorInput, EmailProviderUncheckedCreateWithoutCreatorInput> | EmailProviderCreateWithoutCreatorInput[] | EmailProviderUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailProviderCreateOrConnectWithoutCreatorInput | EmailProviderCreateOrConnectWithoutCreatorInput[]
+    createMany?: EmailProviderCreateManyCreatorInputEnvelope
+    connect?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+  }
+
+  export type EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<EmailSettingsCreateWithoutCreatorInput, EmailSettingsUncheckedCreateWithoutCreatorInput> | EmailSettingsCreateWithoutCreatorInput[] | EmailSettingsUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailSettingsCreateOrConnectWithoutCreatorInput | EmailSettingsCreateOrConnectWithoutCreatorInput[]
+    createMany?: EmailSettingsCreateManyCreatorInputEnvelope
+    connect?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+  }
+
+  export type BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<BlockchainSettingsCreateWithoutCreatorInput, BlockchainSettingsUncheckedCreateWithoutCreatorInput> | BlockchainSettingsCreateWithoutCreatorInput[] | BlockchainSettingsUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: BlockchainSettingsCreateOrConnectWithoutCreatorInput | BlockchainSettingsCreateOrConnectWithoutCreatorInput[]
+    createMany?: BlockchainSettingsCreateManyCreatorInputEnvelope
+    connect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+  }
+
+  export type BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput = {
+    create?: XOR<BlockchainSettingsCreateWithoutUpdaterInput, BlockchainSettingsUncheckedCreateWithoutUpdaterInput> | BlockchainSettingsCreateWithoutUpdaterInput[] | BlockchainSettingsUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: BlockchainSettingsCreateOrConnectWithoutUpdaterInput | BlockchainSettingsCreateOrConnectWithoutUpdaterInput[]
+    createMany?: BlockchainSettingsCreateManyUpdaterInputEnvelope
+    connect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+  }
+
+  export type SmartContractUncheckedCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<SmartContractCreateWithoutCreatorInput, SmartContractUncheckedCreateWithoutCreatorInput> | SmartContractCreateWithoutCreatorInput[] | SmartContractUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: SmartContractCreateOrConnectWithoutCreatorInput | SmartContractCreateOrConnectWithoutCreatorInput[]
+    createMany?: SmartContractCreateManyCreatorInputEnvelope
+    connect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+  }
+
+  export type SmartContractUncheckedCreateNestedManyWithoutUpdaterInput = {
+    create?: XOR<SmartContractCreateWithoutUpdaterInput, SmartContractUncheckedCreateWithoutUpdaterInput> | SmartContractCreateWithoutUpdaterInput[] | SmartContractUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: SmartContractCreateOrConnectWithoutUpdaterInput | SmartContractCreateOrConnectWithoutUpdaterInput[]
+    createMany?: SmartContractCreateManyUpdaterInputEnvelope
+    connect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+  }
+
+  export type ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput = {
+    create?: XOR<ChainConfigurationCreateWithoutCreatorInput, ChainConfigurationUncheckedCreateWithoutCreatorInput> | ChainConfigurationCreateWithoutCreatorInput[] | ChainConfigurationUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: ChainConfigurationCreateOrConnectWithoutCreatorInput | ChainConfigurationCreateOrConnectWithoutCreatorInput[]
+    createMany?: ChainConfigurationCreateManyCreatorInputEnvelope
+    connect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+  }
+
+  export type ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput = {
+    create?: XOR<ChainConfigurationCreateWithoutUpdaterInput, ChainConfigurationUncheckedCreateWithoutUpdaterInput> | ChainConfigurationCreateWithoutUpdaterInput[] | ChainConfigurationUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: ChainConfigurationCreateOrConnectWithoutUpdaterInput | ChainConfigurationCreateOrConnectWithoutUpdaterInput[]
+    createMany?: ChainConfigurationCreateManyUpdaterInputEnvelope
+    connect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -72602,6 +82676,118 @@ export namespace Prisma {
     deleteMany?: EmailTemplateScalarWhereInput | EmailTemplateScalarWhereInput[]
   }
 
+  export type EmailProviderUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<EmailProviderCreateWithoutCreatorInput, EmailProviderUncheckedCreateWithoutCreatorInput> | EmailProviderCreateWithoutCreatorInput[] | EmailProviderUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailProviderCreateOrConnectWithoutCreatorInput | EmailProviderCreateOrConnectWithoutCreatorInput[]
+    upsert?: EmailProviderUpsertWithWhereUniqueWithoutCreatorInput | EmailProviderUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: EmailProviderCreateManyCreatorInputEnvelope
+    set?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+    disconnect?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+    delete?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+    connect?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+    update?: EmailProviderUpdateWithWhereUniqueWithoutCreatorInput | EmailProviderUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: EmailProviderUpdateManyWithWhereWithoutCreatorInput | EmailProviderUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: EmailProviderScalarWhereInput | EmailProviderScalarWhereInput[]
+  }
+
+  export type EmailSettingsUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<EmailSettingsCreateWithoutCreatorInput, EmailSettingsUncheckedCreateWithoutCreatorInput> | EmailSettingsCreateWithoutCreatorInput[] | EmailSettingsUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailSettingsCreateOrConnectWithoutCreatorInput | EmailSettingsCreateOrConnectWithoutCreatorInput[]
+    upsert?: EmailSettingsUpsertWithWhereUniqueWithoutCreatorInput | EmailSettingsUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: EmailSettingsCreateManyCreatorInputEnvelope
+    set?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+    disconnect?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+    delete?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+    connect?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+    update?: EmailSettingsUpdateWithWhereUniqueWithoutCreatorInput | EmailSettingsUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: EmailSettingsUpdateManyWithWhereWithoutCreatorInput | EmailSettingsUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: EmailSettingsScalarWhereInput | EmailSettingsScalarWhereInput[]
+  }
+
+  export type BlockchainSettingsUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<BlockchainSettingsCreateWithoutCreatorInput, BlockchainSettingsUncheckedCreateWithoutCreatorInput> | BlockchainSettingsCreateWithoutCreatorInput[] | BlockchainSettingsUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: BlockchainSettingsCreateOrConnectWithoutCreatorInput | BlockchainSettingsCreateOrConnectWithoutCreatorInput[]
+    upsert?: BlockchainSettingsUpsertWithWhereUniqueWithoutCreatorInput | BlockchainSettingsUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: BlockchainSettingsCreateManyCreatorInputEnvelope
+    set?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    disconnect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    delete?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    connect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    update?: BlockchainSettingsUpdateWithWhereUniqueWithoutCreatorInput | BlockchainSettingsUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: BlockchainSettingsUpdateManyWithWhereWithoutCreatorInput | BlockchainSettingsUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: BlockchainSettingsScalarWhereInput | BlockchainSettingsScalarWhereInput[]
+  }
+
+  export type BlockchainSettingsUpdateManyWithoutUpdaterNestedInput = {
+    create?: XOR<BlockchainSettingsCreateWithoutUpdaterInput, BlockchainSettingsUncheckedCreateWithoutUpdaterInput> | BlockchainSettingsCreateWithoutUpdaterInput[] | BlockchainSettingsUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: BlockchainSettingsCreateOrConnectWithoutUpdaterInput | BlockchainSettingsCreateOrConnectWithoutUpdaterInput[]
+    upsert?: BlockchainSettingsUpsertWithWhereUniqueWithoutUpdaterInput | BlockchainSettingsUpsertWithWhereUniqueWithoutUpdaterInput[]
+    createMany?: BlockchainSettingsCreateManyUpdaterInputEnvelope
+    set?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    disconnect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    delete?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    connect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    update?: BlockchainSettingsUpdateWithWhereUniqueWithoutUpdaterInput | BlockchainSettingsUpdateWithWhereUniqueWithoutUpdaterInput[]
+    updateMany?: BlockchainSettingsUpdateManyWithWhereWithoutUpdaterInput | BlockchainSettingsUpdateManyWithWhereWithoutUpdaterInput[]
+    deleteMany?: BlockchainSettingsScalarWhereInput | BlockchainSettingsScalarWhereInput[]
+  }
+
+  export type SmartContractUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<SmartContractCreateWithoutCreatorInput, SmartContractUncheckedCreateWithoutCreatorInput> | SmartContractCreateWithoutCreatorInput[] | SmartContractUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: SmartContractCreateOrConnectWithoutCreatorInput | SmartContractCreateOrConnectWithoutCreatorInput[]
+    upsert?: SmartContractUpsertWithWhereUniqueWithoutCreatorInput | SmartContractUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: SmartContractCreateManyCreatorInputEnvelope
+    set?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    disconnect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    delete?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    connect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    update?: SmartContractUpdateWithWhereUniqueWithoutCreatorInput | SmartContractUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: SmartContractUpdateManyWithWhereWithoutCreatorInput | SmartContractUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: SmartContractScalarWhereInput | SmartContractScalarWhereInput[]
+  }
+
+  export type SmartContractUpdateManyWithoutUpdaterNestedInput = {
+    create?: XOR<SmartContractCreateWithoutUpdaterInput, SmartContractUncheckedCreateWithoutUpdaterInput> | SmartContractCreateWithoutUpdaterInput[] | SmartContractUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: SmartContractCreateOrConnectWithoutUpdaterInput | SmartContractCreateOrConnectWithoutUpdaterInput[]
+    upsert?: SmartContractUpsertWithWhereUniqueWithoutUpdaterInput | SmartContractUpsertWithWhereUniqueWithoutUpdaterInput[]
+    createMany?: SmartContractCreateManyUpdaterInputEnvelope
+    set?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    disconnect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    delete?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    connect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    update?: SmartContractUpdateWithWhereUniqueWithoutUpdaterInput | SmartContractUpdateWithWhereUniqueWithoutUpdaterInput[]
+    updateMany?: SmartContractUpdateManyWithWhereWithoutUpdaterInput | SmartContractUpdateManyWithWhereWithoutUpdaterInput[]
+    deleteMany?: SmartContractScalarWhereInput | SmartContractScalarWhereInput[]
+  }
+
+  export type ChainConfigurationUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<ChainConfigurationCreateWithoutCreatorInput, ChainConfigurationUncheckedCreateWithoutCreatorInput> | ChainConfigurationCreateWithoutCreatorInput[] | ChainConfigurationUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: ChainConfigurationCreateOrConnectWithoutCreatorInput | ChainConfigurationCreateOrConnectWithoutCreatorInput[]
+    upsert?: ChainConfigurationUpsertWithWhereUniqueWithoutCreatorInput | ChainConfigurationUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: ChainConfigurationCreateManyCreatorInputEnvelope
+    set?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    disconnect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    delete?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    connect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    update?: ChainConfigurationUpdateWithWhereUniqueWithoutCreatorInput | ChainConfigurationUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: ChainConfigurationUpdateManyWithWhereWithoutCreatorInput | ChainConfigurationUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: ChainConfigurationScalarWhereInput | ChainConfigurationScalarWhereInput[]
+  }
+
+  export type ChainConfigurationUpdateManyWithoutUpdaterNestedInput = {
+    create?: XOR<ChainConfigurationCreateWithoutUpdaterInput, ChainConfigurationUncheckedCreateWithoutUpdaterInput> | ChainConfigurationCreateWithoutUpdaterInput[] | ChainConfigurationUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: ChainConfigurationCreateOrConnectWithoutUpdaterInput | ChainConfigurationCreateOrConnectWithoutUpdaterInput[]
+    upsert?: ChainConfigurationUpsertWithWhereUniqueWithoutUpdaterInput | ChainConfigurationUpsertWithWhereUniqueWithoutUpdaterInput[]
+    createMany?: ChainConfigurationCreateManyUpdaterInputEnvelope
+    set?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    disconnect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    delete?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    connect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    update?: ChainConfigurationUpdateWithWhereUniqueWithoutUpdaterInput | ChainConfigurationUpdateWithWhereUniqueWithoutUpdaterInput[]
+    updateMany?: ChainConfigurationUpdateManyWithWhereWithoutUpdaterInput | ChainConfigurationUpdateManyWithWhereWithoutUpdaterInput[]
+    deleteMany?: ChainConfigurationScalarWhereInput | ChainConfigurationScalarWhereInput[]
+  }
+
   export type RecentActivityUncheckedUpdateManyWithoutStaffNestedInput = {
     create?: XOR<RecentActivityCreateWithoutStaffInput, RecentActivityUncheckedCreateWithoutStaffInput> | RecentActivityCreateWithoutStaffInput[] | RecentActivityUncheckedCreateWithoutStaffInput[]
     connectOrCreate?: RecentActivityCreateOrConnectWithoutStaffInput | RecentActivityCreateOrConnectWithoutStaffInput[]
@@ -72782,6 +82968,118 @@ export namespace Prisma {
     update?: EmailTemplateUpdateWithWhereUniqueWithoutCreatorInput | EmailTemplateUpdateWithWhereUniqueWithoutCreatorInput[]
     updateMany?: EmailTemplateUpdateManyWithWhereWithoutCreatorInput | EmailTemplateUpdateManyWithWhereWithoutCreatorInput[]
     deleteMany?: EmailTemplateScalarWhereInput | EmailTemplateScalarWhereInput[]
+  }
+
+  export type EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<EmailProviderCreateWithoutCreatorInput, EmailProviderUncheckedCreateWithoutCreatorInput> | EmailProviderCreateWithoutCreatorInput[] | EmailProviderUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailProviderCreateOrConnectWithoutCreatorInput | EmailProviderCreateOrConnectWithoutCreatorInput[]
+    upsert?: EmailProviderUpsertWithWhereUniqueWithoutCreatorInput | EmailProviderUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: EmailProviderCreateManyCreatorInputEnvelope
+    set?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+    disconnect?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+    delete?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+    connect?: EmailProviderWhereUniqueInput | EmailProviderWhereUniqueInput[]
+    update?: EmailProviderUpdateWithWhereUniqueWithoutCreatorInput | EmailProviderUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: EmailProviderUpdateManyWithWhereWithoutCreatorInput | EmailProviderUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: EmailProviderScalarWhereInput | EmailProviderScalarWhereInput[]
+  }
+
+  export type EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<EmailSettingsCreateWithoutCreatorInput, EmailSettingsUncheckedCreateWithoutCreatorInput> | EmailSettingsCreateWithoutCreatorInput[] | EmailSettingsUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: EmailSettingsCreateOrConnectWithoutCreatorInput | EmailSettingsCreateOrConnectWithoutCreatorInput[]
+    upsert?: EmailSettingsUpsertWithWhereUniqueWithoutCreatorInput | EmailSettingsUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: EmailSettingsCreateManyCreatorInputEnvelope
+    set?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+    disconnect?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+    delete?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+    connect?: EmailSettingsWhereUniqueInput | EmailSettingsWhereUniqueInput[]
+    update?: EmailSettingsUpdateWithWhereUniqueWithoutCreatorInput | EmailSettingsUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: EmailSettingsUpdateManyWithWhereWithoutCreatorInput | EmailSettingsUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: EmailSettingsScalarWhereInput | EmailSettingsScalarWhereInput[]
+  }
+
+  export type BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<BlockchainSettingsCreateWithoutCreatorInput, BlockchainSettingsUncheckedCreateWithoutCreatorInput> | BlockchainSettingsCreateWithoutCreatorInput[] | BlockchainSettingsUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: BlockchainSettingsCreateOrConnectWithoutCreatorInput | BlockchainSettingsCreateOrConnectWithoutCreatorInput[]
+    upsert?: BlockchainSettingsUpsertWithWhereUniqueWithoutCreatorInput | BlockchainSettingsUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: BlockchainSettingsCreateManyCreatorInputEnvelope
+    set?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    disconnect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    delete?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    connect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    update?: BlockchainSettingsUpdateWithWhereUniqueWithoutCreatorInput | BlockchainSettingsUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: BlockchainSettingsUpdateManyWithWhereWithoutCreatorInput | BlockchainSettingsUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: BlockchainSettingsScalarWhereInput | BlockchainSettingsScalarWhereInput[]
+  }
+
+  export type BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput = {
+    create?: XOR<BlockchainSettingsCreateWithoutUpdaterInput, BlockchainSettingsUncheckedCreateWithoutUpdaterInput> | BlockchainSettingsCreateWithoutUpdaterInput[] | BlockchainSettingsUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: BlockchainSettingsCreateOrConnectWithoutUpdaterInput | BlockchainSettingsCreateOrConnectWithoutUpdaterInput[]
+    upsert?: BlockchainSettingsUpsertWithWhereUniqueWithoutUpdaterInput | BlockchainSettingsUpsertWithWhereUniqueWithoutUpdaterInput[]
+    createMany?: BlockchainSettingsCreateManyUpdaterInputEnvelope
+    set?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    disconnect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    delete?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    connect?: BlockchainSettingsWhereUniqueInput | BlockchainSettingsWhereUniqueInput[]
+    update?: BlockchainSettingsUpdateWithWhereUniqueWithoutUpdaterInput | BlockchainSettingsUpdateWithWhereUniqueWithoutUpdaterInput[]
+    updateMany?: BlockchainSettingsUpdateManyWithWhereWithoutUpdaterInput | BlockchainSettingsUpdateManyWithWhereWithoutUpdaterInput[]
+    deleteMany?: BlockchainSettingsScalarWhereInput | BlockchainSettingsScalarWhereInput[]
+  }
+
+  export type SmartContractUncheckedUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<SmartContractCreateWithoutCreatorInput, SmartContractUncheckedCreateWithoutCreatorInput> | SmartContractCreateWithoutCreatorInput[] | SmartContractUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: SmartContractCreateOrConnectWithoutCreatorInput | SmartContractCreateOrConnectWithoutCreatorInput[]
+    upsert?: SmartContractUpsertWithWhereUniqueWithoutCreatorInput | SmartContractUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: SmartContractCreateManyCreatorInputEnvelope
+    set?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    disconnect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    delete?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    connect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    update?: SmartContractUpdateWithWhereUniqueWithoutCreatorInput | SmartContractUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: SmartContractUpdateManyWithWhereWithoutCreatorInput | SmartContractUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: SmartContractScalarWhereInput | SmartContractScalarWhereInput[]
+  }
+
+  export type SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput = {
+    create?: XOR<SmartContractCreateWithoutUpdaterInput, SmartContractUncheckedCreateWithoutUpdaterInput> | SmartContractCreateWithoutUpdaterInput[] | SmartContractUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: SmartContractCreateOrConnectWithoutUpdaterInput | SmartContractCreateOrConnectWithoutUpdaterInput[]
+    upsert?: SmartContractUpsertWithWhereUniqueWithoutUpdaterInput | SmartContractUpsertWithWhereUniqueWithoutUpdaterInput[]
+    createMany?: SmartContractCreateManyUpdaterInputEnvelope
+    set?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    disconnect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    delete?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    connect?: SmartContractWhereUniqueInput | SmartContractWhereUniqueInput[]
+    update?: SmartContractUpdateWithWhereUniqueWithoutUpdaterInput | SmartContractUpdateWithWhereUniqueWithoutUpdaterInput[]
+    updateMany?: SmartContractUpdateManyWithWhereWithoutUpdaterInput | SmartContractUpdateManyWithWhereWithoutUpdaterInput[]
+    deleteMany?: SmartContractScalarWhereInput | SmartContractScalarWhereInput[]
+  }
+
+  export type ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput = {
+    create?: XOR<ChainConfigurationCreateWithoutCreatorInput, ChainConfigurationUncheckedCreateWithoutCreatorInput> | ChainConfigurationCreateWithoutCreatorInput[] | ChainConfigurationUncheckedCreateWithoutCreatorInput[]
+    connectOrCreate?: ChainConfigurationCreateOrConnectWithoutCreatorInput | ChainConfigurationCreateOrConnectWithoutCreatorInput[]
+    upsert?: ChainConfigurationUpsertWithWhereUniqueWithoutCreatorInput | ChainConfigurationUpsertWithWhereUniqueWithoutCreatorInput[]
+    createMany?: ChainConfigurationCreateManyCreatorInputEnvelope
+    set?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    disconnect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    delete?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    connect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    update?: ChainConfigurationUpdateWithWhereUniqueWithoutCreatorInput | ChainConfigurationUpdateWithWhereUniqueWithoutCreatorInput[]
+    updateMany?: ChainConfigurationUpdateManyWithWhereWithoutCreatorInput | ChainConfigurationUpdateManyWithWhereWithoutCreatorInput[]
+    deleteMany?: ChainConfigurationScalarWhereInput | ChainConfigurationScalarWhereInput[]
+  }
+
+  export type ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput = {
+    create?: XOR<ChainConfigurationCreateWithoutUpdaterInput, ChainConfigurationUncheckedCreateWithoutUpdaterInput> | ChainConfigurationCreateWithoutUpdaterInput[] | ChainConfigurationUncheckedCreateWithoutUpdaterInput[]
+    connectOrCreate?: ChainConfigurationCreateOrConnectWithoutUpdaterInput | ChainConfigurationCreateOrConnectWithoutUpdaterInput[]
+    upsert?: ChainConfigurationUpsertWithWhereUniqueWithoutUpdaterInput | ChainConfigurationUpsertWithWhereUniqueWithoutUpdaterInput[]
+    createMany?: ChainConfigurationCreateManyUpdaterInputEnvelope
+    set?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    disconnect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    delete?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    connect?: ChainConfigurationWhereUniqueInput | ChainConfigurationWhereUniqueInput[]
+    update?: ChainConfigurationUpdateWithWhereUniqueWithoutUpdaterInput | ChainConfigurationUpdateWithWhereUniqueWithoutUpdaterInput[]
+    updateMany?: ChainConfigurationUpdateManyWithWhereWithoutUpdaterInput | ChainConfigurationUpdateManyWithWhereWithoutUpdaterInput[]
+    deleteMany?: ChainConfigurationScalarWhereInput | ChainConfigurationScalarWhereInput[]
   }
 
   export type ApiKeyCreatepermissionsInput = {
@@ -73144,6 +83442,13 @@ export namespace Prisma {
     connect?: TokenBalanceWhereUniqueInput
   }
 
+  export type TokenBalancePerChainCreateNestedManyWithoutUserInput = {
+    create?: XOR<TokenBalancePerChainCreateWithoutUserInput, TokenBalancePerChainUncheckedCreateWithoutUserInput> | TokenBalancePerChainCreateWithoutUserInput[] | TokenBalancePerChainUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TokenBalancePerChainCreateOrConnectWithoutUserInput | TokenBalancePerChainCreateOrConnectWithoutUserInput[]
+    createMany?: TokenBalancePerChainCreateManyUserInputEnvelope
+    connect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+  }
+
   export type WalletCreateNestedManyWithoutUserInput = {
     create?: XOR<WalletCreateWithoutUserInput, WalletUncheckedCreateWithoutUserInput> | WalletCreateWithoutUserInput[] | WalletUncheckedCreateWithoutUserInput[]
     connectOrCreate?: WalletCreateOrConnectWithoutUserInput | WalletCreateOrConnectWithoutUserInput[]
@@ -73263,6 +83568,13 @@ export namespace Prisma {
     create?: XOR<TokenBalanceCreateWithoutUserInput, TokenBalanceUncheckedCreateWithoutUserInput>
     connectOrCreate?: TokenBalanceCreateOrConnectWithoutUserInput
     connect?: TokenBalanceWhereUniqueInput
+  }
+
+  export type TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<TokenBalancePerChainCreateWithoutUserInput, TokenBalancePerChainUncheckedCreateWithoutUserInput> | TokenBalancePerChainCreateWithoutUserInput[] | TokenBalancePerChainUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TokenBalancePerChainCreateOrConnectWithoutUserInput | TokenBalancePerChainCreateOrConnectWithoutUserInput[]
+    createMany?: TokenBalancePerChainCreateManyUserInputEnvelope
+    connect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
   }
 
   export type WalletUncheckedCreateNestedManyWithoutUserInput = {
@@ -73456,6 +83768,20 @@ export namespace Prisma {
     delete?: TokenBalanceWhereInput | boolean
     connect?: TokenBalanceWhereUniqueInput
     update?: XOR<XOR<TokenBalanceUpdateToOneWithWhereWithoutUserInput, TokenBalanceUpdateWithoutUserInput>, TokenBalanceUncheckedUpdateWithoutUserInput>
+  }
+
+  export type TokenBalancePerChainUpdateManyWithoutUserNestedInput = {
+    create?: XOR<TokenBalancePerChainCreateWithoutUserInput, TokenBalancePerChainUncheckedCreateWithoutUserInput> | TokenBalancePerChainCreateWithoutUserInput[] | TokenBalancePerChainUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TokenBalancePerChainCreateOrConnectWithoutUserInput | TokenBalancePerChainCreateOrConnectWithoutUserInput[]
+    upsert?: TokenBalancePerChainUpsertWithWhereUniqueWithoutUserInput | TokenBalancePerChainUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: TokenBalancePerChainCreateManyUserInputEnvelope
+    set?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    disconnect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    delete?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    connect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    update?: TokenBalancePerChainUpdateWithWhereUniqueWithoutUserInput | TokenBalancePerChainUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: TokenBalancePerChainUpdateManyWithWhereWithoutUserInput | TokenBalancePerChainUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: TokenBalancePerChainScalarWhereInput | TokenBalancePerChainScalarWhereInput[]
   }
 
   export type WalletUpdateManyWithoutUserNestedInput = {
@@ -73692,6 +84018,20 @@ export namespace Prisma {
     delete?: TokenBalanceWhereInput | boolean
     connect?: TokenBalanceWhereUniqueInput
     update?: XOR<XOR<TokenBalanceUpdateToOneWithWhereWithoutUserInput, TokenBalanceUpdateWithoutUserInput>, TokenBalanceUncheckedUpdateWithoutUserInput>
+  }
+
+  export type TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<TokenBalancePerChainCreateWithoutUserInput, TokenBalancePerChainUncheckedCreateWithoutUserInput> | TokenBalancePerChainCreateWithoutUserInput[] | TokenBalancePerChainUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TokenBalancePerChainCreateOrConnectWithoutUserInput | TokenBalancePerChainCreateOrConnectWithoutUserInput[]
+    upsert?: TokenBalancePerChainUpsertWithWhereUniqueWithoutUserInput | TokenBalancePerChainUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: TokenBalancePerChainCreateManyUserInputEnvelope
+    set?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    disconnect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    delete?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    connect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    update?: TokenBalancePerChainUpdateWithWhereUniqueWithoutUserInput | TokenBalancePerChainUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: TokenBalancePerChainUpdateManyWithWhereWithoutUserInput | TokenBalancePerChainUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: TokenBalancePerChainScalarWhereInput | TokenBalancePerChainScalarWhereInput[]
   }
 
   export type WalletUncheckedUpdateManyWithoutUserNestedInput = {
@@ -74603,11 +84943,25 @@ export namespace Prisma {
     connect?: TokenLedgerEntryWhereUniqueInput | TokenLedgerEntryWhereUniqueInput[]
   }
 
+  export type TokenBalancePerChainCreateNestedManyWithoutTokenBalanceInput = {
+    create?: XOR<TokenBalancePerChainCreateWithoutTokenBalanceInput, TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput> | TokenBalancePerChainCreateWithoutTokenBalanceInput[] | TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput[]
+    connectOrCreate?: TokenBalancePerChainCreateOrConnectWithoutTokenBalanceInput | TokenBalancePerChainCreateOrConnectWithoutTokenBalanceInput[]
+    createMany?: TokenBalancePerChainCreateManyTokenBalanceInputEnvelope
+    connect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+  }
+
   export type TokenLedgerEntryUncheckedCreateNestedManyWithoutTokenBalanceInput = {
     create?: XOR<TokenLedgerEntryCreateWithoutTokenBalanceInput, TokenLedgerEntryUncheckedCreateWithoutTokenBalanceInput> | TokenLedgerEntryCreateWithoutTokenBalanceInput[] | TokenLedgerEntryUncheckedCreateWithoutTokenBalanceInput[]
     connectOrCreate?: TokenLedgerEntryCreateOrConnectWithoutTokenBalanceInput | TokenLedgerEntryCreateOrConnectWithoutTokenBalanceInput[]
     createMany?: TokenLedgerEntryCreateManyTokenBalanceInputEnvelope
     connect?: TokenLedgerEntryWhereUniqueInput | TokenLedgerEntryWhereUniqueInput[]
+  }
+
+  export type TokenBalancePerChainUncheckedCreateNestedManyWithoutTokenBalanceInput = {
+    create?: XOR<TokenBalancePerChainCreateWithoutTokenBalanceInput, TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput> | TokenBalancePerChainCreateWithoutTokenBalanceInput[] | TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput[]
+    connectOrCreate?: TokenBalancePerChainCreateOrConnectWithoutTokenBalanceInput | TokenBalancePerChainCreateOrConnectWithoutTokenBalanceInput[]
+    createMany?: TokenBalancePerChainCreateManyTokenBalanceInputEnvelope
+    connect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
   }
 
   export type UserUpdateOneRequiredWithoutTokenBalanceNestedInput = {
@@ -74632,6 +84986,20 @@ export namespace Prisma {
     deleteMany?: TokenLedgerEntryScalarWhereInput | TokenLedgerEntryScalarWhereInput[]
   }
 
+  export type TokenBalancePerChainUpdateManyWithoutTokenBalanceNestedInput = {
+    create?: XOR<TokenBalancePerChainCreateWithoutTokenBalanceInput, TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput> | TokenBalancePerChainCreateWithoutTokenBalanceInput[] | TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput[]
+    connectOrCreate?: TokenBalancePerChainCreateOrConnectWithoutTokenBalanceInput | TokenBalancePerChainCreateOrConnectWithoutTokenBalanceInput[]
+    upsert?: TokenBalancePerChainUpsertWithWhereUniqueWithoutTokenBalanceInput | TokenBalancePerChainUpsertWithWhereUniqueWithoutTokenBalanceInput[]
+    createMany?: TokenBalancePerChainCreateManyTokenBalanceInputEnvelope
+    set?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    disconnect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    delete?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    connect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    update?: TokenBalancePerChainUpdateWithWhereUniqueWithoutTokenBalanceInput | TokenBalancePerChainUpdateWithWhereUniqueWithoutTokenBalanceInput[]
+    updateMany?: TokenBalancePerChainUpdateManyWithWhereWithoutTokenBalanceInput | TokenBalancePerChainUpdateManyWithWhereWithoutTokenBalanceInput[]
+    deleteMany?: TokenBalancePerChainScalarWhereInput | TokenBalancePerChainScalarWhereInput[]
+  }
+
   export type TokenLedgerEntryUncheckedUpdateManyWithoutTokenBalanceNestedInput = {
     create?: XOR<TokenLedgerEntryCreateWithoutTokenBalanceInput, TokenLedgerEntryUncheckedCreateWithoutTokenBalanceInput> | TokenLedgerEntryCreateWithoutTokenBalanceInput[] | TokenLedgerEntryUncheckedCreateWithoutTokenBalanceInput[]
     connectOrCreate?: TokenLedgerEntryCreateOrConnectWithoutTokenBalanceInput | TokenLedgerEntryCreateOrConnectWithoutTokenBalanceInput[]
@@ -74644,6 +85012,50 @@ export namespace Prisma {
     update?: TokenLedgerEntryUpdateWithWhereUniqueWithoutTokenBalanceInput | TokenLedgerEntryUpdateWithWhereUniqueWithoutTokenBalanceInput[]
     updateMany?: TokenLedgerEntryUpdateManyWithWhereWithoutTokenBalanceInput | TokenLedgerEntryUpdateManyWithWhereWithoutTokenBalanceInput[]
     deleteMany?: TokenLedgerEntryScalarWhereInput | TokenLedgerEntryScalarWhereInput[]
+  }
+
+  export type TokenBalancePerChainUncheckedUpdateManyWithoutTokenBalanceNestedInput = {
+    create?: XOR<TokenBalancePerChainCreateWithoutTokenBalanceInput, TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput> | TokenBalancePerChainCreateWithoutTokenBalanceInput[] | TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput[]
+    connectOrCreate?: TokenBalancePerChainCreateOrConnectWithoutTokenBalanceInput | TokenBalancePerChainCreateOrConnectWithoutTokenBalanceInput[]
+    upsert?: TokenBalancePerChainUpsertWithWhereUniqueWithoutTokenBalanceInput | TokenBalancePerChainUpsertWithWhereUniqueWithoutTokenBalanceInput[]
+    createMany?: TokenBalancePerChainCreateManyTokenBalanceInputEnvelope
+    set?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    disconnect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    delete?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    connect?: TokenBalancePerChainWhereUniqueInput | TokenBalancePerChainWhereUniqueInput[]
+    update?: TokenBalancePerChainUpdateWithWhereUniqueWithoutTokenBalanceInput | TokenBalancePerChainUpdateWithWhereUniqueWithoutTokenBalanceInput[]
+    updateMany?: TokenBalancePerChainUpdateManyWithWhereWithoutTokenBalanceInput | TokenBalancePerChainUpdateManyWithWhereWithoutTokenBalanceInput[]
+    deleteMany?: TokenBalancePerChainScalarWhereInput | TokenBalancePerChainScalarWhereInput[]
+  }
+
+  export type UserCreateNestedOneWithoutTokenBalancePerChainInput = {
+    create?: XOR<UserCreateWithoutTokenBalancePerChainInput, UserUncheckedCreateWithoutTokenBalancePerChainInput>
+    connectOrCreate?: UserCreateOrConnectWithoutTokenBalancePerChainInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type TokenBalanceCreateNestedOneWithoutPerChainBalancesInput = {
+    create?: XOR<TokenBalanceCreateWithoutPerChainBalancesInput, TokenBalanceUncheckedCreateWithoutPerChainBalancesInput>
+    connectOrCreate?: TokenBalanceCreateOrConnectWithoutPerChainBalancesInput
+    connect?: TokenBalanceWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutTokenBalancePerChainNestedInput = {
+    create?: XOR<UserCreateWithoutTokenBalancePerChainInput, UserUncheckedCreateWithoutTokenBalancePerChainInput>
+    connectOrCreate?: UserCreateOrConnectWithoutTokenBalancePerChainInput
+    upsert?: UserUpsertWithoutTokenBalancePerChainInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutTokenBalancePerChainInput, UserUpdateWithoutTokenBalancePerChainInput>, UserUncheckedUpdateWithoutTokenBalancePerChainInput>
+  }
+
+  export type TokenBalanceUpdateOneWithoutPerChainBalancesNestedInput = {
+    create?: XOR<TokenBalanceCreateWithoutPerChainBalancesInput, TokenBalanceUncheckedCreateWithoutPerChainBalancesInput>
+    connectOrCreate?: TokenBalanceCreateOrConnectWithoutPerChainBalancesInput
+    upsert?: TokenBalanceUpsertWithoutPerChainBalancesInput
+    disconnect?: TokenBalanceWhereInput | boolean
+    delete?: TokenBalanceWhereInput | boolean
+    connect?: TokenBalanceWhereUniqueInput
+    update?: XOR<XOR<TokenBalanceUpdateToOneWithWhereWithoutPerChainBalancesInput, TokenBalanceUpdateWithoutPerChainBalancesInput>, TokenBalanceUncheckedUpdateWithoutPerChainBalancesInput>
   }
 
   export type TokenBalanceCreateNestedOneWithoutLedgerEntriesInput = {
@@ -75062,6 +85474,137 @@ export namespace Prisma {
     upsert?: StaffUpsertWithoutEmailTemplatesInput
     connect?: StaffWhereUniqueInput
     update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutEmailTemplatesInput, StaffUpdateWithoutEmailTemplatesInput>, StaffUncheckedUpdateWithoutEmailTemplatesInput>
+  }
+
+  export type StaffCreateNestedOneWithoutEmailProvidersInput = {
+    create?: XOR<StaffCreateWithoutEmailProvidersInput, StaffUncheckedCreateWithoutEmailProvidersInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutEmailProvidersInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type EnumEmailProviderTypeFieldUpdateOperationsInput = {
+    set?: $Enums.EmailProviderType
+  }
+
+  export type StaffUpdateOneRequiredWithoutEmailProvidersNestedInput = {
+    create?: XOR<StaffCreateWithoutEmailProvidersInput, StaffUncheckedCreateWithoutEmailProvidersInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutEmailProvidersInput
+    upsert?: StaffUpsertWithoutEmailProvidersInput
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutEmailProvidersInput, StaffUpdateWithoutEmailProvidersInput>, StaffUncheckedUpdateWithoutEmailProvidersInput>
+  }
+
+  export type StaffCreateNestedOneWithoutEmailSettingsInput = {
+    create?: XOR<StaffCreateWithoutEmailSettingsInput, StaffUncheckedCreateWithoutEmailSettingsInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutEmailSettingsInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type StaffUpdateOneRequiredWithoutEmailSettingsNestedInput = {
+    create?: XOR<StaffCreateWithoutEmailSettingsInput, StaffUncheckedCreateWithoutEmailSettingsInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutEmailSettingsInput
+    upsert?: StaffUpsertWithoutEmailSettingsInput
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutEmailSettingsInput, StaffUpdateWithoutEmailSettingsInput>, StaffUncheckedUpdateWithoutEmailSettingsInput>
+  }
+
+  export type StaffCreateNestedOneWithoutBlockchainSettingsCreatedInput = {
+    create?: XOR<StaffCreateWithoutBlockchainSettingsCreatedInput, StaffUncheckedCreateWithoutBlockchainSettingsCreatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutBlockchainSettingsCreatedInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type StaffCreateNestedOneWithoutBlockchainSettingsUpdatedInput = {
+    create?: XOR<StaffCreateWithoutBlockchainSettingsUpdatedInput, StaffUncheckedCreateWithoutBlockchainSettingsUpdatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutBlockchainSettingsUpdatedInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type StaffUpdateOneRequiredWithoutBlockchainSettingsCreatedNestedInput = {
+    create?: XOR<StaffCreateWithoutBlockchainSettingsCreatedInput, StaffUncheckedCreateWithoutBlockchainSettingsCreatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutBlockchainSettingsCreatedInput
+    upsert?: StaffUpsertWithoutBlockchainSettingsCreatedInput
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutBlockchainSettingsCreatedInput, StaffUpdateWithoutBlockchainSettingsCreatedInput>, StaffUncheckedUpdateWithoutBlockchainSettingsCreatedInput>
+  }
+
+  export type StaffUpdateOneWithoutBlockchainSettingsUpdatedNestedInput = {
+    create?: XOR<StaffCreateWithoutBlockchainSettingsUpdatedInput, StaffUncheckedCreateWithoutBlockchainSettingsUpdatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutBlockchainSettingsUpdatedInput
+    upsert?: StaffUpsertWithoutBlockchainSettingsUpdatedInput
+    disconnect?: StaffWhereInput | boolean
+    delete?: StaffWhereInput | boolean
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutBlockchainSettingsUpdatedInput, StaffUpdateWithoutBlockchainSettingsUpdatedInput>, StaffUncheckedUpdateWithoutBlockchainSettingsUpdatedInput>
+  }
+
+  export type StaffCreateNestedOneWithoutSmartContractsCreatedInput = {
+    create?: XOR<StaffCreateWithoutSmartContractsCreatedInput, StaffUncheckedCreateWithoutSmartContractsCreatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutSmartContractsCreatedInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type StaffCreateNestedOneWithoutSmartContractsUpdatedInput = {
+    create?: XOR<StaffCreateWithoutSmartContractsUpdatedInput, StaffUncheckedCreateWithoutSmartContractsUpdatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutSmartContractsUpdatedInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type StaffUpdateOneRequiredWithoutSmartContractsCreatedNestedInput = {
+    create?: XOR<StaffCreateWithoutSmartContractsCreatedInput, StaffUncheckedCreateWithoutSmartContractsCreatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutSmartContractsCreatedInput
+    upsert?: StaffUpsertWithoutSmartContractsCreatedInput
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutSmartContractsCreatedInput, StaffUpdateWithoutSmartContractsCreatedInput>, StaffUncheckedUpdateWithoutSmartContractsCreatedInput>
+  }
+
+  export type StaffUpdateOneWithoutSmartContractsUpdatedNestedInput = {
+    create?: XOR<StaffCreateWithoutSmartContractsUpdatedInput, StaffUncheckedCreateWithoutSmartContractsUpdatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutSmartContractsUpdatedInput
+    upsert?: StaffUpsertWithoutSmartContractsUpdatedInput
+    disconnect?: StaffWhereInput | boolean
+    delete?: StaffWhereInput | boolean
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutSmartContractsUpdatedInput, StaffUpdateWithoutSmartContractsUpdatedInput>, StaffUncheckedUpdateWithoutSmartContractsUpdatedInput>
+  }
+
+  export type ChainConfigurationCreaterpcUrlsInput = {
+    set: string[]
+  }
+
+  export type StaffCreateNestedOneWithoutChainConfigurationsCreatedInput = {
+    create?: XOR<StaffCreateWithoutChainConfigurationsCreatedInput, StaffUncheckedCreateWithoutChainConfigurationsCreatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutChainConfigurationsCreatedInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type StaffCreateNestedOneWithoutChainConfigurationsUpdatedInput = {
+    create?: XOR<StaffCreateWithoutChainConfigurationsUpdatedInput, StaffUncheckedCreateWithoutChainConfigurationsUpdatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutChainConfigurationsUpdatedInput
+    connect?: StaffWhereUniqueInput
+  }
+
+  export type ChainConfigurationUpdaterpcUrlsInput = {
+    set?: string[]
+    push?: string | string[]
+  }
+
+  export type StaffUpdateOneRequiredWithoutChainConfigurationsCreatedNestedInput = {
+    create?: XOR<StaffCreateWithoutChainConfigurationsCreatedInput, StaffUncheckedCreateWithoutChainConfigurationsCreatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutChainConfigurationsCreatedInput
+    upsert?: StaffUpsertWithoutChainConfigurationsCreatedInput
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutChainConfigurationsCreatedInput, StaffUpdateWithoutChainConfigurationsCreatedInput>, StaffUncheckedUpdateWithoutChainConfigurationsCreatedInput>
+  }
+
+  export type StaffUpdateOneWithoutChainConfigurationsUpdatedNestedInput = {
+    create?: XOR<StaffCreateWithoutChainConfigurationsUpdatedInput, StaffUncheckedCreateWithoutChainConfigurationsUpdatedInput>
+    connectOrCreate?: StaffCreateOrConnectWithoutChainConfigurationsUpdatedInput
+    upsert?: StaffUpsertWithoutChainConfigurationsUpdatedInput
+    disconnect?: StaffWhereInput | boolean
+    delete?: StaffWhereInput | boolean
+    connect?: StaffWhereUniqueInput
+    update?: XOR<XOR<StaffUpdateToOneWithWhereWithoutChainConfigurationsUpdatedInput, StaffUpdateWithoutChainConfigurationsUpdatedInput>, StaffUncheckedUpdateWithoutChainConfigurationsUpdatedInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -75891,6 +86434,23 @@ export namespace Prisma {
     _max?: NestedEnumEmailTemplateTypeNullableFilter<$PrismaModel>
   }
 
+  export type NestedEnumEmailProviderTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailProviderType | EnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailProviderType[] | ListEnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailProviderType[] | ListEnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailProviderTypeFilter<$PrismaModel> | $Enums.EmailProviderType
+  }
+
+  export type NestedEnumEmailProviderTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EmailProviderType | EnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.EmailProviderType[] | ListEnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.EmailProviderType[] | ListEnumEmailProviderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumEmailProviderTypeWithAggregatesFilter<$PrismaModel> | $Enums.EmailProviderType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumEmailProviderTypeFilter<$PrismaModel>
+    _max?: NestedEnumEmailProviderTypeFilter<$PrismaModel>
+  }
+
   export type RecentActivityCreateWithoutStaffInput = {
     id?: string
     type: string
@@ -76278,6 +86838,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutAssignedRolesInput = {
@@ -76346,6 +86914,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutAssignedRolesInput = {
@@ -76419,6 +86995,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutRoleAssignerInput = {
@@ -76487,6 +87071,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutRoleAssignerInput = {
@@ -76646,6 +87238,7 @@ export namespace Prisma {
     title: string
     subject: string
     content: string
+    description?: string | null
     templateType?: $Enums.EmailTemplateType | null
     isEnabled?: boolean
     createdAt?: Date | string
@@ -76657,6 +87250,7 @@ export namespace Prisma {
     title: string
     subject: string
     content: string
+    description?: string | null
     templateType?: $Enums.EmailTemplateType | null
     isEnabled?: boolean
     createdAt?: Date | string
@@ -76670,6 +87264,326 @@ export namespace Prisma {
 
   export type EmailTemplateCreateManyCreatorInputEnvelope = {
     data: EmailTemplateCreateManyCreatorInput | EmailTemplateCreateManyCreatorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EmailProviderCreateWithoutCreatorInput = {
+    id?: string
+    provider: $Enums.EmailProviderType
+    apiKey: string
+    fromEmail: string
+    fromName: string
+    enabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailProviderUncheckedCreateWithoutCreatorInput = {
+    id?: string
+    provider: $Enums.EmailProviderType
+    apiKey: string
+    fromEmail: string
+    fromName: string
+    enabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailProviderCreateOrConnectWithoutCreatorInput = {
+    where: EmailProviderWhereUniqueInput
+    create: XOR<EmailProviderCreateWithoutCreatorInput, EmailProviderUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type EmailProviderCreateManyCreatorInputEnvelope = {
+    data: EmailProviderCreateManyCreatorInput | EmailProviderCreateManyCreatorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EmailSettingsCreateWithoutCreatorInput = {
+    id?: string
+    defaultProvider?: $Enums.EmailProviderType
+    securityEmail: string
+    providerAssignmentNotifications?: $Enums.EmailProviderType
+    providerAssignmentMarketing?: $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: $Enums.EmailProviderType
+    providerAssignmentTransactional?: $Enums.EmailProviderType
+    brandingFrontendUrl?: string
+    brandingEmailSignature?: string | null
+    brandingCompanyName?: string
+    brandingCompanyLogo?: string | null
+    brandingPrimaryColor?: string
+    brandingSecondaryColor?: string
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailSettingsUncheckedCreateWithoutCreatorInput = {
+    id?: string
+    defaultProvider?: $Enums.EmailProviderType
+    securityEmail: string
+    providerAssignmentNotifications?: $Enums.EmailProviderType
+    providerAssignmentMarketing?: $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: $Enums.EmailProviderType
+    providerAssignmentTransactional?: $Enums.EmailProviderType
+    brandingFrontendUrl?: string
+    brandingEmailSignature?: string | null
+    brandingCompanyName?: string
+    brandingCompanyLogo?: string | null
+    brandingPrimaryColor?: string
+    brandingSecondaryColor?: string
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailSettingsCreateOrConnectWithoutCreatorInput = {
+    where: EmailSettingsWhereUniqueInput
+    create: XOR<EmailSettingsCreateWithoutCreatorInput, EmailSettingsUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type EmailSettingsCreateManyCreatorInputEnvelope = {
+    data: EmailSettingsCreateManyCreatorInput | EmailSettingsCreateManyCreatorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type BlockchainSettingsCreateWithoutCreatorInput = {
+    id?: string
+    defaultChain: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updater?: StaffCreateNestedOneWithoutBlockchainSettingsUpdatedInput
+  }
+
+  export type BlockchainSettingsUncheckedCreateWithoutCreatorInput = {
+    id?: string
+    defaultChain: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type BlockchainSettingsCreateOrConnectWithoutCreatorInput = {
+    where: BlockchainSettingsWhereUniqueInput
+    create: XOR<BlockchainSettingsCreateWithoutCreatorInput, BlockchainSettingsUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type BlockchainSettingsCreateManyCreatorInputEnvelope = {
+    data: BlockchainSettingsCreateManyCreatorInput | BlockchainSettingsCreateManyCreatorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type BlockchainSettingsCreateWithoutUpdaterInput = {
+    id?: string
+    defaultChain: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutBlockchainSettingsCreatedInput
+  }
+
+  export type BlockchainSettingsUncheckedCreateWithoutUpdaterInput = {
+    id?: string
+    defaultChain: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type BlockchainSettingsCreateOrConnectWithoutUpdaterInput = {
+    where: BlockchainSettingsWhereUniqueInput
+    create: XOR<BlockchainSettingsCreateWithoutUpdaterInput, BlockchainSettingsUncheckedCreateWithoutUpdaterInput>
+  }
+
+  export type BlockchainSettingsCreateManyUpdaterInputEnvelope = {
+    data: BlockchainSettingsCreateManyUpdaterInput | BlockchainSettingsCreateManyUpdaterInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type SmartContractCreateWithoutCreatorInput = {
+    id?: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonNullValueInput | InputJsonValue
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updater?: StaffCreateNestedOneWithoutSmartContractsUpdatedInput
+  }
+
+  export type SmartContractUncheckedCreateWithoutCreatorInput = {
+    id?: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonNullValueInput | InputJsonValue
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type SmartContractCreateOrConnectWithoutCreatorInput = {
+    where: SmartContractWhereUniqueInput
+    create: XOR<SmartContractCreateWithoutCreatorInput, SmartContractUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type SmartContractCreateManyCreatorInputEnvelope = {
+    data: SmartContractCreateManyCreatorInput | SmartContractCreateManyCreatorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type SmartContractCreateWithoutUpdaterInput = {
+    id?: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonNullValueInput | InputJsonValue
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutSmartContractsCreatedInput
+  }
+
+  export type SmartContractUncheckedCreateWithoutUpdaterInput = {
+    id?: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonNullValueInput | InputJsonValue
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type SmartContractCreateOrConnectWithoutUpdaterInput = {
+    where: SmartContractWhereUniqueInput
+    create: XOR<SmartContractCreateWithoutUpdaterInput, SmartContractUncheckedCreateWithoutUpdaterInput>
+  }
+
+  export type SmartContractCreateManyUpdaterInputEnvelope = {
+    data: SmartContractCreateManyUpdaterInput | SmartContractCreateManyUpdaterInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ChainConfigurationCreateWithoutCreatorInput = {
+    id?: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls?: ChainConfigurationCreaterpcUrlsInput | string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi?: string | null
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: string | null
+    gasPriceMax?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updater?: StaffCreateNestedOneWithoutChainConfigurationsUpdatedInput
+  }
+
+  export type ChainConfigurationUncheckedCreateWithoutCreatorInput = {
+    id?: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls?: ChainConfigurationCreaterpcUrlsInput | string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi?: string | null
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: string | null
+    gasPriceMax?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type ChainConfigurationCreateOrConnectWithoutCreatorInput = {
+    where: ChainConfigurationWhereUniqueInput
+    create: XOR<ChainConfigurationCreateWithoutCreatorInput, ChainConfigurationUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type ChainConfigurationCreateManyCreatorInputEnvelope = {
+    data: ChainConfigurationCreateManyCreatorInput | ChainConfigurationCreateManyCreatorInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ChainConfigurationCreateWithoutUpdaterInput = {
+    id?: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls?: ChainConfigurationCreaterpcUrlsInput | string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi?: string | null
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: string | null
+    gasPriceMax?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    creator: StaffCreateNestedOneWithoutChainConfigurationsCreatedInput
+  }
+
+  export type ChainConfigurationUncheckedCreateWithoutUpdaterInput = {
+    id?: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls?: ChainConfigurationCreaterpcUrlsInput | string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi?: string | null
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: string | null
+    gasPriceMax?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type ChainConfigurationCreateOrConnectWithoutUpdaterInput = {
+    where: ChainConfigurationWhereUniqueInput
+    create: XOR<ChainConfigurationCreateWithoutUpdaterInput, ChainConfigurationUncheckedCreateWithoutUpdaterInput>
+  }
+
+  export type ChainConfigurationCreateManyUpdaterInputEnvelope = {
+    data: ChainConfigurationCreateManyUpdaterInput | ChainConfigurationCreateManyUpdaterInput[]
     skipDuplicates?: boolean
   }
 
@@ -77033,6 +87947,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutAssignedRolesInput = {
@@ -77101,6 +88023,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUpsertWithWhereUniqueWithoutRoleAssignerInput = {
@@ -77318,11 +88248,237 @@ export namespace Prisma {
     title?: StringFilter<"EmailTemplate"> | string
     subject?: StringFilter<"EmailTemplate"> | string
     content?: StringFilter<"EmailTemplate"> | string
+    description?: StringNullableFilter<"EmailTemplate"> | string | null
     templateType?: EnumEmailTemplateTypeNullableFilter<"EmailTemplate"> | $Enums.EmailTemplateType | null
     isEnabled?: BoolFilter<"EmailTemplate"> | boolean
     createdAt?: DateTimeFilter<"EmailTemplate"> | Date | string
     updatedAt?: DateTimeFilter<"EmailTemplate"> | Date | string
     createdBy?: StringFilter<"EmailTemplate"> | string
+  }
+
+  export type EmailProviderUpsertWithWhereUniqueWithoutCreatorInput = {
+    where: EmailProviderWhereUniqueInput
+    update: XOR<EmailProviderUpdateWithoutCreatorInput, EmailProviderUncheckedUpdateWithoutCreatorInput>
+    create: XOR<EmailProviderCreateWithoutCreatorInput, EmailProviderUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type EmailProviderUpdateWithWhereUniqueWithoutCreatorInput = {
+    where: EmailProviderWhereUniqueInput
+    data: XOR<EmailProviderUpdateWithoutCreatorInput, EmailProviderUncheckedUpdateWithoutCreatorInput>
+  }
+
+  export type EmailProviderUpdateManyWithWhereWithoutCreatorInput = {
+    where: EmailProviderScalarWhereInput
+    data: XOR<EmailProviderUpdateManyMutationInput, EmailProviderUncheckedUpdateManyWithoutCreatorInput>
+  }
+
+  export type EmailProviderScalarWhereInput = {
+    AND?: EmailProviderScalarWhereInput | EmailProviderScalarWhereInput[]
+    OR?: EmailProviderScalarWhereInput[]
+    NOT?: EmailProviderScalarWhereInput | EmailProviderScalarWhereInput[]
+    id?: StringFilter<"EmailProvider"> | string
+    provider?: EnumEmailProviderTypeFilter<"EmailProvider"> | $Enums.EmailProviderType
+    apiKey?: StringFilter<"EmailProvider"> | string
+    fromEmail?: StringFilter<"EmailProvider"> | string
+    fromName?: StringFilter<"EmailProvider"> | string
+    enabled?: BoolFilter<"EmailProvider"> | boolean
+    createdAt?: DateTimeFilter<"EmailProvider"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailProvider"> | Date | string
+    createdBy?: StringFilter<"EmailProvider"> | string
+  }
+
+  export type EmailSettingsUpsertWithWhereUniqueWithoutCreatorInput = {
+    where: EmailSettingsWhereUniqueInput
+    update: XOR<EmailSettingsUpdateWithoutCreatorInput, EmailSettingsUncheckedUpdateWithoutCreatorInput>
+    create: XOR<EmailSettingsCreateWithoutCreatorInput, EmailSettingsUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type EmailSettingsUpdateWithWhereUniqueWithoutCreatorInput = {
+    where: EmailSettingsWhereUniqueInput
+    data: XOR<EmailSettingsUpdateWithoutCreatorInput, EmailSettingsUncheckedUpdateWithoutCreatorInput>
+  }
+
+  export type EmailSettingsUpdateManyWithWhereWithoutCreatorInput = {
+    where: EmailSettingsScalarWhereInput
+    data: XOR<EmailSettingsUpdateManyMutationInput, EmailSettingsUncheckedUpdateManyWithoutCreatorInput>
+  }
+
+  export type EmailSettingsScalarWhereInput = {
+    AND?: EmailSettingsScalarWhereInput | EmailSettingsScalarWhereInput[]
+    OR?: EmailSettingsScalarWhereInput[]
+    NOT?: EmailSettingsScalarWhereInput | EmailSettingsScalarWhereInput[]
+    id?: StringFilter<"EmailSettings"> | string
+    defaultProvider?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    securityEmail?: StringFilter<"EmailSettings"> | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFilter<"EmailSettings"> | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFilter<"EmailSettings"> | string
+    brandingEmailSignature?: StringNullableFilter<"EmailSettings"> | string | null
+    brandingCompanyName?: StringFilter<"EmailSettings"> | string
+    brandingCompanyLogo?: StringNullableFilter<"EmailSettings"> | string | null
+    brandingPrimaryColor?: StringFilter<"EmailSettings"> | string
+    brandingSecondaryColor?: StringFilter<"EmailSettings"> | string
+    preferencesEnableNotifications?: BoolFilter<"EmailSettings"> | boolean
+    preferencesEnableMarketing?: BoolFilter<"EmailSettings"> | boolean
+    preferencesEnableSecurityAlerts?: BoolFilter<"EmailSettings"> | boolean
+    preferencesEnableSystemUpdates?: BoolFilter<"EmailSettings"> | boolean
+    createdAt?: DateTimeFilter<"EmailSettings"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailSettings"> | Date | string
+    createdBy?: StringFilter<"EmailSettings"> | string
+  }
+
+  export type BlockchainSettingsUpsertWithWhereUniqueWithoutCreatorInput = {
+    where: BlockchainSettingsWhereUniqueInput
+    update: XOR<BlockchainSettingsUpdateWithoutCreatorInput, BlockchainSettingsUncheckedUpdateWithoutCreatorInput>
+    create: XOR<BlockchainSettingsCreateWithoutCreatorInput, BlockchainSettingsUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type BlockchainSettingsUpdateWithWhereUniqueWithoutCreatorInput = {
+    where: BlockchainSettingsWhereUniqueInput
+    data: XOR<BlockchainSettingsUpdateWithoutCreatorInput, BlockchainSettingsUncheckedUpdateWithoutCreatorInput>
+  }
+
+  export type BlockchainSettingsUpdateManyWithWhereWithoutCreatorInput = {
+    where: BlockchainSettingsScalarWhereInput
+    data: XOR<BlockchainSettingsUpdateManyMutationInput, BlockchainSettingsUncheckedUpdateManyWithoutCreatorInput>
+  }
+
+  export type BlockchainSettingsScalarWhereInput = {
+    AND?: BlockchainSettingsScalarWhereInput | BlockchainSettingsScalarWhereInput[]
+    OR?: BlockchainSettingsScalarWhereInput[]
+    NOT?: BlockchainSettingsScalarWhereInput | BlockchainSettingsScalarWhereInput[]
+    id?: StringFilter<"BlockchainSettings"> | string
+    defaultChain?: StringFilter<"BlockchainSettings"> | string
+    createdAt?: DateTimeFilter<"BlockchainSettings"> | Date | string
+    updatedAt?: DateTimeFilter<"BlockchainSettings"> | Date | string
+    createdBy?: StringFilter<"BlockchainSettings"> | string
+    updatedBy?: StringNullableFilter<"BlockchainSettings"> | string | null
+  }
+
+  export type BlockchainSettingsUpsertWithWhereUniqueWithoutUpdaterInput = {
+    where: BlockchainSettingsWhereUniqueInput
+    update: XOR<BlockchainSettingsUpdateWithoutUpdaterInput, BlockchainSettingsUncheckedUpdateWithoutUpdaterInput>
+    create: XOR<BlockchainSettingsCreateWithoutUpdaterInput, BlockchainSettingsUncheckedCreateWithoutUpdaterInput>
+  }
+
+  export type BlockchainSettingsUpdateWithWhereUniqueWithoutUpdaterInput = {
+    where: BlockchainSettingsWhereUniqueInput
+    data: XOR<BlockchainSettingsUpdateWithoutUpdaterInput, BlockchainSettingsUncheckedUpdateWithoutUpdaterInput>
+  }
+
+  export type BlockchainSettingsUpdateManyWithWhereWithoutUpdaterInput = {
+    where: BlockchainSettingsScalarWhereInput
+    data: XOR<BlockchainSettingsUpdateManyMutationInput, BlockchainSettingsUncheckedUpdateManyWithoutUpdaterInput>
+  }
+
+  export type SmartContractUpsertWithWhereUniqueWithoutCreatorInput = {
+    where: SmartContractWhereUniqueInput
+    update: XOR<SmartContractUpdateWithoutCreatorInput, SmartContractUncheckedUpdateWithoutCreatorInput>
+    create: XOR<SmartContractCreateWithoutCreatorInput, SmartContractUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type SmartContractUpdateWithWhereUniqueWithoutCreatorInput = {
+    where: SmartContractWhereUniqueInput
+    data: XOR<SmartContractUpdateWithoutCreatorInput, SmartContractUncheckedUpdateWithoutCreatorInput>
+  }
+
+  export type SmartContractUpdateManyWithWhereWithoutCreatorInput = {
+    where: SmartContractScalarWhereInput
+    data: XOR<SmartContractUpdateManyMutationInput, SmartContractUncheckedUpdateManyWithoutCreatorInput>
+  }
+
+  export type SmartContractScalarWhereInput = {
+    AND?: SmartContractScalarWhereInput | SmartContractScalarWhereInput[]
+    OR?: SmartContractScalarWhereInput[]
+    NOT?: SmartContractScalarWhereInput | SmartContractScalarWhereInput[]
+    id?: StringFilter<"SmartContract"> | string
+    chainId?: StringFilter<"SmartContract"> | string
+    chainName?: StringFilter<"SmartContract"> | string
+    contractAddress?: StringFilter<"SmartContract"> | string
+    abi?: JsonFilter<"SmartContract">
+    isTestnet?: BoolFilter<"SmartContract"> | boolean
+    isActive?: BoolFilter<"SmartContract"> | boolean
+    createdAt?: DateTimeFilter<"SmartContract"> | Date | string
+    updatedAt?: DateTimeFilter<"SmartContract"> | Date | string
+    createdBy?: StringFilter<"SmartContract"> | string
+    updatedBy?: StringNullableFilter<"SmartContract"> | string | null
+  }
+
+  export type SmartContractUpsertWithWhereUniqueWithoutUpdaterInput = {
+    where: SmartContractWhereUniqueInput
+    update: XOR<SmartContractUpdateWithoutUpdaterInput, SmartContractUncheckedUpdateWithoutUpdaterInput>
+    create: XOR<SmartContractCreateWithoutUpdaterInput, SmartContractUncheckedCreateWithoutUpdaterInput>
+  }
+
+  export type SmartContractUpdateWithWhereUniqueWithoutUpdaterInput = {
+    where: SmartContractWhereUniqueInput
+    data: XOR<SmartContractUpdateWithoutUpdaterInput, SmartContractUncheckedUpdateWithoutUpdaterInput>
+  }
+
+  export type SmartContractUpdateManyWithWhereWithoutUpdaterInput = {
+    where: SmartContractScalarWhereInput
+    data: XOR<SmartContractUpdateManyMutationInput, SmartContractUncheckedUpdateManyWithoutUpdaterInput>
+  }
+
+  export type ChainConfigurationUpsertWithWhereUniqueWithoutCreatorInput = {
+    where: ChainConfigurationWhereUniqueInput
+    update: XOR<ChainConfigurationUpdateWithoutCreatorInput, ChainConfigurationUncheckedUpdateWithoutCreatorInput>
+    create: XOR<ChainConfigurationCreateWithoutCreatorInput, ChainConfigurationUncheckedCreateWithoutCreatorInput>
+  }
+
+  export type ChainConfigurationUpdateWithWhereUniqueWithoutCreatorInput = {
+    where: ChainConfigurationWhereUniqueInput
+    data: XOR<ChainConfigurationUpdateWithoutCreatorInput, ChainConfigurationUncheckedUpdateWithoutCreatorInput>
+  }
+
+  export type ChainConfigurationUpdateManyWithWhereWithoutCreatorInput = {
+    where: ChainConfigurationScalarWhereInput
+    data: XOR<ChainConfigurationUpdateManyMutationInput, ChainConfigurationUncheckedUpdateManyWithoutCreatorInput>
+  }
+
+  export type ChainConfigurationScalarWhereInput = {
+    AND?: ChainConfigurationScalarWhereInput | ChainConfigurationScalarWhereInput[]
+    OR?: ChainConfigurationScalarWhereInput[]
+    NOT?: ChainConfigurationScalarWhereInput | ChainConfigurationScalarWhereInput[]
+    id?: StringFilter<"ChainConfiguration"> | string
+    chainId?: StringFilter<"ChainConfiguration"> | string
+    chainIdHex?: StringFilter<"ChainConfiguration"> | string
+    name?: StringFilter<"ChainConfiguration"> | string
+    shortName?: StringFilter<"ChainConfiguration"> | string
+    rpcUrl?: StringFilter<"ChainConfiguration"> | string
+    rpcUrls?: StringNullableListFilter<"ChainConfiguration">
+    nativeCurrencyName?: StringFilter<"ChainConfiguration"> | string
+    nativeCurrencySymbol?: StringFilter<"ChainConfiguration"> | string
+    nativeCurrencyDecimals?: IntFilter<"ChainConfiguration"> | number
+    blockExplorer?: StringFilter<"ChainConfiguration"> | string
+    blockExplorerApi?: StringNullableFilter<"ChainConfiguration"> | string | null
+    isTestnet?: BoolFilter<"ChainConfiguration"> | boolean
+    isActive?: BoolFilter<"ChainConfiguration"> | boolean
+    gasPriceMin?: StringNullableFilter<"ChainConfiguration"> | string | null
+    gasPriceMax?: StringNullableFilter<"ChainConfiguration"> | string | null
+    createdAt?: DateTimeFilter<"ChainConfiguration"> | Date | string
+    updatedAt?: DateTimeFilter<"ChainConfiguration"> | Date | string
+    createdBy?: StringFilter<"ChainConfiguration"> | string
+    updatedBy?: StringNullableFilter<"ChainConfiguration"> | string | null
+  }
+
+  export type ChainConfigurationUpsertWithWhereUniqueWithoutUpdaterInput = {
+    where: ChainConfigurationWhereUniqueInput
+    update: XOR<ChainConfigurationUpdateWithoutUpdaterInput, ChainConfigurationUncheckedUpdateWithoutUpdaterInput>
+    create: XOR<ChainConfigurationCreateWithoutUpdaterInput, ChainConfigurationUncheckedCreateWithoutUpdaterInput>
+  }
+
+  export type ChainConfigurationUpdateWithWhereUniqueWithoutUpdaterInput = {
+    where: ChainConfigurationWhereUniqueInput
+    data: XOR<ChainConfigurationUpdateWithoutUpdaterInput, ChainConfigurationUncheckedUpdateWithoutUpdaterInput>
+  }
+
+  export type ChainConfigurationUpdateManyWithWhereWithoutUpdaterInput = {
+    where: ChainConfigurationScalarWhereInput
+    data: XOR<ChainConfigurationUpdateManyMutationInput, ChainConfigurationUncheckedUpdateManyWithoutUpdaterInput>
   }
 
   export type StaffCreateWithoutApiKeysInput = {
@@ -77391,6 +88547,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutApiKeysInput = {
@@ -77459,6 +88623,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutApiKeysInput = {
@@ -77543,6 +88715,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutApiKeysInput = {
@@ -77611,6 +88791,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffCreateWithoutDocumentsInput = {
@@ -77679,6 +88867,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutDocumentsInput = {
@@ -77747,6 +88943,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutDocumentsInput = {
@@ -77831,6 +89035,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutDocumentsInput = {
@@ -77899,6 +89111,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type RoleOnPermissionCreateWithoutRoleInput = {
@@ -77987,6 +89207,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutRoleInput = {
@@ -78055,6 +89283,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutRoleInput = {
@@ -78133,6 +89369,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutRolesCreatedInput = {
@@ -78201,6 +89445,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutRolesCreatedInput = {
@@ -78274,6 +89526,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutRolesUpdatedInput = {
@@ -78342,6 +89602,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutRolesUpdatedInput = {
@@ -78467,6 +89735,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRolesCreatedInput = {
@@ -78535,6 +89811,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUpsertWithoutRolesUpdatedInput = {
@@ -78614,6 +89898,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRolesUpdatedInput = {
@@ -78682,6 +89974,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type RoleOnPermissionCreateWithoutPermissionInput = {
@@ -78938,6 +90238,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutSessionsInput = {
@@ -79006,6 +90314,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutSessionsInput = {
@@ -79090,6 +90406,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutSessionsInput = {
@@ -79158,6 +90482,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffCreateWithoutStaffMfaSessionsInput = {
@@ -79226,6 +90558,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutStaffMfaSessionsInput = {
@@ -79294,6 +90634,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutStaffMfaSessionsInput = {
@@ -79378,6 +90726,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutStaffMfaSessionsInput = {
@@ -79446,6 +90802,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffCreateWithoutSecurityPoliciesInput = {
@@ -79514,6 +90878,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutSecurityPoliciesInput = {
@@ -79582,6 +90954,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutSecurityPoliciesInput = {
@@ -79666,6 +91046,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutSecurityPoliciesInput = {
@@ -79734,6 +91122,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type KycRecordCreateWithoutUserInput = {
@@ -79870,7 +91266,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -79950,7 +91345,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycTier?: $Enums.KycTier
@@ -79996,7 +91390,7 @@ export namespace Prisma {
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
-    minimumDeposit: Decimal | DecimalJsLike | number | string
+    minimumDeposit?: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -80012,7 +91406,7 @@ export namespace Prisma {
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
-    minimumDeposit: Decimal | DecimalJsLike | number | string
+    minimumDeposit?: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -80087,6 +91481,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     ledgerEntries?: TokenLedgerEntryCreateNestedManyWithoutTokenBalanceInput
+    perChainBalances?: TokenBalancePerChainCreateNestedManyWithoutTokenBalanceInput
   }
 
   export type TokenBalanceUncheckedCreateWithoutUserInput = {
@@ -80103,11 +91498,56 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     ledgerEntries?: TokenLedgerEntryUncheckedCreateNestedManyWithoutTokenBalanceInput
+    perChainBalances?: TokenBalancePerChainUncheckedCreateNestedManyWithoutTokenBalanceInput
   }
 
   export type TokenBalanceCreateOrConnectWithoutUserInput = {
     where: TokenBalanceWhereUniqueInput
     create: XOR<TokenBalanceCreateWithoutUserInput, TokenBalanceUncheckedCreateWithoutUserInput>
+  }
+
+  export type TokenBalancePerChainCreateWithoutUserInput = {
+    id?: string
+    chainId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tokenBalance?: TokenBalanceCreateNestedOneWithoutPerChainBalancesInput
+  }
+
+  export type TokenBalancePerChainUncheckedCreateWithoutUserInput = {
+    id?: string
+    chainId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tokenBalanceId?: string | null
+  }
+
+  export type TokenBalancePerChainCreateOrConnectWithoutUserInput = {
+    where: TokenBalancePerChainWhereUniqueInput
+    create: XOR<TokenBalancePerChainCreateWithoutUserInput, TokenBalancePerChainUncheckedCreateWithoutUserInput>
+  }
+
+  export type TokenBalancePerChainCreateManyUserInputEnvelope = {
+    data: TokenBalancePerChainCreateManyUserInput | TokenBalancePerChainCreateManyUserInput[]
+    skipDuplicates?: boolean
   }
 
   export type WalletCreateWithoutUserInput = {
@@ -80818,6 +92258,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -80937,6 +92378,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -81059,6 +92501,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -81177,6 +92620,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -81319,7 +92763,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -81399,7 +92842,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
@@ -81554,6 +92996,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ledgerEntries?: TokenLedgerEntryUpdateManyWithoutTokenBalanceNestedInput
+    perChainBalances?: TokenBalancePerChainUpdateManyWithoutTokenBalanceNestedInput
   }
 
   export type TokenBalanceUncheckedUpdateWithoutUserInput = {
@@ -81570,6 +93013,44 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     ledgerEntries?: TokenLedgerEntryUncheckedUpdateManyWithoutTokenBalanceNestedInput
+    perChainBalances?: TokenBalancePerChainUncheckedUpdateManyWithoutTokenBalanceNestedInput
+  }
+
+  export type TokenBalancePerChainUpsertWithWhereUniqueWithoutUserInput = {
+    where: TokenBalancePerChainWhereUniqueInput
+    update: XOR<TokenBalancePerChainUpdateWithoutUserInput, TokenBalancePerChainUncheckedUpdateWithoutUserInput>
+    create: XOR<TokenBalancePerChainCreateWithoutUserInput, TokenBalancePerChainUncheckedCreateWithoutUserInput>
+  }
+
+  export type TokenBalancePerChainUpdateWithWhereUniqueWithoutUserInput = {
+    where: TokenBalancePerChainWhereUniqueInput
+    data: XOR<TokenBalancePerChainUpdateWithoutUserInput, TokenBalancePerChainUncheckedUpdateWithoutUserInput>
+  }
+
+  export type TokenBalancePerChainUpdateManyWithWhereWithoutUserInput = {
+    where: TokenBalancePerChainScalarWhereInput
+    data: XOR<TokenBalancePerChainUpdateManyMutationInput, TokenBalancePerChainUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type TokenBalancePerChainScalarWhereInput = {
+    AND?: TokenBalancePerChainScalarWhereInput | TokenBalancePerChainScalarWhereInput[]
+    OR?: TokenBalancePerChainScalarWhereInput[]
+    NOT?: TokenBalancePerChainScalarWhereInput | TokenBalancePerChainScalarWhereInput[]
+    id?: StringFilter<"TokenBalancePerChain"> | string
+    userId?: StringFilter<"TokenBalancePerChain"> | string
+    chainId?: StringFilter<"TokenBalancePerChain"> | string
+    platformMinted?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: DateTimeNullableFilter<"TokenBalancePerChain"> | Date | string | null
+    lastSyncedBalance?: DecimalNullableFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFilter<"TokenBalancePerChain"> | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFilter<"TokenBalancePerChain"> | number
+    lastTransactionAt?: DateTimeNullableFilter<"TokenBalancePerChain"> | Date | string | null
+    createdAt?: DateTimeFilter<"TokenBalancePerChain"> | Date | string
+    updatedAt?: DateTimeFilter<"TokenBalancePerChain"> | Date | string
+    tokenBalanceId?: StringNullableFilter<"TokenBalancePerChain"> | string | null
   }
 
   export type WalletUpsertWithWhereUniqueWithoutUserInput = {
@@ -82107,6 +93588,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -82226,6 +93708,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -82373,7 +93856,6 @@ export namespace Prisma {
     contactPhoneNumber?: string | null
     sourceOfFunds?: string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl: string
     taxCertificateUrl: string
@@ -82384,7 +93866,6 @@ export namespace Prisma {
     utilityBillUrl?: string | null
     bankStatementUrl?: string | null
     boardResolutionUrl?: string | null
-    shareholderRegisterUrl?: string | null
     representativeName: string
     representativePosition: string
     representativeIdType: string
@@ -82437,7 +93918,6 @@ export namespace Prisma {
     contactPhoneNumber?: string | null
     sourceOfFunds?: string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl: string
     taxCertificateUrl: string
@@ -82448,7 +93928,6 @@ export namespace Prisma {
     utilityBillUrl?: string | null
     bankStatementUrl?: string | null
     boardResolutionUrl?: string | null
-    shareholderRegisterUrl?: string | null
     representativeName: string
     representativePosition: string
     representativeIdType: string
@@ -82596,6 +94075,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -82715,6 +94195,7 @@ export namespace Prisma {
     kycRecords?: KycRecordUncheckedCreateNestedManyWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -82744,7 +94225,7 @@ export namespace Prisma {
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
-    minimumDeposit: Decimal | DecimalJsLike | number | string
+    minimumDeposit?: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -82760,7 +94241,7 @@ export namespace Prisma {
     singleRedemption: Decimal | DecimalJsLike | number | string
     dailyRedemption: Decimal | DecimalJsLike | number | string
     monthlyRedemption: Decimal | DecimalJsLike | number | string
-    minimumDeposit: Decimal | DecimalJsLike | number | string
+    minimumDeposit?: Decimal | DecimalJsLike | number | string
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -83104,7 +94585,6 @@ export namespace Prisma {
     contactPhoneNumber?: NullableStringFieldUpdateOperationsInput | string | null
     sourceOfFunds?: NullableStringFieldUpdateOperationsInput | string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl?: StringFieldUpdateOperationsInput | string
     taxCertificateUrl?: StringFieldUpdateOperationsInput | string
@@ -83115,7 +94595,6 @@ export namespace Prisma {
     utilityBillUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bankStatementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     boardResolutionUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    shareholderRegisterUrl?: NullableStringFieldUpdateOperationsInput | string | null
     representativeName?: StringFieldUpdateOperationsInput | string
     representativePosition?: StringFieldUpdateOperationsInput | string
     representativeIdType?: StringFieldUpdateOperationsInput | string
@@ -83168,7 +94647,6 @@ export namespace Prisma {
     contactPhoneNumber?: NullableStringFieldUpdateOperationsInput | string | null
     sourceOfFunds?: NullableStringFieldUpdateOperationsInput | string | null
     directorsData?: NullableJsonNullValueInput | InputJsonValue
-    shareholdersData?: NullableJsonNullValueInput | InputJsonValue
     authorizedSignatoriesData?: NullableJsonNullValueInput | InputJsonValue
     certificateOfIncorporationUrl?: StringFieldUpdateOperationsInput | string
     taxCertificateUrl?: StringFieldUpdateOperationsInput | string
@@ -83179,7 +94657,6 @@ export namespace Prisma {
     utilityBillUrl?: NullableStringFieldUpdateOperationsInput | string | null
     bankStatementUrl?: NullableStringFieldUpdateOperationsInput | string | null
     boardResolutionUrl?: NullableStringFieldUpdateOperationsInput | string | null
-    shareholderRegisterUrl?: NullableStringFieldUpdateOperationsInput | string | null
     representativeName?: StringFieldUpdateOperationsInput | string
     representativePosition?: StringFieldUpdateOperationsInput | string
     representativeIdType?: StringFieldUpdateOperationsInput | string
@@ -83333,6 +94810,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -83452,6 +94930,7 @@ export namespace Prisma {
     kycRecords?: KycRecordUncheckedUpdateManyWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -83732,6 +95211,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
     depositTransactions?: DepositTransactionCreateNestedManyWithoutUserInput
@@ -83851,6 +95331,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
     depositTransactions?: DepositTransactionUncheckedCreateNestedManyWithoutUserInput
@@ -83918,7 +95399,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -83999,7 +95479,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycTier?: $Enums.KycTier
@@ -84329,6 +95808,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
     depositTransactions?: DepositTransactionUpdateManyWithoutUserNestedInput
@@ -84448,6 +95928,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
     depositTransactions?: DepositTransactionUncheckedUpdateManyWithoutUserNestedInput
@@ -84521,7 +96002,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -84602,7 +96082,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
@@ -84768,6 +96247,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     depositTransactions?: DepositTransactionCreateNestedManyWithoutUserInput
@@ -84887,6 +96367,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     depositTransactions?: DepositTransactionUncheckedCreateNestedManyWithoutUserInput
@@ -85096,7 +96577,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -85177,7 +96657,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycTier?: $Enums.KycTier
@@ -85413,6 +96892,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     depositTransactions?: DepositTransactionUpdateManyWithoutUserNestedInput
@@ -85532,6 +97012,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     depositTransactions?: DepositTransactionUncheckedUpdateManyWithoutUserNestedInput
@@ -85637,7 +97118,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -85718,7 +97198,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
@@ -85867,6 +97346,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileCreateNestedOneWithoutUserInput
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -85986,6 +97466,7 @@ export namespace Prisma {
     kycRecords?: KycRecordUncheckedCreateNestedManyWithoutUserInput
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -86054,7 +97535,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -86135,7 +97615,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycTier?: $Enums.KycTier
@@ -86340,6 +97819,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUpdateOneWithoutUserNestedInput
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -86459,6 +97939,7 @@ export namespace Prisma {
     kycRecords?: KycRecordUncheckedUpdateManyWithoutUserNestedInput
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -86533,7 +98014,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -86614,7 +98094,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
@@ -86895,6 +98374,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
     depositTransactions?: DepositTransactionCreateNestedManyWithoutUserInput
@@ -87014,6 +98494,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
     depositTransactions?: DepositTransactionUncheckedCreateNestedManyWithoutUserInput
@@ -87138,7 +98619,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -87219,7 +98699,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycTier?: $Enums.KycTier
@@ -87434,6 +98913,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
     depositTransactions?: DepositTransactionUpdateManyWithoutUserNestedInput
@@ -87553,6 +99033,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
     depositTransactions?: DepositTransactionUncheckedUpdateManyWithoutUserNestedInput
@@ -87689,7 +99170,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -87770,7 +99250,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
@@ -87974,6 +99453,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileCreateNestedOneWithoutUserInput
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -88093,6 +99573,7 @@ export namespace Prisma {
     kycRecords?: KycRecordUncheckedCreateNestedManyWithoutUserInput
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -88160,6 +99641,50 @@ export namespace Prisma {
 
   export type TokenLedgerEntryCreateManyTokenBalanceInputEnvelope = {
     data: TokenLedgerEntryCreateManyTokenBalanceInput | TokenLedgerEntryCreateManyTokenBalanceInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type TokenBalancePerChainCreateWithoutTokenBalanceInput = {
+    id?: string
+    chainId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutTokenBalancePerChainInput
+  }
+
+  export type TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput = {
+    id?: string
+    userId: string
+    chainId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TokenBalancePerChainCreateOrConnectWithoutTokenBalanceInput = {
+    where: TokenBalancePerChainWhereUniqueInput
+    create: XOR<TokenBalancePerChainCreateWithoutTokenBalanceInput, TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput>
+  }
+
+  export type TokenBalancePerChainCreateManyTokenBalanceInputEnvelope = {
+    data: TokenBalancePerChainCreateManyTokenBalanceInput | TokenBalancePerChainCreateManyTokenBalanceInput[]
     skipDuplicates?: boolean
   }
 
@@ -88276,6 +99801,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUpdateOneWithoutUserNestedInput
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -88395,6 +99921,7 @@ export namespace Prisma {
     kycRecords?: KycRecordUncheckedUpdateManyWithoutUserNestedInput
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -88450,6 +99977,598 @@ export namespace Prisma {
     createdBy?: StringNullableFilter<"TokenLedgerEntry"> | string | null
   }
 
+  export type TokenBalancePerChainUpsertWithWhereUniqueWithoutTokenBalanceInput = {
+    where: TokenBalancePerChainWhereUniqueInput
+    update: XOR<TokenBalancePerChainUpdateWithoutTokenBalanceInput, TokenBalancePerChainUncheckedUpdateWithoutTokenBalanceInput>
+    create: XOR<TokenBalancePerChainCreateWithoutTokenBalanceInput, TokenBalancePerChainUncheckedCreateWithoutTokenBalanceInput>
+  }
+
+  export type TokenBalancePerChainUpdateWithWhereUniqueWithoutTokenBalanceInput = {
+    where: TokenBalancePerChainWhereUniqueInput
+    data: XOR<TokenBalancePerChainUpdateWithoutTokenBalanceInput, TokenBalancePerChainUncheckedUpdateWithoutTokenBalanceInput>
+  }
+
+  export type TokenBalancePerChainUpdateManyWithWhereWithoutTokenBalanceInput = {
+    where: TokenBalancePerChainScalarWhereInput
+    data: XOR<TokenBalancePerChainUpdateManyMutationInput, TokenBalancePerChainUncheckedUpdateManyWithoutTokenBalanceInput>
+  }
+
+  export type UserCreateWithoutTokenBalancePerChainInput = {
+    id?: string
+    email: string
+    phone?: string | null
+    password: string
+    accountPicture?: NullableJsonNullValueInput | InputJsonValue
+    emailVerified?: boolean
+    phoneVerified?: boolean
+    type?: $Enums.AccountType
+    currentKycId?: string | null
+    currentKycType?: $Enums.KycEntityType | null
+    firstName?: string | null
+    lastName?: string | null
+    middleName?: string | null
+    dateOfBirth?: Date | string | null
+    nationality?: string | null
+    gender?: string | null
+    ghanaCardNumber?: string | null
+    ghanaCardVerified?: boolean
+    niaBiometricVerified?: boolean
+    businessName?: string | null
+    kycStatus?: $Enums.KycStatus
+    kycVerifiedAt?: Date | string | null
+    kycExpiresAt?: Date | string | null
+    status?: $Enums.AccountStatus
+    blacklisted?: boolean
+    blacklistedReason?: string | null
+    blacklistedAt?: Date | string | null
+    passwordChangedAt?: Date | string | null
+    passwordHistory?: UserCreatepasswordHistoryInput | string[]
+    twoFactorEnabled?: boolean
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    failedLoginCount?: number
+    lastFailedLoginAt?: Date | string | null
+    accountLocked?: boolean
+    accountLockedAt?: Date | string | null
+    accountLockedUntil?: Date | string | null
+    passwordResetToken?: string | null
+    passwordResetExpiry?: Date | string | null
+    lastPasswordResetRequest?: Date | string | null
+    passwordResetCount?: number
+    lastLogin?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLoginPlatform?: string | null
+    deviceFingerprint?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    maxConcurrentSessions?: number
+    preferredLanguage?: string
+    preferredCurrency?: string
+    timezone?: string | null
+    emailNotifications?: boolean
+    smsNotifications?: boolean
+    pushNotifications?: boolean
+    consentToMarketing?: boolean
+    termsAccepted: boolean
+    termsAcceptedAt?: Date | string | null
+    termsVersion?: string | null
+    privacyPolicyAccepted: boolean
+    privacyPolicyAcceptedAt?: Date | string | null
+    privacyPolicyVersion?: string | null
+    totalLogins?: number
+    averageSessionDuration?: number | null
+    lifetimeValue?: Decimal | DecimalJsLike | number | string
+    engagementScore?: number
+    referralCode?: string | null
+    referralRewardedAt?: Date | string | null
+    totalReferrals?: number
+    riskScore?: number
+    riskRating?: $Enums.RiskRating
+    lastRiskAssessment?: Date | string | null
+    nextRiskReview?: Date | string | null
+    isPoliticallyExposed?: boolean
+    isPepRelative?: boolean
+    sanctionsCheckStatus?: $Enums.CheckStatus
+    lastSanctionsCheck?: Date | string | null
+    watchlistMatch?: boolean
+    complianceStatus?: $Enums.ComplianceStatus
+    eddRequired?: boolean
+    eddCompletedAt?: Date | string | null
+    eddNextReview?: Date | string | null
+    highRiskIndustry?: boolean
+    cashIntensive?: boolean
+    internationalTrade?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    deactivatedBy?: string | null
+    deactivationReason?: string | null
+    profileCompleteness?: number
+    kycRecords?: KycRecordCreateNestedManyWithoutUserInput
+    businessProfile?: BusinessProfileCreateNestedOneWithoutUserInput
+    kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
+    fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
+    tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    wallets?: WalletCreateNestedManyWithoutUserInput
+    tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
+    fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
+    depositTransactions?: DepositTransactionCreateNestedManyWithoutUserInput
+    redeemTransactions?: RedeemTransactionCreateNestedManyWithoutUserInput
+    transactionLimits?: TransactionLimitsCreateNestedOneWithoutUserInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutUserInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    mfaSessions?: MfaSessionCreateNestedManyWithoutUserInput
+    auditLogs?: AuditLogCreateNestedManyWithoutUserInput
+    recentActivities?: RecentActivityCreateNestedManyWithoutUserInput
+    referrer?: UserCreateNestedOneWithoutReferredUsersInput
+    referredUsers?: UserCreateNestedManyWithoutReferrerInput
+  }
+
+  export type UserUncheckedCreateWithoutTokenBalancePerChainInput = {
+    id?: string
+    email: string
+    phone?: string | null
+    password: string
+    accountPicture?: NullableJsonNullValueInput | InputJsonValue
+    emailVerified?: boolean
+    phoneVerified?: boolean
+    type?: $Enums.AccountType
+    currentKycId?: string | null
+    currentKycType?: $Enums.KycEntityType | null
+    firstName?: string | null
+    lastName?: string | null
+    middleName?: string | null
+    dateOfBirth?: Date | string | null
+    nationality?: string | null
+    gender?: string | null
+    ghanaCardNumber?: string | null
+    ghanaCardVerified?: boolean
+    niaBiometricVerified?: boolean
+    businessName?: string | null
+    kycStatus?: $Enums.KycStatus
+    kycTier?: $Enums.KycTier
+    kycVerifiedAt?: Date | string | null
+    kycExpiresAt?: Date | string | null
+    status?: $Enums.AccountStatus
+    blacklisted?: boolean
+    blacklistedReason?: string | null
+    blacklistedAt?: Date | string | null
+    passwordChangedAt?: Date | string | null
+    passwordHistory?: UserCreatepasswordHistoryInput | string[]
+    twoFactorEnabled?: boolean
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    failedLoginCount?: number
+    lastFailedLoginAt?: Date | string | null
+    accountLocked?: boolean
+    accountLockedAt?: Date | string | null
+    accountLockedUntil?: Date | string | null
+    passwordResetToken?: string | null
+    passwordResetExpiry?: Date | string | null
+    lastPasswordResetRequest?: Date | string | null
+    passwordResetCount?: number
+    lastLogin?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLoginPlatform?: string | null
+    deviceFingerprint?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    maxConcurrentSessions?: number
+    preferredLanguage?: string
+    preferredCurrency?: string
+    timezone?: string | null
+    emailNotifications?: boolean
+    smsNotifications?: boolean
+    pushNotifications?: boolean
+    consentToMarketing?: boolean
+    termsAccepted: boolean
+    termsAcceptedAt?: Date | string | null
+    termsVersion?: string | null
+    privacyPolicyAccepted: boolean
+    privacyPolicyAcceptedAt?: Date | string | null
+    privacyPolicyVersion?: string | null
+    totalLogins?: number
+    averageSessionDuration?: number | null
+    lifetimeValue?: Decimal | DecimalJsLike | number | string
+    engagementScore?: number
+    referralCode?: string | null
+    referredBy?: string | null
+    referralRewardedAt?: Date | string | null
+    totalReferrals?: number
+    riskScore?: number
+    riskRating?: $Enums.RiskRating
+    lastRiskAssessment?: Date | string | null
+    nextRiskReview?: Date | string | null
+    isPoliticallyExposed?: boolean
+    isPepRelative?: boolean
+    sanctionsCheckStatus?: $Enums.CheckStatus
+    lastSanctionsCheck?: Date | string | null
+    watchlistMatch?: boolean
+    complianceStatus?: $Enums.ComplianceStatus
+    eddRequired?: boolean
+    eddCompletedAt?: Date | string | null
+    eddNextReview?: Date | string | null
+    highRiskIndustry?: boolean
+    cashIntensive?: boolean
+    internationalTrade?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    deactivatedBy?: string | null
+    deactivationReason?: string | null
+    profileCompleteness?: number
+    kycRecords?: KycRecordUncheckedCreateNestedManyWithoutUserInput
+    businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
+    fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
+    tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
+    fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
+    depositTransactions?: DepositTransactionUncheckedCreateNestedManyWithoutUserInput
+    redeemTransactions?: RedeemTransactionUncheckedCreateNestedManyWithoutUserInput
+    transactionLimits?: TransactionLimitsUncheckedCreateNestedOneWithoutUserInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    mfaSessions?: MfaSessionUncheckedCreateNestedManyWithoutUserInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutUserInput
+    referredUsers?: UserUncheckedCreateNestedManyWithoutReferrerInput
+  }
+
+  export type UserCreateOrConnectWithoutTokenBalancePerChainInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutTokenBalancePerChainInput, UserUncheckedCreateWithoutTokenBalancePerChainInput>
+  }
+
+  export type TokenBalanceCreateWithoutPerChainBalancesInput = {
+    id?: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    user: UserCreateNestedOneWithoutTokenBalanceInput
+    ledgerEntries?: TokenLedgerEntryCreateNestedManyWithoutTokenBalanceInput
+  }
+
+  export type TokenBalanceUncheckedCreateWithoutPerChainBalancesInput = {
+    id?: string
+    userId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    ledgerEntries?: TokenLedgerEntryUncheckedCreateNestedManyWithoutTokenBalanceInput
+  }
+
+  export type TokenBalanceCreateOrConnectWithoutPerChainBalancesInput = {
+    where: TokenBalanceWhereUniqueInput
+    create: XOR<TokenBalanceCreateWithoutPerChainBalancesInput, TokenBalanceUncheckedCreateWithoutPerChainBalancesInput>
+  }
+
+  export type UserUpsertWithoutTokenBalancePerChainInput = {
+    update: XOR<UserUpdateWithoutTokenBalancePerChainInput, UserUncheckedUpdateWithoutTokenBalancePerChainInput>
+    create: XOR<UserCreateWithoutTokenBalancePerChainInput, UserUncheckedCreateWithoutTokenBalancePerChainInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutTokenBalancePerChainInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutTokenBalancePerChainInput, UserUncheckedUpdateWithoutTokenBalancePerChainInput>
+  }
+
+  export type UserUpdateWithoutTokenBalancePerChainInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    accountPicture?: NullableJsonNullValueInput | InputJsonValue
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    phoneVerified?: BoolFieldUpdateOperationsInput | boolean
+    type?: EnumAccountTypeFieldUpdateOperationsInput | $Enums.AccountType
+    currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
+    currentKycType?: NullableEnumKycEntityTypeFieldUpdateOperationsInput | $Enums.KycEntityType | null
+    firstName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: NullableStringFieldUpdateOperationsInput | string | null
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    dateOfBirth?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nationality?: NullableStringFieldUpdateOperationsInput | string | null
+    gender?: NullableStringFieldUpdateOperationsInput | string | null
+    ghanaCardNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    ghanaCardVerified?: BoolFieldUpdateOperationsInput | boolean
+    niaBiometricVerified?: BoolFieldUpdateOperationsInput | boolean
+    businessName?: NullableStringFieldUpdateOperationsInput | string | null
+    kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
+    kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kycExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumAccountStatusFieldUpdateOperationsInput | $Enums.AccountStatus
+    blacklisted?: BoolFieldUpdateOperationsInput | boolean
+    blacklistedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    blacklistedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordHistory?: UserUpdatepasswordHistoryInput | string[]
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: IntFieldUpdateOperationsInput | number
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginCount?: IntFieldUpdateOperationsInput | number
+    lastFailedLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    accountLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountLockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastPasswordResetRequest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordResetCount?: IntFieldUpdateOperationsInput | number
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLoginPlatform?: NullableStringFieldUpdateOperationsInput | string | null
+    deviceFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    maxConcurrentSessions?: IntFieldUpdateOperationsInput | number
+    preferredLanguage?: StringFieldUpdateOperationsInput | string
+    preferredCurrency?: StringFieldUpdateOperationsInput | string
+    timezone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailNotifications?: BoolFieldUpdateOperationsInput | boolean
+    smsNotifications?: BoolFieldUpdateOperationsInput | boolean
+    pushNotifications?: BoolFieldUpdateOperationsInput | boolean
+    consentToMarketing?: BoolFieldUpdateOperationsInput | boolean
+    termsAccepted?: BoolFieldUpdateOperationsInput | boolean
+    termsAcceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    termsVersion?: NullableStringFieldUpdateOperationsInput | string | null
+    privacyPolicyAccepted?: BoolFieldUpdateOperationsInput | boolean
+    privacyPolicyAcceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    privacyPolicyVersion?: NullableStringFieldUpdateOperationsInput | string | null
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableIntFieldUpdateOperationsInput | number | null
+    lifetimeValue?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    engagementScore?: FloatFieldUpdateOperationsInput | number
+    referralCode?: NullableStringFieldUpdateOperationsInput | string | null
+    referralRewardedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    totalReferrals?: IntFieldUpdateOperationsInput | number
+    riskScore?: IntFieldUpdateOperationsInput | number
+    riskRating?: EnumRiskRatingFieldUpdateOperationsInput | $Enums.RiskRating
+    lastRiskAssessment?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRiskReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isPoliticallyExposed?: BoolFieldUpdateOperationsInput | boolean
+    isPepRelative?: BoolFieldUpdateOperationsInput | boolean
+    sanctionsCheckStatus?: EnumCheckStatusFieldUpdateOperationsInput | $Enums.CheckStatus
+    lastSanctionsCheck?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    watchlistMatch?: BoolFieldUpdateOperationsInput | boolean
+    complianceStatus?: EnumComplianceStatusFieldUpdateOperationsInput | $Enums.ComplianceStatus
+    eddRequired?: BoolFieldUpdateOperationsInput | boolean
+    eddCompletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eddNextReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    highRiskIndustry?: BoolFieldUpdateOperationsInput | boolean
+    cashIntensive?: BoolFieldUpdateOperationsInput | boolean
+    internationalTrade?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deactivatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    profileCompleteness?: IntFieldUpdateOperationsInput | number
+    kycRecords?: KycRecordUpdateManyWithoutUserNestedInput
+    businessProfile?: BusinessProfileUpdateOneWithoutUserNestedInput
+    kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
+    fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
+    tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    wallets?: WalletUpdateManyWithoutUserNestedInput
+    tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
+    fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
+    depositTransactions?: DepositTransactionUpdateManyWithoutUserNestedInput
+    redeemTransactions?: RedeemTransactionUpdateManyWithoutUserNestedInput
+    transactionLimits?: TransactionLimitsUpdateOneWithoutUserNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutUserNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    mfaSessions?: MfaSessionUpdateManyWithoutUserNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
+    recentActivities?: RecentActivityUpdateManyWithoutUserNestedInput
+    referrer?: UserUpdateOneWithoutReferredUsersNestedInput
+    referredUsers?: UserUpdateManyWithoutReferrerNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutTokenBalancePerChainInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    accountPicture?: NullableJsonNullValueInput | InputJsonValue
+    emailVerified?: BoolFieldUpdateOperationsInput | boolean
+    phoneVerified?: BoolFieldUpdateOperationsInput | boolean
+    type?: EnumAccountTypeFieldUpdateOperationsInput | $Enums.AccountType
+    currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
+    currentKycType?: NullableEnumKycEntityTypeFieldUpdateOperationsInput | $Enums.KycEntityType | null
+    firstName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: NullableStringFieldUpdateOperationsInput | string | null
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    dateOfBirth?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nationality?: NullableStringFieldUpdateOperationsInput | string | null
+    gender?: NullableStringFieldUpdateOperationsInput | string | null
+    ghanaCardNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    ghanaCardVerified?: BoolFieldUpdateOperationsInput | boolean
+    niaBiometricVerified?: BoolFieldUpdateOperationsInput | boolean
+    businessName?: NullableStringFieldUpdateOperationsInput | string | null
+    kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
+    kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
+    kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    kycExpiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    status?: EnumAccountStatusFieldUpdateOperationsInput | $Enums.AccountStatus
+    blacklisted?: BoolFieldUpdateOperationsInput | boolean
+    blacklistedReason?: NullableStringFieldUpdateOperationsInput | string | null
+    blacklistedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordChangedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordHistory?: UserUpdatepasswordHistoryInput | string[]
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: IntFieldUpdateOperationsInput | number
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginCount?: IntFieldUpdateOperationsInput | number
+    lastFailedLoginAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    accountLockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    accountLockedUntil?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordResetToken?: NullableStringFieldUpdateOperationsInput | string | null
+    passwordResetExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastPasswordResetRequest?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordResetCount?: IntFieldUpdateOperationsInput | number
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLoginPlatform?: NullableStringFieldUpdateOperationsInput | string | null
+    deviceFingerprint?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    maxConcurrentSessions?: IntFieldUpdateOperationsInput | number
+    preferredLanguage?: StringFieldUpdateOperationsInput | string
+    preferredCurrency?: StringFieldUpdateOperationsInput | string
+    timezone?: NullableStringFieldUpdateOperationsInput | string | null
+    emailNotifications?: BoolFieldUpdateOperationsInput | boolean
+    smsNotifications?: BoolFieldUpdateOperationsInput | boolean
+    pushNotifications?: BoolFieldUpdateOperationsInput | boolean
+    consentToMarketing?: BoolFieldUpdateOperationsInput | boolean
+    termsAccepted?: BoolFieldUpdateOperationsInput | boolean
+    termsAcceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    termsVersion?: NullableStringFieldUpdateOperationsInput | string | null
+    privacyPolicyAccepted?: BoolFieldUpdateOperationsInput | boolean
+    privacyPolicyAcceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    privacyPolicyVersion?: NullableStringFieldUpdateOperationsInput | string | null
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableIntFieldUpdateOperationsInput | number | null
+    lifetimeValue?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    engagementScore?: FloatFieldUpdateOperationsInput | number
+    referralCode?: NullableStringFieldUpdateOperationsInput | string | null
+    referredBy?: NullableStringFieldUpdateOperationsInput | string | null
+    referralRewardedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    totalReferrals?: IntFieldUpdateOperationsInput | number
+    riskScore?: IntFieldUpdateOperationsInput | number
+    riskRating?: EnumRiskRatingFieldUpdateOperationsInput | $Enums.RiskRating
+    lastRiskAssessment?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    nextRiskReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    isPoliticallyExposed?: BoolFieldUpdateOperationsInput | boolean
+    isPepRelative?: BoolFieldUpdateOperationsInput | boolean
+    sanctionsCheckStatus?: EnumCheckStatusFieldUpdateOperationsInput | $Enums.CheckStatus
+    lastSanctionsCheck?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    watchlistMatch?: BoolFieldUpdateOperationsInput | boolean
+    complianceStatus?: EnumComplianceStatusFieldUpdateOperationsInput | $Enums.ComplianceStatus
+    eddRequired?: BoolFieldUpdateOperationsInput | boolean
+    eddCompletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    eddNextReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    highRiskIndustry?: BoolFieldUpdateOperationsInput | boolean
+    cashIntensive?: BoolFieldUpdateOperationsInput | boolean
+    internationalTrade?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    deactivatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    profileCompleteness?: IntFieldUpdateOperationsInput | number
+    kycRecords?: KycRecordUncheckedUpdateManyWithoutUserNestedInput
+    businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
+    fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
+    tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
+    fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
+    depositTransactions?: DepositTransactionUncheckedUpdateManyWithoutUserNestedInput
+    redeemTransactions?: RedeemTransactionUncheckedUpdateManyWithoutUserNestedInput
+    transactionLimits?: TransactionLimitsUncheckedUpdateOneWithoutUserNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    mfaSessions?: MfaSessionUncheckedUpdateManyWithoutUserNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutUserNestedInput
+    referredUsers?: UserUncheckedUpdateManyWithoutReferrerNestedInput
+  }
+
+  export type TokenBalanceUpsertWithoutPerChainBalancesInput = {
+    update: XOR<TokenBalanceUpdateWithoutPerChainBalancesInput, TokenBalanceUncheckedUpdateWithoutPerChainBalancesInput>
+    create: XOR<TokenBalanceCreateWithoutPerChainBalancesInput, TokenBalanceUncheckedCreateWithoutPerChainBalancesInput>
+    where?: TokenBalanceWhereInput
+  }
+
+  export type TokenBalanceUpdateToOneWithWhereWithoutPerChainBalancesInput = {
+    where?: TokenBalanceWhereInput
+    data: XOR<TokenBalanceUpdateWithoutPerChainBalancesInput, TokenBalanceUncheckedUpdateWithoutPerChainBalancesInput>
+  }
+
+  export type TokenBalanceUpdateWithoutPerChainBalancesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutTokenBalanceNestedInput
+    ledgerEntries?: TokenLedgerEntryUpdateManyWithoutTokenBalanceNestedInput
+  }
+
+  export type TokenBalanceUncheckedUpdateWithoutPerChainBalancesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    ledgerEntries?: TokenLedgerEntryUncheckedUpdateManyWithoutTokenBalanceNestedInput
+  }
+
   export type TokenBalanceCreateWithoutLedgerEntriesInput = {
     id?: string
     platformMinted?: Decimal | DecimalJsLike | number | string
@@ -88464,6 +100583,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     user: UserCreateNestedOneWithoutTokenBalanceInput
+    perChainBalances?: TokenBalancePerChainCreateNestedManyWithoutTokenBalanceInput
   }
 
   export type TokenBalanceUncheckedCreateWithoutLedgerEntriesInput = {
@@ -88480,6 +100600,7 @@ export namespace Prisma {
     lastTransactionAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    perChainBalances?: TokenBalancePerChainUncheckedCreateNestedManyWithoutTokenBalanceInput
   }
 
   export type TokenBalanceCreateOrConnectWithoutLedgerEntriesInput = {
@@ -88512,6 +100633,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     user?: UserUpdateOneRequiredWithoutTokenBalanceNestedInput
+    perChainBalances?: TokenBalancePerChainUpdateManyWithoutTokenBalanceNestedInput
   }
 
   export type TokenBalanceUncheckedUpdateWithoutLedgerEntriesInput = {
@@ -88528,6 +100650,7 @@ export namespace Prisma {
     lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    perChainBalances?: TokenBalancePerChainUncheckedUpdateManyWithoutTokenBalanceNestedInput
   }
 
   export type UserCreateWithoutDepositTransactionsInput = {
@@ -88633,6 +100756,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -88752,6 +100876,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -88942,6 +101067,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -89061,6 +101187,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -89241,6 +101368,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -89360,6 +101488,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -89615,6 +101744,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -89734,6 +101864,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -89984,6 +102115,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -90103,6 +102235,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -90236,6 +102369,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -90355,6 +102489,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -90418,7 +102553,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -90499,7 +102633,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycTier?: $Enums.KycTier
@@ -90594,7 +102727,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -90675,7 +102807,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
@@ -90808,6 +102939,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -90927,6 +103059,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -91000,7 +103133,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -91081,7 +103213,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -91206,7 +103337,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFilter<"BusinessProfile"> | number
     beneficialOwners?: JsonFilter<"BusinessProfile">
     numberOfUBOs?: IntFilter<"BusinessProfile"> | number
-    shareholders?: JsonNullableFilter<"BusinessProfile">
     currentKycId?: StringNullableFilter<"BusinessProfile"> | string | null
     kycStatus?: EnumKycStatusFilter<"BusinessProfile"> | $Enums.KycStatus
     kycTier?: EnumKycTierFilter<"BusinessProfile"> | $Enums.KycTier
@@ -91335,6 +103465,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -91454,6 +103585,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -91587,6 +103719,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -91706,6 +103839,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -91823,6 +103957,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -91942,6 +104077,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -92027,6 +104163,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutLoginAttemptsInput = {
@@ -92095,6 +104239,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutLoginAttemptsInput = {
@@ -92216,6 +104368,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -92335,6 +104488,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -92426,6 +104580,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutLoginAttemptsInput = {
@@ -92494,6 +104656,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type UserCreateWithoutRecentActivitiesInput = {
@@ -92599,6 +104769,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -92718,6 +104889,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -92803,6 +104975,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutRecentActivitiesInput = {
@@ -92871,6 +105051,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutRecentActivitiesInput = {
@@ -92992,6 +105180,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -93111,6 +105300,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -93202,6 +105392,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRecentActivitiesInput = {
@@ -93270,6 +105468,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type UserCreateWithoutAuditLogsInput = {
@@ -93375,6 +105581,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -93494,6 +105701,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -93579,6 +105787,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutAuditLogsInput = {
@@ -93647,6 +105863,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutAuditLogsInput = {
@@ -93702,7 +105926,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -93783,7 +106006,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycTier?: $Enums.KycTier
@@ -93933,6 +106155,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -94052,6 +106275,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -94143,6 +106367,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutAuditLogsInput = {
@@ -94211,6 +106443,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type BusinessProfileUpsertWithoutAuditLogsInput = {
@@ -94272,7 +106512,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -94353,7 +106592,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycTier?: EnumKycTierFieldUpdateOperationsInput | $Enums.KycTier
@@ -94487,6 +106725,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -94606,6 +106845,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -94691,6 +106931,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutRefreshTokensInput = {
@@ -94759,6 +107007,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
     emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutRefreshTokensInput = {
@@ -94880,6 +107136,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -94999,6 +107256,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -95090,6 +107348,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRefreshTokensInput = {
@@ -95158,6 +107424,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -95263,6 +107537,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -95382,6 +107657,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -95515,6 +107791,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -95634,6 +107911,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -95751,6 +108029,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitCreateNestedOneWithoutUsersInput
     fiatBalance?: FiatBalanceCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainCreateNestedManyWithoutUserInput
     wallets?: WalletCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountCreateNestedManyWithoutUserInput
@@ -95870,6 +108149,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedCreateNestedOneWithoutUserInput
     fiatBalance?: FiatBalanceUncheckedCreateNestedOneWithoutUserInput
     tokenBalance?: TokenBalanceUncheckedCreateNestedOneWithoutUserInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedCreateNestedManyWithoutUserInput
     wallets?: WalletUncheckedCreateNestedManyWithoutUserInput
     tokenTransactions?: TokenTransactionUncheckedCreateNestedManyWithoutUserInput
     fiatAccounts?: FiatAccountUncheckedCreateNestedManyWithoutUserInput
@@ -96003,6 +108283,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -96122,6 +108403,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -96202,6 +108484,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
     securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffUncheckedCreateWithoutEmailTemplatesInput = {
@@ -96270,6 +108560,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
     securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
     staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
   }
 
   export type StaffCreateOrConnectWithoutEmailTemplatesInput = {
@@ -96354,6 +108652,14 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutEmailTemplatesInput = {
@@ -96422,6 +108728,2574 @@ export namespace Prisma {
     loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffCreateWithoutEmailProvidersInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffUncheckedCreateWithoutEmailProvidersInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffCreateOrConnectWithoutEmailProvidersInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutEmailProvidersInput, StaffUncheckedCreateWithoutEmailProvidersInput>
+  }
+
+  export type StaffUpsertWithoutEmailProvidersInput = {
+    update: XOR<StaffUpdateWithoutEmailProvidersInput, StaffUncheckedUpdateWithoutEmailProvidersInput>
+    create: XOR<StaffCreateWithoutEmailProvidersInput, StaffUncheckedCreateWithoutEmailProvidersInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutEmailProvidersInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutEmailProvidersInput, StaffUncheckedUpdateWithoutEmailProvidersInput>
+  }
+
+  export type StaffUpdateWithoutEmailProvidersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutEmailProvidersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffCreateWithoutEmailSettingsInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffUncheckedCreateWithoutEmailSettingsInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffCreateOrConnectWithoutEmailSettingsInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutEmailSettingsInput, StaffUncheckedCreateWithoutEmailSettingsInput>
+  }
+
+  export type StaffUpsertWithoutEmailSettingsInput = {
+    update: XOR<StaffUpdateWithoutEmailSettingsInput, StaffUncheckedUpdateWithoutEmailSettingsInput>
+    create: XOR<StaffCreateWithoutEmailSettingsInput, StaffUncheckedCreateWithoutEmailSettingsInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutEmailSettingsInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutEmailSettingsInput, StaffUncheckedUpdateWithoutEmailSettingsInput>
+  }
+
+  export type StaffUpdateWithoutEmailSettingsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutEmailSettingsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffCreateWithoutBlockchainSettingsCreatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffUncheckedCreateWithoutBlockchainSettingsCreatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffCreateOrConnectWithoutBlockchainSettingsCreatedInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutBlockchainSettingsCreatedInput, StaffUncheckedCreateWithoutBlockchainSettingsCreatedInput>
+  }
+
+  export type StaffCreateWithoutBlockchainSettingsUpdatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffUncheckedCreateWithoutBlockchainSettingsUpdatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffCreateOrConnectWithoutBlockchainSettingsUpdatedInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutBlockchainSettingsUpdatedInput, StaffUncheckedCreateWithoutBlockchainSettingsUpdatedInput>
+  }
+
+  export type StaffUpsertWithoutBlockchainSettingsCreatedInput = {
+    update: XOR<StaffUpdateWithoutBlockchainSettingsCreatedInput, StaffUncheckedUpdateWithoutBlockchainSettingsCreatedInput>
+    create: XOR<StaffCreateWithoutBlockchainSettingsCreatedInput, StaffUncheckedCreateWithoutBlockchainSettingsCreatedInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutBlockchainSettingsCreatedInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutBlockchainSettingsCreatedInput, StaffUncheckedUpdateWithoutBlockchainSettingsCreatedInput>
+  }
+
+  export type StaffUpdateWithoutBlockchainSettingsCreatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutBlockchainSettingsCreatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUpsertWithoutBlockchainSettingsUpdatedInput = {
+    update: XOR<StaffUpdateWithoutBlockchainSettingsUpdatedInput, StaffUncheckedUpdateWithoutBlockchainSettingsUpdatedInput>
+    create: XOR<StaffCreateWithoutBlockchainSettingsUpdatedInput, StaffUncheckedCreateWithoutBlockchainSettingsUpdatedInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutBlockchainSettingsUpdatedInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutBlockchainSettingsUpdatedInput, StaffUncheckedUpdateWithoutBlockchainSettingsUpdatedInput>
+  }
+
+  export type StaffUpdateWithoutBlockchainSettingsUpdatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutBlockchainSettingsUpdatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffCreateWithoutSmartContractsCreatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffUncheckedCreateWithoutSmartContractsCreatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffCreateOrConnectWithoutSmartContractsCreatedInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutSmartContractsCreatedInput, StaffUncheckedCreateWithoutSmartContractsCreatedInput>
+  }
+
+  export type StaffCreateWithoutSmartContractsUpdatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffUncheckedCreateWithoutSmartContractsUpdatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffCreateOrConnectWithoutSmartContractsUpdatedInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutSmartContractsUpdatedInput, StaffUncheckedCreateWithoutSmartContractsUpdatedInput>
+  }
+
+  export type StaffUpsertWithoutSmartContractsCreatedInput = {
+    update: XOR<StaffUpdateWithoutSmartContractsCreatedInput, StaffUncheckedUpdateWithoutSmartContractsCreatedInput>
+    create: XOR<StaffCreateWithoutSmartContractsCreatedInput, StaffUncheckedCreateWithoutSmartContractsCreatedInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutSmartContractsCreatedInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutSmartContractsCreatedInput, StaffUncheckedUpdateWithoutSmartContractsCreatedInput>
+  }
+
+  export type StaffUpdateWithoutSmartContractsCreatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutSmartContractsCreatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUpsertWithoutSmartContractsUpdatedInput = {
+    update: XOR<StaffUpdateWithoutSmartContractsUpdatedInput, StaffUncheckedUpdateWithoutSmartContractsUpdatedInput>
+    create: XOR<StaffCreateWithoutSmartContractsUpdatedInput, StaffUncheckedCreateWithoutSmartContractsUpdatedInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutSmartContractsUpdatedInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutSmartContractsUpdatedInput, StaffUncheckedUpdateWithoutSmartContractsUpdatedInput>
+  }
+
+  export type StaffUpdateWithoutSmartContractsUpdatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutSmartContractsUpdatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffCreateWithoutChainConfigurationsCreatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsUpdated?: ChainConfigurationCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffUncheckedCreateWithoutChainConfigurationsCreatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedCreateNestedManyWithoutUpdaterInput
+  }
+
+  export type StaffCreateOrConnectWithoutChainConfigurationsCreatedInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutChainConfigurationsCreatedInput, StaffUncheckedCreateWithoutChainConfigurationsCreatedInput>
+  }
+
+  export type StaffCreateWithoutChainConfigurationsUpdatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleAssignedAt?: Date | string | null
+    recentActivities?: RecentActivityCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionCreateNestedManyWithoutStaffInput
+    role?: RoleCreateNestedOneWithoutStaffInput
+    rolesCreated?: RoleCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleCreateNestedManyWithoutUpdaterInput
+    roleAssigner?: StaffCreateNestedOneWithoutAssignedRolesInput
+    assignedRoles?: StaffCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationCreateNestedManyWithoutCreatorInput
+  }
+
+  export type StaffUncheckedCreateWithoutChainConfigurationsUpdatedInput = {
+    id?: string
+    firstName: string
+    middleName?: string | null
+    lastName: string
+    email: string
+    phone?: string | null
+    address?: string | null
+    status?: $Enums.StaffStatus
+    emergencyContactName?: string | null
+    emergencyContactRelationship?: string | null
+    emergencyContactPhone?: string | null
+    employeeId?: string | null
+    hireDate?: Date | string | null
+    salary?: Decimal | DecimalJsLike | number | string | null
+    contractType?: string | null
+    workLocation?: string | null
+    profileImage?: string | null
+    bio?: string | null
+    password: string
+    twoFactorEnabled?: boolean
+    lastPasswordChange?: Date | string | null
+    passwordExpiry?: Date | string | null
+    failedLoginAttempts?: number
+    accountLocked?: boolean
+    passwordHistory?: StaffCreatepasswordHistoryInput | string[]
+    totalLogins?: number
+    averageSessionDuration?: string | null
+    tasksCompleted?: number
+    complianceScore?: number
+    lastPerformanceReview?: Date | string | null
+    performanceRating?: string | null
+    lastLogin?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string | null
+    createdBy: string
+    updatedBy?: string | null
+    deactivatedAt?: Date | string | null
+    tokenVersion?: number
+    totpSecretEncrypted?: string | null
+    totpSecretIV?: string | null
+    totpSecretKeyVersion?: number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: Date | string | null
+    lastMfaVerifiedAt?: Date | string | null
+    lastIpAddress?: string | null
+    lastUserAgent?: string | null
+    lastLocationCountry?: string | null
+    lastLocationCity?: string | null
+    hardwareKeyId?: string | null
+    allowedIPs?: StaffCreateallowedIPsInput | string[]
+    roleId?: string | null
+    roleAssignedAt?: Date | string | null
+    roleAssignedBy?: string | null
+    recentActivities?: RecentActivityUncheckedCreateNestedManyWithoutStaffInput
+    auditLogs?: AuditLogUncheckedCreateNestedManyWithoutStaffInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutStaffInput
+    documents?: StaffDocumentUncheckedCreateNestedManyWithoutStaffInput
+    apiKeys?: ApiKeyUncheckedCreateNestedManyWithoutStaffInput
+    sessions?: StaffSessionUncheckedCreateNestedManyWithoutStaffInput
+    rolesCreated?: RoleUncheckedCreateNestedManyWithoutCreatorInput
+    rolesUpdated?: RoleUncheckedCreateNestedManyWithoutUpdaterInput
+    assignedRoles?: StaffUncheckedCreateNestedManyWithoutRoleAssignerInput
+    loginAttempts?: LoginAttemptUncheckedCreateNestedManyWithoutStaffInput
+    securityPolicies?: SecurityPolicyUncheckedCreateNestedManyWithoutCreatorInput
+    staffMfaSessions?: StaffMfaSessionUncheckedCreateNestedManyWithoutStaffInput
+    emailTemplates?: EmailTemplateUncheckedCreateNestedManyWithoutCreatorInput
+    emailProviders?: EmailProviderUncheckedCreateNestedManyWithoutCreatorInput
+    emailSettings?: EmailSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedCreateNestedManyWithoutCreatorInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedCreateNestedManyWithoutUpdaterInput
+    smartContractsCreated?: SmartContractUncheckedCreateNestedManyWithoutCreatorInput
+    smartContractsUpdated?: SmartContractUncheckedCreateNestedManyWithoutUpdaterInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedCreateNestedManyWithoutCreatorInput
+  }
+
+  export type StaffCreateOrConnectWithoutChainConfigurationsUpdatedInput = {
+    where: StaffWhereUniqueInput
+    create: XOR<StaffCreateWithoutChainConfigurationsUpdatedInput, StaffUncheckedCreateWithoutChainConfigurationsUpdatedInput>
+  }
+
+  export type StaffUpsertWithoutChainConfigurationsCreatedInput = {
+    update: XOR<StaffUpdateWithoutChainConfigurationsCreatedInput, StaffUncheckedUpdateWithoutChainConfigurationsCreatedInput>
+    create: XOR<StaffCreateWithoutChainConfigurationsCreatedInput, StaffUncheckedCreateWithoutChainConfigurationsCreatedInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutChainConfigurationsCreatedInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutChainConfigurationsCreatedInput, StaffUncheckedUpdateWithoutChainConfigurationsCreatedInput>
+  }
+
+  export type StaffUpdateWithoutChainConfigurationsCreatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutChainConfigurationsCreatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
+  }
+
+  export type StaffUpsertWithoutChainConfigurationsUpdatedInput = {
+    update: XOR<StaffUpdateWithoutChainConfigurationsUpdatedInput, StaffUncheckedUpdateWithoutChainConfigurationsUpdatedInput>
+    create: XOR<StaffCreateWithoutChainConfigurationsUpdatedInput, StaffUncheckedCreateWithoutChainConfigurationsUpdatedInput>
+    where?: StaffWhereInput
+  }
+
+  export type StaffUpdateToOneWithWhereWithoutChainConfigurationsUpdatedInput = {
+    where?: StaffWhereInput
+    data: XOR<StaffUpdateWithoutChainConfigurationsUpdatedInput, StaffUncheckedUpdateWithoutChainConfigurationsUpdatedInput>
+  }
+
+  export type StaffUpdateWithoutChainConfigurationsUpdatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    recentActivities?: RecentActivityUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUpdateManyWithoutStaffNestedInput
+    role?: RoleUpdateOneWithoutStaffNestedInput
+    rolesCreated?: RoleUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUpdateManyWithoutUpdaterNestedInput
+    roleAssigner?: StaffUpdateOneWithoutAssignedRolesNestedInput
+    assignedRoles?: StaffUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+  }
+
+  export type StaffUncheckedUpdateWithoutChainConfigurationsUpdatedInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    firstName?: StringFieldUpdateOperationsInput | string
+    middleName?: NullableStringFieldUpdateOperationsInput | string | null
+    lastName?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumStaffStatusFieldUpdateOperationsInput | $Enums.StaffStatus
+    emergencyContactName?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactRelationship?: NullableStringFieldUpdateOperationsInput | string | null
+    emergencyContactPhone?: NullableStringFieldUpdateOperationsInput | string | null
+    employeeId?: NullableStringFieldUpdateOperationsInput | string | null
+    hireDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    salary?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    contractType?: NullableStringFieldUpdateOperationsInput | string | null
+    workLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    profileImage?: NullableStringFieldUpdateOperationsInput | string | null
+    bio?: NullableStringFieldUpdateOperationsInput | string | null
+    password?: StringFieldUpdateOperationsInput | string
+    twoFactorEnabled?: BoolFieldUpdateOperationsInput | boolean
+    lastPasswordChange?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    passwordExpiry?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    failedLoginAttempts?: IntFieldUpdateOperationsInput | number
+    accountLocked?: BoolFieldUpdateOperationsInput | boolean
+    passwordHistory?: StaffUpdatepasswordHistoryInput | string[]
+    totalLogins?: IntFieldUpdateOperationsInput | number
+    averageSessionDuration?: NullableStringFieldUpdateOperationsInput | string | null
+    tasksCompleted?: IntFieldUpdateOperationsInput | number
+    complianceScore?: IntFieldUpdateOperationsInput | number
+    lastPerformanceReview?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    performanceRating?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLogin?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdBy?: StringFieldUpdateOperationsInput | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    deactivatedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    tokenVersion?: IntFieldUpdateOperationsInput | number
+    totpSecretEncrypted?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretIV?: NullableStringFieldUpdateOperationsInput | string | null
+    totpSecretKeyVersion?: NullableIntFieldUpdateOperationsInput | number | null
+    totpBackupCodes?: NullableJsonNullValueInput | InputJsonValue
+    mfaEnforcedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastMfaVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastIpAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    lastUserAgent?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCountry?: NullableStringFieldUpdateOperationsInput | string | null
+    lastLocationCity?: NullableStringFieldUpdateOperationsInput | string | null
+    hardwareKeyId?: NullableStringFieldUpdateOperationsInput | string | null
+    allowedIPs?: StaffUpdateallowedIPsInput | string[]
+    roleId?: NullableStringFieldUpdateOperationsInput | string | null
+    roleAssignedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    roleAssignedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    recentActivities?: RecentActivityUncheckedUpdateManyWithoutStaffNestedInput
+    auditLogs?: AuditLogUncheckedUpdateManyWithoutStaffNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutStaffNestedInput
+    documents?: StaffDocumentUncheckedUpdateManyWithoutStaffNestedInput
+    apiKeys?: ApiKeyUncheckedUpdateManyWithoutStaffNestedInput
+    sessions?: StaffSessionUncheckedUpdateManyWithoutStaffNestedInput
+    rolesCreated?: RoleUncheckedUpdateManyWithoutCreatorNestedInput
+    rolesUpdated?: RoleUncheckedUpdateManyWithoutUpdaterNestedInput
+    assignedRoles?: StaffUncheckedUpdateManyWithoutRoleAssignerNestedInput
+    loginAttempts?: LoginAttemptUncheckedUpdateManyWithoutStaffNestedInput
+    securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
+    staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
+    emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
   }
 
   export type RecentActivityCreateManyStaffInput = {
@@ -96641,10 +111515,131 @@ export namespace Prisma {
     title: string
     subject: string
     content: string
+    description?: string | null
     templateType?: $Enums.EmailTemplateType | null
     isEnabled?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
+  }
+
+  export type EmailProviderCreateManyCreatorInput = {
+    id?: string
+    provider: $Enums.EmailProviderType
+    apiKey: string
+    fromEmail: string
+    fromName: string
+    enabled?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailSettingsCreateManyCreatorInput = {
+    id?: string
+    defaultProvider?: $Enums.EmailProviderType
+    securityEmail: string
+    providerAssignmentNotifications?: $Enums.EmailProviderType
+    providerAssignmentMarketing?: $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: $Enums.EmailProviderType
+    providerAssignmentTransactional?: $Enums.EmailProviderType
+    brandingFrontendUrl?: string
+    brandingEmailSignature?: string | null
+    brandingCompanyName?: string
+    brandingCompanyLogo?: string | null
+    brandingPrimaryColor?: string
+    brandingSecondaryColor?: string
+    preferencesEnableNotifications?: boolean
+    preferencesEnableMarketing?: boolean
+    preferencesEnableSecurityAlerts?: boolean
+    preferencesEnableSystemUpdates?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type BlockchainSettingsCreateManyCreatorInput = {
+    id?: string
+    defaultChain: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type BlockchainSettingsCreateManyUpdaterInput = {
+    id?: string
+    defaultChain: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type SmartContractCreateManyCreatorInput = {
+    id?: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonNullValueInput | InputJsonValue
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type SmartContractCreateManyUpdaterInput = {
+    id?: string
+    chainId: string
+    chainName: string
+    contractAddress: string
+    abi: JsonNullValueInput | InputJsonValue
+    isTestnet?: boolean
+    isActive?: boolean
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
+  }
+
+  export type ChainConfigurationCreateManyCreatorInput = {
+    id?: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls?: ChainConfigurationCreaterpcUrlsInput | string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi?: string | null
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: string | null
+    gasPriceMax?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type ChainConfigurationCreateManyUpdaterInput = {
+    id?: string
+    chainId: string
+    chainIdHex: string
+    name: string
+    shortName: string
+    rpcUrl: string
+    rpcUrls?: ChainConfigurationCreaterpcUrlsInput | string[]
+    nativeCurrencyName: string
+    nativeCurrencySymbol: string
+    nativeCurrencyDecimals: number
+    blockExplorer: string
+    blockExplorerApi?: string | null
+    isTestnet?: boolean
+    isActive?: boolean
+    gasPriceMin?: string | null
+    gasPriceMax?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy: string
   }
 
   export type RecentActivityUpdateWithoutStaffInput = {
@@ -97024,6 +112019,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRoleAssignerInput = {
@@ -97092,6 +112095,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateManyWithoutRoleAssignerInput = {
@@ -97322,6 +112333,7 @@ export namespace Prisma {
     title?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
     templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
     isEnabled?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -97333,6 +112345,7 @@ export namespace Prisma {
     title?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
     templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
     isEnabled?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -97344,10 +112357,371 @@ export namespace Prisma {
     title?: StringFieldUpdateOperationsInput | string
     subject?: StringFieldUpdateOperationsInput | string
     content?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
     templateType?: NullableEnumEmailTemplateTypeFieldUpdateOperationsInput | $Enums.EmailTemplateType | null
     isEnabled?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailProviderUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    apiKey?: StringFieldUpdateOperationsInput | string
+    fromEmail?: StringFieldUpdateOperationsInput | string
+    fromName?: StringFieldUpdateOperationsInput | string
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailProviderUncheckedUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    apiKey?: StringFieldUpdateOperationsInput | string
+    fromEmail?: StringFieldUpdateOperationsInput | string
+    fromName?: StringFieldUpdateOperationsInput | string
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailProviderUncheckedUpdateManyWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    provider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    apiKey?: StringFieldUpdateOperationsInput | string
+    fromEmail?: StringFieldUpdateOperationsInput | string
+    fromName?: StringFieldUpdateOperationsInput | string
+    enabled?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailSettingsUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultProvider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    securityEmail?: StringFieldUpdateOperationsInput | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFieldUpdateOperationsInput | string
+    brandingEmailSignature?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingCompanyName?: StringFieldUpdateOperationsInput | string
+    brandingCompanyLogo?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingPrimaryColor?: StringFieldUpdateOperationsInput | string
+    brandingSecondaryColor?: StringFieldUpdateOperationsInput | string
+    preferencesEnableNotifications?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableMarketing?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSecurityAlerts?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSystemUpdates?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailSettingsUncheckedUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultProvider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    securityEmail?: StringFieldUpdateOperationsInput | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFieldUpdateOperationsInput | string
+    brandingEmailSignature?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingCompanyName?: StringFieldUpdateOperationsInput | string
+    brandingCompanyLogo?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingPrimaryColor?: StringFieldUpdateOperationsInput | string
+    brandingSecondaryColor?: StringFieldUpdateOperationsInput | string
+    preferencesEnableNotifications?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableMarketing?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSecurityAlerts?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSystemUpdates?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailSettingsUncheckedUpdateManyWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultProvider?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    securityEmail?: StringFieldUpdateOperationsInput | string
+    providerAssignmentNotifications?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentMarketing?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSecurityAlerts?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentSystemUpdates?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    providerAssignmentTransactional?: EnumEmailProviderTypeFieldUpdateOperationsInput | $Enums.EmailProviderType
+    brandingFrontendUrl?: StringFieldUpdateOperationsInput | string
+    brandingEmailSignature?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingCompanyName?: StringFieldUpdateOperationsInput | string
+    brandingCompanyLogo?: NullableStringFieldUpdateOperationsInput | string | null
+    brandingPrimaryColor?: StringFieldUpdateOperationsInput | string
+    brandingSecondaryColor?: StringFieldUpdateOperationsInput | string
+    preferencesEnableNotifications?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableMarketing?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSecurityAlerts?: BoolFieldUpdateOperationsInput | boolean
+    preferencesEnableSystemUpdates?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type BlockchainSettingsUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updater?: StaffUpdateOneWithoutBlockchainSettingsUpdatedNestedInput
+  }
+
+  export type BlockchainSettingsUncheckedUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type BlockchainSettingsUncheckedUpdateManyWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type BlockchainSettingsUpdateWithoutUpdaterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutBlockchainSettingsCreatedNestedInput
+  }
+
+  export type BlockchainSettingsUncheckedUpdateWithoutUpdaterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type BlockchainSettingsUncheckedUpdateManyWithoutUpdaterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    defaultChain?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type SmartContractUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updater?: StaffUpdateOneWithoutSmartContractsUpdatedNestedInput
+  }
+
+  export type SmartContractUncheckedUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type SmartContractUncheckedUpdateManyWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type SmartContractUpdateWithoutUpdaterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutSmartContractsCreatedNestedInput
+  }
+
+  export type SmartContractUncheckedUpdateWithoutUpdaterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type SmartContractUncheckedUpdateManyWithoutUpdaterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainName?: StringFieldUpdateOperationsInput | string
+    contractAddress?: StringFieldUpdateOperationsInput | string
+    abi?: JsonNullValueInput | InputJsonValue
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type ChainConfigurationUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updater?: StaffUpdateOneWithoutChainConfigurationsUpdatedNestedInput
+  }
+
+  export type ChainConfigurationUncheckedUpdateWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ChainConfigurationUncheckedUpdateManyWithoutCreatorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type ChainConfigurationUpdateWithoutUpdaterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    creator?: StaffUpdateOneRequiredWithoutChainConfigurationsCreatedNestedInput
+  }
+
+  export type ChainConfigurationUncheckedUpdateWithoutUpdaterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type ChainConfigurationUncheckedUpdateManyWithoutUpdaterInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    chainIdHex?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    shortName?: StringFieldUpdateOperationsInput | string
+    rpcUrl?: StringFieldUpdateOperationsInput | string
+    rpcUrls?: ChainConfigurationUpdaterpcUrlsInput | string[]
+    nativeCurrencyName?: StringFieldUpdateOperationsInput | string
+    nativeCurrencySymbol?: StringFieldUpdateOperationsInput | string
+    nativeCurrencyDecimals?: IntFieldUpdateOperationsInput | number
+    blockExplorer?: StringFieldUpdateOperationsInput | string
+    blockExplorerApi?: NullableStringFieldUpdateOperationsInput | string | null
+    isTestnet?: BoolFieldUpdateOperationsInput | boolean
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    gasPriceMin?: NullableStringFieldUpdateOperationsInput | string | null
+    gasPriceMax?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: StringFieldUpdateOperationsInput | string
   }
 
   export type RoleOnPermissionCreateManyRoleInput = {
@@ -97491,6 +112865,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateWithoutRoleInput = {
@@ -97559,6 +112941,14 @@ export namespace Prisma {
     securityPolicies?: SecurityPolicyUncheckedUpdateManyWithoutCreatorNestedInput
     staffMfaSessions?: StaffMfaSessionUncheckedUpdateManyWithoutStaffNestedInput
     emailTemplates?: EmailTemplateUncheckedUpdateManyWithoutCreatorNestedInput
+    emailProviders?: EmailProviderUncheckedUpdateManyWithoutCreatorNestedInput
+    emailSettings?: EmailSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsCreated?: BlockchainSettingsUncheckedUpdateManyWithoutCreatorNestedInput
+    blockchainSettingsUpdated?: BlockchainSettingsUncheckedUpdateManyWithoutUpdaterNestedInput
+    smartContractsCreated?: SmartContractUncheckedUpdateManyWithoutCreatorNestedInput
+    smartContractsUpdated?: SmartContractUncheckedUpdateManyWithoutUpdaterNestedInput
+    chainConfigurationsCreated?: ChainConfigurationUncheckedUpdateManyWithoutCreatorNestedInput
+    chainConfigurationsUpdated?: ChainConfigurationUncheckedUpdateManyWithoutUpdaterNestedInput
   }
 
   export type StaffUncheckedUpdateManyWithoutRoleInput = {
@@ -97672,6 +113062,23 @@ export namespace Prisma {
     submittedAt?: Date | string
     reviewedAt?: Date | string | null
     reviewedBy?: string | null
+  }
+
+  export type TokenBalancePerChainCreateManyUserInput = {
+    id?: string
+    chainId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tokenBalanceId?: string | null
   }
 
   export type WalletCreateManyUserInput = {
@@ -98110,6 +113517,57 @@ export namespace Prisma {
     submittedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     reviewedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     reviewedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type TokenBalancePerChainUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tokenBalance?: TokenBalanceUpdateOneWithoutPerChainBalancesNestedInput
+  }
+
+  export type TokenBalancePerChainUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tokenBalanceId?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type TokenBalancePerChainUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tokenBalanceId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type WalletUpdateWithoutUserInput = {
@@ -98894,6 +114352,7 @@ export namespace Prisma {
     kycTierLimit?: KycTierLimitUpdateOneWithoutUsersNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -99012,6 +114471,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -100386,6 +115846,23 @@ export namespace Prisma {
     createdBy?: string | null
   }
 
+  export type TokenBalancePerChainCreateManyTokenBalanceInput = {
+    id?: string
+    userId: string
+    chainId: string
+    platformMinted?: Decimal | DecimalJsLike | number | string
+    platformBurned?: Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: Decimal | DecimalJsLike | number | string
+    actualBalance?: Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: Date | string | null
+    lastSyncedBalance?: Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: Decimal | DecimalJsLike | number | string
+    balanceVersion?: number
+    lastTransactionAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type TokenLedgerEntryUpdateWithoutTokenBalanceInput = {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
@@ -100444,6 +115921,57 @@ export namespace Prisma {
     status?: EnumTokenLedgerStatusFieldUpdateOperationsInput | $Enums.TokenLedgerStatus
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type TokenBalancePerChainUpdateWithoutTokenBalanceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutTokenBalancePerChainNestedInput
+  }
+
+  export type TokenBalancePerChainUncheckedUpdateWithoutTokenBalanceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TokenBalancePerChainUncheckedUpdateManyWithoutTokenBalanceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    chainId?: StringFieldUpdateOperationsInput | string
+    platformMinted?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    platformBurned?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    netPlatformBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    actualBalance?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    lastSyncedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    lastSyncedBalance?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    balanceDiscrepancy?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    balanceVersion?: IntFieldUpdateOperationsInput | number
+    lastTransactionAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type UserCreateManyKycTierLimitInput = {
@@ -100596,7 +116124,6 @@ export namespace Prisma {
     numberOfDirectors: number
     beneficialOwners: JsonNullValueInput | InputJsonValue
     numberOfUBOs: number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: string | null
     kycStatus?: $Enums.KycStatus
     kycVerifiedAt?: Date | string | null
@@ -100723,6 +116250,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUpdateManyWithoutUserNestedInput
     wallets?: WalletUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUpdateManyWithoutUserNestedInput
@@ -100842,6 +116370,7 @@ export namespace Prisma {
     businessProfile?: BusinessProfileUncheckedUpdateOneWithoutUserNestedInput
     fiatBalance?: FiatBalanceUncheckedUpdateOneWithoutUserNestedInput
     tokenBalance?: TokenBalanceUncheckedUpdateOneWithoutUserNestedInput
+    tokenBalancePerChain?: TokenBalancePerChainUncheckedUpdateManyWithoutUserNestedInput
     wallets?: WalletUncheckedUpdateManyWithoutUserNestedInput
     tokenTransactions?: TokenTransactionUncheckedUpdateManyWithoutUserNestedInput
     fiatAccounts?: FiatAccountUncheckedUpdateManyWithoutUserNestedInput
@@ -101006,7 +116535,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -101087,7 +116615,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -101167,7 +116694,6 @@ export namespace Prisma {
     numberOfDirectors?: IntFieldUpdateOperationsInput | number
     beneficialOwners?: JsonNullValueInput | InputJsonValue
     numberOfUBOs?: IntFieldUpdateOperationsInput | number
-    shareholders?: NullableJsonNullValueInput | InputJsonValue
     currentKycId?: NullableStringFieldUpdateOperationsInput | string | null
     kycStatus?: EnumKycStatusFieldUpdateOperationsInput | $Enums.KycStatus
     kycVerifiedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null

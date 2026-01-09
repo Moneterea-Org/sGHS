@@ -27,6 +27,7 @@ export default async function RedeemPage() {
   // Fetch token balance server-side from stats endpoint
   let availableBalance = 0;
   let initialStats: ApiStatsResponse | null = null;
+  let initialBalances: any = null;
   let limitsData: UserLimits | null = null;
 
   try {
@@ -34,6 +35,18 @@ export default async function RedeemPage() {
     const sessionId = cookieStore.get("_sghs_userId")?.value;
 
     if (sessionId) {
+      // Fetch balances (includes per-chain breakdown)
+      const balancesResponse = await serverApi.get("/users/balances", {
+        headers: {
+          Cookie: `_sghs_userId=${sessionId}`,
+        },
+      });
+
+      if (balancesResponse.data) {
+        initialBalances = balancesResponse.data;
+        availableBalance = balancesResponse.data.token?.balance || 0;
+      }
+
       // Fetch stats from endpoint (includes token.currentBalance)
       const statsResponse = await serverApi.get("/transactions/fiat/stats", {
         headers: {
@@ -43,8 +56,10 @@ export default async function RedeemPage() {
 
       if (statsResponse.data) {
         initialStats = statsResponse.data;
-        // Extract token balance for redeem (use currentBalance from stats)
-        availableBalance = statsResponse.data.token?.currentBalance || 0;
+        // Use stats balance if available (more accurate)
+        if (statsResponse.data.token?.currentBalance) {
+          availableBalance = statsResponse.data.token.currentBalance;
+        }
       }
 
       // Fetch user limits
@@ -152,7 +167,11 @@ export default async function RedeemPage() {
 
           {/* Middle Card - Redeem Form */}
           <div className="lg:col-span-6">
-            <RedeemFormClient initialBalance={availableBalance} initialStats={initialStats} />
+            <RedeemFormClient 
+              initialBalance={availableBalance} 
+              initialStats={initialStats}
+              initialBalances={initialBalances}
+            />
           </div>
         </div>
       </div>

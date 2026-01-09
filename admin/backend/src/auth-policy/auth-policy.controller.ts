@@ -15,8 +15,9 @@ import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import { UpdateSecurityPolicyDto } from './dto/update-security-policy.dto';
 import { CurrentStaffId } from 'src/sucurity-guards/guards/decorators/current-staff.decorator';
+import { PERMISSIONS } from 'src/permissions/permission-registry';
 
-// map type to backend
+// 
 const securityPolicyTypes: Record<string, string> = {
   super_admin: 'SUPER_ADMIN',
   normal_staff: 'NORMAL_STAFF',
@@ -25,29 +26,29 @@ const securityPolicyTypes: Record<string, string> = {
 @Controller('auth-policy')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class AuthPolicyController {
-  constructor(private readonly authPolicyService: AuthPolicyService) {}
+  constructor(private readonly authPolicyService: AuthPolicyService) { }
 
   @Get()
-  @Permissions('auth-policy.read')
+  @Permissions(PERMISSIONS.AUTH_POLICY_READ)
   async getAllSecurityPolicies() {
     return this.authPolicyService.getAllSecurityPolicies();
   }
 
   @Post('reset')
-  @Permissions('auth-policy.reset')
+  @Permissions(PERMISSIONS.AUTH_POLICY_RESET)
   async resetDefaultPolicies(@CurrentStaffId() staffId: string) {
     return this.authPolicyService.resetDefaultPolicies(staffId);
   }
 
   @Get(':type')
-  @Permissions('auth-policy.read')
+  @Permissions(PERMISSIONS.AUTH_POLICY_READ)
   async getSecurityPolicyByType(@Param('type') type: string) {
     const mappedType = securityPolicyTypes[type] || type.toUpperCase();
     return this.authPolicyService.getSecurityPolicyByType(mappedType);
   }
 
   @Patch(':type')
-  @Permissions('auth-policy.update')
+  @Permissions(PERMISSIONS.AUTH_POLICY_UPDATE)
   @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
   async updateSecurityPolicy(
     @Param('type') type: string,

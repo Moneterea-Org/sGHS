@@ -10,12 +10,15 @@ WORKDIR /app
 
 # Install dependencies
 COPY package.json ./
-COPY prisma ./prisma/
+# Copy shared-database (synced copy) for Prisma client generation
+COPY shared-database ./shared-database/
 RUN npm install --frozen-lockfile || npm install
+
+# Generate shared Prisma client
+RUN cd shared-database && npm install && npm run prisma:generate
 
 # Copy source and build
 COPY . .
-RUN npm run prisma:generate
 RUN npm run build
 
 # ============================================================================
@@ -36,16 +39,16 @@ RUN addgroup -g 1001 -S nodejs && adduser -S nestjs -u 1001
 COPY package.json ./
 RUN npm install --prod --no-frozen-lockfile --ignore-scripts
 
-# Copy built application and Prisma files
+# Copy built application and shared-database
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/shared-database ./shared-database
 
 # Create symlink for @prisma/client to resolve at runtime
 # This allows Node.js to find the Prisma client when importing @prisma/client
-# Remove any existing @prisma/client (from npm install) and create symlink to our generated client
+# Link to the shared-database generated client
 RUN rm -rf node_modules/@prisma/client && \
     mkdir -p node_modules/@prisma && \
-    ln -sf ../../prisma/generated node_modules/@prisma/client
+    ln -sf ../../shared-database/prisma/generated/client node_modules/@prisma/client
 
 # Change ownership
 RUN chown -R nestjs:nodejs /app

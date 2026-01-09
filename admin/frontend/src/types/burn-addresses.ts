@@ -23,7 +23,7 @@ export interface BurnWallet {
 export interface AddBurnWalletRequest {
   chainId: string;
   address: string;
-  privateKey: string;
+  privateKey?: string; // Optional - only for validation. Actual key must be in env vars
 }
 
 export interface AddBurnWalletResponse {

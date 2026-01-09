@@ -14,6 +14,7 @@ import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import type { Response } from 'express';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
+import { PERMISSIONS } from 'src/permissions/permission-registry';
 
 @Controller('audit-logs')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
@@ -24,7 +25,7 @@ export class AuditLogsController {
   ) { }
 
   @Get(':staffId/export')
-  @Permissions('audit.export')
+  @Permissions(PERMISSIONS.AUDIT_EXPORT)
   async exportAuditLogs(
     @Param('staffId') staffId: string,
     @Query('format') format: ExportFormat = 'excel',

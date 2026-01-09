@@ -3,7 +3,9 @@
 import { Database } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AuditLogMetadata } from "@/types/staff";
+
+// Type for audit log metadata
+type AuditLogMetadata = Record<string, any>;
 
 export function MetadataTab({ metadata }: { metadata: AuditLogMetadata }) {
   return (

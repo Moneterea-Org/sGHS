@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 interface BlockchainSettingsPageClientProps {
-  initialSettings: BlockchainSettings;
+  initialSettings: BlockchainSettings | null;
 }
 
 export function BlockchainSettingsPageClient({
@@ -17,7 +17,7 @@ export function BlockchainSettingsPageClient({
     data: settings,
     isLoading,
     error,
-  } = useBlockchainSettings(initialSettings);
+  } = useBlockchainSettings(initialSettings ?? undefined);
 
   if (isLoading && !settings) {
     return (

@@ -10,7 +10,7 @@ import {
 export const burnAddressesService = {
   // Get all burn addresses (public addresses for users)
   getBurnAddresses: async (): Promise<BurnAddressesResponse> => {
-    const { data } = await api.get<any>("/staff/redemptions/burn-addresses");
+    const { data } = await api.get<any>("/staff/blockchain-config/burn-wallets");
     
     // Normalize response - API might return array or object
     if (Array.isArray(data)) {
@@ -44,16 +44,16 @@ export const burnAddressesService = {
   // Add a new burn wallet (staff only)
   addBurnWallet: async (request: AddBurnWalletRequest): Promise<AddBurnWalletResponse> => {
     const { data } = await api.post<AddBurnWalletResponse>(
-      "/staff/redemptions/burn-wallets/add",
+      "/staff/blockchain-config/burn-wallets/add",
       request
     );
     return data;
   },
 
   // Deactivate a burn wallet
-  deactivateBurnWallet: async (walletId: string): Promise<DeactivateBurnWalletResponse> => {
+  deactivateBurnWallet: async (walletId: string, action?: "activate" | "deactivate"): Promise<DeactivateBurnWalletResponse> => {
     const { data } = await api.post<DeactivateBurnWalletResponse>(
-      `/staff/redemptions/burn-wallets/${walletId}/toggle-status`
+      `/staff/blockchain-config/burn-wallets/${walletId}/toggle-status`
     );
     return data;
   },
@@ -61,7 +61,7 @@ export const burnAddressesService = {
   // Get burn wallet balance
   getBurnWalletBalance: async (walletId: string): Promise<BurnWalletBalance> => {
     const { data } = await api.get<BurnWalletBalance>(
-      `/staff/redemptions/staff/burn-wallets/${walletId}/balance`
+      `/staff/blockchain-config/burn-wallets/${walletId}/balance`
     );
     return data;
   },

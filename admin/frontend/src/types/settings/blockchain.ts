@@ -1,12 +1,15 @@
 export interface SmartContractAddress {
+  id?: string;
   chainId: string;
   chainName: string;
   contractAddress: string;
+  abi: Record<string, unknown> | unknown[];
   isTestnet: boolean;
   isActive: boolean;
 }
 
 export interface TokenConfig {
+  id?: string;
   symbol: string;
   name: string;
   decimals: number;
@@ -15,6 +18,7 @@ export interface TokenConfig {
 }
 
 export interface ChainConfig {
+  id?: string;
   chainId: string;
   chainIdHex: string;
   name: string;
@@ -44,9 +48,9 @@ export interface BlockchainSettings {
 }
 
 export interface UpdateBlockchainSettingsDto {
-  smartContracts?: Partial<SmartContractAddress>[];
-  tokens?: Partial<TokenConfig>[];
-  chains?: Partial<ChainConfig>[];
+  smartContracts?: SmartContractAddress[];
+  tokens?: TokenConfig[];
+  chains?: ChainConfig[];
   defaultChain?: string;
 }
 

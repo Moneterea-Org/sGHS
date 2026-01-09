@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { AddFiatAccountForm } from "./add-fiat-account-form";
 import { BankDetailsCard } from "./bank-details-card";
+import { VerifyFiatAccountDialog } from "./verify-fiat-account-dialog";
 import { type CreateFiatAccountFormData } from "./schema";
 import { useMutation } from "@tanstack/react-query";
 import api from "@/lib/axios";
@@ -40,6 +41,9 @@ export function FiatAccountsPageClient({
     width: 0,
     height: 0,
   });
+  const [verifyDialogOpen, setVerifyDialogOpen] = useState(false);
+  const [pendingAccountId, setPendingAccountId] = useState<string | null>(null);
+  const [pendingAccountType, setPendingAccountType] = useState<"BANK" | "MOMO">("BANK");
 
   useEffect(() => {
     // Set window size for confetti
@@ -68,18 +72,32 @@ export function FiatAccountsPageClient({
         label: data.label,
         description: data.description,
       };
-      
+
       console.log("Submitting fiat account:", payload);
-      
+
       const response = await api.post("/fiat-accounts", payload);
       return { ...response.data, accountType: data.type };
     },
     onSuccess: (data) => {
-      toast.success("Fiat account added successfully!");
-      const depositRoute = data.accountType === "BANK" ? "bank" : "mobile-money";
-      setTimeout(() => {
-        router.push(`/platform/deposit/${depositRoute}`);
-      }, 1500);
+      // Show custom message if provided, otherwise default
+      const message = data.message || "Fiat account added successfully!";
+      toast.success(message);
+
+      // Extract account ID from response (handles both response formats)
+      const accountId = data.account?.id || data.id;
+
+      if (accountId) {
+        // Show verification dialog
+        setPendingAccountId(accountId);
+        setPendingAccountType(data.accountType);
+        setVerifyDialogOpen(true);
+      } else {
+        // Fallback: redirect if no account ID (shouldn't happen)
+        const depositRoute = data.accountType === "BANK" ? "bank" : "mobile-money";
+        setTimeout(() => {
+          router.push(`/platform/deposit/${depositRoute}`);
+        }, 1500);
+      }
     },
     onError: (error: any) => {
       const message =
@@ -89,8 +107,42 @@ export function FiatAccountsPageClient({
     },
   });
 
+  // Verify fiat account mutation
+  const verifyFiatAccountMutation = useMutation({
+    mutationFn: async ({
+      accountId,
+      code,
+    }: {
+      accountId: string;
+      code: string;
+    }) => {
+      const response = await api.post(`/fiat-accounts/verify/${accountId}`, {
+        verificationCode: code,
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      toast.success("Account verified successfully!");
+      setVerifyDialogOpen(false);
+
+      // Redirect after verification
+      const depositRoute = pendingAccountType === "BANK" ? "bank" : "mobile-money";
+      setTimeout(() => {
+        router.push(`/platform/deposit/${depositRoute}`);
+      }, 1000);
+    },
+    onError: (error: any) => {
+      // Error is handled in the dialog component
+      throw error;
+    },
+  });
+
   const handleAddAccount = async (data: CreateFiatAccountFormData) => {
     await createFiatAccountMutation.mutateAsync(data);
+  };
+
+  const handleVerifyAccount = async (accountId: string, code: string) => {
+    await verifyFiatAccountMutation.mutateAsync({ accountId, code });
   };
 
   const handleProviderChange = (provider: string, type: string) => {
@@ -230,6 +282,16 @@ export function FiatAccountsPageClient({
             </div>
           </div>
         )}
+
+        {/* Verification Dialog */}
+        <VerifyFiatAccountDialog
+          open={verifyDialogOpen}
+          onOpenChange={setVerifyDialogOpen}
+          accountId={pendingAccountId}
+          accountType={pendingAccountType}
+          onVerify={handleVerifyAccount}
+          isVerifying={verifyFiatAccountMutation.isPending}
+        />
       </div>
     </div>
   );

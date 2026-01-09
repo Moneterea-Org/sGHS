@@ -144,13 +144,11 @@ export function TierCard({ tier, initialTierDetails }: TierCardProps) {
                 <div className="text-xs text-muted-foreground mb-1">Single Mint</div>
                 <div className="text-lg font-semibold">
                   GH₵{(tierDetails.singleMint ?? 0).toLocaleString()}
-                  GH₵{(tierDetails.singleMint ?? 0).toLocaleString()}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground mb-1">Daily Mint</div>
                 <div className="text-lg font-semibold">
-                  GH₵{(tierDetails.dailyMint ?? 0).toLocaleString()}
                   GH₵{(tierDetails.dailyMint ?? 0).toLocaleString()}
                 </div>
               </div>
@@ -174,13 +172,11 @@ export function TierCard({ tier, initialTierDetails }: TierCardProps) {
                 <div className="text-xs text-muted-foreground mb-1">Single Redemption</div>
                 <div className="text-lg font-semibold">
                   GH₵{(tierDetails.singleRedemption ?? 0).toLocaleString()}
-                  GH₵{(tierDetails.singleRedemption ?? 0).toLocaleString()}
                 </div>
               </div>
               <div>
                 <div className="text-xs text-muted-foreground mb-1">Daily Redemption</div>
                 <div className="text-lg font-semibold">
-                  GH₵{(tierDetails.dailyRedemption ?? 0).toLocaleString()}
                   GH₵{(tierDetails.dailyRedemption ?? 0).toLocaleString()}
                 </div>
               </div>

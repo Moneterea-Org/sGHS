@@ -22,8 +22,8 @@ import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import { CurrentStaffId } from 'src/sucurity-guards/guards/decorators/current-staff.decorator';
 import express from 'express';
-import { AddBurnWalletDto } from './dto/burn-wallet.dto';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
+import { PERMISSIONS } from 'src/permissions/permission-registry';
 
 @ApiTags('Admin - Redemptions')
 @Controller('staff/redemptions')
@@ -33,7 +33,7 @@ export class AdminRedeemController {
   constructor(private readonly redeemService: RedeemService) {}
 
   @Get('pending')
-  @Permissions('read_redeemments')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
   @ApiOperation({ summary: 'Get all pending redemptions' })
   @ApiResponse({ status: 200, description: 'Pending redemptions retrieved' })
   @ApiQuery({ name: 'limit', required: false, type: Number })
@@ -45,57 +45,9 @@ export class AdminRedeemController {
     return this.redeemService.getPendingRedemptions({ limit, offset });
   }
 
-  // Get all burn wallets
-  @Get('burn-addresses')
-  @Permissions('read_burn_wallets')
-  @ApiOperation({ summary: 'Get all burn wallets' })
-  @ApiResponse({ status: 200, description: 'Burn wallets retrieved' })
-  async getBurnWallets() {
-    return this.redeemService.getBurnWalletAddresses();
-  }
-
-  // Add a burn wallet to accept redemptions
-  @Post('burn-wallets/add')
-  @Permissions('add_burn_wallets')
-  @ApiOperation({ summary: 'Add new burn wallet for a chain' })
-  @ApiResponse({ status: 201, description: 'Burn wallet added successfully' })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid data or wallet already exists',
-  })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['chainId', 'address', 'privateKey'],
-      properties: {
-        chainId: {
-          type: 'string',
-          example: '42161',
-          description: 'Chain ID (e.g., 1 for Ethereum, 42161 for Arbitrum)',
-        },
-        address: {
-          type: 'string',
-          example: '0x1234567890123456789012345678901234567890',
-          description: 'Burn wallet address',
-        },
-        privateKey: {
-          type: 'string',
-          example: '0xabcdef...',
-          description: 'Private key for the burn wallet (will be encrypted)',
-        },
-      },
-    },
-  })
-  async addBurnWallet(
-    @CurrentStaffId() staffId: string,
-    @Body() body: AddBurnWalletDto,
-    @Req() request: express.Request,
-  ) {
-    return this.redeemService.addBurnWallet(body, staffId, request);
-  }
 
   @Post('fees/create')
-  @Permissions('manage_fees')
+  @Permissions(PERMISSIONS.MANAGE_FEES)
   @ApiOperation({ summary: 'Create fee structure' })
   async createFeeStructure(
     @CurrentStaffId() staffId: string,
@@ -111,7 +63,7 @@ export class AdminRedeemController {
   }
 
   @Get('fees')
-  @Permissions('read_fees')
+  @Permissions(PERMISSIONS.READ_FEES)
   @ApiOperation({ summary: 'Get all fee structures' })
   async getFeeStructures() {
     return this.redeemService.getAllFeeStructures();
@@ -119,48 +71,15 @@ export class AdminRedeemController {
 
   // Get fee structure by ID
   @Get('fees/:id')
-  @Permissions('read_fees')
+  @Permissions(PERMISSIONS.READ_FEES)
   @ApiOperation({ summary: 'Get fee structure by ID' })
   async getFeeStructureById(@Param('id') id: string) {
     return this.redeemService.getFeeStructureById(id);
   }
 
-  // Deactivate a burn wallet
-  @Post('burn-wallets/:walletId/toggle-status')
-  @Permissions('toggle_burn_wallets')
-  @ApiOperation({ summary: 'Toggle burn wallet status' })
-  @ApiResponse({ status: 200, description: 'Burn wallet status toggled' })
-  @ApiParam({
-    name: 'walletId',
-    description: 'ID of the burn wallet to toggle status',
-  })
-  async toggleBurnWalletStatus(
-    @Param('walletId') walletId: string,
-    @CurrentStaffId() staffId: string,
-    @Req() request: express.Request,
-  ) {
-    return this.redeemService.toggleBurnWalletStatus(
-      walletId,
-      staffId,
-      request,
-    );
-  }
-
-  // Get burn wallet balance
-  @Get('burn-wallets/:walletId/balance')
-  @Permissions('read_burn_wallets')
-  @ApiOperation({ summary: 'Get burn wallet balance' })
-  @ApiResponse({ status: 200, description: 'Burn wallet balance retrieved' })
-  @ApiParam({
-    name: 'walletId',
-    description: 'ID of the burn wallet to check balance',
-  })
-  async getBurnWalletBalance(@Param('walletId') walletId: string) {
-    return this.redeemService.checkBurnWalletBalance(walletId);
-  }
 
   @Post(':id/confirm')
-  @Permissions('confirm_redeemments')
+  @Permissions(PERMISSIONS.CONFIRM_REDEMPTIONS)
   @ApiOperation({
     summary: 'Confirm redemption and burn sGHS',
     description: 'Admin confirms sGHS received and burns it on blockchain',
@@ -191,7 +110,7 @@ export class AdminRedeemController {
   }
 
   @Post(':id/complete')
-  @Permissions('complete_redeemments')
+  @Permissions(PERMISSIONS.COMPLETE_REDEMPTIONS)
   @ApiOperation({
     summary: 'Mark redemption as completed',
     description:
@@ -224,7 +143,7 @@ export class AdminRedeemController {
   }
 
   @Get(':id')
-  @Permissions('read_redeemments')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
   @ApiOperation({ summary: 'Get redemption details' })
   @ApiResponse({ status: 200, description: 'Redemption details retrieved' })
   @ApiParam({ name: 'id', description: 'Redemption ID' })

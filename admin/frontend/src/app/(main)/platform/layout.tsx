@@ -27,6 +27,7 @@ import {
 import { LayoutControls } from "./_components/sidebar/layout-controls";
 import { SearchDialog } from "./_components/sidebar/search-dialog";
 import { ThemeSwitcher } from "./_components/sidebar/theme-switcher";
+import { InactivityWarningWrapper } from "./_components/inactivity-warning-wrapper";
 
 export default async function Layout({
   children,
@@ -121,6 +122,7 @@ export default async function Layout({
         </header>
         <div className="h-full p-4 md:p-6">{children}</div>
       </SidebarInset>
+      <InactivityWarningWrapper />
     </SidebarProvider>
     </>
   );

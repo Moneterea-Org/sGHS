@@ -20,6 +20,7 @@ import { usersListItemDto, UsersResponseDto } from './dto/users.dto';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
+import { PERMISSIONS } from 'src/permissions/permission-registry';
 import { ClientService } from './client.service';
 
 @ApiTags('clients')
@@ -34,7 +35,7 @@ export class ClientController {
   // GET /staff/clients
   @Get()
   @UseGuards(SessionAuthGuard, PermissionsGuard)
-  @Permissions('client.read')
+  @Permissions(PERMISSIONS.CLIENT_READ)
   @ApiOperation({ summary: 'Get all clients' })
   @ApiResponse({
     status: 200,
@@ -55,7 +56,7 @@ export class ClientController {
   // PATCH /staff/clients/:clientId/activate
   @Patch(':clientId/activate')
   @UseGuards(SessionAuthGuard, PermissionsGuard)
-  @Permissions('client.activate')
+  @Permissions(PERMISSIONS.CLIENT_ACTIVATE)
   @ApiOperation({ summary: 'Activate user by ID' })
   @ApiResponse({
     status: 200,
@@ -88,7 +89,7 @@ export class ClientController {
   // PATCH /staff/clients/:clientId/deactivate
   @Patch(':clientId/deactivate')
   @UseGuards(SessionAuthGuard, PermissionsGuard)
-  @Permissions('client.deactivate')
+  @Permissions(PERMISSIONS.CLIENT_DEACTIVATE)
   @HttpCode(204)
   @ApiOperation({ summary: 'Deactivate user by ID' })
   @ApiResponse({
@@ -122,7 +123,7 @@ export class ClientController {
   // IMPORTANT: This MUST come LAST because :clientId catches everything
   @Get(':clientId')
   @UseGuards(SessionAuthGuard, PermissionsGuard)
-  @Permissions('client.read_one')
+  @Permissions(PERMISSIONS.CLIENT_READ_ONE)
   @ApiOperation({ summary: 'Get client by ID' })
   @ApiResponse({
     status: 200,

@@ -26,7 +26,18 @@ interface StatisticsCardsProps {
 }
 
 export function KYCStatisticsCards({ data }: StatisticsCardsProps) {
-  const { summary } = data;
+  // Add fallback for missing summary
+  const summary = data?.summary || {
+    totalApplications: 0,
+    individualKyc: 0,
+    businessKyc: 0,
+    pending: 0,
+    inProgress: 0,
+    verified: 0,
+    rejected: 0,
+    averageProcessingTime: "0 days",
+    complianceRate: 0,
+  };
 
   const cards = [
     {

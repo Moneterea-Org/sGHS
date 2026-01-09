@@ -69,7 +69,8 @@ export function useFailedVerifications(initialData?: FailedVerification[]) {
 // Get KYC details by KYC record ID (verificationId)
 export function useKycDetails(
   verificationId: string | null,
-  initialData?: KycDetails
+  initialData?: KycDetails,
+  type?: "INDIVIDUAL" | "BUSINESS"
 ) {
   return useQuery<KycDetails>({
     queryKey: kycQueryKeys.details(verificationId || ""),
@@ -77,7 +78,9 @@ export function useKycDetails(
       if (!verificationId) {
         throw new Error("KYC record ID is required");
       }
-      return await kycService.getKycDetailsById(verificationId);
+      // Use type from initialData if not provided
+      const kycType = type || initialData?.type;
+      return await kycService.getKycDetailsById(verificationId, kycType);
     },
     enabled: !!verificationId,
     initialData,
@@ -94,10 +97,12 @@ export function useApproveRejectKyc() {
     mutationFn: ({
       verificationId,
       decision,
+      type,
     }: {
       verificationId: string;
       decision: ApproveRejectKycDto;
-    }) => kycService.approveRejectKyc(verificationId, decision),
+      type?: "INDIVIDUAL" | "BUSINESS";
+    }) => kycService.approveRejectKyc(verificationId, decision, type),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: kycQueryKeys.details(variables.verificationId) });
       queryClient.invalidateQueries({ queryKey: kycQueryKeys.list() });
@@ -127,13 +132,15 @@ export function useReviewStep() {
       status,
       reason,
       notes,
+      type,
     }: {
       verificationId: string;
       step: string;
       status: "COMPLETED" | "FAILED" | "IN_PROGRESS";
       reason?: string;
       notes?: string;
-    }) => kycService.reviewStep(verificationId, step, status, reason, notes),
+      type?: "INDIVIDUAL" | "BUSINESS";
+    }) => kycService.reviewStep(verificationId, step, status, reason, notes, type),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: kycQueryKeys.details(variables.verificationId) });
       queryClient.invalidateQueries({ queryKey: kycQueryKeys.overview() });

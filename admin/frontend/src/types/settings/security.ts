@@ -1,57 +1,124 @@
-export interface SecuritySettings {
-  // JWT Configuration
-  jwt: {
-    secret: string; // Masked in UI
-    accessExpiry: string; // e.g., "15m", "30m"
-    refreshExpiry: string; // e.g., "7d", "1d"
-  };
+/**
+ * Security Policy Types
+ * Aligned with backend SecurityPolicy model
+ */
+
+export type SecurityPolicyType = "SUPER_ADMIN" | "NORMAL_STAFF";
+
+export interface SecurityPolicy {
+  id: string;
+  type: SecurityPolicyType;
+
+  // MFA
+  mfaRequired: boolean;
+  requireHardwareKey: boolean;
+
+  // IP Restrictions
+  ipWhitelistEnabled: boolean;
+  allowedIPs: string[];
+
+  // Geographic Restrictions
+  geoRestrictionEnabled: boolean;
+  allowedCountries: string[];
+  blockVPNs: boolean;
+
+  // Session Management
+  maxSessionDuration: number; // in milliseconds
+  idleTimeout: number; // in milliseconds
+  maxConcurrentSessions: number;
+
+  // Security
+  requireReauthForCritical: boolean;
+  reauthValidityWindow: number; // in milliseconds
+
+  // Proxies & VPN
+  trustedProxies: string[];
+  vpnCheckEnabled: boolean;
 
   // Password Policies
-  password: {
-    maxFailedAttempts: number;
-    lockoutDuration: number; // in minutes
-    minLength: number;
-    requireUppercase: boolean;
-    requireLowercase: boolean;
-    requireNumbers: boolean;
-    requireSpecialChars: boolean;
-    expiryDays: number | null; // null = no expiry
-  };
+  maxFailedLoginAttempts: number;
+  accountLockDurationMinutes: number; // in minutes (max 1440)
+  autoUnlockAfterLockout: boolean;
+  notifyOnAccountLockout: boolean;
+  minPasswordLength: number; // 6-32
+  passwordExpiryDays: number; // 0 = no expiry
+  requireUppercase: boolean;
+  requireLowercase: boolean;
+  requireNumber: boolean;
+  requireSpecialChar: boolean;
 
-  // MFA Configuration
-  mfa: {
-    encryptionKey: string; // Masked in UI
-    backupCodePepper: string; // Masked in UI
-    requiredForSuperAdmin: boolean;
-    requiredForStaff: boolean;
-    requireHardwareKey: boolean;
-  };
+  // Business Hours (Normal Staff only)
+  businessHoursOnly?: boolean;
+  allowedHoursStart?: number | null; // 0-23
+  allowedHoursEnd?: number | null; // 0-23
+  allowedDays?: number[]; // 1-7 (Monday-Sunday)
+  timezone?: string | null;
 
-  // API Key Encryption
-  apiKey: {
-    encryptionKey: string; // Masked in UI
+  // Metadata
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+  creator?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
   };
+}
 
-  // IP Validation
-  ipValidation: {
-    enabled: boolean;
-  };
+export interface SecuritySettings {
+  superAdmin: SecurityPolicy;
+  normalStaff: SecurityPolicy;
+}
 
-  // Account Lockout
-  accountLockout: {
-    maxFailedAttempts: number;
-    lockoutDuration: number; // in minutes
-    autoUnlock: boolean;
-    notifySecurityTeam: boolean;
-  };
+export interface UpdateSecurityPolicyDto {
+  // MFA
+  mfaRequired?: boolean;
+  requireHardwareKey?: boolean;
+
+  // IP Restrictions
+  ipWhitelistEnabled?: boolean;
+  allowedIPs?: string[];
+
+  // Geographic Restrictions
+  geoRestrictionEnabled?: boolean;
+  allowedCountries?: string[];
+  blockVPNs?: boolean;
+
+  // Session Management
+  maxSessionDuration?: number; // in milliseconds
+  idleTimeout?: number; // in milliseconds
+  maxConcurrentSessions?: number;
+
+  // Security
+  requireReauthForCritical?: boolean;
+  reauthValidityWindow?: number; // in milliseconds
+
+  // Proxies & VPN
+  trustedProxies?: string[];
+  vpnCheckEnabled?: boolean;
+
+  // Password Policies
+  maxFailedLoginAttempts?: number;
+  accountLockDurationMinutes?: number;
+  autoUnlockAfterLockout?: boolean;
+  notifyOnAccountLockout?: boolean;
+  minPasswordLength?: number;
+  passwordExpiryDays?: number;
+  requireUppercase?: boolean;
+  requireLowercase?: boolean;
+  requireNumber?: boolean;
+  requireSpecialChar?: boolean;
+
+  // Business Hours (Normal Staff only)
+  businessHoursOnly?: boolean;
+  allowedHoursStart?: number | null;
+  allowedHoursEnd?: number | null;
+  allowedDays?: number[];
+  timezone?: string | null;
 }
 
 export interface UpdateSecuritySettingsDto {
-  jwt?: Partial<SecuritySettings["jwt"]>;
-  password?: Partial<SecuritySettings["password"]>;
-  mfa?: Partial<SecuritySettings["mfa"]>;
-  apiKey?: Partial<SecuritySettings["apiKey"]>;
-  ipValidation?: Partial<SecuritySettings["ipValidation"]>;
-  accountLockout?: Partial<SecuritySettings["accountLockout"]>;
+  superAdmin?: Partial<UpdateSecurityPolicyDto>;
+  normalStaff?: Partial<UpdateSecurityPolicyDto>;
 }
-

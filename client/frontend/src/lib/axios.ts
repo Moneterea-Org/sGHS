@@ -11,13 +11,10 @@ interface ApiErrorResponse {
 // 'withCredentials: true' is CRITICAL: it ensures the HttpOnly session cookie
 // ('_sghs_userId') is sent with every request and received with the response.
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
+  baseURL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:40003/api',
+  headers: { "Content-Type": "application/json" },
   withCredentials: true,
 });
-
 // Flag to track if we're currently refreshing to prevent infinite loops
 let isRefreshing = false;
 // Queue to store failed requests while refreshing

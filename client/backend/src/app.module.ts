@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { PrismaModule } from './prisma/prisma.module';
 import { MailModule } from './mail/mail.module';
 import { DocumentsModule } from './documents/documents.module';
@@ -15,6 +16,7 @@ import { LimitsModule } from './limits/limits.module';
 import { RedeemModule } from './transactions/redeem/redeem.module';
 import { WalletModule } from './accounts/wallet/wallet.module';
 import { TokenTransactionModule } from './transactions/token-transactions/token-transactions.module';
+import { BlockchainConfigModule } from './blockchain-config/blockchain-config.module';
 
 @Module({
   imports: [
@@ -24,8 +26,12 @@ import { TokenTransactionModule } from './transactions/token-transactions/token-
       envFilePath: '.env',
     }),
 
+    // Event emitter for event-driven architecture
+    EventEmitterModule.forRoot(),
+
     // Application modules
     PrismaModule,
+    BlockchainConfigModule,
     MailModule,
     DocumentsModule,
     AuthModule,

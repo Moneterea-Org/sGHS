@@ -29,17 +29,6 @@ const settingsCards: SettingsCard[] = [{
   badgeVariant: "default",
   isComingSoon: false,
   isDisabled: false
-},{
-  id: "Burn Addresses",
-  title: "Burn Addresses",
-  description: "Manage our burn addresses for redeeming. These are the addresses that will be used to burn the tokens when redeeming.",
-  icon: Wallet,
-  href: "/platform/management/redeem/burn-addresses",
-  badge: "Active",
-  badgeVariant: "default",
-  isNew: true,
-  isComingSoon: false,
-  isDisabled: false
 }];
 interface SettingsCardsProps {
   className?: string;

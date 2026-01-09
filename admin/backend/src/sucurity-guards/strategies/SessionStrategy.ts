@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Request } from 'express';
@@ -13,6 +17,7 @@ import {
   UserSessionData,
   SessionData,
   SuspiciousActivityMetadata,
+  SecurityViolationMetadata,
 } from 'src/@types/strategy';
 
 import { Strategy } from 'passport-custom';
@@ -30,13 +35,83 @@ import { Strategy } from 'passport-custom';
  */
 
 @Injectable()
-export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
-  // Session configuration
-  private readonly SESSION_DURATION = 60 * 60 * 1000; // 1 hour
-  private readonly ABSOLUTE_TIMEOUT = 12 * 60 * 60 * 1000; // 12 hours max
+export class SessionStrategy
+  extends PassportStrategy(Strategy, 'session')
+  implements OnModuleInit
+{
+  // Default session configuration (fallback if policy not found)
+  private readonly DEFAULT_SESSION_DURATION = 15 * 60 * 1000; // 15 minutes
+  private readonly DEFAULT_IDLE_TIMEOUT = 12 * 60 * 60 * 1000; // 12 hours
 
   constructor(private readonly prisma: PrismaService) {
     super();
+  }
+
+  async onModuleInit(): Promise<void> {
+    // No initialization needed - we load policies dynamically per request
+  }
+
+  /**
+   * Get security policy for a staff member based on their role
+   */
+  private async getSecurityPolicyForStaff(staffId: string): Promise<{
+    maxSessionDuration: number;
+    idleTimeout: number;
+  }> {
+    try {
+      // Get staff with role to determine policy type
+      const staff = await this.prisma.staff.findUnique({
+        where: { id: staffId },
+        include: {
+          role: {
+            select: {
+              name: true,
+              type: true,
+            },
+          },
+        },
+      });
+
+      if (!staff || !staff.role) {
+        // Default to NORMAL_STAFF policy if role not found
+        return {
+          maxSessionDuration: this.DEFAULT_SESSION_DURATION,
+          idleTimeout: this.DEFAULT_IDLE_TIMEOUT,
+        };
+      }
+
+      // Determine if staff is Super Admin
+      const isSuperAdmin =
+        staff.role.name === 'Super Administrator' &&
+        staff.role.type === 'System';
+
+      const policyType = isSuperAdmin ? 'SUPER_ADMIN' : 'NORMAL_STAFF';
+
+      // Load the appropriate security policy
+      const securityPolicy = await this.prisma.securityPolicy.findUnique({
+        where: { type: policyType },
+      });
+
+      if (!securityPolicy) {
+        // Return defaults if policy not found
+        return {
+          maxSessionDuration: this.DEFAULT_SESSION_DURATION,
+          idleTimeout: this.DEFAULT_IDLE_TIMEOUT,
+        };
+      }
+
+      return {
+        maxSessionDuration: securityPolicy.maxSessionDuration,
+        idleTimeout: securityPolicy.idleTimeout,
+      };
+    } catch (error) {
+      console.error('Failed to load security policy for staff:', error);
+      // Return defaults on error
+      return {
+        maxSessionDuration: this.DEFAULT_SESSION_DURATION,
+        idleTimeout: this.DEFAULT_IDLE_TIMEOUT,
+      };
+    }
   }
 
   /**
@@ -51,6 +126,7 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     const _sghs_staffId = this.extractSessionFromRequest(request);
 
     if (!_sghs_staffId) {
+      console.error('Session validation failed: No session ID in cookie');
       throw new UnauthorizedException('No session found');
     }
 
@@ -58,14 +134,33 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     const session = await this.getSession(_sghs_staffId);
 
     if (!session) {
+      console.error(
+        `Session validation failed: Session not found in database for ID: ${_sghs_staffId}`,
+      );
       throw new UnauthorizedException('Invalid session');
     }
 
-    // Validate session integrity
-    await this.validateSession(session, request);
+    // Load security policy for this staff member
+    const securityPolicy = await this.getSecurityPolicyForStaff(
+      session.staffId,
+    );
+
+    // Validate session integrity (includes idle timeout check)
+    try {
+      await this.validateSession(session, request, securityPolicy);
+    } catch (error) {
+      console.error('Session validation error:', {
+        sessionId: _sghs_staffId,
+        staffId: session.staffId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
 
     // Extend session on activity (do this AFTER validation passes)
-    await this.extendSession(_sghs_staffId);
+    await this.extendSession(_sghs_staffId, securityPolicy.maxSessionDuration);
+
+    console.log('🔍 session:', session);
 
     // Return user data (available as req.user)
     return {
@@ -106,6 +201,7 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
   private async validateSession(
     session: SessionData,
     request: Request,
+    securityPolicy: { maxSessionDuration: number; idleTimeout: number },
   ): Promise<void> {
     const currentTime = new Date();
     const requestIp = this.normalizeIp(request.ip || 'unknown');
@@ -113,15 +209,75 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
 
     // Check 1: Session inactive (check this FIRST before expiry)
     if (!session.isActive) {
-      throw new UnauthorizedException('Session has been terminated');
+      throw new UnauthorizedException(
+        'Session has been terminated. Please log in again.',
+      );
+    }
+
+    // Check 1.5: Idle timeout (check BEFORE session expiry to ensure it takes precedence)
+    // IMPORTANT: This must happen before any other time-based checks
+    const lastActivity = session.lastActivityAt || session.createdAt;
+    const inactivityDuration = currentTime.getTime() - lastActivity.getTime();
+
+    console.log('🔍 Idle timeout check (early):', {
+      sessionId: session.id,
+      lastActivity: lastActivity.toISOString(),
+      currentTime: currentTime.toISOString(),
+      inactivityDurationMs: inactivityDuration,
+      inactivityDurationMinutes: Math.round(inactivityDuration / 60000),
+      inactivityDurationSeconds: Math.round(inactivityDuration / 1000),
+      idleTimeoutMs: securityPolicy.idleTimeout,
+      idleTimeoutMinutes: Math.round(securityPolicy.idleTimeout / 60000),
+      idleTimeoutSeconds: Math.round(securityPolicy.idleTimeout / 1000),
+      isExpired: inactivityDuration > securityPolicy.idleTimeout,
+    });
+
+    if (inactivityDuration > securityPolicy.idleTimeout) {
+      console.log(
+        '❌ Session expired due to inactivity, invalidating session...',
+      );
+      await this.invalidateSession(session.id);
+      throw new UnauthorizedException(
+        'Session expired due to inactivity. Please log in again.',
+      );
+    }
+
+    // Check 1.5: Device fingerprint validation (if enabled and fingerprint exists)
+    const deviceFingerprintValidationEnabled =
+      process.env.ENABLE_DEVICE_FINGERPRINT_VALIDATION === 'true';
+    if (deviceFingerprintValidationEnabled && session.deviceFingerprint) {
+      const requestFingerprint = createDeviceFingerprint(request);
+      if (session.deviceFingerprint !== requestFingerprint) {
+        await this.logSuspiciousActivity(
+          session.staffId,
+          session.id,
+          'Device fingerprint mismatch',
+          {
+            original: session.deviceFingerprint,
+            current: requestFingerprint,
+            currentIp: requestIp,
+          },
+        );
+        // Block on device fingerprint mismatch for enhanced security
+        await this.handleSuspiciousActivity(
+          session,
+          requestIp,
+          'Device fingerprint mismatch',
+        );
+        throw new UnauthorizedException(
+          'Session security violation detected. Please log in again.',
+        );
+      }
     }
 
     // Check 2: Session expired (with grace period to avoid race conditions)
-    // const expiryWithGrace = new Date(session.expiresAt.getTime() + 5000); // 5 second grace
-    // if (expiryWithGrace < currentTime) {
-    //   await this.invalidateSession(session.id);
-    //   throw new UnauthorizedException('Session expired');
-    // }
+    // BUT: Check idle timeout FIRST before checking session expiry
+    // This ensures idle timeout takes precedence over session duration
+    const expiryWithGrace = new Date(session.expiresAt.getTime() + 5000); // 5 second grace
+    if (expiryWithGrace < currentTime) {
+      await this.invalidateSession(session.id);
+      throw new UnauthorizedException('Session expired. Please log in again.');
+    }
 
     // Check 3: Staff still exists and is active
     const staff = await this.prisma.staff.findUnique({
@@ -135,68 +291,91 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     });
 
     if (!staff || staff.deactivatedAt) {
-      // await this.invalidateSession(session.id);
+      await this.invalidateSession(session.id);
       throw new UnauthorizedException('Staff account not found');
     }
 
     if (staff.status !== 'ACTIVE') {
-      // await this.invalidateSession(session.id);
+      await this.invalidateSession(session.id);
+      console.error(
+        `Session validation failed: Staff ${session.staffId} has status ${staff.status}, expected ACTIVE`,
+      );
       throw new UnauthorizedException(
         `Account is ${staff.status}. Please contact support.`,
       );
     }
 
     if (staff.accountLocked) {
-      // await this.invalidateSession(session.id);
+      await this.invalidateSession(session.id);
       throw new UnauthorizedException(
         'Account is locked. Please contact support.',
       );
     }
 
     // Check 4: IP address validation (with normalization for proxy/load balancer)
-    // DISABLED by default - enable only if you control the network
     const normalizedSessionIp = this.normalizeIp(session.ipAddress);
-    if (
-      process.env.ENABLE_IP_VALIDATION === 'true' &&
-      normalizedSessionIp !== requestIp
-    ) {
-      // await this.handleSuspiciousActivity(
-      //   session,
-      //   requestIp,
-      //   'IP address mismatch',
-      // );
-      throw new UnauthorizedException(
-        'Session security violation detected. Please log in again.',
+    const ipValidationEnabled = process.env.ENABLE_IP_VALIDATION === 'true';
+    const ipMismatch = normalizedSessionIp !== requestIp;
+
+    if (ipMismatch) {
+      // Always log IP mismatches for security monitoring
+      await this.logSuspiciousActivity(
+        session.staffId,
+        session.id,
+        'IP address mismatch detected',
+        {
+          original: session.ipAddress,
+          current: request.ip || 'unknown',
+          currentIp: requestIp,
+        },
       );
+
+      // Block if IP validation is enabled
+      if (ipValidationEnabled) {
+        await this.handleSuspiciousActivity(
+          session,
+          requestIp,
+          'IP address mismatch',
+        );
+        throw new UnauthorizedException(
+          'Session security violation detected. Please log in again.',
+        );
+      }
     }
 
     // Check 5: User agent validation (relaxed - only major changes)
     // Don't block on minor version changes
-    const sessionUABase = this.extractUserAgentBase(session.userAgent);
-    const requestUABase = this.extractUserAgentBase(requestUserAgent);
+    // In development, disable user agent validation to avoid false positives
+    const isDevelopment = process.env.NODE_ENV !== 'production';
+    const userAgentValidationEnabled =
+      !isDevelopment && process.env.ENABLE_USER_AGENT_VALIDATION !== 'false';
 
-    if (sessionUABase !== requestUABase) {
-      // Log but don't block - could be browser update
-      await this.logSuspiciousActivity(
-        session.staffId,
-        session.id,
-        'User agent changed significantly',
-        {
-          original: session.userAgent,
-          current: requestUserAgent,
-          currentIp: requestIp,
-        },
-      );
-    }
+    if (userAgentValidationEnabled) {
+      const sessionUABase = this.extractUserAgentBase(session.userAgent);
+      const requestUABase = this.extractUserAgentBase(requestUserAgent);
 
-    // Check 6: Absolute timeout (force re-authentication after max duration)
-    const sessionCreatedAge =
-      currentTime.getTime() - session.createdAt.getTime();
-    if (sessionCreatedAge > this.ABSOLUTE_TIMEOUT) {
-      // await this.invalidateSession(session.id);
-      throw new UnauthorizedException(
-        'Session expired. Please log in again for security.',
-      );
+      if (sessionUABase !== requestUABase) {
+        // Log suspicious activity
+        await this.logSuspiciousActivity(
+          session.staffId,
+          session.id,
+          'User agent changed significantly',
+          {
+            original: session.userAgent,
+            current: requestUserAgent,
+            currentIp: requestIp,
+          },
+        );
+
+        await this.handleSuspiciousActivity(
+          session,
+          requestIp,
+          'User agent mismatch',
+        );
+        throw new UnauthorizedException(
+          'Session security violation detected. Please log in again.',
+        );
+      }
     }
   }
 
@@ -227,8 +406,11 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
   /**
    * Extend session expiration on user activity
    */
-  private async extendSession(_sghs_staffId: string): Promise<void> {
-    const newExpiry = new Date(Date.now() + this.SESSION_DURATION);
+  private async extendSession(
+    _sghs_staffId: string,
+    sessionDuration: number,
+  ): Promise<void> {
+    const newExpiry = new Date(Date.now() + sessionDuration);
     const now = new Date();
 
     try {
@@ -236,8 +418,15 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
         where: { id: _sghs_staffId },
         data: {
           expiresAt: newExpiry,
-          lastActivityAt: now,
+          lastActivityAt: now, // Update last activity timestamp
         },
+      });
+
+      console.log('✅ Session extended:', {
+        sessionId: _sghs_staffId,
+        newExpiry: newExpiry.toISOString(),
+        lastActivityAt: now.toISOString(),
+        sessionDurationMs: sessionDuration,
       });
     } catch (error) {
       // Log but don't throw - session extension failure shouldn't break the request
@@ -248,57 +437,59 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
   /**
    * Invalidate a session (logout, security violation, etc.)
    */
-  // private async invalidateSession(_sghs_staffId: string): Promise<void> {
-  //   try {
-  //     await this.prisma.staffSession.update({
-  //       where: { id: _sghs_staffId },
-  //       data: { isActive: false },
-  //     });
-  //   } catch (error) {
-  //     console.error('Failed to invalidate session:', error);
-  //   }
-  // }
+  private async invalidateSession(_sghs_staffId: string): Promise<void> {
+    try {
+      await this.prisma.staffSession.update({
+        where: { id: _sghs_staffId },
+        data: { isActive: false },
+      });
+    } catch (error) {
+      console.error('Failed to invalidate session:', error);
+    }
+  }
 
   /**
    * Handle suspicious activity (potential session hijacking)
    */
-  // private async handleSuspiciousActivity(
-  //   session: SessionData,
-  //   suspiciousIp: string,
-  //   reason: string,
-  // ): Promise<void> {
-  //   // Invalidate the session immediately
-  //   await this.invalidateSession(session.id);
+  private async handleSuspiciousActivity(
+    session: SessionData,
+    suspiciousIp: string,
+    reason: string,
+  ): Promise<void> {
+    // Invalidate the session immediately
+    await this.invalidateSession(session.id);
 
-  //   const metadata: SecurityViolationMetadata = {
-  //     _sghs_staffId: session.id,
-  //     originalIp: session.ipAddress,
-  //     suspiciousIp,
-  //     reason,
-  //   };
+    const metadata: SecurityViolationMetadata = {
+      _sghs_staffId: session.id,
+      originalIp: session.ipAddress,
+      suspiciousIp,
+      reason,
+    };
 
-  //   // Log security event
-  //   try {
-  //     await this.prisma.auditLog.create({
-  //       data: {
-  //         userId: session.staffId,
-  //         action: AuditAction.SECURITY_VIOLATION,
-  //         description: `Session security violation: ${reason}`,
-  //         resource: AuditResource.SESSION,
-  //         resourceId: session.id,
-  //         ipAddress: suspiciousIp,
-  //         status: AuditStatus.FAILED,
-  //         severity: AuditSeverity.HIGH,
-  //         metadata: { ...metadata },
-  //       },
-  //     });
-  //   } catch (error) {
-  //     console.error('Failed to log security violation:', error);
-  //   }
+    // Log security event
+    try {
+      await this.prisma.auditLog.create({
+        data: {
+          userId: null, // This is a staff session, not a user session
+          staffId: session.staffId, // Use staffId for staff-related audit logs
+          action: AuditAction.SECURITY_VIOLATION,
+          description: `Session security violation: ${reason}`,
+          resource: AuditResource.SESSION,
+          resourceId: session.id,
+          ipAddress: suspiciousIp,
+          status: AuditStatus.FAILED,
+          severity: AuditSeverity.HIGH,
+          metadata: { ...metadata },
+        },
+      });
+    } catch (error) {
+      console.error('Failed to log security violation:', error);
+    }
 
-  //   // Notify user via email about suspicious activity
-  //   // await this.mailService.sendSecurityAlertEmail(session.userId);
-  // }
+    // Notify user via email about suspicious activity
+    // TODO: Inject MailService if email notifications are needed
+    // await this.mailService.sendSecurityAlert(...);
+  }
 
   /**
    * Log suspicious but non-critical activity

@@ -21,7 +21,7 @@ export const burnAddressesServerService = {
       .join("; ");
 
     const response = await fetch(
-      `${API_BASE_URL}/staff/redemptions/burn-addresses`,
+      `${API_BASE_URL}/staff/blockchain-config/burn-wallets`,
       {
         method: "GET",
         headers: {

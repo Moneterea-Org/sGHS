@@ -1,7 +1,13 @@
 import { cookies } from "next/headers";
 
 import { DepositFormWrapperClient } from "./_components/deposit-form-wrapper-client";
-import type { DepositMethodType, PlatformAccount, PaymentAccount, FiatAccount, UserInfo } from "./_components/schema";
+import type {
+  DepositMethodType,
+  PlatformAccount,
+  PaymentAccount,
+  FiatAccount,
+  UserInfo,
+} from "./_components/schema";
 import { getAuthUser, serverApi } from "@/middleware/auth-middleware";
 import { UserLimits } from "@/types/limits";
 import { redirect } from "next/navigation";
@@ -48,7 +54,7 @@ export default async function Page() {
 
       // Find the first bank account and map it to PlatformAccount format
       const bankAccount = paymentAccounts.find(
-        (account) => account.type === "BANK_TRANSFER"
+        (account) => account.type === "BANK_TRANSFER",
       );
 
       if (bankAccount) {
@@ -127,22 +133,25 @@ export default async function Page() {
     platformAccounts: apiFetchSuccess ? platformAccounts : [],
   };
 
-  // Construct userInfo from limits data
-  const dailyTransactionLimit = limitsData ? parseFloat(limitsData.dailyTransactionLimit || "0") : 0;
-  const monthlyTransactionLimit = limitsData ? parseFloat(limitsData.monthlyTransactionLimit || "0") : 0;
-  const dailyTransactionSpent = limitsData ? parseFloat(limitsData.dailyTransactionSpent || "0") : 0;
-  const monthlyTransactionSpent = limitsData ? parseFloat(limitsData.monthlyTransactionSpent || "0") : 0;
-
+  // Construct userInfo from limits data with proper typing
   const userInfo: UserInfo = {
     kycStatus: "verified", // TODO: Fetch from user profile if needed
-    dailyLimit: dailyTransactionLimit,
-    remainingDailyLimit: Math.max(0, dailyTransactionLimit - dailyTransactionSpent),
-    monthlyLimit: monthlyTransactionLimit,
-    remainingMonthlyLimit: Math.max(0, monthlyTransactionLimit - monthlyTransactionSpent),
+    dailyLimit: limitsData ? parseFloat(limitsData.dailyMintLimit || "0") : 0,
+    remainingDailyLimit: limitsData
+      ? parseFloat(limitsData.dailyMintRemaining?.toString() || "0")
+      : 0,
+    monthlyLimit: limitsData
+      ? parseFloat(limitsData.monthlyMintLimit || "0")
+      : 0,
+    remainingMonthlyLimit: limitsData
+      ? parseFloat(limitsData.monthlyMintRemaining?.toString() || "0")
+      : 0,
     tier: "gold", // TODO: Fetch from user profile if needed
     verificationLevel: "full", // TODO: Fetch from user profile if needed
+    minimumDeposit: limitsData
+      ? parseFloat(limitsData.minimumDeposit?.toString() || "0")
+      : 0,
   };
-
 
   // return (
   //   <div className="w-full">
@@ -165,45 +174,57 @@ export default async function Page() {
         {/* Left Card - Info */}
         <div className="lg:col-span-3 lg:sticky lg:top-24 lg:self-start lg:h-fit">
           <Card className="border-none shadow-lg">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                  <TrendingUp className="size-5 text-primary" />
-                  Deposit Info
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Bank transfer deposit information
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
-                  <div className="flex items-center gap-2 mb-2">
-                    <TrendingUp className="size-4 text-primary" />
-                    <span className="text-xs font-semibold text-primary uppercase tracking-wide">
-                      No Deposit Limits
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Bank transfer deposits have no daily or monthly limits. You can deposit any amount between{" "}
-                    {formatCurrency(bankMethod.minAmount, { currency: "GHS" })} and{" "}
-                    {formatCurrency(bankMethod.maxAmount, { currency: "GHS" })}.
-                  </p>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold flex items-center gap-2">
+                <TrendingUp className="size-5 text-primary" />
+                Deposit Info
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Bank transfer deposit information
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
+                <div className="flex items-center gap-2 mb-2">
+                  <TrendingUp className="size-4 text-primary" />
+                  <span className="text-xs font-semibold text-primary uppercase tracking-wide">
+                    Deposit Limits
+                  </span>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  {userInfo.minimumDeposit ? (
+                    <>
+                      The minimum deposit amount is{" "}
+                      {formatCurrency(userInfo.minimumDeposit, {
+                        currency: "GHS",
+                      })}{" "}
+                      per transaction.
+                    </>
+                  ) : (
+                    <>
+                      Bank transfer deposits. You can deposit any amount starting from{" "}
+                      {formatCurrency(bankMethod.minAmount, {
+                        currency: "GHS",
+                      })}{" "}
+                      per transaction.
+                    </>
+                  )}
+                </p>
+              </div>
 
-                <Separator />
+              <Separator />
 
-                <div className="text-xs text-muted-foreground text-center pt-2">
-                  <p>
-                    Processing time: {bankMethod.processingTime}
-                  </p>
-                  <p className="mt-1">
-                    Fee:{" "}
-                    {bankMethod.fee === 0
-                      ? "Free"
-                      : `${formatCurrency(bankMethod.fee, { currency: "GHS" })}`}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+              <div className="text-xs text-muted-foreground text-center pt-2">
+                <p>Processing time: {bankMethod.processingTime}</p>
+                <p className="mt-1">
+                  Fee:{" "}
+                  {bankMethod.fee === 0
+                    ? "Free"
+                    : `${formatCurrency(bankMethod.fee, { currency: "GHS" })}`}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Middle Card - Deposit Form */}

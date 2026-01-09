@@ -104,15 +104,6 @@ export class RedeemController {
     return this.redeemService.checkRedemptionStatus(userId, redemptionId);
   }
 
-  @Get('burn-addresses')
-  @UseGuards(SessionAuthGuard)
-  @ApiOperation({
-    summary: 'Get platform burn wallet addresses for redeeming sGHS',
-  })
-  @ApiResponse({ status: 200, description: 'Burn wallet addresses retrieved' })
-  async getBurnAddresses() {
-    return this.redeemService.getBurnWalletAddresses();
-  }
 
   @Get('redemptions')
   @UseGuards(SessionAuthGuard)

@@ -13,6 +13,17 @@ import {
   EmailTemplate,
 } from "@/types/settings/email";
 import { useUpdateEmailSettings } from "@/hooks/settings/use-email-settings";
+import {
+  EmailTemplateResponse,
+  CreateEmailTemplateDto,
+  UpdateEmailTemplateDto,
+} from "@/services/mail.service";
+import {
+  useEmailTemplates,
+  useCreateEmailTemplate,
+  useUpdateEmailTemplate,
+  useDeleteEmailTemplate,
+} from "@/hooks/use-email-templates";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -52,7 +63,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Save, RotateCcw, Mail, Palette, Bell, Plus, Trash2, FileText, Eye } from "lucide-react";
+import { Save, RotateCcw, Mail, Palette, Bell, Plus, Trash2, FileText, Eye, Loader } from "lucide-react";
 import { toast } from "sonner";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
@@ -166,10 +177,29 @@ type EmailSettingsFormData = z.infer<typeof emailSettingsSchema>;
 
 interface EmailSettingsFormProps {
   settings: EmailSettings;
+  templates: EmailTemplateResponse[];
 }
 
-export function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
+export function EmailSettingsForm({
+  settings,
+  templates: initialTemplates,
+}: EmailSettingsFormProps) {
   const updateMutation = useUpdateEmailSettings();
+  const createTemplateMutation = useCreateEmailTemplate();
+  const updateTemplateMutation = useUpdateEmailTemplate();
+  const deleteTemplateMutation = useDeleteEmailTemplate();
+  const { data: templates = initialTemplates, isLoading, error } = useEmailTemplates(initialTemplates);
+
+  // Debug: Log templates data (remove in production)
+  React.useEffect(() => {
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[Email Templates] Initial templates:', initialTemplates);
+      console.log('[Email Templates] Current templates:', templates);
+      console.log('[Email Templates] Loading:', isLoading);
+      console.log('[Email Templates] Error:', error);
+    }
+  }, [initialTemplates, templates, isLoading, error]);
+
   const [hasChanges, setHasChanges] = useState(false);
   const [localProviders, setLocalProviders] = useState<EmailProviderConfig[]>(
     settings.providers
@@ -177,7 +207,8 @@ export function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
   const [localEmailTemplates, setLocalEmailTemplates] = useState<Record<string, EmailTemplate>>(
     settings.templates || {}
   );
-  const [previewTemplate, setPreviewTemplate] = useState<EmailTemplateType | null>(null);
+  const [previewTemplate, setPreviewTemplate] = useState<string | null>(null);
+  const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
 
   const form = useForm<EmailSettingsFormData>({
     resolver: zodResolver(emailSettingsSchema),
@@ -255,15 +286,172 @@ export function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
     toast.info("Form reset to original values");
   };
 
-  const handleUpdateEmailTemplate = (type: EmailTemplateType, updates: Partial<EmailTemplate>) => {
+  // Map backend template to frontend format
+  const mapBackendTemplateToFrontend = (
+    backendTemplate: EmailTemplateResponse
+  ): EmailTemplate | null => {
+    // Map backend templateType to frontend EmailTemplateType
+    // For now, we'll handle templates that match our frontend types
+    const typeMap: Record<string, EmailTemplateType> = {
+      SIGNUP: "email_verification",
+      PASSWORD_RESET: "password_reset",
+      PASSWORD_CHANGED: "auth_password_changed",
+      // Add more mappings as needed
+    };
+
+    const frontendType = backendTemplate.templateType
+      ? typeMap[backendTemplate.templateType] || null
+      : null;
+
+    if (!frontendType) return null;
+
+    return {
+      type: frontendType,
+      subject: backendTemplate.subject,
+      html: backendTemplate.content,
+      enabled: backendTemplate.isEnabled,
+    };
+  };
+
+  // Get template by type from backend templates
+  const getBackendTemplateByType = (
+    type: EmailTemplateType
+  ): EmailTemplateResponse | null => {
+    const typeMap: Record<EmailTemplateType, string> = {
+      email_verification: "SIGNUP",
+      password_reset: "PASSWORD_RESET",
+      auth_password_changed: "PASSWORD_CHANGED",
+      // Add more mappings as needed
+      kyc_approved: "",
+      kyc_action_required: "",
+      fiat_deposit_received: "",
+      mint_success: "",
+      redemption_initiated: "",
+      fiat_disbursed: "",
+      new_login_alert: "",
+      monthly_attestation: "",
+      auth_otp_code: "",
+      auth_magic_link: "",
+      auth_device_verify: "",
+    };
+
+    const backendType = typeMap[type];
+    if (!backendType) return null;
+
+    return (
+      templates.find((t) => t.templateType === backendType) || null
+    );
+  };
+
+  // Get description for a backend template type
+  const getTemplateDescription = (backendTemplateType: string | null): string | null => {
+    if (!backendTemplateType) return null;
+
+    // Map backend template types to frontend types to get descriptions
+    const backendToFrontendMap: Record<string, EmailTemplateType> = {
+      SIGNUP: "email_verification",
+      EMAIL_VERIFICATION: "email_verification",
+      WELCOME: "email_verification", // Welcome can use email_verification description
+      PASSWORD_RESET: "password_reset",
+      PASSWORD_CHANGED: "auth_password_changed",
+      PASSWORD_RESET_CONFIRMATION: "password_reset",
+      PASSWORD_EXPIRY_WARNING: "password_reset",
+      ACCOUNT_LOCKED: "new_login_alert",
+      KYC_APPROVAL: "kyc_approved",
+      KYC_REJECTION: "kyc_action_required",
+      KYC_ACTION_REQUIRED: "kyc_action_required",
+      KYC_SUBMISSION: "kyc_approved", // Use kyc_approved description
+      KYC_RESUBMISSION: "kyc_action_required",
+      KYC_STEP_COMPLETED: "kyc_approved",
+      KYC_STEP_FAILED: "kyc_action_required",
+      BUSINESS_KYC_SUBMISSION: "kyc_approved",
+      BUSINESS_KYC_APPROVAL: "kyc_approved",
+      BUSINESS_KYC_REJECTION: "kyc_action_required",
+      FIAT_DEPOSIT_RECEIVED: "fiat_deposit_received",
+      MINT_SUCCESS: "mint_success",
+      REDEMPTION_INITIATED: "redemption_initiated",
+      FIAT_DISBURSED: "fiat_disbursed",
+      NEW_LOGIN_ALERT: "new_login_alert",
+      SUPER_ADMIN_LOGIN_NOTIFICATION: "new_login_alert",
+      MONTHLY_ATTESTATION: "monthly_attestation",
+      AUTH_OTP_CODE: "auth_otp_code",
+      AUTH_MAGIC_LINK: "auth_magic_link",
+      AUTH_DEVICE_VERIFY: "auth_device_verify",
+      SECURITY_ALERT_INFO: "new_login_alert",
+      SECURITY_ALERT_WARNING: "new_login_alert",
+      SECURITY_ALERT_CRITICAL: "new_login_alert",
+      SUSPICIOUS_ACTIVITY_ALERT: "new_login_alert",
+      MFA_SETUP_REMINDER: "auth_otp_code",
+    };
+
+    const frontendType = backendToFrontendMap[backendTemplateType];
+    if (!frontendType) return null;
+
+    return emailTemplateInfo[frontendType]?.description || null;
+  };
+
+  const handleUpdateEmailTemplate = async (
+    type: EmailTemplateType,
+    updates: Partial<EmailTemplate>
+  ) => {
+    const backendTemplate = getBackendTemplateByType(type);
+
+    if (backendTemplate) {
+      // Update existing template
+      const updateDto: UpdateEmailTemplateDto = {};
+      if (updates.subject !== undefined) updateDto.subject = updates.subject;
+      if (updates.html !== undefined) updateDto.content = updates.html;
+      if (updates.enabled !== undefined) updateDto.isEnabled = updates.enabled;
+
+      await updateTemplateMutation.mutateAsync({
+        id: backendTemplate.id,
+        dto: updateDto,
+      });
+    } else {
+      // Create new template
+      const typeMap: Record<EmailTemplateType, string> = {
+        email_verification: "SIGNUP",
+        password_reset: "PASSWORD_RESET",
+        auth_password_changed: "PASSWORD_CHANGED",
+        kyc_approved: "",
+        kyc_action_required: "",
+        fiat_deposit_received: "",
+        mint_success: "",
+        redemption_initiated: "",
+        fiat_disbursed: "",
+        new_login_alert: "",
+        monthly_attestation: "",
+        auth_otp_code: "",
+        auth_magic_link: "",
+        auth_device_verify: "",
+      };
+
+      const backendType = typeMap[type];
+      if (!backendType) {
+        toast.error("Template type not supported for backend creation");
+        return;
+      }
+
+      const createDto: CreateEmailTemplateDto = {
+        title: emailTemplateInfo[type].name,
+        subject: updates.subject || "",
+        content: updates.html || "",
+        isEnabled: updates.enabled ?? true,
+        templateType: backendType as any,
+      };
+
+      await createTemplateMutation.mutateAsync(createDto);
+    }
+
+    // Update local state for immediate UI feedback
     setLocalEmailTemplates((prev) => ({
       ...prev,
       [type]: {
         ...prev[type],
         type,
-        subject: prev[type]?.subject || "",
-        html: prev[type]?.html || "",
-        enabled: prev[type]?.enabled ?? true,
+        subject: prev[type]?.subject || updates.subject || "",
+        html: prev[type]?.html || updates.html || "",
+        enabled: prev[type]?.enabled ?? updates.enabled ?? true,
         ...updates,
       },
     }));
@@ -926,23 +1114,479 @@ export function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
 
           {/* Email Templates Tab */}
           <TabsContent value="email-templates" className="space-y-4 mt-6">
+            {/* All Backend Templates Section */}
             <Card>
               <CardHeader>
-                <CardTitle>Email Templates</CardTitle>
+                <CardTitle>Email Templates from Database</CardTitle>
                 <CardDescription>
-                  Create and manage HTML email templates for specific notification
-                  alerts. Use HTML to customize the email design.
+                  Manage email templates stored in the database. Templates are automatically used when sending emails.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isLoading && initialTemplates.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Loader className="h-6 w-6 animate-spin text-muted-foreground mx-auto mb-2" />
+                    <p className="text-muted-foreground">Loading email templates...</p>
+                  </div>
+                ) : error && templates.length === 0 ? (
+                  <div className="text-center py-8">
+                    <p className="text-destructive mb-2">Failed to load email templates</p>
+                    <p className="text-sm text-muted-foreground">
+                      {error instanceof Error ? error.message : "Unknown error"}
+                    </p>
+                  </div>
+                ) : templates.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p className="mb-2">No email templates found.</p>
+                    <p className="text-sm">Create one using the form below.</p>
+                  </div>
+                ) : (
+                  <Accordion type="single" collapsible className="w-full">
+                    {templates.map((backendTemplate) => {
+                      const isEditing = editingTemplateId === backendTemplate.id;
+                      return (
+                        <AccordionItem
+                          key={backendTemplate.id}
+                          value={backendTemplate.id}
+                          className="border rounded-lg px-4 mb-2"
+                        >
+                          <div className="flex items-center justify-between w-full">
+                            <div className="flex items-center gap-3 flex-1">
+                              <div className="flex-1">
+                                <div className="font-medium">{backendTemplate.title}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  Type: {backendTemplate.templateType || "Custom"}
+                                </div>
+                                {(backendTemplate.description ||
+                                  getTemplateDescription(backendTemplate.templateType)) && (
+                                  <div className="text-sm text-muted-foreground mt-1">
+                                    {backendTemplate.description ||
+                                      getTemplateDescription(backendTemplate.templateType)}
+                                  </div>
+                                )}
+                              </div>
+                              {backendTemplate.isEnabled && (
+                                <Badge variant="outline" className="text-xs">
+                                  Enabled
+                                </Badge>
+                              )}
+                              {!backendTemplate.isEnabled && (
+                                <Badge variant="secondary" className="text-xs">
+                                  Disabled
+                                </Badge>
+                              )}
+                            </div>
+                            <AccordionTrigger className="hover:no-underline [&>svg]:ml-0">
+                              <span className="sr-only">Toggle template details</span>
+                            </AccordionTrigger>
+                          </div>
+                          <AccordionContent>
+                            <div className="space-y-4 pt-4">
+                              <div className="flex items-center justify-between">
+                                <FormLabel>Enable Template</FormLabel>
+                                <Switch
+                                  checked={backendTemplate.isEnabled}
+                                  onCheckedChange={async (checked) => {
+                                    await updateTemplateMutation.mutateAsync({
+                                      id: backendTemplate.id,
+                                      dto: { isEnabled: checked },
+                                    });
+                                  }}
+                                  disabled={
+                                    updateTemplateMutation.isPending ||
+                                    deleteTemplateMutation.isPending
+                                  }
+                                />
+                              </div>
+                              <div>
+                                <FormLabel>Description</FormLabel>
+                                <Textarea
+                                  value={backendTemplate.description || getTemplateDescription(backendTemplate.templateType) || ""}
+                                  onChange={async (e) => {
+                                    await updateTemplateMutation.mutateAsync({
+                                      id: backendTemplate.id,
+                                      dto: { description: e.target.value || undefined },
+                                    });
+                                  }}
+                                  placeholder={getTemplateDescription(backendTemplate.templateType) || "Enter template description"}
+                                  disabled={
+                                    updateTemplateMutation.isPending ||
+                                    deleteTemplateMutation.isPending
+                                  }
+                                  className="mt-2"
+                                  rows={3}
+                                />
+                                <FormDescription className="mt-1">
+                                  {backendTemplate.templateType 
+                                    ? "You can customize this description or leave it empty to use the default description for this template type."
+                                    : "Describe what this template is used for."}
+                                </FormDescription>
+                              </div>
+                              <div>
+                                <FormLabel>Title</FormLabel>
+                                <Input
+                                  value={backendTemplate.title}
+                                  onChange={async (e) => {
+                                    await updateTemplateMutation.mutateAsync({
+                                      id: backendTemplate.id,
+                                      dto: { title: e.target.value },
+                                    });
+                                  }}
+                                  disabled={
+                                    updateTemplateMutation.isPending ||
+                                    deleteTemplateMutation.isPending
+                                  }
+                                  className="mt-2"
+                                />
+                              </div>
+                              <div>
+                                <FormLabel>Template Type (Optional)</FormLabel>
+                                <Select
+                                  value={backendTemplate.templateType || ""}
+                                  onValueChange={async (value) => {
+                                    await updateTemplateMutation.mutateAsync({
+                                      id: backendTemplate.id,
+                                      dto: { templateType: value || undefined },
+                                    });
+                                  }}
+                                  disabled={
+                                    updateTemplateMutation.isPending ||
+                                    deleteTemplateMutation.isPending
+                                  }
+                                >
+                                  <SelectTrigger className="mt-2">
+                                    <SelectValue placeholder="Select template type (optional)" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="">None (Custom Template)</SelectItem>
+                                    <SelectItem value="SIGNUP">SIGNUP</SelectItem>
+                                    <SelectItem value="WELCOME">WELCOME</SelectItem>
+                                    <SelectItem value="EMAIL_VERIFICATION">EMAIL_VERIFICATION</SelectItem>
+                                    <SelectItem value="PASSWORD_RESET">PASSWORD_RESET</SelectItem>
+                                    <SelectItem value="ACCOUNT_LOCKED">ACCOUNT_LOCKED</SelectItem>
+                                    <SelectItem value="PASSWORD_CHANGED">PASSWORD_CHANGED</SelectItem>
+                                    <SelectItem value="PASSWORD_RESET_CONFIRMATION">PASSWORD_RESET_CONFIRMATION</SelectItem>
+                                    <SelectItem value="PASSWORD_EXPIRY_WARNING">PASSWORD_EXPIRY_WARNING</SelectItem>
+                                    <SelectItem value="SECURITY_ALERT_INFO">SECURITY_ALERT_INFO</SelectItem>
+                                    <SelectItem value="SECURITY_ALERT_WARNING">SECURITY_ALERT_WARNING</SelectItem>
+                                    <SelectItem value="SECURITY_ALERT_CRITICAL">SECURITY_ALERT_CRITICAL</SelectItem>
+                                    <SelectItem value="SUPER_ADMIN_LOGIN_NOTIFICATION">SUPER_ADMIN_LOGIN_NOTIFICATION</SelectItem>
+                                    <SelectItem value="NEW_LOGIN_ALERT">NEW_LOGIN_ALERT</SelectItem>
+                                    <SelectItem value="SUSPICIOUS_ACTIVITY_ALERT">SUSPICIOUS_ACTIVITY_ALERT</SelectItem>
+                                    <SelectItem value="MFA_SETUP_REMINDER">MFA_SETUP_REMINDER</SelectItem>
+                                    <SelectItem value="AUTH_OTP_CODE">AUTH_OTP_CODE</SelectItem>
+                                    <SelectItem value="AUTH_MAGIC_LINK">AUTH_MAGIC_LINK</SelectItem>
+                                    <SelectItem value="AUTH_DEVICE_VERIFY">AUTH_DEVICE_VERIFY</SelectItem>
+                                    <SelectItem value="KYC_SUBMISSION">KYC_SUBMISSION</SelectItem>
+                                    <SelectItem value="KYC_RESUBMISSION">KYC_RESUBMISSION</SelectItem>
+                                    <SelectItem value="KYC_APPROVAL">KYC_APPROVAL</SelectItem>
+                                    <SelectItem value="KYC_REJECTION">KYC_REJECTION</SelectItem>
+                                    <SelectItem value="KYC_ACTION_REQUIRED">KYC_ACTION_REQUIRED</SelectItem>
+                                    <SelectItem value="KYC_STEP_COMPLETED">KYC_STEP_COMPLETED</SelectItem>
+                                    <SelectItem value="KYC_STEP_FAILED">KYC_STEP_FAILED</SelectItem>
+                                    <SelectItem value="BUSINESS_KYC_SUBMISSION">BUSINESS_KYC_SUBMISSION</SelectItem>
+                                    <SelectItem value="BUSINESS_KYC_APPROVAL">BUSINESS_KYC_APPROVAL</SelectItem>
+                                    <SelectItem value="BUSINESS_KYC_REJECTION">BUSINESS_KYC_REJECTION</SelectItem>
+                                    <SelectItem value="FIAT_DEPOSIT_RECEIVED">FIAT_DEPOSIT_RECEIVED</SelectItem>
+                                    <SelectItem value="MINT_SUCCESS">MINT_SUCCESS</SelectItem>
+                                    <SelectItem value="REDEMPTION_INITIATED">REDEMPTION_INITIATED</SelectItem>
+                                    <SelectItem value="FIAT_DISBURSED">FIAT_DISBURSED</SelectItem>
+                                    <SelectItem value="MONTHLY_ATTESTATION">MONTHLY_ATTESTATION</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                <FormDescription className="mt-1">
+                                  System templates are automatically used. Leave empty for custom templates.
+                                </FormDescription>
+                              </div>
+                              <div>
+                                <FormLabel>Email Subject</FormLabel>
+                                <Input
+                                  value={backendTemplate.subject}
+                                  onChange={async (e) => {
+                                    await updateTemplateMutation.mutateAsync({
+                                      id: backendTemplate.id,
+                                      dto: { subject: e.target.value },
+                                    });
+                                  }}
+                                  disabled={
+                                    updateTemplateMutation.isPending ||
+                                    deleteTemplateMutation.isPending
+                                  }
+                                  className="mt-2"
+                                />
+                              </div>
+                              <div>
+                                <div className="flex items-center justify-between mb-2">
+                                  <FormLabel>HTML Content</FormLabel>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() =>
+                                        setPreviewTemplate(
+                                          previewTemplate === backendTemplate.id
+                                            ? null
+                                            : backendTemplate.id
+                                        )
+                                      }
+                                      disabled={
+                                        updateTemplateMutation.isPending ||
+                                        deleteTemplateMutation.isPending
+                                      }
+                                    >
+                                      <Eye className="h-4 w-4 mr-2" />
+                                      {previewTemplate === backendTemplate.id
+                                        ? "Hide"
+                                        : "Preview"}
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="destructive"
+                                      size="sm"
+                                      onClick={async () => {
+                                        if (
+                                          confirm(
+                                            `Are you sure you want to delete "${backendTemplate.title}"?`
+                                          )
+                                        ) {
+                                          await deleteTemplateMutation.mutateAsync(
+                                            backendTemplate.id
+                                          );
+                                        }
+                                      }}
+                                      disabled={
+                                        updateTemplateMutation.isPending ||
+                                        deleteTemplateMutation.isPending
+                                      }
+                                    >
+                                      <Trash2 className="h-4 w-4 mr-2" />
+                                      Delete
+                                    </Button>
+                                  </div>
+                                </div>
+                                {previewTemplate === backendTemplate.id ? (
+                                  <div className="border rounded-lg p-4 bg-muted/50 min-h-[400px]">
+                                    <div
+                                      dangerouslySetInnerHTML={{
+                                        __html:
+                                          backendTemplate.content || "<p>No content</p>",
+                                      }}
+                                      className="prose prose-sm max-w-none"
+                                    />
+                                  </div>
+                                ) : (
+                                  <Textarea
+                                    value={backendTemplate.content}
+                                    onChange={async (e) => {
+                                      await updateTemplateMutation.mutateAsync({
+                                        id: backendTemplate.id,
+                                        dto: { content: e.target.value },
+                                      });
+                                    }}
+                                    disabled={
+                                      updateTemplateMutation.isPending ||
+                                      deleteTemplateMutation.isPending
+                                    }
+                                    className="font-mono text-sm min-h-[400px]"
+                                    rows={20}
+                                  />
+                                )}
+                                <FormDescription className="mt-1">
+                                  HTML content for the email body. Use variables like{" "}
+                                  <code className="text-xs bg-muted px-1 py-0.5 rounded">
+                                    {"{{variableName}}"}
+                                  </code>{" "}
+                                  for dynamic content.
+                                </FormDescription>
+                              </div>
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
+                      );
+                    })}
+                  </Accordion>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Create New Template Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Create New Email Template</CardTitle>
+                <CardDescription>
+                  Create a new email template for system notifications.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <FormLabel>Template Title</FormLabel>
+                    <Input
+                      placeholder="e.g., Welcome Email"
+                      id="new-template-title"
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <FormLabel>Template Type (Optional)</FormLabel>
+                    <Select>
+                      <SelectTrigger className="mt-2">
+                        <SelectValue placeholder="Select template type (optional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="">None (Custom Template)</SelectItem>
+                        <SelectItem value="SIGNUP">SIGNUP</SelectItem>
+                        <SelectItem value="WELCOME">WELCOME</SelectItem>
+                        <SelectItem value="EMAIL_VERIFICATION">EMAIL_VERIFICATION</SelectItem>
+                        <SelectItem value="PASSWORD_RESET">PASSWORD_RESET</SelectItem>
+                        <SelectItem value="ACCOUNT_LOCKED">ACCOUNT_LOCKED</SelectItem>
+                        <SelectItem value="PASSWORD_CHANGED">PASSWORD_CHANGED</SelectItem>
+                        <SelectItem value="PASSWORD_RESET_CONFIRMATION">PASSWORD_RESET_CONFIRMATION</SelectItem>
+                        <SelectItem value="PASSWORD_EXPIRY_WARNING">PASSWORD_EXPIRY_WARNING</SelectItem>
+                        <SelectItem value="SECURITY_ALERT_INFO">SECURITY_ALERT_INFO</SelectItem>
+                        <SelectItem value="SECURITY_ALERT_WARNING">SECURITY_ALERT_WARNING</SelectItem>
+                        <SelectItem value="SECURITY_ALERT_CRITICAL">SECURITY_ALERT_CRITICAL</SelectItem>
+                        <SelectItem value="SUPER_ADMIN_LOGIN_NOTIFICATION">SUPER_ADMIN_LOGIN_NOTIFICATION</SelectItem>
+                        <SelectItem value="NEW_LOGIN_ALERT">NEW_LOGIN_ALERT</SelectItem>
+                        <SelectItem value="SUSPICIOUS_ACTIVITY_ALERT">SUSPICIOUS_ACTIVITY_ALERT</SelectItem>
+                        <SelectItem value="MFA_SETUP_REMINDER">MFA_SETUP_REMINDER</SelectItem>
+                        <SelectItem value="AUTH_OTP_CODE">AUTH_OTP_CODE</SelectItem>
+                        <SelectItem value="AUTH_MAGIC_LINK">AUTH_MAGIC_LINK</SelectItem>
+                        <SelectItem value="AUTH_DEVICE_VERIFY">AUTH_DEVICE_VERIFY</SelectItem>
+                        <SelectItem value="KYC_SUBMISSION">KYC_SUBMISSION</SelectItem>
+                        <SelectItem value="KYC_RESUBMISSION">KYC_RESUBMISSION</SelectItem>
+                        <SelectItem value="KYC_APPROVAL">KYC_APPROVAL</SelectItem>
+                        <SelectItem value="KYC_REJECTION">KYC_REJECTION</SelectItem>
+                        <SelectItem value="KYC_ACTION_REQUIRED">KYC_ACTION_REQUIRED</SelectItem>
+                        <SelectItem value="KYC_STEP_COMPLETED">KYC_STEP_COMPLETED</SelectItem>
+                        <SelectItem value="KYC_STEP_FAILED">KYC_STEP_FAILED</SelectItem>
+                        <SelectItem value="BUSINESS_KYC_SUBMISSION">BUSINESS_KYC_SUBMISSION</SelectItem>
+                        <SelectItem value="BUSINESS_KYC_APPROVAL">BUSINESS_KYC_APPROVAL</SelectItem>
+                        <SelectItem value="BUSINESS_KYC_REJECTION">BUSINESS_KYC_REJECTION</SelectItem>
+                        <SelectItem value="FIAT_DEPOSIT_RECEIVED">FIAT_DEPOSIT_RECEIVED</SelectItem>
+                        <SelectItem value="MINT_SUCCESS">MINT_SUCCESS</SelectItem>
+                        <SelectItem value="REDEMPTION_INITIATED">REDEMPTION_INITIATED</SelectItem>
+                        <SelectItem value="FIAT_DISBURSED">FIAT_DISBURSED</SelectItem>
+                        <SelectItem value="MONTHLY_ATTESTATION">MONTHLY_ATTESTATION</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription className="mt-1">
+                      System templates are automatically used. Leave empty for custom templates.
+                    </FormDescription>
+                  </div>
+                  <div>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <Textarea
+                      placeholder="Describe what this template is used for"
+                      id="new-template-description"
+                      className="mt-2"
+                      rows={3}
+                    />
+                    <FormDescription className="mt-1">
+                      Optional description of what this template is used for.
+                    </FormDescription>
+                  </div>
+                  <div>
+                    <FormLabel>Email Subject</FormLabel>
+                    <Input
+                      placeholder="Enter email subject"
+                      id="new-template-subject"
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <FormLabel>HTML Content</FormLabel>
+                    <Textarea
+                      placeholder="<!DOCTYPE html>..."
+                      id="new-template-content"
+                      className="font-mono text-sm min-h-[200px] mt-2"
+                      rows={10}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={async () => {
+                      const titleInput = document.getElementById(
+                        "new-template-title"
+                      ) as HTMLInputElement;
+                      const typeInput = document.getElementById(
+                        "new-template-type"
+                      ) as HTMLSelectElement;
+                      const descriptionInput = document.getElementById(
+                        "new-template-description"
+                      ) as HTMLTextAreaElement;
+                      const subjectInput = document.getElementById(
+                        "new-template-subject"
+                      ) as HTMLInputElement;
+                      const contentInput = document.getElementById(
+                        "new-template-content"
+                      ) as HTMLTextAreaElement;
+
+                      if (!titleInput?.value || !subjectInput?.value || !contentInput?.value) {
+                        toast.error("Please fill in all required fields");
+                        return;
+                      }
+
+                      const createDto: CreateEmailTemplateDto = {
+                        title: titleInput.value,
+                        subject: subjectInput.value,
+                        content: contentInput.value,
+                        description: descriptionInput?.value || undefined,
+                        isEnabled: true,
+                        templateType: typeInput?.value || undefined,
+                      };
+
+                      try {
+                        await createTemplateMutation.mutateAsync(createDto);
+                        // Clear form
+                        titleInput.value = "";
+                        subjectInput.value = "";
+                        contentInput.value = "";
+                        if (descriptionInput) descriptionInput.value = "";
+                        if (typeInput) typeInput.value = "";
+                        toast.success("Template created successfully");
+                      } catch (error) {
+                        console.error("Failed to create template:", error);
+                      }
+                    }}
+                    disabled={createTemplateMutation.isPending}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Template
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Legacy Frontend Templates Section (for reference) */}
+            <Card>
+              <CardHeader>
+                <CardTitle>System Template Types</CardTitle>
+                <CardDescription>
+                  These are the predefined template types. Create templates with matching types above to use them.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <Accordion type="single" collapsible className="w-full">
                   {Object.entries(emailTemplateInfo).map(([type, info]) => {
-                    const template = localEmailTemplates[type] || {
+                    // Try to get template from backend first, then fallback to local
+                    const backendTemplate = getBackendTemplateByType(
+                      type as EmailTemplateType
+                    );
+                    const frontendTemplate = backendTemplate
+                      ? mapBackendTemplateToFrontend(backendTemplate)
+                      : null;
+
+                    const template =
+                      frontendTemplate ||
+                      localEmailTemplates[type] || {
                       type: type as EmailTemplateType,
                       subject: "",
                       html: "",
                       enabled: true,
                     };
+
                     return (
                       <AccordionItem
                         key={type}
@@ -958,6 +1602,11 @@ export function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
                                 {info.description}
                               </div>
                             </div>
+                            {backendTemplate && (
+                              <Badge variant="default" className="text-xs">
+                                Saved
+                              </Badge>
+                            )}
                             {template.enabled && (
                               <Badge variant="outline" className="text-xs">
                                 Enabled
@@ -986,7 +1635,11 @@ export function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
                                     { enabled: checked }
                                   )
                                 }
-                                disabled={updateMutation.isPending}
+                                disabled={
+                                  updateMutation.isPending ||
+                                  createTemplateMutation.isPending ||
+                                  updateTemplateMutation.isPending
+                                }
                               />
                             </div>
                             <div>
@@ -1000,11 +1653,20 @@ export function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
                                     { subject: e.target.value }
                                   )
                                 }
-                                disabled={updateMutation.isPending}
+                                disabled={
+                                  updateMutation.isPending ||
+                                  createTemplateMutation.isPending ||
+                                  updateTemplateMutation.isPending
+                                }
                                 className="mt-2"
                               />
                               <FormDescription className="mt-1">
                                 Subject line for this email template
+                                {backendTemplate && (
+                                  <span className="ml-2 text-xs text-muted-foreground">
+                                    (ID: {backendTemplate.id})
+                                  </span>
+                                )}
                               </FormDescription>
                             </div>
                             <div>
@@ -1016,18 +1678,22 @@ export function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
                                   size="sm"
                                   onClick={() =>
                                     setPreviewTemplate(
-                                      previewTemplate === type
+                                      previewTemplate === `legacy-${type}`
                                         ? null
-                                        : (type as EmailTemplateType)
+                                        : `legacy-${type}`
                                     )
                                   }
-                                  disabled={updateMutation.isPending}
+                                  disabled={
+                                    updateMutation.isPending ||
+                                    createTemplateMutation.isPending ||
+                                    updateTemplateMutation.isPending
+                                  }
                                 >
                                   <Eye className="h-4 w-4 mr-2" />
-                                  {previewTemplate === type ? "Hide" : "Preview"}
+                                  {previewTemplate === `legacy-${type}` ? "Hide" : "Preview"}
                                 </Button>
                               </div>
-                              {previewTemplate === type ? (
+                              {previewTemplate === `legacy-${type}` ? (
                                 <div className="border rounded-lg p-4 bg-muted/50 min-h-[400px]">
                                   <div
                                     dangerouslySetInnerHTML={{
@@ -1056,7 +1722,11 @@ export function EmailSettingsForm({ settings }: EmailSettingsFormProps) {
                                       { html: e.target.value }
                                     )
                                   }
-                                  disabled={updateMutation.isPending}
+                                  disabled={
+                                    updateMutation.isPending ||
+                                    createTemplateMutation.isPending ||
+                                    updateTemplateMutation.isPending
+                                  }
                                   className="font-mono text-sm min-h-[400px]"
                                   rows={20}
                                 />

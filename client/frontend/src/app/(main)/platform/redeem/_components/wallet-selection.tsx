@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ArrowLeft, Wallet, Plus, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, Wallet as WalletIcon, Plus, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -108,7 +108,7 @@ export function WalletSelection({
           </Button>
           <div className="flex-1">
             <CardTitle className="text-2xl font-semibold flex items-center gap-2">
-              <Wallet className="h-6 w-6 text-primary" />
+              <WalletIcon className="h-6 w-6 text-primary" />
               Select Wallet
             </CardTitle>
             <CardDescription className="mt-1">
@@ -148,7 +148,7 @@ export function WalletSelection({
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
-                          <Wallet className="h-4 w-4 text-muted-foreground shrink-0" />
+                          <WalletIcon className="h-4 w-4 text-muted-foreground shrink-0" />
                           <p className="font-medium truncate">{wallet.label}</p>
                           {wallet.isDefault && (
                             <Badge variant="secondary" className="text-xs">
@@ -178,7 +178,7 @@ export function WalletSelection({
           </div>
         ) : (
           <div className="py-8 text-center">
-            <Wallet className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <WalletIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
             <p className="text-sm text-muted-foreground mb-2">No verified wallets found</p>
             <p className="text-xs text-muted-foreground">
               Add a new wallet to continue

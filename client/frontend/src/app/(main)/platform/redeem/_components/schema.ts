@@ -16,6 +16,8 @@ export const redeemFormSchema = z.object({
     .min(0.01, "Minimum redeem amount is 0.01 sGHS"),
   chainId: z.string().min(1, "Please select a blockchain"),
   walletId: z.string().min(1, "Wallet is required"),
+  walletAddress: z.string().optional(), // For display purposes
+  walletLabel: z.string().optional(), // For wallet linking
   fiatAccountId: z.string().min(1, "Fiat account is required"),
 });
 

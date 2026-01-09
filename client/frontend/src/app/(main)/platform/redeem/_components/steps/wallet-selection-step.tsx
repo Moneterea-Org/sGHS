@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Wallet, Check, Loader2, AlertCircle } from "lucide-react";
+import { ArrowLeft, Wallet as WalletIcon, Check, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -91,7 +91,7 @@ export function WalletSelectionStep({
             </Button>
             <div className="flex-1">
               <CardTitle className="text-2xl font-semibold flex items-center gap-2">
-                <Wallet className="h-6 w-6 text-primary" />
+                <WalletIcon className="h-6 w-6 text-primary" />
                 Select Wallet
               </CardTitle>
               <CardDescription className="mt-1">
@@ -134,7 +134,7 @@ export function WalletSelectionStep({
           </Button>
           <div className="flex-1">
             <CardTitle className="text-2xl font-semibold flex items-center gap-2">
-              <Wallet className="h-6 w-6 text-primary" />
+              <WalletIcon className="h-6 w-6 text-primary" />
               Select Wallet
             </CardTitle>
             <CardDescription className="mt-1">
@@ -166,7 +166,7 @@ export function WalletSelectionStep({
                           ? "bg-primary text-primary-foreground"
                           : "bg-muted text-muted-foreground"
                       }`}>
-                        <Wallet className="h-5 w-5" />
+                        <WalletIcon className="h-5 w-5" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">

@@ -4,7 +4,7 @@ export interface UserLimits {
   singleTransactionLimit?: string;
   dailyTransactionLimit?: string;
   monthlyTransactionLimit?: string;
-  singleMintLimit?: string;
+  singleMintLimit?: string | number;
   dailyMintLimit?: string;
   monthlyMintLimit?: string;
   singleRedemptionLimit?: string;
@@ -32,7 +32,6 @@ export interface UserLimits {
 
   // Additional fields from getUserLimits response
   minimumDeposit?: string | number;
-  singleMintLimit?: string | number;
   dailyMintRemaining?: string | number;
   monthlyMintRemaining?: string | number;
   dailyMintUsed?: string | number;

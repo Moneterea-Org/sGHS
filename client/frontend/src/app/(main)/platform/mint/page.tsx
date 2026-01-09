@@ -155,7 +155,7 @@ export default async function MintPage() {
                   <p className="text-sm wrap-break-word">
                     {formatCurrency(
                       limitsData
-                        ? parseFloat(limitsData.singleMintLimit || "0")
+                        ? parseFloat(String(limitsData.singleMintLimit || "0"))
                         : 0,
                       { currency: "GHS" },
                     )}

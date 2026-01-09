@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { RedeemStep } from "../../hooks/use-redeem-flow";
+import type { RedeemStep } from "../hooks/use-redeem-flow";
 
 interface StepProgressProps {
   currentStep: RedeemStep;

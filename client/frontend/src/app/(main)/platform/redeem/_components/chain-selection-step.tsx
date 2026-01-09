@@ -62,7 +62,7 @@ export function ChainSelectionStep({
       <Card className="border-none shadow-lg">
         <CardContent className="py-12">
           <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription>{String(error)}</AlertDescription>
           </Alert>
         </CardContent>
       </Card>

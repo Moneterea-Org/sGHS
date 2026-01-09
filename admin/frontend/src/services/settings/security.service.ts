@@ -1,68 +1,60 @@
-import axios from "axios";
-import { SecuritySettings, UpdateSecuritySettingsDto } from "@/types/settings/security";
-import securitySettingsMockData from "@/data/mock/security-settings.json";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+import api from "@/lib/axios";
+import { SecuritySettings, SecurityPolicy, UpdateSecurityPolicyDto } from "@/types/settings/security";
 
 /**
  * Client-side service for security settings
- * Uses mock data until backend endpoint is available
+ * Uses backend /auth-policy endpoints
  */
 export const securitySettingsService = {
   /**
-   * Get security settings
-   * TODO: Replace with actual API call when backend endpoint is ready
-   * 
-   * Backend endpoint: GET /api/settings/security
+   * Get all security policies
+   * Backend endpoint: GET /api/auth-policy
    */
   getSettings: async (): Promise<SecuritySettings> => {
-    // TODO: Uncomment when backend endpoint is ready
-    /*
-    const response = await axios.get<SecuritySettings>(
-      `${API_BASE_URL}/settings/security`
-    );
-    return response.data;
-    */
+    const response = await api.get<SecurityPolicy[]>("/auth-policy");
+    const policies = response.data;
 
-    // Mock data for now - simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    return securitySettingsMockData as SecuritySettings;
+    // Find SUPER_ADMIN and NORMAL_STAFF policies
+    const superAdmin = policies.find((p) => p.type === "SUPER_ADMIN");
+    const normalStaff = policies.find((p) => p.type === "NORMAL_STAFF");
+
+    if (!superAdmin || !normalStaff) {
+      throw new Error("Security policies not found. Please ensure policies are initialized.");
+    }
+
+    return {
+      superAdmin,
+      normalStaff,
+    };
   },
 
   /**
-   * Update security settings
-   * TODO: Replace with actual API call when backend endpoint is ready
-   * 
-   * Backend endpoint: PUT /api/settings/security
-   * Request body: UpdateSecuritySettingsDto
+   * Get security policy by type
+   * Backend endpoint: GET /api/auth-policy/:type
    */
-  updateSettings: async (
-    data: UpdateSecuritySettingsDto
-  ): Promise<SecuritySettings> => {
-    // TODO: Uncomment when backend endpoint is ready
-    /*
-    const response = await axios.put<SecuritySettings>(
-      `${API_BASE_URL}/settings/security`,
-      data
-    );
+  getPolicyByType: async (type: "super_admin" | "normal_staff"): Promise<SecurityPolicy> => {
+    const response = await api.get<SecurityPolicy>(`/auth-policy/${type}`);
     return response.data;
-    */
+  },
 
-    // Mock update for now - simulate API delay
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    const current = securitySettingsMockData as SecuritySettings;
-    
-    // Merge updates (in real implementation, backend handles this)
-    return {
-      ...current,
-      ...data,
-      jwt: { ...current.jwt, ...data.jwt },
-      password: { ...current.password, ...data.password },
-      mfa: { ...current.mfa, ...data.mfa },
-      apiKey: { ...current.apiKey, ...data.apiKey },
-      ipValidation: { ...current.ipValidation, ...data.ipValidation },
-      accountLockout: { ...current.accountLockout, ...data.accountLockout },
-    } as SecuritySettings;
+  /**
+   * Update security policy by type
+   * Backend endpoint: PATCH /api/auth-policy/:type
+   */
+  updatePolicy: async (
+    type: "super_admin" | "normal_staff",
+    data: UpdateSecurityPolicyDto
+  ): Promise<SecurityPolicy> => {
+    const response = await api.patch<SecurityPolicy>(`/auth-policy/${type}`, data);
+    return response.data;
+  },
+
+  /**
+   * Reset security policies to defaults
+   * Backend endpoint: POST /api/auth-policy/reset
+   */
+  resetPolicies: async (): Promise<SecurityPolicy[]> => {
+    const response = await api.post<SecurityPolicy[]>("/auth-policy/reset");
+    return response.data;
   },
 };
-

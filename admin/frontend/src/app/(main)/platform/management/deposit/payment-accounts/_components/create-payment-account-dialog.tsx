@@ -4,6 +4,7 @@ import React, { useState, useCallback } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +14,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreatePaymentAccount } from "@/hooks/use-payment-accounts";
+import { paymentAccountsService } from "@/services/payment-accounts.service";
 import { createPaymentAccountSchema } from "./schema";
 
 type FormData = z.infer<typeof createPaymentAccountSchema>;
@@ -41,29 +42,6 @@ const MOBILE_MONEY_PROVIDERS = [
   "Vodafone Cash",
   "Telecel Cash",
   "AirtelTigo Money",
-];
-
-// Bank providers in Ghana
-const BANK_PROVIDERS = [
-  "Access Bank",
-  "Agricultural Development Bank (ADB)",
-  "Bank of Africa",
-  "Bank of Ghana",
-  "CalBank",
-  "Consolidated Bank Ghana",
-  "Ecobank Ghana",
-  "Fidelity Bank",
-  "First National Bank",
-  "GCB Bank",
-  "Guaranty Trust Bank (GTB)",
-  "National Investment Bank (NIB)",
-  "Republic Bank",
-  "Société Générale",
-  "Standard Chartered Bank",
-  "Stanbic Bank",
-  "United Bank for Africa (UBA)",
-  "Universal Merchant Bank (UMB)",
-  "Zenith Bank",
 ];
 
 function CreatePaymentAccountDialog({
@@ -84,6 +62,13 @@ function CreatePaymentAccountDialog({
   );
 
   const createPaymentAccountMutation = useCreatePaymentAccount();
+
+  // Fetch supported banks from API
+  const { data: supportedBanks, isLoading: isLoadingBanks } = useQuery({
+    queryKey: ["supported-banks"],
+    queryFn: () => paymentAccountsService.getSupportedBanks(),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
 
   const resetState = useCallback(() => {
     setFormData({
@@ -146,17 +131,19 @@ function CreatePaymentAccountDialog({
 
   const isBankTransfer = formData.type === "BANK_TRANSFER";
   const isMobileMoney = formData.type === "MOBILE_MONEY";
-  const providers = isBankTransfer ? BANK_PROVIDERS : isMobileMoney ? MOBILE_MONEY_PROVIDERS : [];
+  
+  // Use supported banks from API if available, otherwise show empty
+  const bankProviders = supportedBanks?.map((bank) => bank.name) || [];
+  const providers = isBankTransfer 
+    ? bankProviders 
+    : isMobileMoney 
+      ? MOBILE_MONEY_PROVIDERS 
+      : [];
 
   return (
-    <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1">
-          <Plus className="size-4" />
-          <span className="hidden lg:inline">Add Fiat Account</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+    <>
+      <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create a New Fiat Account</DialogTitle>
           <DialogDescription>
@@ -215,11 +202,23 @@ function CreatePaymentAccountDialog({
                     />
                   </SelectTrigger>
                   <SelectContent>
-                    {providers.map((provider) => (
-                      <SelectItem key={provider} value={provider}>
-                        {provider}
-                      </SelectItem>
-                    ))}
+                    {isLoadingBanks && isBankTransfer ? (
+                      <div className="px-2 py-1.5 text-sm text-muted-foreground text-center">
+                        Loading banks...
+                      </div>
+                    ) : providers.length > 0 ? (
+                      providers.map((provider) => (
+                        <SelectItem key={provider} value={provider}>
+                          {provider}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <div className="px-2 py-1.5 text-sm text-muted-foreground text-center">
+                        {isBankTransfer 
+                          ? "No supported banks available. Add banks first." 
+                          : "No providers available"}
+                      </div>
+                    )}
                   </SelectContent>
                 </Select>
                 {errors.provider && (
@@ -357,6 +356,16 @@ function CreatePaymentAccountDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    <Button 
+      variant="outline" 
+      size="sm" 
+      className="gap-1"
+      onClick={() => setIsDialogOpen(true)}
+    >
+      <Plus className="size-4" />
+      <span className="hidden lg:inline">Add Fiat Account</span>
+    </Button>
+    </>
   );
 }
 

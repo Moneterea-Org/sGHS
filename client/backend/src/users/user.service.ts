@@ -23,6 +23,7 @@ import { UploadApiResponse } from 'cloudinary';
 import { UsersMapper } from './user.mapper';
 import { DocumentsService } from 'src/documents/documents.service';
 import { User } from '@prisma/client';
+import { LimitsService } from 'src/limits/limits.service';
 
 @Injectable()
 export class UsersService {
@@ -34,6 +35,7 @@ export class UsersService {
     private mailService: MailService,
     private auditLogsService: AuditLogsService,
     private documentsService: DocumentsService,
+    private limitsService: LimitsService,
   ) {}
 
   /**
@@ -802,7 +804,7 @@ export class UsersService {
       throw new NotFoundException(`User with ID ${userId} not found`);
     }
 
-    const tierLimits = user.kycTierLimit;
+    const tierLimits = await this.limitsService.getUserLimits(userId);
 
     if (!tierLimits) {
       throw new NotFoundException(
@@ -812,19 +814,54 @@ export class UsersService {
 
     return {
       tier: user.kycTier,
-      limits: {
-        dailyMint: tierLimits.dailyMint.toNumber(),
-        monthlyMint: tierLimits.monthlyMint.toNumber(),
-        singleMint: tierLimits.singleMint.toNumber(),
-      },
+      limits: tierLimits,
     };
   }
 
   async getUserBalances(userId: string) {
-    const [fiatBalance, tokenBalance] = await Promise.all([
+    const [fiatBalance, tokenBalance, chainConfigs] = await Promise.all([
       this.prisma.fiatBalance.findUnique({ where: { userId } }),
       this.prisma.tokenBalance.findUnique({ where: { userId } }),
+      this.prisma.chainConfiguration.findMany({ where: { isActive: true } }),
     ]);
+
+    // Try to fetch per-chain balances (gracefully handle if table doesn't exist yet)
+    let perChainBalances: any[] = [];
+    try {
+      perChainBalances = await this.prisma.tokenBalancePerChain.findMany({ 
+        where: { userId } 
+      });
+    } catch (error: any) {
+      // Table might not exist if migration hasn't been run
+      // Log error but don't fail the entire request
+      console.warn('Could not fetch per-chain balances (table may not exist):', error?.message);
+      perChainBalances = [];
+    }
+
+    // Create a map of chainId to chain name for quick lookup
+    const chainMap = new Map(
+      chainConfigs.map((chain) => [chain.chainId, chain.name])
+    );
+
+    // Build per-chain balance array
+    const perChain = perChainBalances.map((chainBalance) => ({
+      chainId: chainBalance.chainId,
+      chainName: chainMap.get(chainBalance.chainId) || chainBalance.chainId,
+      balance: chainBalance.actualBalance?.toNumber() || chainBalance.netPlatformBalance?.toNumber() || 0,
+      platformTracked: {
+        minted: chainBalance.platformMinted?.toNumber() || 0,
+        burned: chainBalance.platformBurned?.toNumber() || 0,
+        net: chainBalance.netPlatformBalance?.toNumber() || 0,
+      },
+      externalActivity: {
+        detected: (chainBalance.balanceDiscrepancy?.toNumber() || 0) !== 0,
+        difference: chainBalance.balanceDiscrepancy?.toNumber() || 0,
+        explanation: this.getDiscrepancyExplanation(
+          chainBalance.balanceDiscrepancy?.toNumber() || 0,
+        ),
+      },
+      lastSynced: chainBalance.lastSyncedAt,
+    }));
 
     return {
       fiat: {
@@ -833,17 +870,20 @@ export class UsersService {
         currency: 'GHS',
       },
       token: {
-        // Show actual blockchain balance (most accurate)
+        // Show actual blockchain balance (most accurate) - total across all chains
         balance: tokenBalance?.actualBalance.toNumber() || 0,
 
-        // Platform tracking (for reconciliation)
+        // Per-chain breakdown
+        perChain: perChain,
+
+        // Platform tracking (for reconciliation) - aggregate
         platformTracked: {
           minted: tokenBalance?.platformMinted.toNumber() || 0,
           burned: tokenBalance?.platformBurned.toNumber() || 0,
           net: tokenBalance?.netPlatformBalance.toNumber() || 0,
         },
 
-        // External activity detection
+        // External activity detection - aggregate
         externalActivity: {
           detected: (tokenBalance?.balanceDiscrepancy.toNumber() || 0) !== 0,
           difference: tokenBalance?.balanceDiscrepancy.toNumber() || 0,

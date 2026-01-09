@@ -32,12 +32,7 @@ export class AccessControlService {
     private auditLogsService: AuditLogsService,
   ) { }
 
-  /**
-   * Creates a new role and logs the action.
-   * @param dto The data transfer object containing role details.
-   * @param request The express request object for IP/User-Agent extraction.
-   * @returns The created role as a RoleResponseDto.
-   */
+
   async createRole(
     dto: CreateRoleDto,
     request: Request,
@@ -46,7 +41,7 @@ export class AccessControlService {
     const staffId = (request.user as { sub: string })?.sub;
 
     try {
-      // Check if role name already exists
+
       const existingRole = await this.prisma.role.findFirst({
         where: { name: dto.name },
       });
@@ -57,7 +52,7 @@ export class AccessControlService {
         );
       }
 
-      // Validate permissions if provided
+
       if (dto.permissionIds && dto.permissionIds.length > 0) {
         const permissions = await this.prisma.permission.findMany({
           where: {
@@ -67,7 +62,7 @@ export class AccessControlService {
           },
         });
 
-        // Check if all provided permission IDs exist
+
         if (permissions.length !== dto.permissionIds.length) {
           const foundIds = permissions.map((p) => p.id);
           const missingIds = dto.permissionIds.filter(
@@ -79,7 +74,7 @@ export class AccessControlService {
           );
         }
 
-        // Check if all permissions are Active
+
         const inactivePermissions = permissions.filter(
           (p) => p.status !== 'Active',
         );
@@ -101,13 +96,13 @@ export class AccessControlService {
             name: dto.name,
             description: dto.description,
             status: dto.status || 'Pending',
-            type: 'Custom', // All API-created roles are Custom
+            type: 'Custom',
             createdBy: staffId,
             updatedBy: staffId,
           },
         });
 
-        // Assign permissions if provided
+
         if (dto.permissionIds && dto.permissionIds.length > 0) {
           await tx.roleOnPermission.createMany({
             data: dto.permissionIds.map((permissionId) => ({
@@ -230,8 +225,8 @@ export class AccessControlService {
   }
 
   /**
-   * Retrieves all roles.
-   * @returns An array of RoleResponseDto.
+   * Retrieves all roles in the system.
+   * @returns An array of all roles as RoleResponseDto.
    */
   async findAllRoles(): Promise<RoleResponseDto[]> {
     const roles = await this.prisma.role.findMany({

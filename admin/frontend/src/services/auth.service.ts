@@ -49,6 +49,14 @@ export const authService = {
    */
   me: async (): Promise<AuthStaff> => {
     const { data } = await api.get<AuthStaff>("/auth/me");
+    console.log("🔍 /auth/me API response:", {
+      data,
+      hasRole: !!data.role,
+      hasRoleType: !!data.roleType,
+      role: data.role,
+      roleType: data.roleType,
+      allKeys: Object.keys(data),
+    });
     return data;
   },
 

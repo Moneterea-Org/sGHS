@@ -45,7 +45,10 @@ export function useInitiateStaff() {
 /**
  * Verify staff invitation token
  */
-export function useVerifyStaffToken(token: string) {
+export function useVerifyStaffToken(
+  token: string,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: ["verify-token", token],
     queryFn: async () => {
@@ -58,7 +61,7 @@ export function useVerifyStaffToken(token: string) {
         throw error;
       }
     },
-    enabled: !!token,
+    enabled: options?.enabled ?? token !== undefined,
     retry: false,
     staleTime: Infinity,
   });
@@ -126,6 +129,8 @@ export function useStaff(initialData?: AuthStaff) {
     gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
     retry: false, // Don't retry on 401 - let interceptor handle it
     refetchOnWindowFocus: false, // Prevent refetch on tab switch
+    // Force refetch to get updated roleType
+    refetchOnMount: true,
   });
 }
 

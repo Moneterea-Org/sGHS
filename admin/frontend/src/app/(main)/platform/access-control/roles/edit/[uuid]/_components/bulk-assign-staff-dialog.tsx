@@ -62,7 +62,7 @@ export function BulkAssignStaffDialog({
   // Filter available staff
   const availableStaff = allStaffData.filter((staff) => {
     // Skip if already has this role
-    if (staff.roleId === roleId) return false;
+    if (staff.role?.id === roleId) return false;
 
     // Skip Super Administrators - these are protected accounts
     if (
@@ -200,7 +200,7 @@ export function BulkAssignStaffDialog({
                             {staff.email}
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {staff.department} • {staff.position}
+                            {staff.department}
                           </div>
                         </div>
                         {staff.role && (

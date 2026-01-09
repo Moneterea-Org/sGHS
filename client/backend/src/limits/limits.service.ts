@@ -70,7 +70,7 @@ export class LimitsService {
    * Get user's current limits
    */
   async getUserLimits(userId: string) {
-    // Initialize with tier defaults
+    // Get user with KYC tier and assigned limits
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -84,22 +84,87 @@ export class LimitsService {
       throw new Error('User not found');
     }
 
-    // Check if limits exist
-    const limitsTracking = await this.prisma.transactionLimits.findUnique({
+    // Return zero limits if KYC tier not set or not verified
+    if (!user.kycTier || user.kycStatus !== 'VERIFIED') {
+      return {
+        singleMintLimit: 0,
+        dailyMintLimit: 0,
+        monthlyMintLimit: 0,
+        singleRedemptionLimit: 0,
+        dailyRedemptionLimit: 0,
+        monthlyRedemptionLimit: 0,
+        minimumDeposit: 0,
+        dailyMintUsed: 0,
+        monthlyMintUsed: 0,
+        dailyRedemptionUsed: 0,
+        monthlyRedemptionUsed: 0,
+        dailyMintRemaining: 0,
+        monthlyMintRemaining: 0,
+        dailyRedemptionRemaining: 0,
+        monthlyRedemptionRemaining: 0,
+      };
+    }
+
+    // Check if transaction limits tracking exists
+    let limitsTracking = await this.prisma.transactionLimits.findUnique({
       where: { userId },
     });
 
-    console.log('Limits tracking:', limitsTracking);
-
+    // If no tracking record exists, initialize limits
     if (!limitsTracking) {
-      if (!user || !user.kycTier) {
-        throw new Error('User not found');
-      }
+      await this.initializeLimits(userId, user.kycTier);
 
-      if (user.kycStatus !== 'VERIFIED') {
-        throw new Error('User KYC not verified');
+      // Create transaction limits tracking record
+      limitsTracking = await this.prisma.transactionLimits.create({
+        data: {
+          userId,
+          dailyMinted: 0,
+          monthlyMinted: 0,
+          dailyRedeemed: 0,
+          monthlyRedeemed: 0,
+        },
+      });
+
+      // Refetch user to get updated kycTierLimit
+      const updatedUser = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          kycTierLimit: true,
+        },
+      });
+
+      user.kycTierLimit = updatedUser?.kycTierLimit || null;
+    }
+
+    // CRITICAL: Check and reset limits if needed BEFORE calculating remaining
+    if (limitsTracking) {
+      const now = new Date();
+      const needsDailyReset =
+        now.getTime() - limitsTracking.lastDailyReset.getTime() >
+        24 * 60 * 60 * 1000;
+      const needsMonthlyReset =
+        now.getMonth() !== limitsTracking.lastMonthlyReset.getMonth() ||
+        now.getFullYear() !== limitsTracking.lastMonthlyReset.getFullYear();
+
+      if (needsDailyReset || needsMonthlyReset) {
+        limitsTracking = await this.prisma.transactionLimits.update({
+          where: { userId },
+          data: {
+            ...(needsDailyReset && {
+              dailyMinted: 0,
+              dailyRedeemed: 0,
+              dailyTransactionCount: 0,
+              lastDailyReset: now,
+            }),
+            ...(needsMonthlyReset && {
+              monthlyMinted: 0,
+              monthlyRedeemed: 0,
+              monthlyTransactionCount: 0,
+              lastMonthlyReset: now,
+            }),
+          },
+        });
       }
-      return this.initializeLimits(userId, user.kycTier);
     }
 
     const limitsAssigned = user.kycTierLimit;
@@ -113,7 +178,7 @@ export class LimitsService {
       dailyRedemptionLimit: Number(limitsAssigned?.dailyRedemption) || 0,
       monthlyRedemptionLimit: Number(limitsAssigned?.monthlyRedemption) || 0,
 
-      minimumDepositLimit: Number(limitsAssigned?.minimumDeposit) || 0,
+      minimumDeposit: Number(limitsAssigned?.minimumDeposit) || 0,
 
       // Used amounts
       dailyMintUsed: Number(limitsTracking.dailyMinted) || 0,

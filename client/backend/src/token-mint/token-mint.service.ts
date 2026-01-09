@@ -1,4 +1,9 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   ethers,
@@ -8,13 +13,13 @@ import {
   ContractTransactionResponse,
   Overrides,
 } from 'ethers';
-import { ChainConfigService } from 'src/accounts/wallet/config/chain-config.service';
-import { TokenConfigService } from 'src/accounts/wallet/config/token-config.service';
+import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
+import { TokenConfigService } from 'src/blockchain-config/token-config.service';
+import { AbiService } from 'src/blockchain-config/abi.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { FiatAccountService } from 'src/accounts/fiat-account/fiat-account.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
-import sGHSABI from '../accounts/wallet/config/StableGhanaCedis.json.json';
 
 export interface MintResult {
   transactionHash: string;
@@ -54,7 +59,7 @@ type SGHSContract = Contract & {
 };
 
 @Injectable()
-export class tokenMintService {
+export class tokenMintService implements OnModuleInit {
   private readonly logger = new Logger(tokenMintService.name);
   private providers: Map<string, JsonRpcProvider> = new Map();
   private sghsContracts: Map<string, SGHSContract> = new Map();
@@ -66,9 +71,18 @@ export class tokenMintService {
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
+    private readonly abiService: AbiService,
     private readonly auditLogsService: AuditLogsService,
     private readonly fiatAccountService: FiatAccountService,
-  ) {
+  ) {}
+
+  /**
+   * Initialize after all modules are loaded
+   * Add a small delay to ensure ChainConfigService has loaded chains from database
+   */
+  async onModuleInit() {
+    // Wait a bit for ChainConfigService to load chains from database
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     this.initializeBlockchainConnections();
   }
 
@@ -90,6 +104,17 @@ export class tokenMintService {
 
       const chains = this.chainConfigService.getActiveChains();
 
+      if (chains.length === 0) {
+        this.logger.warn(
+          "No active chains found. This might mean ChainConfigService hasn't loaded chains from database yet. Retrying in 2 seconds...",
+        );
+        // Retry after 2 seconds
+        setTimeout(() => {
+          this.initializeBlockchainConnections();
+        }, 2000);
+        return;
+      }
+
       for (const chain of chains) {
         const provider = new JsonRpcProvider(chain.rpcUrl);
         this.providers.set(chain.chainId, provider);
@@ -101,17 +126,40 @@ export class tokenMintService {
         const sghsConfig = this.tokenConfigService.getSGHSConfig(chain.chainId);
 
         if (sghsConfig.contractAddress) {
-          const contract = new Contract(
+          const abi = this.abiService.getAbi(
+            chain.chainId,
             sghsConfig.contractAddress,
-            sGHSABI.abi,
-            provider,
-          ) as SGHSContract;
-
-          this.sghsContracts.set(chain.chainId, contract);
-
-          this.logger.log(
-            `Initialized sGHS contract on ${chain.name} (${chain.chainId}) at ${sghsConfig.contractAddress}`,
           );
+
+          if (!abi || !Array.isArray(abi) || abi.length === 0) {
+            this.logger.warn(
+              `No valid ABI found for sGHS contract on ${chain.name} (${chain.chainId}) at ${sghsConfig.contractAddress}. Skipping contract initialization.`,
+            );
+            continue;
+          }
+
+          try {
+            const contract = new Contract(
+              sghsConfig.contractAddress,
+              abi as ethers.InterfaceAbi,
+              provider,
+            ) as SGHSContract;
+
+            this.sghsContracts.set(chain.chainId, contract);
+
+            this.logger.log(
+              `Initialized sGHS contract on ${chain.name} (${chain.chainId}) at ${sghsConfig.contractAddress}`,
+            );
+          } catch (contractError) {
+            this.logger.error(
+              `Failed to create contract instance for ${chain.name} (${chain.chainId}) at ${sghsConfig.contractAddress}:`,
+              contractError,
+            );
+            this.logger.warn(
+              `Skipping contract initialization for ${chain.name} due to contract creation error.`,
+            );
+            continue;
+          }
         }
       }
 
@@ -264,16 +312,23 @@ export class tokenMintService {
         `📊 Remaining allowance: ${result.remainingAllowance} sGHS`,
       );
 
-      // Audit Log
-      await this.auditLogsService.createAuditLog({
-        userId,
-        action: 'MINT_SGHS',
-        description: `Minted ${amount} sGHS to ${toAddress} on chain ${chainId}`,
-        resourceId: chainId,
-        status: AuditStatus.SUCCESS,
-        ipAddress: '',
-        userAgent: '',
-      });
+      try {
+        // Audit Log
+        await this.auditLogsService.createAuditLog({
+          userId,
+          action: 'MINT_SGHS',
+          description: `Minted ${amount} sGHS to ${toAddress} on chain ${chainId}`,
+          resourceId: chainId,
+          status: AuditStatus.SUCCESS,
+          ipAddress: '',
+          userAgent: '',
+        });
+      } catch (auditError) {
+        this.logger.error(
+          'Failed to create audit log for minting:',
+          auditError,
+        );
+      }
 
       // Check Low Allowance
       this.checkAndAlertLowAllowance(chainId, remainingAllowance);

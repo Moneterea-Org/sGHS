@@ -34,5 +34,17 @@ export const paymentAccountsService = {
   delete: async (id: string): Promise<void> => {
     await api.delete(`/payment-accounts/${id}`);
   },
+
+  // Get supported banks
+  getSupportedBanks: async (): Promise<Array<{ name: string; value: string }>> => {
+    const { data } = await api.get("/payment-accounts/banks");
+    return data;
+  },
+
+  // Add supported banks
+  addSupportedBanks: async (banks: string[]): Promise<{ message: string }> => {
+    const { data } = await api.post("/payment-accounts/banks", banks);
+    return data;
+  },
 };
 

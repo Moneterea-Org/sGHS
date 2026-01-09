@@ -25,8 +25,9 @@ export interface EmailTemplate {
 }
 
 export interface EmailProviderConfig {
+  id?: string; // Provider ID (for updates)
   provider: EmailProvider;
-  apiKey: string; // API key for the provider
+  apiKey: string; // API key for the provider (masked when reading, plain text when updating)
   fromEmail: string; // Default sender email
   fromName: string; // Default sender name
   enabled: boolean; // Whether this provider is enabled

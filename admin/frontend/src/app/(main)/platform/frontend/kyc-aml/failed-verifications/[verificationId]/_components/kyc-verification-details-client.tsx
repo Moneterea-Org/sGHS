@@ -36,6 +36,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useApproveRejectKyc, useReviewStep } from "@/hooks/frontend/use-kyc";
 import type { KycDetails } from "@/services/frontend/kyc.service";
 import type { FailedVerification } from "../../_components/schema";
@@ -56,6 +63,9 @@ export function KYCVerificationDetailsClient({
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [reviewNotes, setReviewNotes] = useState("");
   const [rejectionReason, setRejectionReason] = useState("");
+  const [selectedTier, setSelectedTier] = useState<string>(
+    verification.type === "BUSINESS" ? "TIER_2" : "TIER_1"
+  );
 
   const approveRejectMutation = useApproveRejectKyc();
   const reviewStepMutation = useReviewStep();
@@ -66,13 +76,16 @@ export function KYCVerificationDetailsClient({
         verificationId: verification.id,
         decision: {
           approved: true,
+          tier: selectedTier,
           reviewNotes: reviewNotes || undefined,
         },
+        type: verification.type,
       },
       {
         onSuccess: () => {
           setApproveDialogOpen(false);
           setReviewNotes("");
+          setSelectedTier(verification.type === "BUSINESS" ? "TIER_2" : "TIER_1");
         },
       }
     );
@@ -90,6 +103,7 @@ export function KYCVerificationDetailsClient({
           reason: rejectionReason,
           reviewNotes: reviewNotes || undefined,
         },
+        type: verification.type,
       },
       {
         onSuccess: () => {
@@ -193,6 +207,32 @@ export function KYCVerificationDetailsClient({
                       </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="tier">KYC Tier <span className="text-red-500">*</span></Label>
+                        <Select
+                          value={selectedTier}
+                          onValueChange={setSelectedTier}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select KYC tier" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="TIER_1">Tier 1 - Basic</SelectItem>
+                            <SelectItem value="TIER_2">Tier 2 - Enhanced</SelectItem>
+                            <SelectItem value="TIER_3">Tier 3 - Premium</SelectItem>
+                            <SelectItem value="TIER_4">Tier 4</SelectItem>
+                            <SelectItem value="TIER_5">Tier 5</SelectItem>
+                            <SelectItem value="TIER_6">Tier 6</SelectItem>
+                            <SelectItem value="TIER_7">Tier 7</SelectItem>
+                            <SelectItem value="TIER_8">Tier 8</SelectItem>
+                            <SelectItem value="TIER_9">Tier 9</SelectItem>
+                            <SelectItem value="TIER_10">Tier 10</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          Select the KYC tier level to assign to this user
+                        </p>
+                      </div>
                       <div className="space-y-2">
                         <Label htmlFor="review-notes">Review Notes (Optional)</Label>
                         <Textarea
@@ -326,7 +366,10 @@ export function KYCVerificationDetailsClient({
             steps={complianceSteps}
             verificationId={verification.id}
             onStepReview={async (params) => {
-              await reviewStepMutation.mutateAsync(params);
+              await reviewStepMutation.mutateAsync({
+                ...params,
+                type: verification.type,
+              });
             }}
           />
         </TabsContent>

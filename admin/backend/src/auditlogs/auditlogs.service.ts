@@ -27,7 +27,7 @@ export class AuditLogsService {
     try {
       return await this.prisma.auditLog.create({
         data: {
-          staffId: dto.staffId ?? 'SYSTEM',
+          staffId: dto.staffId ?? null, // Use null instead of 'SYSTEM' to avoid FK constraint issues
           action: dto.action,
           description: dto.description,
           resource: dto.resource,
@@ -41,6 +41,8 @@ export class AuditLogsService {
         },
       });
     } catch (error: unknown) {
+      // Log the actual error for debugging
+      console.error('Audit log creation error:', error);
       throw new BadRequestException('Failed to create audit log', {
         cause: error instanceof Error ? error : undefined,
       });

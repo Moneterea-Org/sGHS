@@ -1,16 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { RedeemForm } from "./redeem-form";
+import { RedeemFlow } from "./redeem-flow";
 import type { ApiStatsResponse } from "@/services/user-stats.service";
 import type { RedeemConfirmResponse } from "@/services/redeem.service";
+import type { UserBalances } from "@/services/balances.service";
 
 interface RedeemFormClientProps {
   initialBalance: number;
   initialStats?: ApiStatsResponse | null;
+  initialBalances?: UserBalances | null;
 }
 
-export function RedeemFormClient({ initialBalance, initialStats }: RedeemFormClientProps) {
+export function RedeemFormClient({ initialBalance, initialStats, initialBalances }: RedeemFormClientProps) {
   const router = useRouter();
 
   const handleRedeem = async (confirmData: RedeemConfirmResponse) => {
@@ -22,6 +24,6 @@ export function RedeemFormClient({ initialBalance, initialStats }: RedeemFormCli
     }
   };
 
-  return <RedeemForm availableBalance={initialBalance} initialStats={initialStats} onRedeem={handleRedeem} />;
+  return <RedeemFlow availableBalance={initialBalance} initialStats={initialStats} initialBalances={initialBalances} onRedeem={handleRedeem} />;
 }
 

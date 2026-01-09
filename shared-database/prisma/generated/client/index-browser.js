@@ -479,7 +479,6 @@ exports.Prisma.BusinessProfileScalarFieldEnum = {
   numberOfDirectors: 'numberOfDirectors',
   beneficialOwners: 'beneficialOwners',
   numberOfUBOs: 'numberOfUBOs',
-  shareholders: 'shareholders',
   currentKycId: 'currentKycId',
   kycStatus: 'kycStatus',
   kycTier: 'kycTier',
@@ -546,8 +545,6 @@ exports.Prisma.BurnWalletScalarFieldEnum = {
   chainId: 'chainId',
   chainName: 'chainName',
   address: 'address',
-  encryptedPrivateKey: 'encryptedPrivateKey',
-  keyVersion: 'keyVersion',
   isActive: 'isActive',
   purpose: 'purpose',
   totalReceived: 'totalReceived',
@@ -680,6 +677,24 @@ exports.Prisma.TokenBalanceScalarFieldEnum = {
   lastTransactionAt: 'lastTransactionAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.TokenBalancePerChainScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  chainId: 'chainId',
+  platformMinted: 'platformMinted',
+  platformBurned: 'platformBurned',
+  netPlatformBalance: 'netPlatformBalance',
+  actualBalance: 'actualBalance',
+  lastSyncedAt: 'lastSyncedAt',
+  lastSyncedBalance: 'lastSyncedBalance',
+  balanceDiscrepancy: 'balanceDiscrepancy',
+  balanceVersion: 'balanceVersion',
+  lastTransactionAt: 'lastTransactionAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  tokenBalanceId: 'tokenBalanceId'
 };
 
 exports.Prisma.TokenLedgerEntryScalarFieldEnum = {
@@ -833,7 +848,6 @@ exports.Prisma.BusinessKycRecordScalarFieldEnum = {
   contactPhoneNumber: 'contactPhoneNumber',
   sourceOfFunds: 'sourceOfFunds',
   directorsData: 'directorsData',
-  shareholdersData: 'shareholdersData',
   authorizedSignatoriesData: 'authorizedSignatoriesData',
   certificateOfIncorporationUrl: 'certificateOfIncorporationUrl',
   taxCertificateUrl: 'taxCertificateUrl',
@@ -844,7 +858,6 @@ exports.Prisma.BusinessKycRecordScalarFieldEnum = {
   utilityBillUrl: 'utilityBillUrl',
   bankStatementUrl: 'bankStatementUrl',
   boardResolutionUrl: 'boardResolutionUrl',
-  shareholderRegisterUrl: 'shareholderRegisterUrl',
   representativeName: 'representativeName',
   representativePosition: 'representativePosition',
   representativeIdType: 'representativeIdType',
@@ -1013,11 +1026,94 @@ exports.Prisma.EmailTemplateScalarFieldEnum = {
   title: 'title',
   subject: 'subject',
   content: 'content',
+  description: 'description',
   templateType: 'templateType',
   isEnabled: 'isEnabled',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   createdBy: 'createdBy'
+};
+
+exports.Prisma.EmailProviderScalarFieldEnum = {
+  id: 'id',
+  provider: 'provider',
+  apiKey: 'apiKey',
+  fromEmail: 'fromEmail',
+  fromName: 'fromName',
+  enabled: 'enabled',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy'
+};
+
+exports.Prisma.EmailSettingsScalarFieldEnum = {
+  id: 'id',
+  defaultProvider: 'defaultProvider',
+  securityEmail: 'securityEmail',
+  providerAssignmentNotifications: 'providerAssignmentNotifications',
+  providerAssignmentMarketing: 'providerAssignmentMarketing',
+  providerAssignmentSecurityAlerts: 'providerAssignmentSecurityAlerts',
+  providerAssignmentSystemUpdates: 'providerAssignmentSystemUpdates',
+  providerAssignmentTransactional: 'providerAssignmentTransactional',
+  brandingFrontendUrl: 'brandingFrontendUrl',
+  brandingEmailSignature: 'brandingEmailSignature',
+  brandingCompanyName: 'brandingCompanyName',
+  brandingCompanyLogo: 'brandingCompanyLogo',
+  brandingPrimaryColor: 'brandingPrimaryColor',
+  brandingSecondaryColor: 'brandingSecondaryColor',
+  preferencesEnableNotifications: 'preferencesEnableNotifications',
+  preferencesEnableMarketing: 'preferencesEnableMarketing',
+  preferencesEnableSecurityAlerts: 'preferencesEnableSecurityAlerts',
+  preferencesEnableSystemUpdates: 'preferencesEnableSystemUpdates',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy'
+};
+
+exports.Prisma.BlockchainSettingsScalarFieldEnum = {
+  id: 'id',
+  defaultChain: 'defaultChain',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
+};
+
+exports.Prisma.SmartContractScalarFieldEnum = {
+  id: 'id',
+  chainId: 'chainId',
+  chainName: 'chainName',
+  contractAddress: 'contractAddress',
+  abi: 'abi',
+  isTestnet: 'isTestnet',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
+};
+
+exports.Prisma.ChainConfigurationScalarFieldEnum = {
+  id: 'id',
+  chainId: 'chainId',
+  chainIdHex: 'chainIdHex',
+  name: 'name',
+  shortName: 'shortName',
+  rpcUrl: 'rpcUrl',
+  rpcUrls: 'rpcUrls',
+  nativeCurrencyName: 'nativeCurrencyName',
+  nativeCurrencySymbol: 'nativeCurrencySymbol',
+  nativeCurrencyDecimals: 'nativeCurrencyDecimals',
+  blockExplorer: 'blockExplorer',
+  blockExplorerApi: 'blockExplorerApi',
+  isTestnet: 'isTestnet',
+  isActive: 'isActive',
+  gasPriceMin: 'gasPriceMin',
+  gasPriceMax: 'gasPriceMax',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
 };
 
 exports.Prisma.SortOrder = {
@@ -1291,6 +1387,7 @@ exports.VerificationStepStatus = exports.$Enums.VerificationStepStatus = {
 exports.EmailTemplateType = exports.$Enums.EmailTemplateType = {
   SIGNUP: 'SIGNUP',
   WELCOME: 'WELCOME',
+  EMAIL_VERIFICATION: 'EMAIL_VERIFICATION',
   PASSWORD_RESET: 'PASSWORD_RESET',
   ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
   PASSWORD_CHANGED: 'PASSWORD_CHANGED',
@@ -1300,8 +1397,35 @@ exports.EmailTemplateType = exports.$Enums.EmailTemplateType = {
   SECURITY_ALERT_WARNING: 'SECURITY_ALERT_WARNING',
   SECURITY_ALERT_CRITICAL: 'SECURITY_ALERT_CRITICAL',
   SUPER_ADMIN_LOGIN_NOTIFICATION: 'SUPER_ADMIN_LOGIN_NOTIFICATION',
+  NEW_LOGIN_ALERT: 'NEW_LOGIN_ALERT',
   SUSPICIOUS_ACTIVITY_ALERT: 'SUSPICIOUS_ACTIVITY_ALERT',
-  MFA_SETUP_REMINDER: 'MFA_SETUP_REMINDER'
+  MFA_SETUP_REMINDER: 'MFA_SETUP_REMINDER',
+  AUTH_OTP_CODE: 'AUTH_OTP_CODE',
+  AUTH_MAGIC_LINK: 'AUTH_MAGIC_LINK',
+  AUTH_DEVICE_VERIFY: 'AUTH_DEVICE_VERIFY',
+  KYC_SUBMISSION: 'KYC_SUBMISSION',
+  KYC_RESUBMISSION: 'KYC_RESUBMISSION',
+  KYC_APPROVAL: 'KYC_APPROVAL',
+  KYC_REJECTION: 'KYC_REJECTION',
+  KYC_ACTION_REQUIRED: 'KYC_ACTION_REQUIRED',
+  KYC_STEP_COMPLETED: 'KYC_STEP_COMPLETED',
+  KYC_STEP_FAILED: 'KYC_STEP_FAILED',
+  BUSINESS_KYC_SUBMISSION: 'BUSINESS_KYC_SUBMISSION',
+  BUSINESS_KYC_APPROVAL: 'BUSINESS_KYC_APPROVAL',
+  BUSINESS_KYC_REJECTION: 'BUSINESS_KYC_REJECTION',
+  FIAT_DEPOSIT_RECEIVED: 'FIAT_DEPOSIT_RECEIVED',
+  MINT_SUCCESS: 'MINT_SUCCESS',
+  REDEMPTION_INITIATED: 'REDEMPTION_INITIATED',
+  FIAT_DISBURSED: 'FIAT_DISBURSED',
+  MONTHLY_ATTESTATION: 'MONTHLY_ATTESTATION'
+};
+
+exports.EmailProviderType = exports.$Enums.EmailProviderType = {
+  resend: 'resend',
+  sendgrid: 'sendgrid',
+  ses: 'ses',
+  mailgun: 'mailgun',
+  postmark: 'postmark'
 };
 
 exports.Prisma.ModelName = {
@@ -1326,6 +1450,7 @@ exports.Prisma.ModelName = {
   FiatLedgerEntry: 'FiatLedgerEntry',
   TokenTransaction: 'TokenTransaction',
   TokenBalance: 'TokenBalance',
+  TokenBalancePerChain: 'TokenBalancePerChain',
   TokenLedgerEntry: 'TokenLedgerEntry',
   DepositTransaction: 'DepositTransaction',
   RedeemTransaction: 'RedeemTransaction',
@@ -1341,7 +1466,12 @@ exports.Prisma.ModelName = {
   RefreshToken: 'RefreshToken',
   Session: 'Session',
   MfaSession: 'MfaSession',
-  EmailTemplate: 'EmailTemplate'
+  EmailTemplate: 'EmailTemplate',
+  EmailProvider: 'EmailProvider',
+  EmailSettings: 'EmailSettings',
+  BlockchainSettings: 'BlockchainSettings',
+  SmartContract: 'SmartContract',
+  ChainConfiguration: 'ChainConfiguration'
 };
 
 /**

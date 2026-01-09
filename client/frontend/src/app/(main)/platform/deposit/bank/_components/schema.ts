@@ -191,6 +191,7 @@ export const UserInfoSchema = z.object({
   remainingMonthlyLimit: z.number().min(0),
   tier: VerificationTier,
   verificationLevel: z.string(),
+  minimumDeposit: z.number().min(0).optional(),
 });
 
 export type UserInfo = z.infer<typeof UserInfoSchema>;

@@ -1,15 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ApiKeyController } from './api-key.controller';
+import { ApiKeysController } from './api-key.controller';
 
-describe('ApiKeyController', () => {
-  let controller: ApiKeyController;
+describe('ApiKeysController', () => {
+  let controller: ApiKeysController;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      controllers: [ApiKeyController],
+      controllers: [ApiKeysController],
     }).compile();
 
-    controller = module.get<ApiKeyController>(ApiKeyController);
+    controller = module.get<ApiKeysController>(ApiKeysController);
   });
 
   it('should be defined', () => {

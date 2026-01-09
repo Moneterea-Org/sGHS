@@ -51,15 +51,11 @@ export const applicationSettingsService = {
     // Mock update for now - simulate API delay
     await new Promise((resolve) => setTimeout(resolve, 500));
     const current = applicationSettingsMockData as ApplicationSettings;
-    
+
     // Merge updates (in real implementation, backend handles this)
     return {
       ...current,
       ...data,
-      server: { ...current.server, ...data.server },
-      cors: { ...current.cors, ...data.cors },
-      validation: { ...current.validation, ...data.validation },
-      cookie: { ...current.cookie, ...data.cookie },
     } as ApplicationSettings;
   },
 };

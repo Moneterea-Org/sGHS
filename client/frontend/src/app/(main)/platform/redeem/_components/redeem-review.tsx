@@ -148,9 +148,14 @@ export function RedeemReview({
                   {chain.nativeCurrency.symbol} • Chain ID: {chain.chainId}
                 </p>
                 {details.fromWallet && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    From: {details.fromWallet.label} ({details.fromWallet.address.slice(0, 6)}...{details.fromWallet.address.slice(-4)})
-                  </p>
+                  <div className="mt-2 space-y-1">
+                    <p className="text-xs text-muted-foreground">
+                      From Wallet:
+                    </p>
+                    <p className="text-xs font-mono text-muted-foreground break-all">
+                      {details.fromWallet.label} ({details.fromWallet.address})
+                    </p>
+                  </div>
                 )}
               </div>
             </div>

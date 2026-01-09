@@ -158,7 +158,7 @@ export interface RedemptionStatusResponse {
 export const redeemService = {
   // Get burn addresses for all chains
   getBurnAddresses: async (): Promise<BurnAddressResponse[]> => {
-    const { data } = await api.get<BurnAddressResponse[]>("/transactions/redeem/burn-addresses");
+    const { data } = await api.get<BurnAddressResponse[]>("/blockchain-config/burn-addresses");
     return Array.isArray(data) ? data : [];
   },
 

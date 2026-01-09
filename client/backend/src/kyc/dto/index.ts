@@ -211,10 +211,6 @@ export class SubmitBusinessKycDto {
 
   @IsOptional()
   @IsArray()
-  shareholders?: any[];
-
-  @IsOptional()
-  @IsArray()
   authorizedSignatories?: any[];
 
   // ============================================
@@ -251,9 +247,6 @@ export class SubmitBusinessKycDto {
   // Additional Documents
   @IsOptional()
   boardResolutionUrl?: Express.Multer.File;
-
-  @IsOptional()
-  shareholderRegisterUrl?: Express.Multer.File;
 
   // ============================================
   // REPRESENTATIVE INFORMATION

@@ -198,22 +198,29 @@ export async function authMiddleware(req: NextRequest): Promise<NextResponse> {
           },
         });
 
+        // If session is invalid (401), redirect to login
+        if (response.status === 401) {
+          const loginUrl = new URL("/auth/login", req.url);
+          loginUrl.searchParams.set("redirect", pathname);
+          return NextResponse.redirect(loginUrl);
+        }
+
         if (response.ok) {
           const user = await response.json();
-          
+
           console.log("user", user);
           console.log("user.kycStatus", user.kycStatus);
-          
+
           const kycStatus = user.kycStatus?.toUpperCase();
           const isKycPage = pathname.startsWith("/platform/kyc");
           const isFiatAccountsPage = pathname.startsWith("/platform/deposit/fiat-accounts");
-          
+
           // If user is VERIFIED/APPROVED and trying to access KYC pages, redirect to dashboard
           if ((kycStatus === "VERIFIED" || kycStatus === "APPROVED") && isKycPage) {
             const dashboardUrl = new URL("/platform/dashboard", req.url);
             return NextResponse.redirect(dashboardUrl);
           }
-          
+
           // If user is NOT on KYC pages, check if they need to complete KYC
           if (!isKycPage) {
             // Redirect to KYC form if status is PENDING or null/undefined
@@ -221,20 +228,20 @@ export async function authMiddleware(req: NextRequest): Promise<NextResponse> {
               const kycUrl = new URL("/platform/kyc", req.url);
               return NextResponse.redirect(kycUrl);
             }
-            
+
             // Redirect to KYC verification if status is IN_PROGRESS
             if (kycStatus === "IN_PROGRESS") {
               const verificationUrl = new URL("/platform/kyc/verification", req.url);
               return NextResponse.redirect(verificationUrl);
             }
-            
+
             // Check if user has fiat accounts (only after KYC is VERIFIED/APPROVED)
             // Skip this check if user is already on fiat-accounts page
             if ((kycStatus === "VERIFIED" || kycStatus === "APPROVED") && !isFiatAccountsPage) {
               const fiatAccounts = user.fiatAccounts;
               // Check if fiatAccounts exists and has at least one account
               const hasFiatAccounts = Array.isArray(fiatAccounts) && fiatAccounts.length > 0;
-              
+
               if (!hasFiatAccounts) {
                 const fiatAccountsUrl = new URL("/platform/deposit/fiat-accounts", req.url);
                 return NextResponse.redirect(fiatAccountsUrl);
@@ -252,8 +259,25 @@ export async function authMiddleware(req: NextRequest): Promise<NextResponse> {
 
   // Login page - redirect to dashboard if already authenticated
   if (pathname === "/auth/login" && sessionId) {
-    const dashboardUrl = new URL("/platform/dashboard", req.url);
-    return NextResponse.redirect(dashboardUrl);
+    // Validate session before redirecting to dashboard
+    try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+      const response = await fetch(`${apiUrl}/auth/me`, {
+        headers: {
+          Cookie: `_sghs_userId=${sessionId}`,
+        },
+      });
+
+      // Only redirect if session is valid
+      if (response.ok) {
+        const dashboardUrl = new URL("/platform/dashboard", req.url);
+        return NextResponse.redirect(dashboardUrl);
+      }
+      // If session is invalid (401), allow login page to load
+    } catch (error) {
+      // If validation fails, allow login page to load
+      console.error("Failed to validate session on login page:", error);
+    }
   }
 
   // Allow the request to proceed

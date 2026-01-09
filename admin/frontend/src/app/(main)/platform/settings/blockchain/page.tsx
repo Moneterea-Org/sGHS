@@ -2,7 +2,13 @@ import { blockchainSettingsServerService } from "@/services/settings/blockchain.
 import { BlockchainSettingsPageClient } from "./_components/blockchain-settings-page-client";
 
 export default async function BlockchainSettingsPage() {
-  const initialSettings = await blockchainSettingsServerService.getSettings();
+  let initialSettings = null;
+  try {
+    initialSettings = await blockchainSettingsServerService.getSettings();
+  } catch (error) {
+    // If server-side fetch fails, pass null and let client handle it
+    console.error("Failed to fetch blockchain settings:", error);
+  }
 
   return (
     <div className="@container/main flex flex-col gap-6 md:gap-8">

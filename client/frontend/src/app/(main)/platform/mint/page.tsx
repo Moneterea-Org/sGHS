@@ -1,6 +1,8 @@
-import { TrendingUp, Calendar } from "lucide-react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+
+import { TrendingUp, Calendar } from "lucide-react";
+
 import {
   Card,
   CardContent,
@@ -43,7 +45,7 @@ export default async function MintPage() {
       if (balancesResponse.data) {
         initialBalances = balancesResponse.data;
         // Extract fiat available balance
-        availableBalance = balancesResponse.data.fiat?.available || 0;
+        availableBalance = balancesResponse.data.fiat?.available ?? 0;
       }
 
       // Fetch user limits
@@ -52,6 +54,8 @@ export default async function MintPage() {
           Cookie: `_sghs_userId=${sessionId}`,
         },
       });
+
+      console.log("Limits response data:", limitsResponse.data);
 
       if (limitsResponse.data) {
         limitsData = limitsResponse.data;
@@ -63,10 +67,18 @@ export default async function MintPage() {
   }
 
   // Calculate remaining limits
-  const dailyMintLimit = limitsData ? parseFloat(limitsData.dailyMintLimit || "0") : 0;
-  const monthlyMintLimit = limitsData ? parseFloat(limitsData.monthlyMintLimit || "0") : 0;
-  const dailyMinted = limitsData ? parseFloat(limitsData.dailyMinted || "0") : 0;
-  const monthlyMinted = limitsData ? parseFloat(limitsData.monthlyMinted || "0") : 0;
+  const dailyMintLimit = limitsData
+    ? parseFloat(limitsData.dailyMintLimit || "0")
+    : 0;
+  const monthlyMintLimit = limitsData
+    ? parseFloat(limitsData.monthlyMintLimit || "0")
+    : 0;
+  const dailyMinted = limitsData
+    ? parseFloat(limitsData.dailyMinted || "0")
+    : 0;
+  const monthlyMinted = limitsData
+    ? parseFloat(limitsData.monthlyMinted || "0")
+    : 0;
   const remainingDailyLimit = Math.max(0, dailyMintLimit - dailyMinted);
   const remainingMonthlyLimit = Math.max(0, monthlyMintLimit - monthlyMinted);
 
@@ -75,7 +87,9 @@ export default async function MintPage() {
       <div className="mx-auto max-w-7xl px-4 pt-4 pb-4 sm:px-6 lg:px-8">
         {/* Header */}
         <header className="mb-6 text-center">
-          <h1 className="text-5xl font-extralight tracking-tight">Mint sGHS Tokens</h1>
+          <h1 className="text-5xl font-extralight tracking-tight">
+            Mint sGHS Tokens
+          </h1>
           <p className="mt-2 text-base text-muted-foreground/80">
             Convert your GHS balance to sGHS tokens on the blockchain
           </p>
@@ -102,14 +116,14 @@ export default async function MintPage() {
                       <span className="text-xs text-muted-foreground uppercase tracking-wide">
                         Daily Limit
                       </span>
-                      <Calendar className="size-4 text-muted-foreground" />
+                      <Calendar className="size-4 text-muted-foreground shrink-0" />
                     </div>
-                    <p className="text-2xl font-light tabular-nums text-foreground">
+                    <p className="text-lg font-light tabular-nums text-foreground wrap-break-word overflow-hidden">
                       {formatCurrency(remainingDailyLimit, {
                         currency: "GHS",
                       })}
                     </p>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground mt-1 wrap-break-word">
                       Remaining of{" "}
                       {formatCurrency(dailyMintLimit, { currency: "GHS" })}
                     </p>
@@ -120,14 +134,14 @@ export default async function MintPage() {
                       <span className="text-xs text-muted-foreground uppercase tracking-wide">
                         Monthly Limit
                       </span>
-                      <Calendar className="size-4 text-muted-foreground" />
+                      <Calendar className="size-4 text-muted-foreground shrink-0" />
                     </div>
-                    <p className="text-2xl font-light tabular-nums text-foreground">
+                    <p className="text-lg font-light tabular-nums text-foreground wrap-break-word overflow-hidden">
                       {formatCurrency(remainingMonthlyLimit, {
                         currency: "GHS",
                       })}
                     </p>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="text-xs text-muted-foreground mt-1 wrap-break-word">
                       Remaining of{" "}
                       {formatCurrency(monthlyMintLimit, { currency: "GHS" })}
                     </p>
@@ -138,10 +152,12 @@ export default async function MintPage() {
 
                 <div className="text-xs text-muted-foreground text-center pt-2">
                   <p className="font-medium mb-1">Single Transaction Limit</p>
-                  <p className="text-sm">
+                  <p className="text-sm wrap-break-word">
                     {formatCurrency(
-                      limitsData ? parseFloat(limitsData.singleMintLimit || "0") : 0,
-                      { currency: "GHS" }
+                      limitsData
+                        ? parseFloat(String(limitsData.singleMintLimit || "0"))
+                        : 0,
+                      { currency: "GHS" },
                     )}
                   </p>
                 </div>
@@ -151,7 +167,10 @@ export default async function MintPage() {
 
           {/* Middle Card - Mint Form */}
           <div className="lg:col-span-6">
-            <MintFormClient initialBalance={availableBalance} initialBalances={initialBalances} />
+            <MintFormClient
+              initialBalance={availableBalance}
+              initialBalances={initialBalances}
+            />
           </div>
         </div>
       </div>

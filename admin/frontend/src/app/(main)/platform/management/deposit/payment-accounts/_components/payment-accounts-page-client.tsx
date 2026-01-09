@@ -1,12 +1,16 @@
 "use client";
 
 import { Loader2, AlertCircle } from "lucide-react";
+import { useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAllPaymentAccounts } from "@/hooks/use-payment-accounts";
 import { PaymentAccount } from "@/types/payment-accounts";
 
 import { DataTable } from "./data-table";
+import { AddSupportedBanksDialog } from "./add-supported-banks-dialog";
+import CreatePaymentAccountDialog from "./create-payment-account-dialog";
+import { SupportedBanksList } from "./supported-banks-list";
 
 interface PaymentAccountsPageClientProps {
   initialPaymentAccounts?: PaymentAccount[];
@@ -15,6 +19,9 @@ interface PaymentAccountsPageClientProps {
 export function PaymentAccountsPageClient({
   initialPaymentAccounts,
 }: PaymentAccountsPageClientProps) {
+  const [isAddBanksDialogOpen, setIsAddBanksDialogOpen] = useState(false);
+  const [isCreateAccountDialogOpen, setIsCreateAccountDialogOpen] = useState(false);
+
   // Use the query hook for real-time updates
   const { data, isLoading, isError, error } = useAllPaymentAccounts(
     undefined,
@@ -37,6 +44,16 @@ export function PaymentAccountsPageClient({
             <p className="text-muted-foreground">
               Manage fiat accounts for processing transactions.
             </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <AddSupportedBanksDialog
+              isDialogOpen={isAddBanksDialogOpen}
+              setIsDialogOpen={setIsAddBanksDialogOpen}
+            />
+            <CreatePaymentAccountDialog
+              isDialogOpen={isCreateAccountDialogOpen}
+              setIsDialogOpen={setIsCreateAccountDialogOpen}
+            />
           </div>
         </div>
         <div className="flex items-center justify-center py-20">
@@ -63,6 +80,16 @@ export function PaymentAccountsPageClient({
               Manage fiat accounts for processing transactions.
             </p>
           </div>
+          <div className="flex items-center gap-2">
+            <AddSupportedBanksDialog
+              isDialogOpen={isAddBanksDialogOpen}
+              setIsDialogOpen={setIsAddBanksDialogOpen}
+            />
+            <CreatePaymentAccountDialog
+              isDialogOpen={isCreateAccountDialogOpen}
+              setIsDialogOpen={setIsCreateAccountDialogOpen}
+            />
+          </div>
         </div>
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
@@ -87,13 +114,26 @@ export function PaymentAccountsPageClient({
               Manage fiat accounts for processing transactions.
             </p>
           </div>
+          <div className="flex items-center gap-2">
+            <AddSupportedBanksDialog
+              isDialogOpen={isAddBanksDialogOpen}
+              setIsDialogOpen={setIsAddBanksDialogOpen}
+            />
+            <CreatePaymentAccountDialog
+              isDialogOpen={isCreateAccountDialogOpen}
+              setIsDialogOpen={setIsCreateAccountDialogOpen}
+            />
+          </div>
         </div>
-        <div className="flex items-center justify-center py-20 border rounded-lg border-dashed">
-          <div className="text-center">
-            <p className="text-muted-foreground">No fiat accounts found.</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Click &quot;Add Fiat Account&quot; to create your first fiat account.
-            </p>
+        <div className="grid gap-6">
+          <SupportedBanksList />
+          <div className="flex items-center justify-center py-20 border rounded-lg border-dashed">
+            <div className="text-center">
+              <p className="text-muted-foreground">No fiat accounts found.</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Click &quot;Add Fiat Account&quot; to create your first fiat account.
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -111,8 +151,21 @@ export function PaymentAccountsPageClient({
             Manage fiat accounts for processing transactions.
           </p>
         </div>
+        <div className="flex items-center gap-2">
+          <AddSupportedBanksDialog
+            isDialogOpen={isAddBanksDialogOpen}
+            setIsDialogOpen={setIsAddBanksDialogOpen}
+          />
+          <CreatePaymentAccountDialog
+            isDialogOpen={isCreateAccountDialogOpen}
+            setIsDialogOpen={setIsCreateAccountDialogOpen}
+          />
+        </div>
       </div>
-      <DataTable data={currentData} />
+      <div className="grid gap-6">
+        <SupportedBanksList />
+        <DataTable data={currentData} />
+      </div>
     </div>
   );
 }

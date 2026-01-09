@@ -11,7 +11,6 @@ import { DataTablePagination } from "@/components/data-table/data-table-paginati
 import { DataTableViewOptions } from "@/components/data-table/data-table-view-options";
 
 import { paymentAccountColumns } from "./columns";
-import CreatePaymentAccountDialog from "./create-payment-account-dialog";
 
 export function DataTable({ data: initialData }: { data?: PaymentAccount[] }) {
   // Use the query hook for real-time updates
@@ -33,18 +32,12 @@ export function DataTable({ data: initialData }: { data?: PaymentAccount[] }) {
     getRowId: (row) => row.id,
   });
 
-  const [isDialogOpen, setIsDialogOpen] = React.useState(false);
-
   return (
     <div className="w-full flex-col justify-start gap-6">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <DataTableViewOptions table={table} />
         </div>
-        <CreatePaymentAccountDialog
-          isDialogOpen={isDialogOpen}
-          setIsDialogOpen={setIsDialogOpen}
-        />
       </div>
       <div className="relative flex flex-col gap-4 overflow-auto mt-4">
         <div className="overflow-hidden rounded-lg border">

@@ -34,7 +34,8 @@ export interface AuthStaff {
   lastName: string;
   middleName: string | null;
   role: string;
-  department: string;
+  roleType: string;
+  department?: string;
   profileImage: string | null;
   permissions: string[];
 }

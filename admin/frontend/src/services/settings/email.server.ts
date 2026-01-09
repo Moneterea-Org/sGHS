@@ -1,24 +1,19 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { EmailSettings } from "@/types/settings/email";
-import emailSettingsMockData from "@/data/mock/email-settings.json";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 /**
  * Server-side service for fetching email & communication settings
- * Uses mock data until backend endpoint is available
  */
 export const emailSettingsServerService = {
   /**
    * Get email settings (server-side)
-   * TODO: Replace with actual API call when backend endpoint is ready
-   * 
    * Backend endpoint: GET /api/settings/email
    */
   getSettings: async (): Promise<EmailSettings> => {
-    // TODO: Uncomment when backend endpoint is ready
-    /*
     const cookieStore = await cookies();
     const cookieHeader = cookieStore
       .getAll()
@@ -36,16 +31,13 @@ export const emailSettingsServerService = {
 
     if (!response.ok) {
       if (response.status === 401) {
-        throw new Error("Unauthorized");
+        console.warn("Unauthorized access to email settings (server-side). Redirecting to login.");
+        redirect("/auth/login");
       }
       throw new Error(`Failed to fetch email settings: ${response.statusText}`);
     }
 
     return await response.json();
-    */
-
-    // Mock data for now
-    return emailSettingsMockData as EmailSettings;
   },
 };
 

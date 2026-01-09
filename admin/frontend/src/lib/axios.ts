@@ -9,13 +9,14 @@ interface ApiErrorResponse {
 
 // Base Axios instance
 // 'withCredentials: true' is CRITICAL: it ensures the HttpOnly session cookie
-// ('_sghs_userId') is sent with every request and received with the response.
+// ('_sghs_staffId') is sent with every request and received with the response.
+// This allows the backend to validate and extend sessions automatically.
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api",
   headers: {
     "Content-Type": "application/json",
   },
-  withCredentials: true,
+  withCredentials: true, // Required for cookie-based authentication
 });
 
 /**
@@ -41,6 +42,9 @@ api.interceptors.request.use(
  * This handles failed requests. Since we are using server-side sessions,
  * a 401 means the session is definitively dead (expired, inactive, or revoked).
  * We do not attempt a refresh; we redirect to login immediately.
+ * 
+ * Exception: Public auth endpoints (login, create, verify-token) should not
+ * trigger redirects as they are expected to return 401 for invalid credentials.
  */
 api.interceptors.response.use(
   // 1. If the response is successful, just return it
@@ -55,15 +59,56 @@ api.interceptors.response.use(
 
     // Check for 401 (Unauthorized) error
     if (error.response.status === 401) {
-      console.error(
-        "401 Unauthorized: Session is invalid or revoked. Redirecting to login.",
+      // List of public endpoints that should NOT trigger redirects
+      // These endpoints are expected to return 401 for invalid credentials/tokens
+      const publicAuthEndpoints = [
+        "/auth/login",
+        "/auth/create",
+        "/auth/verify-token",
+        "/auth/verify-mfa",
+      ];
+
+      // Get the request URL from the error config
+      const requestUrl = error.config?.url || "";
+      const isPublicAuthEndpoint = publicAuthEndpoints.some((endpoint) =>
+        requestUrl.includes(endpoint)
       );
 
-      // In a session-based system, a 401 means the server killed the session.
-      // We force a redirect to the login page to clear local state and force re-auth.
-      // basePath is "/admin" so we need to include it
-      if (typeof window !== "undefined") {
-        window.location.href = "/auth/login";
+      // Only redirect if it's NOT a public auth endpoint
+      if (!isPublicAuthEndpoint) {
+        const errorMessage =
+          error.response?.data?.message ||
+          "Session expired. Please log in again.";
+
+        console.log(
+          "401 Unauthorized: Session expired or invalid. Redirecting to login.",
+          {
+            message: errorMessage,
+            url: requestUrl,
+          },
+        );
+
+        // In a session-based system, a 401 means the server killed the session.
+        // We force a redirect to the login page to clear local state and force re-auth.
+        if (typeof window !== "undefined") {
+          // Clear any cached data before redirecting
+          try {
+            // Clear React Query cache
+            if (window.localStorage) {
+              // Optionally clear localStorage if needed
+            }
+          } catch (e) {
+            // Ignore localStorage errors
+          }
+
+          // Redirect to login page
+          window.location.href = "/auth/login";
+        }
+      } else {
+        // For public auth endpoints, just log and reject without redirecting
+        console.log(
+          `401 Unauthorized on public endpoint ${requestUrl}. Not redirecting.`,
+        );
       }
 
       // Reject the original promise to prevent the calling function from proceeding

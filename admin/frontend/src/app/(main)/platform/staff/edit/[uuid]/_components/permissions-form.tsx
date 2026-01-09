@@ -35,51 +35,23 @@ export function PermissionsForm({
   watch,
   handlePermissionChange,
 }: PermissionsFormProps) {
-  const permissions = watch("permissions");
+  // Note: This component is currently disabled as permissions are managed through roles
+  // The form data doesn't include a permissions field in EditStaffFormData
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Permissions</CardTitle>
         <CardDescription>
-          Select the permissions this staff member should have
+          Permissions are managed through role assignments
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {permissionOptions.map((permission) => (
-            <div key={permission.value} className="flex items-center space-x-2">
-              <Checkbox
-                id={permission.value}
-                checked={permissions.includes(
-                  permission.value as EditStaffFormData["permissions"][0]
-                )}
-                onCheckedChange={(checked) =>
-                  handlePermissionChange(permission.value, checked as boolean)
-                }
-              />
-              <label
-                htmlFor={permission.value}
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-              >
-                {permission.label}
-              </label>
-            </div>
-          ))}
-        </div> */}
         <div className="mt-4">
           <p className="text-sm text-muted-foreground">
-            {/* Selected permissions: {permissions.length} */}
+            Staff permissions are determined by their assigned role. To modify permissions,
+            assign a different role or modify the role's permissions in Access Control.
           </p>
-          {/* {permissions.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              {permissions.map((permission) => (
-                <Badge key={permission} variant="secondary">
-                  {permissionOptions.find((p) => p.value === permission)?.label}
-                </Badge>
-              ))}
-            </div>
-          )} */}
         </div>
       </CardContent>
     </Card>

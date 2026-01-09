@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useCallback } from "react";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -24,12 +24,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAddBurnWallet } from "@/hooks/use-burn-addresses";
 
 const addBurnWalletSchema = z.object({
   chainId: z.string().min(1, "Chain ID is required"),
   address: z.string().regex(/^0x[a-fA-F0-9]{40}$/, "Invalid Ethereum address format"),
-  privateKey: z.string(), // Allow any private key to pass
+  // privateKey is optional - only used for validation if provided
+  privateKey: z.string().optional(),
 });
 
 type FormData = z.infer<typeof addBurnWalletSchema>;
@@ -59,11 +61,9 @@ export function AddBurnWalletDialog({
   const [formData, setFormData] = useState<Partial<FormData>>({
     chainId: "",
     address: "",
-    privateKey: "",
   });
 
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
-  const [showPrivateKey, setShowPrivateKey] = useState(false);
 
   const addBurnWalletMutation = useAddBurnWallet();
 
@@ -71,10 +71,8 @@ export function AddBurnWalletDialog({
     setFormData({
       chainId: "",
       address: "",
-      privateKey: "",
     });
     setErrors({});
-    setShowPrivateKey(false);
   }, []);
 
   const handleCreateBurnWallet = async () => {
@@ -94,7 +92,13 @@ export function AddBurnWalletDialog({
     setErrors({});
 
     try {
-      await addBurnWalletMutation.mutateAsync(validation.data);
+      // Only send chainId and address - privateKey should be in env vars
+      await addBurnWalletMutation.mutateAsync({
+        chainId: validation.data.chainId,
+        address: validation.data.address,
+        // privateKey is optional - only send if provided for validation
+        ...(validation.data.privateKey && { privateKey: validation.data.privateKey }),
+      });
       setIsDialogOpen(false);
       resetState();
     } catch (error) {
@@ -124,10 +128,35 @@ export function AddBurnWalletDialog({
         <DialogHeader>
           <DialogTitle>Add Burn Wallet</DialogTitle>
           <DialogDescription>
-            Add a new burn wallet for token redemption. The private key will be securely stored.
+            Add a new burn wallet for token redemption. The private key must be configured in the environment variables by the development team.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
+          <Alert variant="default" className="border-amber-500 bg-amber-50 dark:bg-amber-950/20">
+            <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <AlertTitle className="text-amber-900 dark:text-amber-100">
+              System-Level Configuration Required
+            </AlertTitle>
+            <AlertDescription className="text-amber-800 dark:text-amber-200">
+              <strong>Important:</strong> Burn wallets require system-level configuration by the development team:
+              <br />
+              <br />
+              <strong>1. Private Key:</strong> Must be set in environment variable:{" "}
+              <code className="px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/50 rounded text-xs font-mono">
+                BURN_WALLET_PRIVATE_KEY_{formData.chainId || "CHAIN_ID"}
+              </code>
+              <br />
+              <br />
+              <strong>2. Contract Minter Role:</strong> The burn wallet address <strong>MUST</strong> be configured as a minter on the sGHS contract. 
+              This requires calling <code className="px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/50 rounded text-xs font-mono">configureMinter(burnWalletAddress, 0)</code> using the master minter role.
+              <br />
+              <br />
+              <strong>⚠️ Without the minter role, burn operations will fail.</strong>
+              <br />
+              <br />
+              Contact the development team to complete both configurations before proceeding.
+            </AlertDescription>
+          </Alert>
           <div className="grid gap-2">
             <Label htmlFor="chainId">Chain ID *</Label>
             <Select
@@ -170,36 +199,6 @@ export function AddBurnWalletDialog({
             )}
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="privateKey">Private Key *</Label>
-            <div className="flex gap-2">
-              <Input
-                id="privateKey"
-                type={showPrivateKey ? "text" : "password"}
-                placeholder="0x..."
-                value={formData.privateKey || ""}
-                onChange={(e) => {
-                  setFormData((prev) => ({ ...prev, privateKey: e.target.value }));
-                  setErrors((prev) => ({ ...prev, privateKey: undefined }));
-                }}
-                className={errors.privateKey ? "border-destructive" : ""}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={() => setShowPrivateKey(!showPrivateKey)}
-              >
-                {showPrivateKey ? "Hide" : "Show"}
-              </Button>
-            </div>
-            {errors.privateKey && (
-              <p className="text-sm text-destructive">{errors.privateKey}</p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              Private key must be in hex format (0x followed by 64 characters)
-            </p>
-          </div>
         </div>
         <DialogFooter>
           <Button

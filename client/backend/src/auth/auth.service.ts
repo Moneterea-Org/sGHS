@@ -32,15 +32,50 @@ import {
 } from './dto';
 import { DocumentsService } from 'src/documents/documents.service';
 import { UploadApiResponse } from 'cloudinary';
-import { BusinessType, User } from '@prisma/client';
+import { BusinessType, User, KycTier } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
-  // Constants for security settings
-  private readonly MAX_FAILED_ATTEMPTS = 5;
-  private readonly LOCKOUT_DURATION_MINUTES = 30;
-  private readonly MAX_SESSIONS_PER_USER = 5;
+  // Security constants (can be made dynamic via environment variables)
+  private readonly MAX_FAILED_ATTEMPTS =
+    parseInt(process.env.MAX_FAILED_ATTEMPTS || '5', 10) || 5;
+  private readonly LOCKOUT_DURATION_MINUTES =
+    parseInt(process.env.LOCKOUT_DURATION_MINUTES || '30', 10) || 30;
+  private readonly MAX_SESSIONS_PER_USER =
+    parseInt(process.env.MAX_SESSIONS_PER_USER || '5', 10) || 5;
   private readonly SESSION_DURATION = 1000 * 60 * 15; // 15 minutes
+
+  // MFA rate limiting constants
+  private readonly MAX_MFA_ATTEMPTS = 5;
+  private readonly MFA_ATTEMPT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+
+  // Login rate limiting constants
+  private readonly MAX_LOGIN_ATTEMPTS_PER_IP = 10;
+  private readonly LOGIN_ATTEMPT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+
+  // Rate limiting tracking (in-memory, consider Redis for production)
+  private loginAttempts = new Map<
+    string,
+    { attempts: number; firstAttempt: Date }
+  >();
+  private mfaSessionAttempts = new Map<
+    string,
+    { attempts: number; firstAttempt: Date }
+  >();
+
+  // Centralized error messages (prevents information leakage)
+  private readonly ERROR_MESSAGES = {
+    INVALID_CREDENTIALS: 'Invalid credentials',
+    ACCOUNT_LOCKED: 'Account is temporarily locked. Please try again later.',
+    ACCOUNT_INACTIVE: 'Account is inactive. Please contact support.',
+    MFA_INVALID: 'Invalid authentication code. Please try again.',
+    MFA_SESSION_EXPIRED: 'Authentication session expired. Please log in again.',
+    MFA_TOO_MANY_ATTEMPTS:
+      'Too many failed authentication attempts. Please try again later.',
+    SUSPICIOUS_ACTIVITY:
+      'Suspicious activity detected. Please try again later or contact support.',
+    RATE_LIMIT_EXCEEDED: 'Too many login attempts. Please try again later.',
+  } as const;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -48,7 +83,12 @@ export class AuthService {
     private readonly auditLogsService: AuditLogsService,
     private readonly mfaService: MFAService,
     private readonly documentsService: DocumentsService,
-  ) {}
+  ) {
+    // Clean up expired rate limit entries periodically
+    setInterval(() => {
+      this.cleanupExpiredRateLimits();
+    }, 60 * 1000); // Every minute
+  }
 
   /**   * User signup process
    */
@@ -169,6 +209,30 @@ export class AuthService {
     }
 
     const user = await this.prisma.$transaction(async (tx) => {
+      // Ensure TIER_1 exists in kyc_tier_limits before creating user
+      // This is required because User.kycTier has a foreign key constraint
+      const defaultTier: KycTier = 'TIER_1';
+      const existingTier = await tx.kycTierLimit.findFirst({
+        where: { tier: defaultTier },
+      });
+
+      if (!existingTier) {
+        // Create default TIER_1 with minimal limits if it doesn't exist
+        await tx.kycTierLimit.create({
+          data: {
+            tier: defaultTier,
+            singleMint: 0,
+            dailyMint: 0,
+            monthlyMint: 0,
+            singleRedemption: 0,
+            dailyRedemption: 0,
+            monthlyRedemption: 0,
+            minimumDeposit: 0,
+            isActive: true,
+          },
+        });
+      }
+
       const newUser = await tx.user.create({
         data: {
           email: dto.email,
@@ -503,12 +567,16 @@ export class AuthService {
     const ipAddress = request.ip || 'unknown';
     const userAgent = request.headers['user-agent'] || 'unknown';
 
-    // Record initial login attempt
-    await this.prisma.loginAttempt.create({
-      data: { email, success: false, ipAddress, userAgent },
-    });
+    // 1. Check rate limiting (BEFORE any other checks)
+    this.checkLoginRateLimit(ipAddress);
 
-    // Find active user
+    // 2. Track login attempt (all attempts)
+    this.trackLoginAttempt(ipAddress, false);
+
+    // 3. Check for suspicious activity (BEFORE finding user - prevents email enumeration)
+    await this.detectSuspiciousActivity(ipAddress, null);
+
+    // 4. Find active user
     const user = await this.prisma.user.findFirst({
       where: { email, deactivatedAt: null },
       include: {
@@ -517,39 +585,53 @@ export class AuthService {
     });
 
     if (!user) {
+      // Record failed attempt
+      await this.prisma.loginAttempt.create({
+        data: { email, success: false, ipAddress, userAgent },
+      });
+
       await this.auditLogsService.createAuditLog({
         action: AuditAction.LOGIN_FAILED,
-        description: `Failed login attempt for non-existent email: ${email}`,
+        description: 'Failed login attempt',
         resource: AuditResource.AUTHENTICATION,
         resourceId: email,
         ipAddress,
         userAgent,
         status: AuditStatus.FAILED,
       });
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException(this.ERROR_MESSAGES.INVALID_CREDENTIALS);
     }
 
-    // Check for suspicious activity
-    await this.detectSuspiciousActivity(ipAddress, user.id);
-
-    // Validate account status
+    // 5. Validate account status (BEFORE password verification)
     if (user.status !== 'ACTIVE') {
-      throw new UnauthorizedException(
-        `Account is ${user.status}. Please contact support.`,
-      );
+      await this.prisma.loginAttempt.create({
+        data: { userId: user.id, email, success: false, ipAddress, userAgent },
+      });
+      throw new UnauthorizedException(this.ERROR_MESSAGES.ACCOUNT_INACTIVE);
     }
 
-    // Handle account lockout
+    // 6. Handle account lockout (BEFORE password verification)
     if (user.accountLocked) {
-      const lockedAt = user.accountLockedAt ?? new Date();
+      // Use lastFailedLoginAt as fallback if accountLockedAt is null
+      const lockedAt =
+        user.accountLockedAt ||
+        user.lastFailedLoginAt ||
+        new Date(Date.now() - this.LOCKOUT_DURATION_MINUTES * 60 * 1000);
       const lockoutExpires = new Date(
         lockedAt.getTime() + this.LOCKOUT_DURATION_MINUTES * 60 * 1000,
       );
 
       if (new Date() < lockoutExpires) {
-        throw new UnauthorizedException(
-          `Account is locked due to multiple failed login attempts. Please try again after ${lockoutExpires.toLocaleString()}.`,
-        );
+        await this.prisma.loginAttempt.create({
+          data: {
+            userId: user.id,
+            email,
+            success: false,
+            ipAddress,
+            userAgent,
+          },
+        });
+        throw new UnauthorizedException(this.ERROR_MESSAGES.ACCOUNT_LOCKED);
       }
 
       // Reset lock if expired
@@ -559,18 +641,23 @@ export class AuthService {
       });
     }
 
-    // Validate password
+    // 7. NOW verify password (after all account checks)
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
       await this.handleFailedLogin(user, ipAddress, userAgent);
-      const attemptsLeft =
-        this.MAX_FAILED_ATTEMPTS - (user.failedLoginCount ?? 0) - 1;
-      throw new UnauthorizedException(
-        `Invalid credentials. ${attemptsLeft} attempts remaining before account lockout.`,
-      );
+      await this.prisma.loginAttempt.create({
+        data: { userId: user.id, email, success: false, ipAddress, userAgent },
+      });
+      throw new UnauthorizedException(this.ERROR_MESSAGES.INVALID_CREDENTIALS);
     }
 
-    // Handle MFA if enabled
+    // 8. Password valid - reset failed attempts
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLoginCount: 0 },
+    });
+
+    // 9. Handle MFA if enabled
     if (user.twoFactorEnabled) {
       // Create temporary MFA session
       const mfaToken = await this.createMfaSession(
@@ -593,73 +680,17 @@ export class AuthService {
       return {
         status: 'MFA_REQUIRED',
         message: 'Enter your 2FA code',
-        mfaToken, // Short-lived token for MFA verification step
+        mfaToken,
       };
     }
 
-    // Create full session (password validated, no MFA or MFA passed)
-    const _sghs_userId = await this.createSession(
-      user.id,
-      ipAddress,
-      userAgent,
-      request,
-    );
-
-    // Set secure HTTP-only cookie
-    this.setSessionCookie(response, _sghs_userId);
-
-    // Reset failed login attempts
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        failedLoginCount: 0,
-        lastLogin: new Date(),
-        lastIpAddress: ipAddress,
-        lastUserAgent: userAgent,
-        totalLogins: { increment: 1 },
-      },
-    });
-
-    // Log successful login
-    await this.auditLogsService.createAuditLog({
-      userId: user.id,
-      action: AuditAction.LOGIN,
-      description: 'Successful login',
-      resource: AuditResource.AUTHENTICATION,
-      resourceId: user.id,
-      ipAddress,
-      userAgent,
-      status: AuditStatus.SUCCESS,
-    });
-
-    await this.prisma.loginAttempt.create({
-      data: { userId: user.id, email, success: true, ipAddress, userAgent },
-    });
-
-    await this.prisma.recentActivity.create({
-      data: {
-        userId: user.id,
-        type: recentActions.LOGIN,
-        description: 'User logged in successfully',
-        timestamp: new Date(),
-        icon: 'login',
-      },
-    });
-
-    return {
-      status: 'SUCCESS',
-      message: 'Login successful',
-      user: {
-        id: user.id,
-        email: user.email,
-        fullName: `${user.firstName} ${user.lastName}`,
-      } as UserForLogin,
-    };
+    // 10. Complete login (no MFA or MFA passed)
+    return this.completeLogin(user, ipAddress, userAgent, request, response);
   }
 
   /**
    * Verify MFA code and finalize login
-   * @param tempToken
+   * @param mfaToken
    * @param mfaCode
    * @param request
    */
@@ -671,13 +702,39 @@ export class AuthService {
   ): Promise<LoginResponse> {
     const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
 
-    const mfaSession = await this.retrieveMfaToken(mfaToken, '');
-
-    // IF no valid MFA session OR expired
-    if (!mfaSession || mfaSession.expiresAt < new Date()) {
-      throw new UnauthorizedException('Invalid or expired MFA session');
+    // 1. Check MFA rate limiting (BEFORE retrieving session)
+    const rateLimitCheck = this.checkMfaRateLimit(mfaToken);
+    if (!rateLimitCheck.allowed) {
+      // Log suspicious activity
+      try {
+        await this.auditLogsService.createAuditLog({
+          action: AuditAction.SUSPICIOUS_ACTIVITY,
+          description: `Too many MFA verification attempts for session: ${mfaToken.substring(0, 8)}...`,
+          resource: AuditResource.AUTHENTICATION,
+          resourceId: mfaToken,
+          ipAddress,
+          userAgent: userAgent || 'unknown',
+          status: AuditStatus.FAILED,
+        });
+      } catch (error) {
+        console.error('Failed to log MFA rate limit violation:', error);
+      }
+      throw new UnauthorizedException(
+        this.ERROR_MESSAGES.MFA_TOO_MANY_ATTEMPTS,
+      );
     }
 
+    // 2. Retrieve MFA session
+    const mfaSession = await this.retrieveMfaToken(mfaToken, '');
+
+    // 3. Check expiry (first check)
+    if (!mfaSession || mfaSession.expiresAt < new Date()) {
+      // Clean up expired session
+      await this.invalidateMfaToken(mfaToken);
+      throw new UnauthorizedException(this.ERROR_MESSAGES.MFA_SESSION_EXPIRED);
+    }
+
+    // 4. Get user
     const user = await this.prisma.user.findUnique({
       where: { id: mfaSession.userId },
       include: {
@@ -685,27 +742,73 @@ export class AuthService {
       },
     });
 
-    if (!user) throw new UnauthorizedException('Account not found');
+    if (!user) {
+      await this.invalidateMfaToken(mfaToken);
+      throw new UnauthorizedException(this.ERROR_MESSAGES.INVALID_CREDENTIALS);
+    }
 
-    // Verify MFA code
+    // 5. Verify MFA code
     const isValid = await this.mfaService.verifyTOTP(user.id, mfaCode);
-    if (!isValid) throw new UnauthorizedException('Invalid MFA code');
+    if (!isValid) {
+      // Record failed attempt
+      this.recordMfaAttempt(mfaToken, false);
 
-    // MFA passed → finalize login
+      // Log failed MFA attempt
+      try {
+        await this.auditLogsService.createAuditLog({
+          userId: user.id,
+          action: AuditAction.LOGIN_FAILED,
+          description: 'Invalid MFA code provided',
+          resource: AuditResource.AUTHENTICATION,
+          resourceId: user.id,
+          ipAddress,
+          userAgent: userAgent || 'unknown',
+          status: AuditStatus.FAILED,
+        });
+      } catch (error) {
+        console.error('Failed to log MFA failure:', error);
+      }
+
+      throw new UnauthorizedException(this.ERROR_MESSAGES.MFA_INVALID);
+    }
+
+    // 6. Double-check expiry (prevent TOCTOU)
+    if (mfaSession.expiresAt < new Date()) {
+      await this.invalidateMfaToken(mfaToken);
+      throw new UnauthorizedException(this.ERROR_MESSAGES.MFA_SESSION_EXPIRED);
+    }
+
+    // 7. Record successful attempt and clean up session
+    this.recordMfaAttempt(mfaToken, true);
+    await this.invalidateMfaToken(mfaToken);
+
+    // 8. MFA passed → finalize login
     return this.finalizeLogin(user, ipAddress, userAgent, request, response);
   }
 
   /**
-   * Finalize login after MFA verification
+   * Complete login process (create session, set cookie, audit log)
+   * Used for both regular login and MFA login
    */
-  private async finalizeLogin(
+  private async completeLogin(
     user: User,
     ipAddress: string,
     userAgent: string,
     request: Request,
     response: Response,
   ): Promise<LoginResponse> {
-    // Reset failed attempts & update last login
+    // Create session
+    const _sghs_userId = await this.createSession(
+      user.id,
+      ipAddress,
+      userAgent,
+      request,
+    );
+
+    // Set secure HTTP-only cookie
+    this.setSessionCookie(response, _sghs_userId);
+
+    // Reset failed login attempts and update last login
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
@@ -717,41 +820,47 @@ export class AuthService {
       },
     });
 
-    // Generate session ID
-    const _sghs_userId = await this.createSession(
-      user.id,
-      ipAddress,
-      userAgent,
-      request,
-    );
-
-    // Set secure HTTP-only cookie
-    this.setSessionCookie(response, _sghs_userId);
-
-    // Audit log
-    await this.auditLogsService.createAuditLog({
-      userId: user.id,
-      action: AuditAction.LOGIN,
-      status: AuditStatus.SUCCESS,
-      ipAddress,
-      userAgent,
-      description: 'Successful login with MFA',
-      resource: AuditResource.AUTHENTICATION,
-      resourceId: user.id,
-    });
-
-    // Recent activity log
-    await this.prisma.recentActivity.create({
+    // Record successful login attempt
+    await this.prisma.loginAttempt.create({
       data: {
         userId: user.id,
-        type: recentActions.LOGIN,
-        description: 'User logged in successfully with MFA',
-        timestamp: new Date(),
-        icon: 'login',
+        email: user.email,
+        success: true,
+        ipAddress,
+        userAgent,
       },
     });
 
-    // eturn the plain refresh token, not the hash
+    // Track successful login attempt
+    this.trackLoginAttempt(ipAddress, true);
+
+    // Audit logging
+    try {
+      await this.auditLogsService.createAuditLog({
+        userId: user.id,
+        action: AuditAction.LOGIN,
+        description: 'Successful login',
+        resource: AuditResource.AUTHENTICATION,
+        resourceId: user.id,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.SUCCESS,
+      });
+
+      // Create recent activity
+      await this.prisma.recentActivity.create({
+        data: {
+          userId: user.id,
+          type: recentActions.LOGIN,
+          description: 'User logged in successfully',
+          timestamp: new Date(),
+          icon: 'login',
+        },
+      });
+    } catch (error) {
+      console.error('Audit log or recent activity creation failed:', error);
+    }
+
     return {
       status: 'SUCCESS',
       message: 'Login successful',
@@ -761,6 +870,44 @@ export class AuthService {
         fullName: `${user.firstName} ${user.lastName}`,
       } as UserForLogin,
     };
+  }
+
+  /**
+   * Finalize login after MFA verification (calls completeLogin)
+   */
+  private async finalizeLogin(
+    user: User,
+    ipAddress: string,
+    userAgent: string,
+    request: Request,
+    response: Response,
+  ): Promise<LoginResponse> {
+    // Use completeLogin for consistency
+    const result = await this.completeLogin(
+      user,
+      ipAddress,
+      userAgent,
+      request,
+      response,
+    );
+
+    // Update audit log description for MFA
+    try {
+      await this.auditLogsService.createAuditLog({
+        userId: user.id,
+        action: AuditAction.LOGIN,
+        description: 'Successful login with MFA',
+        resource: AuditResource.AUTHENTICATION,
+        resourceId: user.id,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.SUCCESS,
+      });
+    } catch (error) {
+      console.error('Failed to log MFA login:', error);
+    }
+
+    return result;
   }
 
   /**
@@ -967,62 +1114,108 @@ export class AuthService {
     }
   }
 
+  /**
+   * Handle failed login attempt with atomic update (prevents race conditions)
+   */
   private async handleFailedLogin(
     user: User,
     ipAddress: string,
     userAgent: string,
   ): Promise<void> {
-    const failedAttempts = (user.failedLoginCount ?? 0) + 1;
-    const shouldLock = failedAttempts >= this.MAX_FAILED_ATTEMPTS;
-
-    await this.prisma.user.update({
-      where: { id: user.id },
+    // Atomic increment of failed attempts (prevents race conditions)
+    const result = await this.prisma.user.update({
+      where: {
+        id: user.id,
+        accountLocked: false, // Only update if not already locked
+      },
       data: {
-        failedLoginCount: failedAttempts,
-        accountLocked: shouldLock,
-        accountLockedAt: shouldLock ? new Date() : undefined,
+        failedLoginCount: { increment: 1 },
         lastFailedLoginAt: new Date(),
+      },
+      select: {
+        id: true,
+        failedLoginCount: true,
+        email: true,
+        firstName: true,
+        accountLocked: true,
       },
     });
 
-    await this.auditLogsService.createAuditLog({
-      userId: user.id,
-      action: AuditAction.LOGIN_FAILED,
-      description: `Invalid password attempt (${failedAttempts}/${this.MAX_FAILED_ATTEMPTS})`,
-      resource: AuditResource.AUTHENTICATION,
-      resourceId: user.id,
-      ipAddress,
-      userAgent,
-      status: AuditStatus.FAILED,
-    });
+    // If update succeeded (account wasn't locked), check if we should lock now
+    if (result && result.failedLoginCount >= this.MAX_FAILED_ATTEMPTS) {
+      // Lock the account atomically
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          accountLocked: true,
+          accountLockedAt: new Date(),
+        },
+      });
 
-    if (shouldLock) {
-      this.mailService.sendAccountLockedEmail(user.email, ipAddress);
-      throw new UnauthorizedException(
-        'Account locked due to multiple failed login attempts. Please contact support.',
-      );
+      // Send lockout email
+      void this.mailService.sendAccountLockedEmail(user.email, ipAddress);
+    }
+
+    // Log failed attempt
+    try {
+      await this.auditLogsService.createAuditLog({
+        userId: user.id,
+        action: AuditAction.LOGIN_FAILED,
+        description: `Invalid password attempt (${result?.failedLoginCount || 'unknown'}/${this.MAX_FAILED_ATTEMPTS})`,
+        resource: AuditResource.AUTHENTICATION,
+        resourceId: user.id,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.FAILED,
+      });
+    } catch (error) {
+      console.error('Audit log creation failed:', error);
+    }
+
+    // If account is now locked, throw appropriate error
+    if (result && result.failedLoginCount >= this.MAX_FAILED_ATTEMPTS) {
+      throw new UnauthorizedException(this.ERROR_MESSAGES.ACCOUNT_LOCKED);
     }
   }
 
+  /**
+   * Detect suspicious activity (works with or without userId)
+   */
   private async detectSuspiciousActivity(
     ipAddress: string,
-    userId: string,
+    userId: string | null,
   ): Promise<void> {
-    // Check for too many failed attempts from this IP
+    // Check for too many failed attempts from this IP (all attempts, not just for specific user)
     const recentFailures = await this.prisma.loginAttempt.count({
       where: {
-        userId,
         ipAddress,
         success: false,
         createdAt: { gte: new Date(Date.now() - 15 * 60 * 1000) }, // Last 15 minutes
+        ...(userId ? { userId } : {}), // If userId provided, filter by it
       },
     });
 
     // If more than 5 failed attempts in 15 minutes
     if (recentFailures > 5) {
-      throw new UnauthorizedException(
-        'Too many failed login attempts. Please try again later.',
-      );
+      try {
+        await this.auditLogsService.createAuditLog({
+          userId: userId || undefined,
+          action: AuditAction.SUSPICIOUS_ACTIVITY,
+          description: `Multiple failed login attempts detected from IP: ${ipAddress}`,
+          resource: AuditResource.AUTHENTICATION,
+          resourceId: userId || ipAddress,
+          ipAddress,
+          userAgent: 'N/A',
+          status: AuditStatus.FAILED,
+        });
+      } catch (err) {
+        console.error(
+          'Failed to create audit log for suspicious login activity:',
+          err,
+        );
+      }
+
+      throw new UnauthorizedException(this.ERROR_MESSAGES.SUSPICIOUS_ACTIVITY);
     }
   }
 
@@ -1078,11 +1271,127 @@ export class AuthService {
   }
 
   private async invalidateMfaToken(_mfaToken: string): Promise<void> {
-    // TODO: Remove MFA token from  Redis if used or storage
+    // TODO: Remove MFA token from Redis if used or storage
     // Using schedule cleanup or TTL is also an option
     // await this.redisService.del(`mfa:${mfaToken}`);
     await this.prisma.mfaSession.deleteMany({
       where: { token: _mfaToken },
     });
+  }
+
+  /**
+   * Check login rate limiting
+   */
+  private checkLoginRateLimit(ipAddress: string): void {
+    const attempts = this.loginAttempts.get(ipAddress);
+    const now = Date.now();
+    const windowStart = now - this.LOGIN_ATTEMPT_WINDOW_MS;
+
+    if (attempts) {
+      // Clean up old attempts
+      if (attempts.firstAttempt.getTime() < windowStart) {
+        this.loginAttempts.delete(ipAddress);
+        return; // Window expired, allow attempt
+      }
+
+      // Check if exceeded max attempts
+      if (attempts.attempts >= this.MAX_LOGIN_ATTEMPTS_PER_IP) {
+        throw new UnauthorizedException(
+          this.ERROR_MESSAGES.RATE_LIMIT_EXCEEDED,
+        );
+      }
+    }
+  }
+
+  /**
+   * Track login attempt (success or failure)
+   */
+  private trackLoginAttempt(ipAddress: string, success: boolean): void {
+    if (success) {
+      // Clear attempts on success
+      this.loginAttempts.delete(ipAddress);
+      return;
+    }
+
+    // Record failed attempt
+    const existing = this.loginAttempts.get(ipAddress);
+    if (existing) {
+      existing.attempts += 1;
+    } else {
+      this.loginAttempts.set(ipAddress, {
+        attempts: 1,
+        firstAttempt: new Date(),
+      });
+    }
+  }
+
+  /**
+   * Check MFA rate limiting for a session token
+   */
+  private checkMfaRateLimit(mfaToken: string): { allowed: boolean } {
+    const attempts = this.mfaSessionAttempts.get(mfaToken);
+
+    if (!attempts) {
+      return { allowed: true };
+    }
+
+    const now = Date.now();
+    const windowStart = now - this.MFA_ATTEMPT_WINDOW_MS;
+
+    // Clean up old attempts outside the window
+    if (attempts.firstAttempt.getTime() < windowStart) {
+      this.mfaSessionAttempts.delete(mfaToken);
+      return { allowed: true };
+    }
+
+    // Check if exceeded max attempts
+    if (attempts.attempts >= this.MAX_MFA_ATTEMPTS) {
+      return { allowed: false };
+    }
+
+    return { allowed: true };
+  }
+
+  /**
+   * Record MFA attempt (success or failure)
+   */
+  private recordMfaAttempt(mfaToken: string, success: boolean): void {
+    if (success) {
+      // Clear attempts on success
+      this.mfaSessionAttempts.delete(mfaToken);
+      return;
+    }
+
+    // Record failed attempt
+    const existing = this.mfaSessionAttempts.get(mfaToken);
+    if (existing) {
+      existing.attempts += 1;
+    } else {
+      this.mfaSessionAttempts.set(mfaToken, {
+        attempts: 1,
+        firstAttempt: new Date(),
+      });
+    }
+  }
+
+  /**
+   * Clean up expired rate limit entries
+   */
+  private cleanupExpiredRateLimits(): void {
+    const now = Date.now();
+
+    // Clean up login attempts
+    for (const [key, value] of this.loginAttempts.entries()) {
+      if (now - value.firstAttempt.getTime() >= this.LOGIN_ATTEMPT_WINDOW_MS) {
+        this.loginAttempts.delete(key);
+      }
+    }
+
+    // Clean up MFA attempts
+    for (const [key, value] of this.mfaSessionAttempts.entries()) {
+      if (now - value.firstAttempt.getTime() >= this.MFA_ATTEMPT_WINDOW_MS) {
+        this.mfaSessionAttempts.delete(key);
+      }
+    }
   }
 }

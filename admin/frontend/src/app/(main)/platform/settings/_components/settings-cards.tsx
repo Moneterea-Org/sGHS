@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Shield,
-  Settings,
   Mail,
   Wallet,
   UserCheck,
@@ -37,25 +36,10 @@ const settingsCards: SettingsCard[] = [
     id: "security",
     title: "Security & Authentication",
     description:
-      "Configure JWT tokens, password policies, MFA requirements, and encryption keys. Backend integration pending.",
+      "Configure security policies for Super Admin and Normal Staff, including MFA, IP restrictions, session management, password policies, and account lockout settings.",
     icon: Shield,
     href: "/platform/settings/security",
-    badge: "Coming Soon",
-    badgeVariant: "default",
     count: 15,
-    isComingSoon: false,
-    isDisabled: false,
-  },
-  {
-    id: "application",
-    title: "Application Configuration",
-    description:
-      "Manage server settings, CORS configuration, API prefix, validation rules, and cookie settings. Backend integration pending.",
-    icon: Settings,
-    href: "/platform/settings/application",
-    badge: "Coming Soon",
-    badgeVariant: "default",
-    count: 10,
     isComingSoon: false,
     isDisabled: false,
   },
@@ -76,11 +60,9 @@ const settingsCards: SettingsCard[] = [
     id: "blockchain",
     title: "Blockchain & Wallet",
     description:
-      "Manage smart contract addresses, token configurations, chain settings, and wallet integrations. Backend integration pending.",
+      "Manage smart contract addresses, token configurations, chain settings, and wallet integrations.",
     icon: Wallet,
     href: "/platform/settings/blockchain",
-    badge: "Coming Soon",
-    badgeVariant: "default",
     count: 15,
     isComingSoon: false,
     isDisabled: false,

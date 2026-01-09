@@ -41,8 +41,7 @@ export function SecuritySettingsPageClient({
             Security & Authentication Settings
           </h1>
           <p className="text-muted-foreground">
-            Configure JWT tokens, password policies, MFA requirements, and
-            encryption keys.
+            Configure security policies for Super Admin and Normal Staff, including MFA, IP restrictions, session management, password policies, and account lockout settings.
           </p>
         </div>
         <SecuritySettingsForm settings={currentData} />

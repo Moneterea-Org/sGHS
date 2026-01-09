@@ -47,7 +47,7 @@ export function AssignStaffDialog({
   // 2. Are Super Administrators (protected accounts)
   const availableStaff = staffList.filter((staff) => {
     // Skip if already has this role
-    if (staff.roleId === roleId) return false;
+    if (staff.role?.id === roleId) return false;
 
     // Skip Super Administrators - these are protected accounts
     if (
@@ -135,7 +135,7 @@ export function AssignStaffDialog({
                   {selectedStaff.email}
                 </div>
                 <div className="text-xs text-muted-foreground mt-1">
-                  {selectedStaff.department} • {selectedStaff.position}
+                  {selectedStaff.department}
                 </div>
                 {selectedStaff.role && (
                   <div className="text-xs text-amber-600 mt-1">

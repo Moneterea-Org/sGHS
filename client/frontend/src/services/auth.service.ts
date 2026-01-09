@@ -14,7 +14,6 @@ export const authService = {
   signup: async (
     submitData: SignupSubmitData,
   ): Promise<{ message: string }> => {
-    console.log("Submitting signup data:", submitData);
     const { data } = await api.post("/auth/signup", submitData);
     return data;
   },

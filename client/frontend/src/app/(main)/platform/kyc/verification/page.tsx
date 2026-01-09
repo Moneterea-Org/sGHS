@@ -1,6 +1,8 @@
-import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
 import { getAuthUser, serverApi } from "@/middleware/auth-middleware";
+
 import { KYCVerificationClient } from "./_components/kyc-verification-client";
 
 export default async function KYCVerificationPage() {
@@ -11,7 +13,6 @@ export default async function KYCVerificationPage() {
   }
 
   const kycStatus = user.kycStatus?.toUpperCase();
-
 
   console.log("KYC Status:", kycStatus);
 
@@ -32,17 +33,24 @@ export default async function KYCVerificationPage() {
   let submittedAtTimestamp: number | undefined = undefined;
 
   // Helper function to map API status to component status
-  const mapStatus = (status: string): "pending" | "in_progress" | "completed" | "failed" => {
+  const mapStatus = (
+    status: string,
+  ): "pending" | "in_progress" | "completed" | "failed" => {
     const upperStatus = status.toUpperCase();
     if (upperStatus === "PENDING") return "pending";
-    if (upperStatus === "IN_PROGRESS" || upperStatus === "INPROGRESS") return "in_progress";
-    if (upperStatus === "COMPLETED" || upperStatus === "VERIFIED") return "completed";
+    if (upperStatus === "IN_PROGRESS" || upperStatus === "INPROGRESS")
+      return "in_progress";
+    if (upperStatus === "COMPLETED" || upperStatus === "VERIFIED")
+      return "completed";
     if (upperStatus === "FAILED" || upperStatus === "REJECTED") return "failed";
     return "pending";
   };
 
   // Helper function to transform individual/STANDARD verification steps
-  const transformIndividualVerificationSteps = (verificationSteps: any, overallRejectionReason?: string | null): any[] => {
+  const transformIndividualVerificationSteps = (
+    verificationSteps: any,
+    overallRejectionReason?: string | null,
+  ): any[] => {
     if (!verificationSteps || typeof verificationSteps !== "object") {
       return [];
     }
@@ -54,41 +62,53 @@ export default async function KYCVerificationPage() {
       title: string;
       description: string;
     }> = [
-      { 
-        key: "documentValidation", 
-        step: 1, 
+      {
+        key: "documentValidation",
+        step: 1,
         title: "Document Validation",
-        description: verificationSteps.documentValidation?.description || "All uploaded IDs and documents must be verified for authenticity using a KYC/ID verification API or manual compliance review."
+        description:
+          verificationSteps.documentValidation?.description ||
+          "All uploaded IDs and documents must be verified for authenticity using a KYC/ID verification API or manual compliance review.",
       },
-      { 
-        key: "faceMatch", 
-        step: 2, 
+      {
+        key: "faceMatch",
+        step: 2,
         title: "Face Match Verification",
-        description: verificationSteps.faceMatch?.description || "AI-powered face-matching or liveness detection for selfie validation."
+        description:
+          verificationSteps.faceMatch?.description ||
+          "AI-powered face-matching or liveness detection for selfie validation.",
       },
-      { 
-        key: "sanctionsScreening", 
-        step: 3, 
+      {
+        key: "sanctionsScreening",
+        step: 3,
         title: "Sanctions & PEP Screening",
-        description: verificationSteps.sanctionsScreening?.description || "Users screened against global sanctions and politically exposed person lists."
+        description:
+          verificationSteps.sanctionsScreening?.description ||
+          "Users screened against global sanctions and politically exposed person lists.",
       },
-      { 
-        key: "addressValidation", 
-        step: 4, 
+      {
+        key: "addressValidation",
+        step: 4,
         title: "Proof of Address Validation",
-        description: verificationSteps.addressValidation?.description || "Automated or manual verification of address documents."
+        description:
+          verificationSteps.addressValidation?.description ||
+          "Automated or manual verification of address documents.",
       },
-      { 
-        key: "riskScoring", 
-        step: 5, 
+      {
+        key: "riskScoring",
+        step: 5,
         title: "Risk Scoring",
-        description: verificationSteps.riskScoring?.description || "Assign low, medium, or high risk score for each user based on KYC data and screening."
+        description:
+          verificationSteps.riskScoring?.description ||
+          "Assign low, medium, or high risk score for each user based on KYC data and screening.",
       },
-      { 
-        key: "approvalAudit", 
-        step: 6, 
+      {
+        key: "approvalAudit",
+        step: 6,
         title: "Approval & Audit Trail",
-        description: verificationSteps.approvalAudit?.description || "Compliance team approves verified accounts and maintains audit logs for regulators."
+        description:
+          verificationSteps.approvalAudit?.description ||
+          "Compliance team approves verified accounts and maintains audit logs for regulators.",
       },
     ];
 
@@ -101,13 +121,19 @@ export default async function KYCVerificationPage() {
           title: mapping.title,
           description: stepData.description || mapping.description,
           status: mapStatus(stepData.status || "PENDING"),
-          rejectionReason: stepData.rejectionReason || (stepData.status === "FAILED" ? overallRejectionReason : null) || null,
+          rejectionReason:
+            stepData.rejectionReason ||
+            (stepData.status === "FAILED" ? overallRejectionReason : null) ||
+            null,
         };
       });
   };
 
   // Helper function to transform business verification steps
-  const transformBusinessVerificationSteps = (verificationSteps: any, overallRejectionReason?: string | null): any[] => {
+  const transformBusinessVerificationSteps = (
+    verificationSteps: any,
+    overallRejectionReason?: string | null,
+  ): any[] => {
     if (!verificationSteps || typeof verificationSteps !== "object") {
       return [];
     }
@@ -119,53 +145,56 @@ export default async function KYCVerificationPage() {
       title: string;
       description: string;
     }> = [
-      { 
-        key: "businessRegistration", 
-        step: 1, 
+      {
+        key: "businessRegistration",
+        step: 1,
         title: "Business Registration Verification",
-        description: "Verify business registration with Ghana Registrar General"
+        description:
+          "Verify business registration with Ghana Registrar General",
       },
-      { 
-        key: "companyDocuments", 
-        step: 2, 
+      {
+        key: "companyDocuments",
+        step: 2,
         title: "Company Documents Verification",
-        description: "Verify Certificate of Incorporation, Tax Certificate, and other documents"
+        description:
+          "Verify Certificate of Incorporation, Tax Certificate, and other documents",
       },
-      { 
-        key: "directorsKyc", 
-        step: 3, 
+      {
+        key: "directorsKyc",
+        step: 3,
         title: "Directors KYC",
-        description: "All directors must complete individual KYC"
+        description: "All directors must complete individual KYC",
       },
-      { 
-        key: "uboVerification", 
-        step: 4, 
+      {
+        key: "uboVerification",
+        step: 4,
         title: "UBO Verification",
-        description: "All beneficial owners (>25% ownership) must complete KYC"
+        description: "All beneficial owners (>25% ownership) must complete KYC",
       },
-      { 
-        key: "businessAddress", 
-        step: 5, 
+      {
+        key: "businessAddress",
+        step: 5,
         title: "Business Address Verification",
-        description: "Verify business operating address"
+        description: "Verify business operating address",
       },
-      { 
-        key: "sanctionsScreening", 
-        step: 6, 
+      {
+        key: "sanctionsScreening",
+        step: 6,
         title: "Sanctions & PEP Screening",
-        description: "Screen company, directors, and UBOs against sanctions lists"
+        description:
+          "Screen company, directors, and UBOs against sanctions lists",
       },
-      { 
-        key: "businessActivity", 
-        step: 7, 
+      {
+        key: "businessActivity",
+        step: 7,
         title: "Business Activity Verification",
-        description: "Verify business activities and operations"
+        description: "Verify business activities and operations",
       },
-      { 
-        key: "riskAssessment", 
-        step: 8, 
+      {
+        key: "riskAssessment",
+        step: 8,
         title: "Risk Assessment",
-        description: "Assess overall business risk profile"
+        description: "Assess overall business risk profile",
       },
     ];
 
@@ -178,7 +207,10 @@ export default async function KYCVerificationPage() {
           title: mapping.title,
           description: mapping.description,
           status: mapStatus(stepData.status || "PENDING"),
-          rejectionReason: stepData.rejectionReason || (stepData.status === "FAILED" ? overallRejectionReason : null) || null,
+          rejectionReason:
+            stepData.rejectionReason ||
+            (stepData.status === "FAILED" ? overallRejectionReason : null) ||
+            null,
         };
       });
   };
@@ -347,57 +379,71 @@ export default async function KYCVerificationPage() {
     const sessionId = cookieStore.get("_sghs_userId")?.value;
 
     if (sessionId) {
-      const [kycResponse, complianceResponse, documentsResponse] = await Promise.all([
-        serverApi.get("/kyc/details", {
-          headers: {
-            Cookie: `_sghs_userId=${sessionId}`,
-          },
-        }).catch(() => null),
-        serverApi.get("/kyc/compliance", {
-          headers: {
-            Cookie: `_sghs_userId=${sessionId}`,
-          },
-        }).catch(() => null),
-        serverApi.get("/kyc/documents", {
-          headers: {
-            Cookie: `_sghs_userId=${sessionId}`,
-          },
-        }).catch(() => null),
-      ]);
+      const [kycResponse, complianceResponse, documentsResponse] =
+        await Promise.all([
+          serverApi
+            .get("/kyc/details", {
+              headers: {
+                Cookie: `_sghs_userId=${sessionId}`,
+              },
+            })
+            .catch(() => null),
+          serverApi
+            .get("/kyc/compliance", {
+              headers: {
+                Cookie: `_sghs_userId=${sessionId}`,
+              },
+            })
+            .catch(() => null),
+          serverApi
+            .get("/kyc/documents", {
+              headers: {
+                Cookie: `_sghs_userId=${sessionId}`,
+              },
+            })
+            .catch(() => null),
+        ]);
 
       if (kycResponse?.data) {
         kycData = kycResponse.data;
-        
+
         // Extract submittedAt timestamp
         if (kycData.timestamps?.submittedAt) {
-          submittedAtTimestamp = new Date(kycData.timestamps.submittedAt).getTime();
+          submittedAtTimestamp = new Date(
+            kycData.timestamps.submittedAt,
+          ).getTime();
         } else if (kycData.submittedAt) {
-          submittedAtTimestamp = typeof kycData.submittedAt === "string" 
-            ? new Date(kycData.submittedAt).getTime()
-            : kycData.submittedAt;
+          submittedAtTimestamp =
+            typeof kycData.submittedAt === "string"
+              ? new Date(kycData.submittedAt).getTime()
+              : kycData.submittedAt;
         }
 
         // Transform verification steps based on user type
         if (user.type === "BUSINESS") {
           // Transform business verification steps if present (new structure: verificationStatus.steps)
           if (kycData.verificationStatus?.steps) {
-            const overallRejectionReason = kycData.verificationStatus?.overall?.rejectionReason;
+            const overallRejectionReason =
+              kycData.verificationStatus?.overall?.rejectionReason;
             complianceSteps = transformBusinessVerificationSteps(
               kycData.verificationStatus.steps,
-              overallRejectionReason
+              overallRejectionReason,
             );
           }
           // Fallback to old structure (verificationSteps)
           else if (kycData.verificationSteps) {
-            complianceSteps = transformBusinessVerificationSteps(kycData.verificationSteps);
+            complianceSteps = transformBusinessVerificationSteps(
+              kycData.verificationSteps,
+            );
           }
         } else if (user.type === "STANDARD" || user.type === "INDIVIDUAL") {
           // Transform individual/STANDARD verification steps
           if (kycData.verificationSteps) {
-            const overallRejectionReason = kycData.rejection?.reason || kycData.status?.rejectionReason;
+            const overallRejectionReason =
+              kycData.rejection?.reason || kycData.status?.rejectionReason;
             complianceSteps = transformIndividualVerificationSteps(
               kycData.verificationSteps,
-              overallRejectionReason
+              overallRejectionReason,
             );
           }
         }
@@ -410,10 +456,10 @@ export default async function KYCVerificationPage() {
 
       // If compliance endpoint returns data, use it (may override business steps)
       if (complianceResponse?.data) {
-        const complianceData = Array.isArray(complianceResponse.data) 
-          ? complianceResponse.data 
+        const complianceData = Array.isArray(complianceResponse.data)
+          ? complianceResponse.data
           : complianceResponse.data?.data || [];
-        
+
         // Only use if we don't have business verification steps
         if (complianceData.length > 0 && complianceSteps.length === 0) {
           complianceSteps = complianceData.map((step: any) => ({
@@ -431,14 +477,21 @@ export default async function KYCVerificationPage() {
         const documentsData = Array.isArray(documentsResponse.data)
           ? documentsResponse.data
           : documentsResponse.data?.data || [];
-        
+
         // Only use if we don't have documents from kycResponse
         if (documentsData.length > 0 && documents.length === 0) {
           documents = documentsData.map((doc: any) => ({
             name: doc.documentName || doc.name || "",
-            status: (doc.status || "pending") as "pending" | "verified" | "rejected",
-            uploadedAt: doc.uploadedAt ? new Date(doc.uploadedAt).toISOString() : new Date().toISOString(),
-            verifiedAt: doc.verifiedAt ? new Date(doc.verifiedAt).toISOString() : undefined,
+            status: (doc.status || "pending") as
+              | "pending"
+              | "verified"
+              | "rejected",
+            uploadedAt: doc.uploadedAt
+              ? new Date(doc.uploadedAt).toISOString()
+              : new Date().toISOString(),
+            verifiedAt: doc.verifiedAt
+              ? new Date(doc.verifiedAt).toISOString()
+              : undefined,
             rejectionReason: doc.rejectionReason || undefined,
             url: doc.url || doc.documentUrl || undefined,
           }));
@@ -455,8 +508,13 @@ export default async function KYCVerificationPage() {
   console.log("kycData", kycData);
 
   // Normalize kycStatus to component format (lowercase with underscores)
-  const normalizedKycStatus = kycStatus?.toLowerCase().replace(/-/g, "_") as "in_progress" | "under_review" | "approved" | "rejected" | undefined;
-  
+  const normalizedKycStatus = kycStatus?.toLowerCase().replace(/-/g, "_") as
+    | "in_progress"
+    | "under_review"
+    | "approved"
+    | "rejected"
+    | undefined;
+
   return (
     <KYCVerificationClient
       user={user}

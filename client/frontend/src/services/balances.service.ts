@@ -1,5 +1,22 @@
 import api from "@/lib/axios";
 
+export interface TokenBalancePerChain {
+  chainId: string;
+  chainName: string;
+  balance: number;
+  platformTracked: {
+    minted: number;
+    burned: number;
+    net: number;
+  };
+  externalActivity: {
+    detected: boolean;
+    difference: number;
+    explanation: string;
+  };
+  lastSynced: string | null;
+}
+
 export interface UserBalances {
   fiat: {
     available: number;
@@ -8,6 +25,7 @@ export interface UserBalances {
   };
   token: {
     balance: number;
+    perChain: TokenBalancePerChain[];
     platformTracked: {
       minted: number;
       burned: number;
@@ -19,6 +37,7 @@ export interface UserBalances {
       explanation: string;
     };
     currency: string;
+    lastSynced: string | null;
   };
 }
 

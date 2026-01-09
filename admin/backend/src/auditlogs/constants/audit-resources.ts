@@ -26,4 +26,6 @@ export enum AuditResource {
   REDEEM = 'redeem',
 
   EMAIL_TEMPLATE = 'email_template',
+
+  KYC = 'kyc',
 }

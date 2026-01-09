@@ -107,157 +107,237 @@ export interface KycDetails {
 
 export interface ApproveRejectKycDto {
   approved: boolean;
+  tier?: string; // KYC tier to assign (TIER_1, TIER_2, etc.)
   reason?: string;
   reviewNotes?: string;
 }
 
 export const kycService = {
   // Get KYC/AML Overview data
+  // Uses new endpoint: GET /staff/kyc/stats
   getKycAmlOverview: async (): Promise<KycAmlOverview> => {
     try {
-      const { data } = await api.get<KycAmlOverview>("/kyc/staff/overview");
-      return data;
+      const { data } = await api.get<{
+        standard: any;
+        business: any;
+        combined: {
+          total: number;
+          pending: number;
+          approved: number;
+          rejected: number;
+        };
+      }>("/staff/kyc/stats");
+      
+      // Transform to match expected format
+      const totalApplications = data.combined.total;
+      const pending = data.combined.pending;
+      const verified = data.combined.approved;
+      const rejected = data.combined.rejected;
+
+      return {
+        summary: {
+          totalApplications,
+          individualKyc: data.standard?.total || 0,
+          businessKyc: data.business?.total || 0,
+          pending,
+          inProgress: 0,
+          verified,
+          rejected,
+          averageProcessingTime: "0 days",
+          complianceRate: totalApplications > 0 ? ((verified / totalApplications) * 100) : 0,
+        },
+        statusBreakdown: {
+          pending: {
+            count: pending,
+            percentage: totalApplications > 0 ? ((pending / totalApplications) * 100) : 0,
+            individual: data.standard?.pending || 0,
+            business: data.business?.pending || 0,
+          },
+          inProgress: {
+            count: 0,
+            percentage: 0,
+            individual: 0,
+            business: 0,
+          },
+          verified: {
+            count: verified,
+            percentage: totalApplications > 0 ? ((verified / totalApplications) * 100) : 0,
+            individual: data.standard?.approved || 0,
+            business: data.business?.approved || 0,
+          },
+          rejected: {
+            count: rejected,
+            percentage: totalApplications > 0 ? ((rejected / totalApplications) * 100) : 0,
+            individual: data.standard?.rejected || 0,
+            business: data.business?.rejected || 0,
+          },
+        },
+        riskRatingDistribution: {
+          low: { count: 0, percentage: 0, label: "LOW" },
+          medium: { count: 0, percentage: 0, label: "MEDIUM" },
+          high: { count: 0, percentage: 0, label: "HIGH" },
+          prohibited: { count: 0, percentage: 0, label: "PROHIBITED" },
+        },
+        processingTimeMetrics: {
+          individual: { average: "0 days", median: "0 days", fastest: "0 days", slowest: "0 days" },
+          business: { average: "0 days", median: "0 days", fastest: "0 days", slowest: "0 days" },
+        },
+        recentSubmissions: [],
+      } as KycAmlOverview;
     } catch (error) {
       console.error("Error fetching KYC/AML Overview data:", error);
       throw error;
     }
   },
   // Get all pending verifications
-  // This calls the admin backend API endpoint /kyc/staff/pending
+  // Uses new endpoints: GET /staff/kyc/individual/pending and GET /staff/kyc/business/pending
   getPendingVerifications: async (): Promise<PendingVerification[]> => {
     try {
-      const { data } = await api.get("/kyc/staff/pending", {
-        params: {
-          page: 1,
-          limit: 100, // Get all pending verifications
-        },
-      });
+      // Fetch both standard and business pending verifications
+      const [standardResponse, businessResponse] = await Promise.all([
+        api.get("/staff/kyc/standard/pending", {
+          params: {
+            page: 1,
+            limit: 100,
+          },
+        }).catch(() => ({ data: { data: [] } })),
+        api.get("/staff/kyc/business/pending", {
+          params: {
+            page: 1,
+            limit: 100,
+          },
+        }).catch(() => ({ data: { data: [] } })),
+      ]);
 
-      // The API returns { data: [...], pagination: {...}, filters: {...} }
-      let result: PendingVerification[] = [];
+      const standardData = standardResponse.data?.data || [];
+      const businessData = businessResponse.data?.data || [];
 
-      if (Array.isArray(data)) {
-        result = data;
-      } else if (data && typeof data === "object") {
-        // Check if data is wrapped in a property
-        if (Array.isArray(data.data)) {
-          result = data.data;
-        } else if (Array.isArray(data.items)) {
-          result = data.items;
-        } else if (Array.isArray(data.results)) {
-          result = data.results;
-        }
-      }
+      // Combine and format results
+      const standard = standardData.map((item: any) => ({
+        ...item,
+        type: "INDIVIDUAL" as const, // Keep INDIVIDUAL for frontend schema compatibility
+      }));
 
-      // Map "STANDARD" type to "INDIVIDUAL" to match the schema
-      result = result.map((item: any) => {
-        if (item.type === "STANDARD") {
-          return { ...item, type: "INDIVIDUAL" };
-        }
-        return item;
-      });
+      const business = businessData.map((item: any) => ({
+        ...item,
+        type: "BUSINESS" as const,
+      }));
 
-      // Ensure we always return an array
-      return Array.isArray(result) ? result : [];
+      return [...standard, ...business];
     } catch (error) {
       console.error("Error fetching pending verifications:", error);
-      // Return empty array on error instead of throwing
       return [];
     }
   },
 
-  // This calls the admin backend API endpoint /kyc/staff/approved
+  // Get approved verifications
+  // Uses new endpoints: GET /staff/kyc/individual/approved and GET /staff/kyc/business/approved
   getApprovedVerifications: async (): Promise<ApprovedVerification[]> => {
     try {
-      const { data } = await api.get("/kyc/staff/approved", {
-        params: {
-          page: 1,
-          limit: 100, // Get all approved verifications
-        },
-      });
+      // Fetch both standard and business approved verifications
+      const [standardResponse, businessResponse] = await Promise.all([
+        api.get("/staff/kyc/standard/approved", {
+          params: {
+            page: 1,
+            limit: 100,
+          },
+        }).catch(() => ({ data: { data: [] } })),
+        api.get("/staff/kyc/business/approved", {
+          params: {
+            page: 1,
+            limit: 100,
+          },
+        }).catch(() => ({ data: { data: [] } })),
+      ]);
 
-      // The API returns { data: [...], pagination: {...}, filters: {...} }
-      let result: ApprovedVerification[] = [];
+      const standardData = standardResponse.data?.data || [];
+      const businessData = businessResponse.data?.data || [];
 
-      if (Array.isArray(data)) {
-        result = data;
-      } else if (data && typeof data === "object") {
-        // Check if data is wrapped in a property
-        if (Array.isArray(data.data)) {
-          result = data.data;
-        } else if (Array.isArray(data.items)) {
-          result = data.items;
-        } else if (Array.isArray(data.results)) {
-          result = data.results;
-        }
-      }
+      // Combine and format results
+      const standard = standardData.map((item: any) => ({
+        ...item,
+        type: "INDIVIDUAL" as const, // Keep INDIVIDUAL for frontend schema compatibility
+      }));
 
-      // Map "STANDARD" type to "INDIVIDUAL" to match the schema
-      result = result.map((item: any) => {
-        if (item.type === "STANDARD") {
-          return { ...item, type: "INDIVIDUAL" };
-        }
-        return item;
-      });
+      const business = businessData.map((item: any) => ({
+        ...item,
+        type: "BUSINESS" as const,
+      }));
 
-      // Ensure we always return an array
-      return Array.isArray(result) ? result : [];
+      return [...standard, ...business];
     } catch (error) {
-      console.error("Error fetching pending verifications:", error);
-      // Return empty array on error instead of throwing
+      console.error("Error fetching approved verifications:", error);
       return [];
     }
   },
 
-  // This calls the admin backend API endpoint /kyc/staff/failed
+  // Get failed/rejected verifications
+  // Uses new endpoints: GET /staff/kyc/individual/rejected and GET /staff/kyc/business/rejected
   getFailedVerifications: async (): Promise<FailedVerification[]> => {
     try {
-      const { data } = await api.get("/kyc/staff/failed", {
-        params: {
-          page: 1,
-          limit: 100, // Get all failed verifications
-        },
-      });
+      // Fetch both standard and business rejected verifications
+      const [standardResponse, businessResponse] = await Promise.all([
+        api.get("/staff/kyc/standard/rejected", {
+          params: {
+            page: 1,
+            limit: 100,
+          },
+        }).catch(() => ({ data: { data: [] } })),
+        api.get("/staff/kyc/business/rejected", {
+          params: {
+            page: 1,
+            limit: 100,
+          },
+        }).catch(() => ({ data: { data: [] } })),
+      ]);
 
-      // The API returns { data: [...], pagination: {...}, filters: {...} }
-      let result: FailedVerification[] = [];
+      const standardData = standardResponse.data?.data || [];
+      const businessData = businessResponse.data?.data || [];
 
-      if (Array.isArray(data)) {
-        result = data;
-      } else if (data && typeof data === "object") {
-        // Check if data is wrapped in a property
-        if (Array.isArray(data.data)) {
-          result = data.data;
-        } else if (Array.isArray(data.items)) {
-          result = data.items;
-        } else if (Array.isArray(data.results)) {
-          result = data.results;
-        }
-      }
+      // Combine and format results
+      const standard = standardData.map((item: any) => ({
+        ...item,
+        type: "INDIVIDUAL" as const, // Keep INDIVIDUAL for frontend schema compatibility
+      }));
 
-      // Map "STANDARD" type to "INDIVIDUAL" to match the schema
-      result = result.map((item: any) => {
-        if (item.type === "STANDARD") {
-          return { ...item, type: "INDIVIDUAL" };
-        }
-        return item;
-      });
+      const business = businessData.map((item: any) => ({
+        ...item,
+        type: "BUSINESS" as const,
+      }));
 
-      // Ensure we always return an array
-      return Array.isArray(result) ? result : [];
+      return [...standard, ...business];
     } catch (error) {
-      console.error("Error fetching pending verifications:", error);
-      // Return empty array on error instead of throwing
+      console.error("Error fetching failed verifications:", error);
       return [];
     }
   },
 
   // Get KYC details by KYC record ID
-  // This calls GET /kyc/staff/:id
-  getKycDetailsById: async (kycRecordId: string): Promise<KycDetails> => {
+  // Uses new endpoints: GET /staff/kyc/standard/:id or GET /staff/kyc/business/:id
+  // Tries standard first, then business if not found
+  getKycDetailsById: async (
+    kycRecordId: string,
+    type?: "INDIVIDUAL" | "BUSINESS",
+  ): Promise<KycDetails> => {
     try {
-      const { data } = await api.get(`/kyc/staff/${kycRecordId}`);
-      return data;
+      // If type is provided, use it directly
+      if (type === "BUSINESS") {
+        const { data } = await api.get(`/staff/kyc/business/${kycRecordId}`);
+        return { ...data, type: "BUSINESS" };
+      }
+
+      // Try standard first (most common)
+      try {
+        const { data } = await api.get(`/staff/kyc/standard/${kycRecordId}`);
+        return { ...data, type: "INDIVIDUAL" }; // Keep INDIVIDUAL for frontend schema compatibility
+      } catch (standardError: any) {
+        // If standard fails with 404, try business
+        if (standardError?.response?.status === 404 || type === "INDIVIDUAL") {
+          throw standardError; // Re-throw if explicitly individual or not 404
+        }
+        const { data } = await api.get(`/staff/kyc/business/${kycRecordId}`);
+        return { ...data, type: "BUSINESS" };
+      }
     } catch (error) {
       console.error("Error fetching KYC details by ID:", error);
       throw error;
@@ -265,20 +345,26 @@ export const kycService = {
   },
 
   // Approve or reject KYC
-  // Note: The backend endpoint expects step and status, so we use the final step (approvalAudit)
+  // Uses new endpoints: POST /staff/kyc/standard/:id/approve or /reject
+  //                     POST /staff/kyc/business/:id/approve or /reject
   approveRejectKyc: async (
     verificationId: string,
     decision: ApproveRejectKycDto,
+    type?: "INDIVIDUAL" | "BUSINESS",
   ): Promise<{ message: string }> => {
     try {
+      const endpoint = type === "BUSINESS" ? "business" : "standard";
+      const action = decision.approved ? "approve" : "reject";
+      const body = decision.approved
+        ? { 
+            tier: decision.tier || (type === "BUSINESS" ? "TIER_2" : "TIER_1"), 
+            notes: decision.reviewNotes || undefined 
+          }
+        : { reason: decision.reason || "Rejected", notes: decision.reviewNotes };
+
       const { data } = await api.post(
-        `/kyc/staff/review-step/${verificationId}`,
-        {
-          step: "approvalAudit", // Final step for overall approval
-          status: decision.approved ? "COMPLETED" : "FAILED",
-          reason: decision.reason,
-          notes: decision.reviewNotes,
-        },
+        `/staff/kyc/${endpoint}/${verificationId}/${action}`,
+        body,
       );
       return data;
     } catch (error) {
@@ -287,21 +373,23 @@ export const kycService = {
     }
   },
 
-  // Review individual step
+  // Review standard step
+  // Uses new endpoints: PATCH /staff/kyc/standard/:id/step or PATCH /staff/kyc/business/:id/step
   reviewStep: async (
     verificationId: string,
     step: string,
     status: "COMPLETED" | "FAILED" | "IN_PROGRESS",
     reason?: string,
     notes?: string,
+    type?: "INDIVIDUAL" | "BUSINESS",
   ): Promise<{ message: string }> => {
     try {
-      const { data } = await api.post(
-        `/kyc/staff/review-step/${verificationId}`,
+      const endpoint = type === "BUSINESS" ? "business" : "standard";
+      const { data } = await api.patch(
+        `/staff/kyc/${endpoint}/${verificationId}/step`,
         {
           step,
           status,
-          reason,
           notes,
         },
       );

@@ -109,18 +109,21 @@ export interface DeleteWalletResponse {
 
 export const walletService = {
   // Get active chains
-  // Note: API returns array directly, not wrapped in object
   getActiveChains: async (): Promise<ActiveChainsResponse> => {
-    const { data } = await api.get("/wallet/active-chains");
-    // API returns array directly, wrap it in expected format
+    const { data } = await api.get("/blockchain-config/active-chains");
+    // API returns { chains: [...] } object
     if (Array.isArray(data)) {
+      // Fallback: if it's an array, wrap it in expected format
       return {
         chains: data,
         total: data.length,
       };
     }
-    // If it's already in the expected format, return as-is
-    return data;
+    // Return the object with chains array and add total count
+    return {
+      chains: data.chains || [],
+      total: data.chains?.length || 0,
+    };
   },
 
   // Get all user wallets

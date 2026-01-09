@@ -85,8 +85,8 @@ export function EditRoleForm({
             formData.description !== role.description
               ? formData.description
               : undefined,
-          // Add the status update logic
-          status: formData.status !== role.status ? formData.status : undefined,
+          // Add the status update logic - convert to lowercase
+          status: formData.status !== role.status ? (formData.status.toLowerCase() as "active" | "inactive" | "pending") : undefined,
           updatedBy: staff.id,
         };
 

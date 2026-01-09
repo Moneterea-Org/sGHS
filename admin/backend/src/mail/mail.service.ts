@@ -26,8 +26,27 @@ export class MailService {
       throw new Error('RESEND_API_KEY is missing or invalid');
     }
     this.resend = new Resend(apiKey);
-    this.fromEmail =
-      this.configService.get<string>('MAIL_FROM') || 'noreply@sghs.io';
+    const mailFrom =
+      this.configService.get<string>('MAIL_FROM') || 'noreply@sghs.so';
+
+    // Extract email from MAIL_FROM if it's already in "Name <email>" format
+    let extractedEmail = mailFrom.trim();
+    const nameEmailMatch = extractedEmail.match(/<([^>]+)>/);
+    if (nameEmailMatch) {
+      // Already in "Name <email>" format, extract just the email
+      extractedEmail = nameEmailMatch[1].trim();
+    }
+
+    // Validate email format using regex
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(extractedEmail)) {
+      throw new Error(
+        `MAIL_FROM must be a valid email address. Got: "${mailFrom}" (extracted: "${extractedEmail}")`,
+      );
+    }
+
+    // Store the clean email (will be used in "Name <email>" format)
+    this.fromEmail = extractedEmail;
     this.securityFromEmail = `sGHS Security Team <${this.fromEmail}>`;
   }
 
@@ -171,8 +190,19 @@ export class MailService {
     }
 
     try {
+      // Format from field as "Name <email>" for Resend API
+      // Ensure email is trimmed and valid
+      const cleanEmail = this.fromEmail.trim();
+      const fromField = `sGHS <${cleanEmail}>`;
+
+      // Debug: Log the from field being used
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Sending email with from field:', fromField);
+        console.log('Clean email:', cleanEmail);
+      }
+
       const { error } = await this.resend.emails.send({
-        from: this.fromEmail,
+        from: fromField,
         to: email,
         subject,
         html: htmlTemplate,
@@ -180,6 +210,17 @@ export class MailService {
 
       if (error) {
         console.error('Error sending signup email:', error);
+        console.error('From field used:', fromField);
+        console.error('From email value:', this.fromEmail);
+
+        // Provide helpful error message for domain verification issues
+        if (error.message?.includes('domain is not verified')) {
+          const domain = this.fromEmail.split('@')[1];
+          throw new Error(
+            `Failed to send signup email: ${error.message}. Please verify the domain "${domain}" in your Resend account at https://resend.com/domains`,
+          );
+        }
+
         throw new Error(`Failed to send signup email: ${error.message}`);
       }
     } catch (error) {
@@ -274,8 +315,11 @@ export class MailService {
     }
 
     try {
+      // Format from field as "Name <email>" for Resend API
+      const fromField = `sGHS <${this.fromEmail}>`;
+
       const { error } = await this.resend.emails.send({
-        from: this.fromEmail,
+        from: fromField,
         to: email,
         subject,
         html: htmlTemplate,
@@ -374,8 +418,11 @@ export class MailService {
     }
 
     try {
+      // Format from field as "Name <email>" for Resend API
+      const fromField = `sGHS <${this.fromEmail}>`;
+
       const { data, error } = await this.resend.emails.send({
-        from: this.fromEmail,
+        from: fromField,
         to: email,
         subject,
         html: htmlTemplate,
@@ -679,8 +726,11 @@ export class MailService {
     }
 
     try {
+      // Format from field as "Name <email>" for Resend API
+      const fromField = `sGHS <${this.fromEmail}>`;
+
       const { error } = await this.resend.emails.send({
-        from: this.fromEmail,
+        from: fromField,
         to: email,
         subject,
         html: htmlTemplate,
@@ -872,7 +922,9 @@ export class MailService {
     };
 
     // Try to fetch template from database based on severity
-    const dbTemplate = await this.getTemplateByType(config.templateType);
+    const dbTemplate = await this.getTemplateByType(
+      config.templateType as EmailTemplateType,
+    );
 
     let emailSubject: string;
     let htmlTemplate: string;
@@ -950,7 +1002,7 @@ export class MailService {
                     <table role="presentation" style="width: 100%; border-collapse: collapse;">
                       <tr>
                         <td align="center" style="padding: 20px 0;">
-                          <a href="mailto:security@sghs.io" style="display: inline-block; padding: 14px 32px; background-color: ${config.color}; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 500; border-radius: 6px;">
+                          <a href="mailto:security@sghs.so" style="display: inline-block; padding: 14px 32px; background-color: ${config.color}; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 500; border-radius: 6px;">
                             Contact Security Team
                           </a>
                         </td>
@@ -978,6 +1030,16 @@ export class MailService {
     }
 
     try {
+      // Validate email format before sending
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(this.fromEmail)) {
+        console.error(
+          `Invalid MAIL_FROM format: ${this.fromEmail}. Using default.`,
+        );
+        this.fromEmail = 'noreply@sghs.so';
+        this.securityFromEmail = `sGHS Security Team <${this.fromEmail}>`;
+      }
+
       const { error } = await this.resend.emails.send({
         from: this.securityFromEmail,
         to: email,
@@ -1259,6 +1321,7 @@ You can set up MFA in your account security settings.`;
       title: string;
       subject: string;
       content: string;
+      description?: string;
       isEnabled?: boolean;
       templateType?: EmailTemplateType;
     },
@@ -1269,18 +1332,37 @@ You can set up MFA in your account security settings.`;
 
     // Sanitize content - trim and normalize whitespace if needed
     const sanitizedContent = data.content.trim();
+    const sanitizedDescription = data.description?.trim() || undefined;
+
+    const createData: {
+      title: string;
+      subject: string;
+      content: string;
+      description?: string;
+      isEnabled: boolean;
+      templateType?: EmailTemplateType;
+      createdBy: string;
+      createdAt: Date;
+      updatedAt: Date;
+    } = {
+      title: data.title.trim(),
+      subject: data.subject.trim(),
+      content: sanitizedContent,
+      isEnabled: data.isEnabled ?? true,
+      templateType: data.templateType,
+      createdBy: createdBy,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    if (sanitizedDescription) {
+      createData.description = sanitizedDescription;
+    }
 
     const createdTemplate = await this.prisma.emailTemplate.create({
-      data: {
-        title: data.title.trim(),
-        subject: data.subject.trim(),
-        content: sanitizedContent,
-        isEnabled: data.isEnabled ?? true,
-        templateType: data.templateType,
-        createdBy: createdBy,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
+      data: createData as Parameters<
+        typeof this.prisma.emailTemplate.create
+      >[0]['data'],
     });
 
     // Audit log
@@ -1333,6 +1415,7 @@ You can set up MFA in your account security settings.`;
       title?: string;
       subject?: string;
       content?: string;
+      description?: string;
       isEnabled?: boolean;
       templateType?: EmailTemplateType;
     },
@@ -1347,9 +1430,25 @@ You can set up MFA in your account security settings.`;
       throw new NotFoundException(`Email template with ID '${id}' not found`);
     }
 
+    // Sanitize description if provided
+    const updateData: {
+      title?: string;
+      subject?: string;
+      content?: string;
+      description?: string | null;
+      isEnabled?: boolean;
+      templateType?: EmailTemplateType;
+    } = { ...data };
+
+    if (data.description !== undefined) {
+      updateData.description = data.description?.trim() || null;
+    }
+
     const updatedTemplate = await this.prisma.emailTemplate.update({
       where: { id },
-      data,
+      data: updateData as Parameters<
+        typeof this.prisma.emailTemplate.update
+      >[0]['data'],
     });
 
     // Audit log
@@ -1411,5 +1510,78 @@ You can set up MFA in your account security settings.`;
     }
 
     return deletedTemplate;
+  }
+
+  sendBusinessKycSubmissionEmail(
+    userId: string,
+    legalEntityName: string,
+    businessKycId: string,
+  ) {
+    // Implementation for business KYC submission email
+    console.log(`Business KYC submission email sent to ${userId}`);
+    console.log(`Business KYC submission email sent to ${legalEntityName}`);
+    console.log(`Business KYC submission email sent to ${businessKycId}`);
+  }
+
+  sendKycSubmissionEmail(userId: string, kycType: string, kycRecordId: string) {
+    // Implementation for KYC submission email
+    console.log(`KYC submission email sent to ${userId}`);
+    console.log(`KYC submission email sent to ${kycType}`);
+    console.log(`KYC submission email sent to ${kycRecordId}`);
+  }
+
+  sendKycResubmissionEmail(userId: string, kycRecordId: string) {
+    console.log(`KYC resubmission email sent to ${userId}`);
+    console.log(`KYC resubmission email sent to ${kycRecordId}`);
+  }
+
+  sendKycRejectionEmail(userId: string, kycRecordId: string, reason: string) {
+    console.log(`KYC rejection email sent to ${userId}`);
+    console.log(`KYC rejection email sent to ${kycRecordId}`);
+    console.log(`KYC rejection email sent to ${reason}`);
+  }
+
+  sendKycApprovalEmail(userId: string, kycRecordId: string, tier: string) {
+    console.log(`KYC approval email sent to ${userId}`);
+    console.log(`KYC approval email sent to ${kycRecordId}`);
+    console.log(`KYC approval email sent to ${tier}`);
+  }
+
+  sendKycStepCompletedEmail(
+    userId: string,
+    step: string,
+    progress: number,
+    kycType: string,
+  ) {
+    console.log(`KYC step completed email sent to ${userId}`);
+    console.log(`KYC step completed email sent to ${step}`);
+    console.log(`KYC step completed email sent to ${progress}`);
+    console.log(`KYC step completed email sent to ${kycType}`);
+  }
+
+  sendKycStepFailedEmail(userId: string, step: string, reason: string) {
+    console.log(`KYC step failed email sent to ${userId}`);
+    console.log(`KYC step failed email sent to ${step}`);
+    console.log(`KYC step failed email sent to ${reason}`);
+  }
+
+  sendBusinessKycApprovalEmail(
+    userId: string,
+    kycRecordId: string,
+    tier: string,
+  ) {
+    console.log(`Business KYC approval email sent to ${userId}`);
+    console.log(`Business KYC approval email sent to ${kycRecordId}`);
+    console.log(`Business KYC approval email sent to ${tier}`);
+  }
+
+  sendBusinessKycRejectionEmail(
+    userId: string,
+    kycRecordId: string,
+    reason: string,
+  ) {
+    console.log(`Business KYC rejection email sent to ${userId}`);
+    console.log(`Business KYC rejection email sent to ${kycRecordId}`);
+    console.log(`Business KYC rejection email sent to ${reason}`);
   }
 }

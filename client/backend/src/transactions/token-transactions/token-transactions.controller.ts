@@ -9,6 +9,7 @@ import {
   HttpCode,
   HttpStatus,
   Req,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -43,7 +44,8 @@ export class TransactionController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Mint sGHS tokens',
-    description: 'Convert your GHS balance to sGHS tokens on blockchain',
+    description:
+      'Convert your GHS balance to sGHS tokens on blockchain. Requires idempotency key to prevent duplicate mints.',
   })
   @ApiResponse({ status: 200, description: 'sGHS minted successfully' })
   @ApiResponse({
@@ -51,12 +53,21 @@ export class TransactionController {
     description: 'Insufficient balance or invalid parameters',
   })
   @ApiResponse({ status: 404, description: 'Wallet not found or not verified' })
+  @ApiResponse({
+    status: 409,
+    description: 'Transaction already being processed or duplicate detected',
+  })
   @ApiBody({ type: MintSGHSDto })
   async mintSGHS(
     @CurrentUserId() userId: string,
     @Body() body: MintSGHSDto,
     @Req() req: express.Request,
   ) {
+    // Validate that idempotencyKey is provided (should be caught by DTO validation)
+    if (!body.idempotencyKey) {
+      throw new BadRequestException('Idempotency key is required');
+    }
+
     return this.tokenTransactionService.mintSGHS(
       userId,
       body.walletId,
@@ -66,6 +77,7 @@ export class TransactionController {
         ipAddress: req.ip || 'unknown',
         userAgent: req.get('user-agent') || 'unknown',
       },
+      String(body.idempotencyKey),
     );
   }
 

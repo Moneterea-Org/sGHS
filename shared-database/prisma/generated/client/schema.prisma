@@ -110,6 +110,15 @@ model Staff {
   securityPolicies SecurityPolicy[]
   staffMfaSessions StaffMfaSession[]
   emailTemplates   EmailTemplate[]
+  emailProviders   EmailProvider[]
+  emailSettings    EmailSettings[]
+
+  blockchainSettingsCreated  BlockchainSettings[] @relation("BlockchainSettingsCreator")
+  blockchainSettingsUpdated  BlockchainSettings[] @relation("BlockchainSettingsUpdater")
+  smartContractsCreated      SmartContract[]      @relation("SmartContractCreator")
+  smartContractsUpdated      SmartContract[]      @relation("SmartContractUpdater")
+  chainConfigurationsCreated ChainConfiguration[] @relation("ChainConfigurationCreator")
+  chainConfigurationsUpdated ChainConfiguration[] @relation("ChainConfigurationUpdater")
 
   @@index([email])
   @@index([status])
@@ -572,14 +581,15 @@ model User {
   kycTierLimit KycTierLimit? @relation(fields: [kycTier], references: [tier])
 
   // Financial
-  fiatBalance         FiatBalance?
-  tokenBalance        TokenBalance?
-  wallets             Wallet[]
-  tokenTransactions   TokenTransaction[]
-  fiatAccounts        FiatAccount[]
-  depositTransactions DepositTransaction[]
-  redeemTransactions  RedeemTransaction[]
-  transactionLimits   TransactionLimits?
+  fiatBalance          FiatBalance?
+  tokenBalance         TokenBalance?
+  tokenBalancePerChain TokenBalancePerChain[]
+  wallets              Wallet[]
+  tokenTransactions    TokenTransaction[]
+  fiatAccounts         FiatAccount[]
+  depositTransactions  DepositTransaction[]
+  redeemTransactions   RedeemTransaction[]
+  transactionLimits    TransactionLimits?
 
   // Security
   refreshTokens RefreshToken[]
@@ -744,15 +754,13 @@ model BusinessProfile {
   mobileMoney  Json?
 
   // ============================================
-  // DIRECTORS & SHAREHOLDERS
+  // DIRECTORS & BENEFICIAL OWNERS
   // ============================================
   directors         Json
   numberOfDirectors Int
 
   beneficialOwners Json
   numberOfUBOs     Int
-
-  shareholders Json?
 
   // Add KYC status fields (cached from BusinessKycRecord)
   currentKycId   String?
@@ -949,9 +957,8 @@ model BurnWallet {
   chainName String
   address   String @unique
 
-  // Encrypted private key
-  encryptedPrivateKey String
-  keyVersion          Int    @default(1)
+  // Note: Private keys are stored in environment variables, not in database
+  // Format: BURN_WALLET_PRIVATE_KEY_{CHAIN_ID} or BURN_WALLET_PRIVATE_KEY_{CHAIN_NAME}
 
   isActive Boolean @default(true)
   purpose  String // "Burn wallet for processing redemptions"
@@ -1276,11 +1283,49 @@ model TokenBalance {
   updatedAt DateTime @updatedAt
 
   // RELATIONS
-  user          User               @relation(fields: [userId], references: [id])
-  ledgerEntries TokenLedgerEntry[]
+  user             User                   @relation(fields: [userId], references: [id])
+  ledgerEntries    TokenLedgerEntry[]
+  perChainBalances TokenBalancePerChain[]
 
   @@index([userId])
   @@map("token_balances")
+}
+
+model TokenBalancePerChain {
+  id      String @id @default(uuid())
+  userId  String
+  chainId String
+
+  // PLATFORM-TRACKED BALANCE (only mints/burns via platform on this chain)
+  platformMinted     Decimal @default(0) @db.Decimal(30, 2) // Total minted via platform on this chain
+  platformBurned     Decimal @default(0) @db.Decimal(30, 2) // Total burned via platform on this chain
+  netPlatformBalance Decimal @default(0) @db.Decimal(30, 2) // minted - burned on this chain
+
+  // BLOCKCHAIN-SYNCED BALANCE (actual on-chain balance for this chain)
+  actualBalance     Decimal   @default(0) @db.Decimal(30, 2) // From blockchain for this chain
+  lastSyncedAt      DateTime?
+  lastSyncedBalance Decimal?  @db.Decimal(30, 2)
+
+  // DISCREPANCY TRACKING
+  balanceDiscrepancy Decimal @default(0) @db.Decimal(30, 2) // actual - net for this chain
+
+  // AUDIT
+  balanceVersion    Int       @default(0)
+  lastTransactionAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // RELATIONS
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenBalance   TokenBalance? @relation(fields: [tokenBalanceId], references: [id], onDelete: Cascade)
+  tokenBalanceId String?
+
+  @@unique([userId, chainId])
+  @@index([userId])
+  @@index([chainId])
+  @@index([userId, chainId])
+  @@map("token_balances_per_chain")
 }
 
 model TokenLedgerEntry {
@@ -1640,7 +1685,6 @@ model BusinessKycRecord {
   // BUSINESS PERSONNEL (as JSON arrays)
   // ============================================
   directorsData             Json? // Array of director information
-  shareholdersData          Json? // Array of shareholder information
   authorizedSignatoriesData Json? // Array of authorized signatories
 
   // ============================================
@@ -1662,8 +1706,7 @@ model BusinessKycRecord {
   bankStatementUrl String?
 
   // Additional Documents
-  boardResolutionUrl     String?
-  shareholderRegisterUrl String?
+  boardResolutionUrl String?
 
   // Representative Information
   representativeName                String
@@ -1776,7 +1819,7 @@ model KycTierLimit {
   monthlyRedemption Decimal @db.Decimal(20, 2)
 
   // Deposit limits
-  minimumDeposit Decimal @db.Decimal(20, 2)
+  minimumDeposit Decimal @default(0) @db.Decimal(20, 2)
 
   isActive         Boolean           @default(true)
   createdAt        DateTime          @default(now())
@@ -1989,6 +2032,7 @@ enum TransactionType {
 enum EmailTemplateType {
   SIGNUP
   WELCOME
+  EMAIL_VERIFICATION
   PASSWORD_RESET
   ACCOUNT_LOCKED
   PASSWORD_CHANGED
@@ -1998,8 +2042,27 @@ enum EmailTemplateType {
   SECURITY_ALERT_WARNING
   SECURITY_ALERT_CRITICAL
   SUPER_ADMIN_LOGIN_NOTIFICATION
+  NEW_LOGIN_ALERT
   SUSPICIOUS_ACTIVITY_ALERT
   MFA_SETUP_REMINDER
+  AUTH_OTP_CODE
+  AUTH_MAGIC_LINK
+  AUTH_DEVICE_VERIFY
+  KYC_SUBMISSION
+  KYC_RESUBMISSION
+  KYC_APPROVAL
+  KYC_REJECTION
+  KYC_ACTION_REQUIRED
+  KYC_STEP_COMPLETED
+  KYC_STEP_FAILED
+  BUSINESS_KYC_SUBMISSION
+  BUSINESS_KYC_APPROVAL
+  BUSINESS_KYC_REJECTION
+  FIAT_DEPOSIT_RECEIVED
+  MINT_SUCCESS
+  REDEMPTION_INITIATED
+  FIAT_DISBURSED
+  MONTHLY_ATTESTATION
 }
 
 model EmailTemplate {
@@ -2007,6 +2070,7 @@ model EmailTemplate {
   title        String
   subject      String
   content      String             @db.Text
+  description  String?            @db.Text
   templateType EmailTemplateType? @unique
   isEnabled    Boolean            @default(true)
   createdAt    DateTime           @default(now())
@@ -2014,4 +2078,138 @@ model EmailTemplate {
   createdBy    String
 
   creator Staff @relation(fields: [createdBy], references: [id])
+}
+
+// Email Provider Configuration
+enum EmailProviderType {
+  resend
+  sendgrid
+  ses
+  mailgun
+  postmark
+}
+
+model EmailProvider {
+  id        String            @id @default(cuid())
+  provider  EmailProviderType
+  apiKey    String            @db.Text // Encrypted
+  fromEmail String
+  fromName  String
+  enabled   Boolean           @default(false)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  createdBy String
+
+  creator Staff @relation(fields: [createdBy], references: [id])
+
+  @@unique([provider])
+  @@index([provider])
+}
+
+// Email Settings (Singleton - only one record)
+model EmailSettings {
+  id String @id @default(cuid())
+
+  // Default provider
+  defaultProvider EmailProviderType @default(resend)
+
+  // Security email
+  securityEmail String
+
+  // Provider assignments
+  providerAssignmentNotifications  EmailProviderType @default(resend)
+  providerAssignmentMarketing      EmailProviderType @default(resend)
+  providerAssignmentSecurityAlerts EmailProviderType @default(resend)
+  providerAssignmentSystemUpdates  EmailProviderType @default(resend)
+  providerAssignmentTransactional  EmailProviderType @default(resend)
+
+  // Branding
+  brandingFrontendUrl    String  @default("https://admin.sghs.so")
+  brandingEmailSignature String? @db.Text
+  brandingCompanyName    String  @default("Stable Ghana Cedis (sGHS)")
+  brandingCompanyLogo    String? // URL
+  brandingPrimaryColor   String  @default("#0066CC")
+  brandingSecondaryColor String  @default("#00A86B")
+
+  // Preferences
+  preferencesEnableNotifications  Boolean @default(true)
+  preferencesEnableMarketing      Boolean @default(false)
+  preferencesEnableSecurityAlerts Boolean @default(true)
+  preferencesEnableSystemUpdates  Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String
+
+  creator Staff @relation(fields: [createdBy], references: [id])
+
+  @@unique([id])
+}
+
+model BlockchainSettings {
+  id           String   @id @default(cuid())
+  defaultChain String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  createdBy    String
+  updatedBy    String?
+
+  creator Staff  @relation("BlockchainSettingsCreator", fields: [createdBy], references: [id])
+  updater Staff? @relation("BlockchainSettingsUpdater", fields: [updatedBy], references: [id])
+
+  @@unique([id])
+  @@map("blockchain_settings")
+}
+
+model SmartContract {
+  id              String   @id @default(cuid())
+  chainId         String
+  chainName       String
+  contractAddress String   @unique
+  abi             Json
+  isTestnet       Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  createdBy       String
+  updatedBy       String?
+
+  creator Staff  @relation("SmartContractCreator", fields: [createdBy], references: [id])
+  updater Staff? @relation("SmartContractUpdater", fields: [updatedBy], references: [id])
+
+  @@index([chainId])
+  @@index([contractAddress])
+  @@index([isActive])
+  @@map("smart_contracts")
+}
+
+model ChainConfiguration {
+  id                     String   @id @default(cuid())
+  chainId                String   @unique
+  chainIdHex             String
+  name                   String
+  shortName              String
+  rpcUrl                 String
+  rpcUrls                String[] @default([])
+  nativeCurrencyName     String
+  nativeCurrencySymbol   String
+  nativeCurrencyDecimals Int
+  blockExplorer          String
+  blockExplorerApi       String?
+  isTestnet              Boolean  @default(false)
+  isActive               Boolean  @default(true)
+  gasPriceMin            String?
+  gasPriceMax            String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  createdBy              String
+  updatedBy              String?
+
+  creator Staff  @relation("ChainConfigurationCreator", fields: [createdBy], references: [id])
+  updater Staff? @relation("ChainConfigurationUpdater", fields: [updatedBy], references: [id])
+
+  @@index([chainId])
+  @@index([isActive])
+  @@index([shortName])
+  @@map("chain_configurations")
 }

@@ -72,9 +72,8 @@ export function DepositFormClient({
   const [, setSghsToReceive] = useState(0);
   const [totalAmount, setTotalAmount] = useState(0);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [selectedBankAccount, setSelectedBankAccount] = useState<PlatformAccount | null>(
-    defaultBankAccount || null
-  );
+  const [selectedBankAccount, setSelectedBankAccount] =
+    useState<PlatformAccount | null>(defaultBankAccount || null);
   const [isBankDialogOpen, setIsBankDialogOpen] = useState(false);
 
   const form = useForm<DepositFormData>({
@@ -94,11 +93,15 @@ export function DepositFormClient({
 
   // Get all bank accounts - memoized to prevent dependency array issues
   const bankAccounts = React.useMemo(() => {
-    const accounts = (selectedMethod?.platformAccounts?.filter(
-      (account) => "bankCode" in account
-    ) as PlatformAccount[]) || [];
+    const accounts =
+      (selectedMethod?.platformAccounts?.filter(
+        (account) => "bankCode" in account,
+      ) as PlatformAccount[]) || [];
     console.log("bankAccounts computed:", accounts);
-    console.log("selectedMethod.platformAccounts:", selectedMethod?.platformAccounts);
+    console.log(
+      "selectedMethod.platformAccounts:",
+      selectedMethod?.platformAccounts,
+    );
     return accounts;
   }, [selectedMethod?.platformAccounts]);
 
@@ -127,7 +130,9 @@ export function DepositFormClient({
       // Reset selection if no selection exists or current selection is not in the new list
       if (
         !selectedBankAccount ||
-        !bankAccounts.some((acc) => acc.bankCode === selectedBankAccount.bankCode)
+        !bankAccounts.some(
+          (acc) => acc.bankCode === selectedBankAccount.bankCode,
+        )
       ) {
         const firstAccount = bankAccounts[0];
         setSelectedBankAccount(firstAccount);
@@ -200,10 +205,10 @@ export function DepositFormClient({
     });
   };
 
-  const isAmountValid =
-    watchedAmount > 0 &&
-    watchedAmount >= (selectedMethod?.minAmount || 0) &&
-    watchedAmount <= (selectedMethod?.maxAmount || Infinity);
+  // Use dynamic limits from user's KYC tier instead of hardcoded method limits
+  const minAmount = userInfo.minimumDeposit ?? selectedMethod?.minAmount ?? 0;
+
+  const isAmountValid = watchedAmount > 0 && watchedAmount >= minAmount;
   const isKYCVerified = userInfo.kycStatus === "verified";
 
   if (!selectedMethod) {
@@ -211,7 +216,12 @@ export function DepositFormClient({
   }
 
   const hasMultipleBanks = bankAccounts.length > 1;
-  console.log("hasMultipleBanks:", hasMultipleBanks, "bankAccounts.length:", bankAccounts.length);
+  console.log(
+    "hasMultipleBanks:",
+    hasMultipleBanks,
+    "bankAccounts.length:",
+    bankAccounts.length,
+  );
 
   return (
     <Card className="w-full border-none shadow-lg">
@@ -225,7 +235,8 @@ export function DepositFormClient({
           Add Funds via Bank Transfer
         </CardTitle>
         <CardDescription className="text-sm mt-1.5 text-muted-foreground">
-          Transfer Ghana Cedis to your sGHS wallet through our secure bank account
+          Transfer Ghana Cedis to your sGHS wallet through our secure bank
+          account
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5 px-6 pb-6">
@@ -233,9 +244,12 @@ export function DepositFormClient({
         {selectedBankAccount && "bankCode" in selectedBankAccount && (
           <div className="space-y-3">
             <div className="text-center mb-3">
-              <h3 className="text-lg font-semibold mb-1">Platform Bank Account</h3>
+              <h3 className="text-lg font-semibold mb-1">
+                Platform Bank Account
+              </h3>
               <p className="text-xs text-muted-foreground">
-                Transfer the exact amount to our platform account. Copy the details below.
+                Transfer the exact amount to our platform account. Copy the
+                details below.
               </p>
             </div>
 
@@ -355,6 +369,13 @@ export function DepositFormClient({
             onSubmit={form.handleSubmit(handleSubmit, handleFormError)}
             className="space-y-4"
           >
+            {/* Hidden provider field - automatically set by selected bank */}
+            <FormField
+              control={form.control}
+              name="provider"
+              render={({ field }) => <input type="hidden" {...field} />}
+            />
+
             {/* Amount Input */}
             <FormField
               control={form.control}
@@ -366,7 +387,10 @@ export function DepositFormClient({
                       Amount to Deposit (GHS)
                     </FormLabel>
                     {hasMultipleBanks && (
-                      <Dialog open={isBankDialogOpen} onOpenChange={setIsBankDialogOpen}>
+                      <Dialog
+                        open={isBankDialogOpen}
+                        onOpenChange={setIsBankDialogOpen}
+                      >
                         <DialogTrigger asChild>
                           <Button
                             type="button"
@@ -393,7 +417,8 @@ export function DepositFormClient({
                                 type="button"
                                 onClick={() => handleBankSelect(account)}
                                 className={`w-full text-left p-4 rounded-lg border-2 transition-all hover:border-primary/50 ${
-                                  selectedBankAccount?.bankCode === account.bankCode
+                                  selectedBankAccount?.bankCode ===
+                                  account.bankCode
                                     ? "border-primary bg-primary/5"
                                     : "border-border bg-card hover:bg-muted/50"
                                 }`}
@@ -406,7 +431,10 @@ export function DepositFormClient({
                                         {account.bankName}
                                       </h4>
                                       {account.isActive && (
-                                        <Badge variant="outline" className="text-xs">
+                                        <Badge
+                                          variant="outline"
+                                          className="text-xs"
+                                        >
                                           Active
                                         </Badge>
                                       )}
@@ -418,7 +446,8 @@ export function DepositFormClient({
                                       {account.accountName}
                                     </p>
                                   </div>
-                                  {selectedBankAccount?.bankCode === account.bankCode && (
+                                  {selectedBankAccount?.bankCode ===
+                                    account.bankCode && (
                                     <CheckCircle className="size-5 text-primary flex-shrink-0 ml-2" />
                                   )}
                                 </div>
@@ -434,8 +463,7 @@ export function DepositFormClient({
                       type="number"
                       placeholder="0.00"
                       step="0.01"
-                      min={selectedMethod.minAmount}
-                      max={selectedMethod.maxAmount}
+                      min={minAmount}
                       className="text-base h-11"
                       {...field}
                       onChange={(e) =>
@@ -480,9 +508,7 @@ export function DepositFormClient({
               <h4 className="text-base font-semibold">Transaction Summary</h4>
               <div className="space-y-2 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    Subtotal (GHS)
-                  </span>
+                  <span className="text-muted-foreground">Subtotal (GHS)</span>
                   <span className="font-medium tabular-nums">
                     {formatCurrency(watchedAmount || 0, { currency: "GHS" })}
                   </span>
@@ -504,22 +530,14 @@ export function DepositFormClient({
             </div>
 
             {/* Validation Messages */}
-            {watchedAmount > 0 && watchedAmount < (selectedMethod?.minAmount || 0) && (
+            {watchedAmount > 0 && watchedAmount < minAmount && (
               <Alert variant="destructive" className="py-2.5">
                 <AlertCircle className="size-3.5" />
                 <AlertDescription className="text-xs">
                   Minimum deposit amount is{" "}
-                  {formatCurrency(selectedMethod?.minAmount || 0, { currency: "GHS" })}
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {watchedAmount > 0 && watchedAmount > (selectedMethod?.maxAmount || Infinity) && (
-              <Alert variant="destructive" className="py-2.5">
-                <AlertCircle className="size-3.5" />
-                <AlertDescription className="text-xs">
-                  Maximum deposit amount is{" "}
-                  {formatCurrency(selectedMethod?.maxAmount || 0, { currency: "GHS" })}
+                  {formatCurrency(minAmount, {
+                    currency: "GHS",
+                  })}
                 </AlertDescription>
               </Alert>
             )}
@@ -537,7 +555,12 @@ export function DepositFormClient({
             <Button
               type="submit"
               className="w-full h-11 text-sm font-semibold"
-              disabled={!isAmountValid || !isKYCVerified || isLoading}
+              disabled={
+                !selectedBankAccount ||
+                !isAmountValid ||
+                !isKYCVerified ||
+                isLoading
+              }
             >
               {isLoading ? "Processing Deposit..." : "Initiate Deposit"}
             </Button>
@@ -547,4 +570,3 @@ export function DepositFormClient({
     </Card>
   );
 }
-

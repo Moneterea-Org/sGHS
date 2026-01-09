@@ -11,12 +11,12 @@ import {
   UseInterceptors,
   BadRequestException,
 } from '@nestjs/common';
-import { KycService } from './standard-kyc.service';
+import { KycService } from './services/standard-kyc.service';
 import { SubmitKycDto, SubmitBusinessKycDto, BeneficialOwnerDto } from './dto';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { UsersService } from 'src/users/user.service';
-import { BusinessKycService } from './business-kyc.service';
+import { BusinessKycService } from './services/business-kyc.service';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import { BusinessType, DocumentType } from '@prisma/client';
 
@@ -39,11 +39,11 @@ export class KycController {
   @UseGuards(SessionAuthGuard)
   @UseInterceptors(
     FileFieldsInterceptor([
-      // Individual KYC files - MATCH FRONTEND NAMES
+      // Standard KYC files - MATCH FRONTEND NAMES
       { name: 'idDocumentFront', maxCount: 1 },
       { name: 'idDocumentBack', maxCount: 1 },
       { name: 'selfieVerification', maxCount: 1 },
-      { name: 'proofOfAddress', maxCount: 1 }, // Individual proof of address
+      { name: 'proofOfAddress', maxCount: 1 }, // Standard proof of address
       // Business KYC files
       { name: 'certificateOfIncorporation', maxCount: 1 },
       { name: 'taxCertificate', maxCount: 1 },
@@ -53,7 +53,6 @@ export class KycController {
       { name: 'utilityBill', maxCount: 1 },
       { name: 'bankStatement', maxCount: 1 },
       { name: 'boardResolution', maxCount: 1 },
-      { name: 'shareholderRegister', maxCount: 1 },
       { name: 'representativeIdFront', maxCount: 1 },
       { name: 'representativeIdBack', maxCount: 1 },
       { name: 'representativeProofOfAuthority', maxCount: 1 },
@@ -63,11 +62,11 @@ export class KycController {
     @CurrentUserId() userId: string,
     @UploadedFiles()
     files: {
-      // Individual KYC - MATCH FRONTEND NAMES
+      // Standard KYC - MATCH FRONTEND NAMES
       idDocumentFront?: Express.Multer.File[];
       idDocumentBack?: Express.Multer.File[];
       selfieVerification?: Express.Multer.File[];
-      proofOfAddress?: Express.Multer.File[]; // Used for both individual and business
+      proofOfAddress?: Express.Multer.File[]; // Used for both standard and business
       // Business KYC
       certificateOfIncorporation?: Express.Multer.File[];
       taxCertificate?: Express.Multer.File[];
@@ -77,7 +76,6 @@ export class KycController {
       utilityBill?: Express.Multer.File[];
       bankStatement?: Express.Multer.File[];
       boardResolution?: Express.Multer.File[];
-      shareholderRegister?: Express.Multer.File[];
       representativeIdFront?: Express.Multer.File[];
       representativeIdBack?: Express.Multer.File[];
       representativeProofOfAuthority?: Express.Multer.File[];
@@ -90,7 +88,6 @@ export class KycController {
       // Parse arrays from JSON strings
       let beneficialOwners: BeneficialOwnerDto[] = [];
       let directors: BeneficialOwnerDto[] = [];
-      let shareholders: BeneficialOwnerDto[] = [];
       let authorizedSignatories: BeneficialOwnerDto[] = [];
 
       if (formData.beneficialOwners) {
@@ -108,16 +105,6 @@ export class KycController {
           directors = JSON.parse(formData.directors) as BeneficialOwnerDto[];
         } catch {
           throw new BadRequestException('Invalid directors format');
-        }
-      }
-
-      if (formData.shareholders) {
-        try {
-          shareholders = JSON.parse(
-            formData.shareholders,
-          ) as BeneficialOwnerDto[];
-        } catch {
-          throw new BadRequestException('Invalid shareholders format');
         }
       }
 
@@ -143,7 +130,6 @@ export class KycController {
         utilityBillUrl: files.utilityBill?.[0],
         bankStatementUrl: files.bankStatement?.[0],
         boardResolutionUrl: files.boardResolution?.[0],
-        shareholderRegisterUrl: files.shareholderRegister?.[0],
         representativeIdFrontUrl: files.representativeIdFront?.[0],
         representativeIdBackUrl: files.representativeIdBack?.[0],
         representativeProofOfAuthorityUrl:
@@ -165,15 +151,14 @@ export class KycController {
         contactPhoneNumber: formData.contactPhoneNumber,
         sourceOfFunds: formData.sourceOfFunds,
         directors: directors,
-        shareholders: shareholders,
         authorizedSignatories: authorizedSignatories,
       };
 
       return this.kycBusinessService.submitBusinessKyc(userId, businessKycDto);
     }
 
-    // Individual KYC - MATCH FRONTEND NAMES
-    const individualKycDto: SubmitKycDto = {
+    // Standard KYC - MATCH FRONTEND NAMES
+    const standardKycDto: SubmitKycDto = {
       documentFrontUrl: files.idDocumentFront?.[0], // Frontend sends 'idDocumentFront'
       documentBackUrl: files.idDocumentBack?.[0], // Frontend sends 'idDocumentBack'
       selfieUrl: files.selfieVerification?.[0], // Frontend sends 'selfieVerification'
@@ -191,7 +176,7 @@ export class KycController {
       idExpiryDate: formData.idExpiryDate,
     };
 
-    return this.kycService.submitKyc(userId, individualKycDto);
+    return this.kycService.submitKyc(userId, standardKycDto);
   }
 
   /**
@@ -200,11 +185,8 @@ export class KycController {
    */
   @Get('details')
   @UseGuards(SessionAuthGuard)
-  async getKycDetails(
-    @Request() req: { user: { sub: string } },
-    @CurrentUserId() userId: string,
-  ) {
-    const account = await this.usersService.findOne(req.user.sub);
+  async getKycDetails(@CurrentUserId() userId: string) {
+    const account = await this.usersService.findOne(userId);
     if (account.type === 'BUSINESS') {
       return this.kycBusinessService.getBusinessKycDetails(userId);
     }

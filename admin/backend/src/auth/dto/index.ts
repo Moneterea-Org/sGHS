@@ -133,4 +133,12 @@ export interface MfaRequiredResponse {
   tempToken: string;
 }
 
-export type LoginResponse = LoginSuccessResponse | MfaRequiredResponse;
+export interface MfaSetupRequiredResponse {
+  status: 'MFA_SETUP_REQUIRED';
+  message: string;
+}
+
+export type LoginResponse =
+  | LoginSuccessResponse
+  | MfaRequiredResponse
+  | MfaSetupRequiredResponse;

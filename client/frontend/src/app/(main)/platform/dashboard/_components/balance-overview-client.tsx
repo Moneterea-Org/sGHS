@@ -1,11 +1,19 @@
 "use client";
 
-import { Wallet2, Coins } from "lucide-react";
+import { useState } from "react";
+import { Wallet2, Coins, ChevronDown, ChevronUp, Network } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useBalances } from "@/hooks/use-balances";
 import { useFullStats } from "@/hooks/use-user-stats";
 import type { UserBalances } from "@/services/balances.service";
 import type { ApiStatsResponse } from "@/services/user-stats.service";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 interface BalanceOverviewClientProps {
   initialFiatBalance: string;
@@ -20,6 +28,8 @@ export function BalanceOverviewClient({
   initialBalances,
   initialStats,
 }: BalanceOverviewClientProps) {
+  const [isPerChainOpen, setIsPerChainOpen] = useState(false);
+  
   // Use React Query for real-time balance updates
   const { data: balances } = useBalances(initialBalances);
   const { data: stats } = useFullStats(initialStats ?? undefined);
@@ -32,6 +42,9 @@ export function BalanceOverviewClient({
                      balances?.fiat?.available ?? 
                      (parseFloat(initialFiatBalance) || 0);
   const totalValue = sGHSBalance + GHSBalance;
+
+  // Get per-chain balances
+  const perChainBalances = balances?.token?.perChain ?? [];
 
   return (
     <section className="space-y-12">
@@ -67,10 +80,88 @@ export function BalanceOverviewClient({
                   <Coins className="h-5 w-5 text-primary/80" />
                 </div>
               </div>
-              <div className="pt-4 border-t border-border/30">
+              <div className="pt-4 border-t border-border/30 space-y-3">
                 <p className="text-xs text-muted-foreground/70">
                   {sGHSBalance.toLocaleString()} tokens • 1:1 with GHS
                 </p>
+                
+                {/* Per-Chain Breakdown */}
+                {perChainBalances.length > 0 ? (
+                  <div className="space-y-2">
+                    <Collapsible open={isPerChainOpen} onOpenChange={setIsPerChainOpen}>
+                      <CollapsibleTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-between text-xs h-auto py-2 px-3 hover:bg-muted/50 border border-border/50 rounded-lg"
+                        >
+                          <span className="flex items-center gap-2">
+                            <Network className="h-4 w-4 text-primary" />
+                            <span className="font-medium">View by Chain</span>
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                              {perChainBalances.length}
+                            </Badge>
+                          </span>
+                          {isPerChainOpen ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="pt-3 space-y-2 animate-in slide-in-from-top-2">
+                        <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/60 px-1">
+                          Balance by Network
+                        </div>
+                        {perChainBalances.map((chain) => (
+                          <div
+                            key={chain.chainId}
+                            className="flex items-center justify-between rounded-lg bg-muted/40 border border-border/30 px-4 py-3 hover:bg-muted/60 transition-colors"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary font-semibold text-xs">
+                                {chain.chainName.substring(0, 2).toUpperCase()}
+                              </div>
+                              <div>
+                                <span className="font-semibold text-sm text-foreground block">
+                                  {chain.chainName}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground">
+                                  Chain ID: {chain.chainId}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <span className="tabular-nums font-bold text-sm text-primary block">
+                                {formatCurrency(chain.balance, { currency: "sGHS" })}
+                              </span>
+                              {chain.balance > 0 && (
+                                <span className="text-[10px] text-muted-foreground">
+                                  {((chain.balance / sGHSBalance) * 100).toFixed(1)}% of total
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                        <div className="pt-2 border-t border-border/30">
+                          <div className="flex items-center justify-between px-1 text-xs">
+                            <span className="font-medium text-muted-foreground">Total</span>
+                            <span className="tabular-nums font-bold text-primary">
+                              {formatCurrency(
+                                perChainBalances.reduce((sum, chain) => sum + chain.balance, 0),
+                                { currency: "sGHS" }
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </div>
+                ) : (
+                  <div className="text-xs text-muted-foreground/60 italic">
+                    No per-chain balances available
+                  </div>
+                )}
               </div>
             </div>
           </div>

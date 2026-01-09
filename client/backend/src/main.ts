@@ -11,7 +11,11 @@ async function bootstrap() {
 
   // Enable CORS with credentials
   app.enableCors({
-    origin: ['https://app.sghs.so','https://admin-api.sghs.so', 'http://localhost:40004'],
+    origin: [
+      'https://app.sghs.so',
+      'https://admin-api.sghs.so',
+      'http://localhost:40004',
+    ],
     credentials: true,
   });
 

@@ -20,6 +20,7 @@ import { DocumentsService } from './documents.service';
 import { PermissionsGuard } from '../sucurity-guards/guards/permissions.guard';
 import { Permissions } from '../sucurity-guards/guards/decorators/permissions.decorator';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
+import { PERMISSIONS } from 'src/permissions/permission-registry';
 
 @ApiTags('documents')
 @Controller('documents')
@@ -31,7 +32,7 @@ export class DocumentsController {
   // Upload document // document.upload
   // POST /documents/upload
   @Post('upload')
-  @Permissions('document.upload')
+  @Permissions(PERMISSIONS.DOCUMENT_UPLOAD)
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),

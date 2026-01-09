@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -22,19 +22,37 @@ import { RegisterForm } from "../_components/register-form";
 
 export default function RegisterV1() {
   const searchParams = useSearchParams();
-  const token = searchParams.get("token") ?? "";
+  const [token, setToken] = useState<string>("");
   const [showDialog, setShowDialog] = useState(true);
+  const [mounted, setMounted] = useState(false);
+
+  // Fix hydration error by reading search params only on client
+  useEffect(() => {
+    setMounted(true);
+    const tokenParam = searchParams.get("token") ?? "";
+    setToken(tokenParam);
+  }, [searchParams]);
 
   const {
     data: verificationData,
     isLoading,
     isError,
     error,
-  } = useVerifyStaffToken(token);
+  } = useVerifyStaffToken(token, { enabled: mounted && !!token });
 
   const invalidLinkTitle = getContentByPath("auth.register.invalidLink");
   const invalidLinkDescription = getContentByPath("auth.register.invalidLinkDescription");
   const goToLoginText = getContentByPath("auth.register.goToLogin");
+
+  // Prevent hydration mismatch by not rendering until mounted
+  // Return a simple loading state that matches the expected structure
+  if (!mounted) {
+    return (
+      <div className="flex h-dvh items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   if (!token) {
     return (

@@ -142,14 +142,14 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     if (user.status !== 'ACTIVE') {
       await this.invalidateSession(session.id);
       throw new UnauthorizedException(
-        `Account is ${user.status}. Please contact support.`,
+        'Account is inactive. Please contact support.',
       );
     }
 
     if (user.accountLocked) {
       await this.invalidateSession(session.id);
       throw new UnauthorizedException(
-        'Account is locked. Please contact support.',
+        'Account is temporarily locked. Please contact support.',
       );
     }
 
@@ -170,7 +170,25 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
       );
     }
 
-    // Check 5: User agent validation (relaxed - only major changes)
+    // Check 5: Device fingerprint validation
+    if (session.deviceFingerprint) {
+      const requestFingerprint = this.createDeviceFingerprint(request);
+      if (session.deviceFingerprint !== requestFingerprint) {
+        // Log suspicious activity but don't block (could be browser update)
+        await this.logSuspiciousActivity(
+          session.userId,
+          session.id,
+          'Device fingerprint mismatch',
+          {
+            original: session.deviceFingerprint,
+            current: requestFingerprint,
+            currentIp: requestIp,
+          },
+        );
+      }
+    }
+
+    // Check 6: User agent validation (relaxed - only major changes)
     // Don't block on minor version changes
     const sessionUABase = this.extractUserAgentBase(session.userAgent);
     const requestUABase = this.extractUserAgentBase(requestUserAgent);
@@ -189,7 +207,7 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
       );
     }
 
-    // Check 6: Absolute timeout (force re-authentication after max duration)
+    // Check 7: Absolute timeout (force re-authentication after max duration)
     const sessionCreatedAge =
       currentTime.getTime() - session.createdAt.getTime();
     if (sessionCreatedAge > this.ABSOLUTE_TIMEOUT) {
@@ -222,6 +240,20 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     // Extract browser name and major version only
     const match = userAgent.match(/(Chrome|Firefox|Safari|Edge|Opera)\/(\d+)/);
     return match ? `${match[1]}/${match[2]}` : userAgent.substring(0, 50);
+  }
+
+  /**
+   * Create device fingerprint from request headers
+   */
+  private createDeviceFingerprint(request: Request): string {
+    const components = [
+      request.headers['user-agent'],
+      request.headers['accept-language'],
+      request.headers['accept-encoding'],
+    ]
+      .filter(Boolean)
+      .join('|');
+    return crypto.createHash('sha256').update(components).digest('hex');
   }
 
   /**

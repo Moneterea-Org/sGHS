@@ -144,6 +144,17 @@ export const pendingVerificationColumns: ColumnDef<PendingVerification>[] = [
       };
 
       const config = statusConfig[status];
+      
+      // Handle unknown status values with a fallback
+      if (!config) {
+        return (
+          <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200 px-2 py-1">
+            <AlertCircle className="h-3 w-3 mr-1" />
+            {status || "Unknown"}
+          </Badge>
+        );
+      }
+
       const Icon = config.icon;
 
       return (

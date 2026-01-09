@@ -5,7 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { RedeemStatus } from '@prisma/client';
-import { ChainConfigService } from 'src/accounts/wallet/config/chain-config.service';
+import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
+import { BurnWalletReadService } from 'src/blockchain-config/burn-wallet-read.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
@@ -20,7 +21,8 @@ export class RedeemService {
     private readonly chainConfigService: ChainConfigService,
     private readonly auditLogsService: AuditLogsService,
     private readonly limitsService: LimitsService,
-  ) {}
+    private readonly burnWalletReadService: BurnWalletReadService,
+  ) { }
 
   /**
    * Step 1: Initialize redemption - show preview to user
@@ -74,67 +76,56 @@ export class RedeemService {
     }
 
     // ==========================================
-    // Step 3: Check Token Balance
+    // Step 3: Check Token Balance (Per-Chain)
     // ==========================================
-    const tokenBalance = user.tokenBalance?.netPlatformBalance.toNumber() || 0;
-    if (cryptoAmount > tokenBalance) {
+    // Check per-chain balance for the selected chain
+    const perChainBalance = await this.prisma.tokenBalancePerChain.findUnique({
+      where: {
+        userId_chainId: {
+          userId,
+          chainId,
+        },
+      },
+    });
+
+    const chainBalance =
+      perChainBalance?.netPlatformBalance.toNumber() || 0;
+    const aggregateBalance =
+      user.tokenBalance?.netPlatformBalance.toNumber() || 0;
+
+    // Check if user has sufficient balance on the selected chain
+    if (cryptoAmount > chainBalance) {
+      // If no balance on this chain, check aggregate and provide helpful message
+      if (chainBalance === 0 && aggregateBalance > 0) {
+        throw new BadRequestException(
+          `Insufficient balance on ${chainId}. You have ${aggregateBalance} sGHS total, but none on this chain. Please select a different chain or mint on this chain first.`,
+        );
+      }
       throw new BadRequestException(
-        `Insufficient sGHS balance. Available: ${tokenBalance}, Requested: ${cryptoAmount}`,
+        `Insufficient sGHS balance on ${chainId}. Available: ${chainBalance}, Requested: ${cryptoAmount}`,
+      );
+    }
+
+    // Also check aggregate balance as a safety check
+    if (cryptoAmount > aggregateBalance) {
+      throw new BadRequestException(
+        `Insufficient sGHS balance. Available: ${aggregateBalance}, Requested: ${cryptoAmount}`,
       );
     }
 
     // ==========================================
     // Step 4: Initialize or Get Transaction Limits
     // ==========================================
-    let limitsTracking = user.transactionLimits;
-
-    // CREATE if doesn't exist
-    if (!limitsTracking) {
-      const defaultTier = user.type === 'BUSINESS' ? 'TIER_2' : 'TIER_1';
-      await this.limitsService.initializeLimits(userId, defaultTier);
-      limitsTracking = await this.prisma.transactionLimits.findUnique({
-        where: { userId },
-      });
-    }
-
-    // NOW check if limits need reset (only after we're sure it exists)
-    const now = new Date();
-    let needsDailyReset = false;
-    let needsMonthlyReset = false;
-
-    if (limitsTracking) {
-      needsDailyReset =
-        now.getTime() - limitsTracking.lastDailyReset.getTime() >
-        24 * 60 * 60 * 1000;
-      needsMonthlyReset =
-        now.getMonth() !== limitsTracking.lastMonthlyReset.getMonth() ||
-        now.getFullYear() !== limitsTracking.lastMonthlyReset.getFullYear();
-    }
-
-    if (needsDailyReset || needsMonthlyReset) {
-      limitsTracking = await this.prisma.transactionLimits.update({
-        where: { userId },
-        data: {
-          ...(needsDailyReset && {
-            dailyMinted: 0,
-            dailyRedeemed: 0,
-            dailyTransactionCount: 0,
-            lastDailyReset: now,
-          }),
-          ...(needsMonthlyReset && {
-            monthlyMinted: 0,
-            monthlyRedeemed: 0,
-            monthlyTransactionCount: 0,
-            lastMonthlyReset: now,
-          }),
-        },
-      });
-    }
+    // LimitsService.getUserLimits() now handles initialization and resets automatically
+    // No need to manually check/reset here - it's done in the service
 
     // ==========================================
     // Step 5: Validate Redemption Limits Using LimitsService
     // ==========================================
-    // After initialization/reset, getUserLimits will return the proper structure
+    // getUserLimits will automatically:
+    // 1. Initialize limits if they don't exist
+    // 2. Reset daily/monthly limits if needed
+    // 3. Return current limits with remaining amounts
     const userLimits = (await this.limitsService.getUserLimits(userId)) as {
       singleRedemptionLimit: number;
       dailyRedemptionLimit: number;
@@ -254,37 +245,6 @@ export class RedeemService {
     };
   }
 
-  /**
-   * Get platform burn wallet addresses for users
-   */
-  async getBurnWalletAddresses() {
-    const burnWallets = await this.prisma.burnWallet.findMany({
-      where: {
-        isActive: true,
-      },
-      select: {
-        chainId: true,
-        chainName: true,
-        address: true,
-      },
-      orderBy: {
-        chainName: 'asc',
-      },
-    });
-
-    return burnWallets.map((wallet) => ({
-      chainId: wallet.chainId,
-      chainName: wallet.chainName,
-      address: wallet.address,
-      qrCode: `ethereum:${wallet.address}`,
-      instructions: [
-        `Send sGHS to this address on ${wallet.chainName}`,
-        'Only send sGHS tokens - no other tokens',
-        'Send from your verified wallet',
-        'We will process your redemption within 1-3 business days',
-      ],
-    }));
-  }
 
   /**
    * Step 2: Confirm and get burn address
@@ -314,18 +274,21 @@ export class RedeemService {
     }
 
     // Get burn wallet for this chain
+    const burnWalletAddress = await this.burnWalletReadService.getBurnWalletAddress(chainId);
+
+    if (!burnWalletAddress) {
+      throw new NotFoundException(
+        `No active burn wallet found for chain ${chainId}`,
+      );
+    }
+
+    // Get full burn wallet record for metadata
     const burnWallet = await this.prisma.burnWallet.findFirst({
       where: {
         chainId,
         isActive: true,
       },
     });
-
-    if (!burnWallet) {
-      throw new NotFoundException(
-        `No active burn wallet found for chain ${chainId}`,
-      );
-    }
 
     // Calculate fees
     const processingFeeRate = 0.01;
@@ -378,8 +341,8 @@ export class RedeemService {
       status: 'INITIATED',
 
       burnAddress: {
-        address: burnWallet.address,
-        chainId: burnWallet.chainId,
+        address: burnWalletAddress,
+        chainId: burnWallet?.chainId || chainId,
         chainName: chainConfig?.name || 'Unknown',
         network: chainConfig?.shortName || 'unknown',
       },
@@ -423,7 +386,7 @@ export class RedeemService {
       },
 
       blockExplorer: chainConfig?.blockExplorer
-        ? `${chainConfig.blockExplorer}/address/${burnWallet.address}`
+        ? `${chainConfig.blockExplorer}/address/${burnWalletAddress}`
         : null,
 
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
@@ -513,12 +476,15 @@ export class RedeemService {
     }
 
     // Get burn wallet for this chain
-    const burnWallet = await this.prisma.burnWallet.findFirst({
+    const burnWalletAddress = await this.burnWalletReadService.getBurnWalletAddress(redemption.chainId);
+
+    // Get full burn wallet record for metadata
+    const burnWallet = burnWalletAddress ? await this.prisma.burnWallet.findFirst({
       where: {
         chainId: redemption.chainId,
         isActive: true,
       },
-    });
+    }) : null;
 
     // Status details
     const statusDetails: Record<
@@ -580,11 +546,11 @@ export class RedeemService {
         currency: redemption.fiatCurrency,
       },
 
-      burnAddress: burnWallet
+      burnAddress: burnWalletAddress
         ? {
-            address: burnWallet.address,
-            chainId: burnWallet.chainId,
-          }
+          address: burnWalletAddress,
+          chainId: redemption.chainId,
+        }
         : null,
 
       transactions: {
@@ -598,11 +564,11 @@ export class RedeemService {
         initiated: redemption.createdAt,
         userConfirmed:
           redemption.metadata &&
-          typeof redemption.metadata === 'object' &&
-          !('message' in redemption.metadata)
+            typeof redemption.metadata === 'object' &&
+            !('message' in redemption.metadata)
             ? (redemption.metadata as { userConfirmedSentAt?: string })[
-                'userConfirmedSentAt'
-              ] || null
+            'userConfirmedSentAt'
+            ] || null
             : null,
         tokensReceived: redemption.receivedAt,
         approved: redemption.approvedAt,
@@ -617,11 +583,11 @@ export class RedeemService {
       payout:
         redemption.status === 'COMPLETED'
           ? {
-              amount: redemption.fiatAmount.toNumber(),
-              currency: redemption.fiatCurrency,
-              reference: redemption.payoutReference,
-              date: redemption.payoutDate,
-            }
+            amount: redemption.fiatAmount.toNumber(),
+            currency: redemption.fiatCurrency,
+            reference: redemption.payoutReference,
+            date: redemption.payoutDate,
+          }
           : null,
 
       // Should frontend continue polling?
@@ -745,27 +711,27 @@ export class RedeemService {
         currency: r.fiatCurrency,
         wallet:
           r.wallet &&
-          typeof r.wallet === 'object' &&
-          !(r.wallet instanceof Error) &&
-          'address' in r.wallet
+            typeof r.wallet === 'object' &&
+            !(r.wallet instanceof Error) &&
+            'address' in r.wallet
             ? { address: (r.wallet as { address: string }).address }
             : null,
         fiatAccount:
           r.fiatAccount &&
-          typeof r.fiatAccount === 'object' &&
-          !(r.fiatAccount instanceof Error) &&
-          'type' in r.fiatAccount &&
-          'provider' in r.fiatAccount &&
-          'accountNumber' in r.fiatAccount &&
-          'accountName' in r.fiatAccount
+            typeof r.fiatAccount === 'object' &&
+            !(r.fiatAccount instanceof Error) &&
+            'type' in r.fiatAccount &&
+            'provider' in r.fiatAccount &&
+            'accountNumber' in r.fiatAccount &&
+            'accountName' in r.fiatAccount
             ? {
-                type: (r.fiatAccount as { type: string }).type,
-                provider: (r.fiatAccount as { provider: string }).provider,
-                accountNumber: (r.fiatAccount as { accountNumber: string })
-                  .accountNumber,
-                accountName: (r.fiatAccount as { accountName: string })
-                  .accountName,
-              }
+              type: (r.fiatAccount as { type: string }).type,
+              provider: (r.fiatAccount as { provider: string }).provider,
+              accountNumber: (r.fiatAccount as { accountNumber: string })
+                .accountNumber,
+              accountName: (r.fiatAccount as { accountName: string })
+                .accountName,
+            }
             : null,
         chainId: r.chainId,
         userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',

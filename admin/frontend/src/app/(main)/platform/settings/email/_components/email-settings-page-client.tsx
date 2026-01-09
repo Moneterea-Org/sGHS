@@ -1,23 +1,39 @@
 "use client";
 
-import { EmailSettings } from "@/types/settings/email";
-import { useEmailSettings } from "@/hooks/settings/use-email-settings";
-import { EmailSettingsForm } from "./email-settings-form";
 import { Loader } from "lucide-react";
+
+import { useEmailSettings } from "@/hooks/settings/use-email-settings";
+import { useEmailTemplates } from "@/hooks/use-email-templates";
+import { EmailTemplateResponse } from "@/services/mail.service";
+import { EmailSettings } from "@/types/settings/email";
+
+import { EmailSettingsForm } from "./email-settings-form";
 
 interface EmailSettingsPageClientProps {
   initialData: EmailSettings;
+  initialTemplates: EmailTemplateResponse[];
 }
 
 export function EmailSettingsPageClient({
   initialData,
+  initialTemplates,
 }: EmailSettingsPageClientProps) {
   const { data, isLoading, error } = useEmailSettings(initialData);
+  const {
+    data: templates,
+    isLoading: templatesLoading,
+    error: templatesError,
+  } = useEmailTemplates(initialTemplates);
 
   // Use queryData ?? initialData pattern
   const currentData = data ?? initialData;
+  const currentTemplates = templates ?? initialTemplates;
 
-  if (isLoading && !initialData) {
+  if (
+    (isLoading || templatesLoading) &&
+    !initialData &&
+    initialTemplates.length === 0
+  ) {
     return (
       <div className="flex items-center justify-center p-8">
         <Loader className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -25,7 +41,11 @@ export function EmailSettingsPageClient({
     );
   }
 
-  if (error && !currentData) {
+  if (
+    (error || templatesError) &&
+    !currentData &&
+    currentTemplates.length === 0
+  ) {
     return (
       <div className="p-8 text-center">
         <p className="text-destructive">Failed to load email settings</p>
@@ -45,9 +65,11 @@ export function EmailSettingsPageClient({
             communication preferences.
           </p>
         </div>
-        <EmailSettingsForm settings={currentData} />
+        <EmailSettingsForm
+          settings={currentData}
+          templates={currentTemplates}
+        />
       </div>
     </div>
   );
 }
-

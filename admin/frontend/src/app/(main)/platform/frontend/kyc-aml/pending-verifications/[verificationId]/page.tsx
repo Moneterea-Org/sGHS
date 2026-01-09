@@ -1,5 +1,5 @@
 import { kycServerService } from "@/services/frontend/kyc.server";
-import { PendingVerification } from "../../_components/schema";
+import { PendingVerification } from "../_components/schema";
 import { KycDetails } from "@/services/frontend/kyc.service";
 import { KYCVerificationDetailsPageClient } from "./_components/kyc-verification-details-page-client";
 
@@ -17,14 +17,25 @@ export default async function KYCVerificationDetailsPage({
   let initialKycDetails: KycDetails | undefined = undefined;
 
   try {
-    // Fetch both in parallel
-    const [pendingVerifications, kycDetails] = await Promise.all([
-      kycServerService.getPendingVerifications().catch(() => []),
-      kycServerService.getKycDetailsById(verificationId).catch(() => undefined),
-    ]);
+    // Fetch pending verifications first to get the type
+    const pendingVerifications = await kycServerService
+      .getPendingVerifications()
+      .catch(() => []);
 
     initialPendingVerifications = pendingVerifications;
-    initialKycDetails = kycDetails;
+
+    // Find the verification to get its type
+    const verification = pendingVerifications.find(
+      (v) => v.id === verificationId
+    );
+
+    // Fetch KYC details with the type
+    if (verification) {
+      const kycDetails = await kycServerService
+        .getKycDetailsById(verificationId, verification.type)
+        .catch(() => undefined);
+      initialKycDetails = kycDetails;
+    }
   } catch (error) {
     console.error("Failed to fetch verification data server-side:", error);
     // If server-side fetch fails, initialData will be empty/undefined

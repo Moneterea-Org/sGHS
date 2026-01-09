@@ -152,3 +152,29 @@ export function useTogglePaymentAccountStatus(id: string) {
   });
 }
 
+// Get supported banks
+export function useSupportedBanks() {
+  return useQuery<Array<{ name: string; value: string }>>({
+    queryKey: ["supported-banks"] as const,
+    queryFn: () => paymentAccountsService.getSupportedBanks(),
+    staleTime: 10 * 60 * 1000, // 10 minutes
+  });
+}
+
+// Add supported banks
+export function useAddSupportedBanks() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (banks: string[]) => paymentAccountsService.addSupportedBanks(banks),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["supported-banks"] });
+      toast.success("Supported banks added successfully");
+    },
+    onError: (error: AxiosError<ApiErrorResponse>) => {
+      const message = error.response?.data.message ?? "Failed to add supported banks";
+      toast.error(message);
+    },
+  });
+}
+

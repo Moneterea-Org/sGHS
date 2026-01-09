@@ -1,8 +1,15 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Coins, ArrowRight, Wallet as WalletIcon, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  Coins,
+  ArrowRight,
+  Wallet as WalletIcon,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -25,6 +32,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { useBalances } from "@/hooks/use-balances";
 import { formatCurrency } from "@/lib/utils";
 
 import { mintFormSchema, mintAmountSchema, type MintFormData } from "./schema";
@@ -34,7 +42,6 @@ import { WalletAddressInput } from "./wallet-address-input";
 import { WalletVerificationCode } from "./wallet-verification-code";
 import { MintReview } from "./mint-review";
 import type { UserBalances } from "@/services/balances.service";
-import { useBalances } from "@/hooks/use-balances";
 import type { Wallet, Chain } from "@/services/wallet.service";
 import { walletService } from "@/services/wallet.service";
 
@@ -44,13 +51,27 @@ interface MintFormProps {
   onMint: (data: MintFormData) => Promise<void>;
 }
 
-type MintStep = "amount" | "verifying" | "blockchain-wallet" | "wallet" | "wallet-verification" | "review";
+type MintStep =
+  | "amount"
+  | "verifying"
+  | "blockchain-wallet"
+  | "wallet"
+  | "wallet-verification"
+  | "review";
 
-export function MintForm({ availableBalance, initialBalances, onMint }: MintFormProps) {
+export function MintForm({
+  availableBalance,
+  initialBalances,
+  onMint,
+}: MintFormProps) {
   const [currentStep, setCurrentStep] = useState<MintStep>("amount");
   const [isMinting, setIsMinting] = useState(false);
-  const [verificationStatus, setVerificationStatus] = useState<"checking" | "success" | "failed">("checking");
-  const [verificationMethod, setVerificationMethod] = useState<"email" | "phone">("email");
+  const [verificationStatus, setVerificationStatus] = useState<
+    "checking" | "success" | "failed"
+  >("checking");
+  const [verificationMethod, setVerificationMethod] = useState<
+    "email" | "phone"
+  >("email");
   const [contactInfo, setContactInfo] = useState<string>("");
   const [isVerifyingWallet, setIsVerifyingWallet] = useState(false);
   const [isSendingCode, setIsSendingCode] = useState(false);
@@ -100,20 +121,20 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
 
     form.setValue("amount", data.amount);
     setCurrentStep("verifying");
-    
+
     // Simulate account verification
     setVerificationStatus("checking");
-    
+
     // TODO: Replace with actual API call to verify account status
     // Example: const verificationResult = await verifyAccountStatus();
     // For now, simulate verification
     try {
       await new Promise((resolve) => setTimeout(resolve, 2000));
-      
+
       // Assume verification passes (replace with actual API call)
       setVerificationStatus("success");
       await new Promise((resolve) => setTimeout(resolve, 1500));
-      
+
       setCurrentStep("blockchain-wallet");
     } catch (error) {
       setVerificationStatus("failed");
@@ -139,7 +160,7 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
     setSelectedWallet(null);
     // Don't change step, stay on combined selection
   };
-  
+
   // Ensure chain is loaded when we have a chainId
   useEffect(() => {
     const ensureChainLoaded = async () => {
@@ -155,10 +176,10 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
         }
       }
     };
-    
+
     ensureChainLoaded();
   }, [watchedChainId, selectedChain]);
-  
+
   // Fetch missing wallet when we have walletId but no wallet object
   useEffect(() => {
     const ensureWalletLoaded = async () => {
@@ -172,21 +193,23 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
         }
       }
     };
-    
+
     ensureWalletLoaded();
   }, [form.watch("walletId"), selectedWallet]);
-  
+
   // When entering review step, ensure both chain and wallet are loaded
   useEffect(() => {
     if (currentStep === "review") {
       const fetchMissingData = async () => {
         const walletId = form.watch("walletId");
-        
+
         // Fetch chain if missing
         if (!selectedChain && watchedChainId) {
           try {
             const chains = await walletService.getActiveChains();
-            const chain = chains.chains.find((c) => c.chainId === watchedChainId);
+            const chain = chains.chains.find(
+              (c) => c.chainId === watchedChainId,
+            );
             if (chain) {
               setSelectedChain(chain);
             }
@@ -194,7 +217,7 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
             console.error("Failed to fetch chain details:", error);
           }
         }
-        
+
         // Fetch wallet if missing
         if (!selectedWallet && walletId) {
           try {
@@ -205,7 +228,7 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
           }
         }
       };
-      
+
       fetchMissingData();
     }
   }, [currentStep, watchedChainId, selectedChain, selectedWallet]);
@@ -217,7 +240,7 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
     form.setValue("walletLabel", wallet.label);
     setLinkedWalletId(wallet.id);
     setSelectedWallet(wallet);
-    
+
     // Ensure chain is loaded before proceeding to review
     let chainToUse = selectedChain;
     if (!chainToUse && watchedChainId) {
@@ -237,7 +260,7 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
         return; // Don't proceed if chain can't be loaded
       }
     }
-    
+
     // Only proceed if we have both chain and wallet
     if (chainToUse && wallet) {
       setCurrentStep("review");
@@ -259,9 +282,12 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
     setIsMinting(true);
     try {
       // Fetch fiat account ID before minting
-      const { fiatAccountsService } = await import("@/services/fiat-accounts.service");
-      const defaultFiatAccount = await fiatAccountsService.getDefaultFiatAccount();
-      
+      const { fiatAccountsService } = await import(
+        "@/services/fiat-accounts.service"
+      );
+      const defaultFiatAccount =
+        await fiatAccountsService.getDefaultFiatAccount();
+
       if (!defaultFiatAccount) {
         toast.error("No fiat account found. Please add a fiat account first.");
         setIsMinting(false);
@@ -279,7 +305,7 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
         ...data,
         fiatAccountId: defaultFiatAccount.id,
       });
-      
+
       // Note: Success toast and redirect are handled in mint-form-client.tsx
       // No need to reset form or change step here as we're redirecting
     } catch (error: any) {
@@ -292,7 +318,7 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
           description: error?.message || "Please try again",
         });
       }
-      // For API errors (error.response exists), the useMint hook's onError 
+      // For API errors (error.response exists), the useMint hook's onError
       // already displayed the descriptive message, so we don't show another toast
       setIsMinting(false);
     }
@@ -324,17 +350,17 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
       toast.error("Please select a wallet");
       return;
     }
-    
+
     // Get the selected wallet
-    const selectedWallet = await walletService.getWallets().then(res => 
-      res.wallets.find(w => w.id === walletId)
-    );
-    
+    const selectedWallet = await walletService
+      .getWallets()
+      .then((res) => res.wallets.find((w) => w.id === walletId));
+
     if (!selectedWallet) {
       toast.error("Selected wallet not found");
       return;
     }
-    
+
     // Now proceed to review with proper data loading
     await handleWalletSelect(selectedWallet);
   };
@@ -353,22 +379,25 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
     );
   }
 
-  const handleWalletAddressSubmit = async (walletAddress: string, label: string) => {
+  const handleWalletAddressSubmit = async (
+    walletAddress: string,
+    label: string,
+  ) => {
     // Link wallet using the new endpoint
     setIsSendingCode(true);
     try {
       const { walletService } = await import("@/services/wallet.service");
-      
+
       // First, check if wallet already exists
       let walletId: string;
       let verificationToken: string;
-      
+
       try {
         const existingWallets = await walletService.getWallets();
         const existingWallet = existingWallets.wallets.find(
-          (w) => w.address.toLowerCase() === walletAddress.toLowerCase()
+          (w) => w.address.toLowerCase() === walletAddress.toLowerCase(),
         );
-        
+
         if (existingWallet && !existingWallet.isVerified) {
           // Wallet exists but not verified, use existing wallet ID
           walletId = existingWallet.id;
@@ -403,13 +432,16 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
         }
       } catch (linkError: any) {
         // If linking fails, check if it's because wallet already exists
-        if (linkError?.response?.status === 409 || linkError?.response?.status === 400) {
+        if (
+          linkError?.response?.status === 409 ||
+          linkError?.response?.status === 400
+        ) {
           // Wallet might already exist, try to get it
           const existingWallets = await walletService.getWallets();
           const existingWallet = existingWallets.wallets.find(
-            (w) => w.address.toLowerCase() === walletAddress.toLowerCase()
+            (w) => w.address.toLowerCase() === walletAddress.toLowerCase(),
           );
-          
+
           if (existingWallet) {
             walletId = existingWallet.id;
             if (existingWallet.isVerified) {
@@ -437,13 +469,13 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
           throw linkError;
         }
       }
-      
+
       // Store wallet ID for verification
       setLinkedWalletId(walletId);
       form.setValue("walletId", walletId);
       form.setValue("walletAddress", walletAddress);
       form.setValue("walletLabel", label);
-      
+
       // Store verification token (will be used in verification step)
       // The verification code will be sent via email/SMS by backend
       // We need to determine the method - for now assume email
@@ -452,7 +484,10 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
       setCurrentStep("wallet-verification");
     } catch (error: any) {
       toast.error("Failed to link wallet", {
-        description: error?.response?.data?.message || error?.message || "Please try again",
+        description:
+          error?.response?.data?.message ||
+          error?.message ||
+          "Please try again",
       });
     } finally {
       setIsSendingCode(false);
@@ -463,17 +498,17 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
     setIsVerifyingWallet(true);
     try {
       const { walletService } = await import("@/services/wallet.service");
-      
+
       // Get wallet ID from state or form, with fallback to finding by address
       let walletId = linkedWalletId || form.watch("walletId");
-      
+
       if (!walletId) {
         // Try to find wallet by address
         const walletAddress = form.watch("walletAddress");
         if (walletAddress) {
           const existingWallets = await walletService.getWallets();
           const existingWallet = existingWallets.wallets.find(
-            (w) => w.address.toLowerCase() === walletAddress.toLowerCase()
+            (w) => w.address.toLowerCase() === walletAddress.toLowerCase(),
           );
           if (existingWallet) {
             walletId = existingWallet.id;
@@ -482,42 +517,48 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
           }
         }
       }
-      
+
       if (!walletId) {
-        throw new Error("Wallet ID not found. Please try linking the wallet again.");
+        throw new Error(
+          "Wallet ID not found. Please try linking the wallet again.",
+        );
       }
-      
+
       console.log("Verifying wallet with ID:", walletId);
       console.log("Verification token:", code);
-      
+
       const response = await walletService.verifyWallet(walletId, {
         verificationToken: code,
       });
-      
+
       console.log("Verification response:", response);
       console.log("Response type:", typeof response);
       console.log("Response keys:", Object.keys(response || {}));
       console.log("Response status:", response?.success);
       console.log("Is verified:", response?.isVerified);
       console.log("Response message:", response?.message);
-      
+
       // Check if verification was successful
       // The API might return different structures, so check multiple ways
       const message = response?.message || "";
-      const isSuccessMessage = message.toLowerCase().includes("success") || 
-                              message.toLowerCase().includes("verified") ||
-                              message.toLowerCase().includes("wallet verified");
-      
+      const isSuccessMessage =
+        message.toLowerCase().includes("success") ||
+        message.toLowerCase().includes("verified") ||
+        message.toLowerCase().includes("wallet verified");
+
       // Check for success flag (boolean)
       const hasSuccessFlag = response?.success === true;
-      
+
       // Check for verified flag (boolean)
       const hasVerifiedFlag = response?.isVerified === true;
-      
+
       // If message indicates success OR flags indicate success, proceed
       // Prioritize message check since API returns "Wallet verified successfully"
-      const isSuccessful = isSuccessMessage || (hasSuccessFlag && hasVerifiedFlag) || hasVerifiedFlag;
-      
+      const isSuccessful =
+        isSuccessMessage ||
+        (hasSuccessFlag && hasVerifiedFlag) ||
+        hasVerifiedFlag;
+
       console.log("Verification check:", {
         message,
         isSuccessMessage,
@@ -526,7 +567,7 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
         isSuccessful,
         fullResponse: JSON.stringify(response),
       });
-      
+
       if (isSuccessful) {
         console.log("Verification successful, proceeding to review...");
         // Fetch wallet details for review
@@ -585,23 +626,23 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
     setIsSendingCode(true);
     try {
       const { walletService } = await import("@/services/wallet.service");
-      
+
       const walletAddress = form.watch("walletAddress");
       const label = form.watch("walletLabel") || "My Wallet";
-      
+
       if (!walletAddress) {
         throw new Error("Wallet address is required");
       }
-      
+
       // Check if wallet already exists
       let walletId = linkedWalletId;
-      
+
       if (!walletId) {
         // Try to find existing wallet
         try {
           const existingWallets = await walletService.getWallets();
           const existingWallet = existingWallets.wallets.find(
-            (w) => w.address.toLowerCase() === walletAddress.toLowerCase()
+            (w) => w.address.toLowerCase() === walletAddress.toLowerCase(),
           );
           if (existingWallet) {
             walletId = existingWallet.id;
@@ -610,19 +651,19 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
           // Ignore error, will try to link
         }
       }
-      
+
       // Link wallet to get new verification token
       const response = await walletService.linkWallet({
         address: walletAddress,
         preferredChainId: watchedChainId,
         label,
       });
-      
+
       // Use the wallet ID from response (might be same or different)
       walletId = response.id;
       setLinkedWalletId(walletId);
       form.setValue("walletId", walletId);
-      
+
       toast.success("New verification code sent");
     } catch (error: any) {
       throw error;
@@ -673,13 +714,15 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
           <CardContent className="flex items-center justify-center py-12">
             <div className="text-center">
               <Coins className="h-8 w-8 animate-spin text-primary mx-auto mb-4" />
-              <p className="text-sm text-muted-foreground">Loading review details...</p>
+              <p className="text-sm text-muted-foreground">
+                Loading review details...
+              </p>
             </div>
           </CardContent>
         </Card>
       );
     }
-    
+
     return (
       <MintReview
         amount={watchedAmount}
@@ -708,7 +751,9 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
         <div className="p-4 rounded-lg bg-muted/50 border border-border/50">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Available Balance</p>
+              <p className="text-sm text-muted-foreground mb-1">
+                Available Balance
+              </p>
               <p className="text-2xl font-semibold tabular-nums">
                 {formatCurrency(currentBalance, { currency: "GHS" })}
               </p>
@@ -724,13 +769,16 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              amountForm.handleSubmit((data) => {
-                console.log("Form submitted with data:", data);
-                handleAmountSubmit(data);
-              }, (errors) => {
-                console.log("Form validation errors:", errors);
-                toast.error("Please enter a valid amount");
-              })();
+              amountForm.handleSubmit(
+                (data) => {
+                  console.log("Form submitted with data:", data);
+                  handleAmountSubmit(data);
+                },
+                (errors) => {
+                  console.log("Form validation errors:", errors);
+                  toast.error("Please enter a valid amount");
+                },
+              )();
             }}
             className="space-y-6"
           >
@@ -757,7 +805,9 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
                         value={field.value || ""}
                       />
                       <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                        <span className="text-sm font-medium text-muted-foreground">GHS</span>
+                        <span className="text-sm font-medium text-muted-foreground">
+                          GHS
+                        </span>
                       </div>
                     </div>
                   </FormControl>
@@ -766,7 +816,8 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
                     <Alert variant="destructive" className="mt-2">
                       <AlertCircle className="h-4 w-4" />
                       <AlertDescription>
-                        Amount exceeds available balance. Maximum: {formatCurrency(currentBalance, { currency: "GHS" })}
+                        Amount exceeds available balance. Maximum:{" "}
+                        {formatCurrency(currentBalance, { currency: "GHS" })}
                       </AlertDescription>
                     </Alert>
                   )}
@@ -779,7 +830,9 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
               <div className="p-4 rounded-lg bg-primary/5 border border-primary/20">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">You will receive</span>
+                    <span className="text-muted-foreground">
+                      You will receive
+                    </span>
                     <span className="font-semibold text-primary">
                       {formatCurrency(sGHSToReceive, { currency: "sGHS" })}
                     </span>
@@ -798,8 +851,9 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
             <Alert>
               <CheckCircle2 className="h-4 w-4" />
               <AlertDescription className="text-sm">
-                <strong>1:1 Conversion:</strong> Your GHS will be converted to sGHS tokens at a 1:1 ratio. 
-                The tokens will be sent to your selected blockchain wallet address.
+                <strong>1:1 Conversion:</strong> Your GHS will be converted to
+                sGHS tokens at a 1:1 ratio. The tokens will be sent to your
+                selected blockchain wallet address.
               </AlertDescription>
             </Alert>
 
@@ -807,7 +861,11 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
               type="submit"
               className="w-full"
               size="lg"
-              disabled={!watchedAmount || watchedAmount <= 0 || watchedAmount > currentBalance}
+              disabled={
+                !watchedAmount ||
+                watchedAmount <= 0 ||
+                watchedAmount > currentBalance
+              }
             >
               Proceed
               <ArrowRight className="ml-2 h-4 w-4" />
@@ -818,4 +876,3 @@ export function MintForm({ availableBalance, initialBalances, onMint }: MintForm
     </Card>
   );
 }
-

@@ -22,20 +22,18 @@ const nextConfig = {
       "@tanstack/react-query",
       "date-fns",
     ],
-    // Enable faster refresh
-    turbo: {
-      rules: {
-        "*.svg": {
-          loaders: ["@svgr/webpack"],
-          as: "*.js",
-        },
+  },
+  // Turbopack configuration (moved from experimental.turbo)
+  turbopack: {
+    rules: {
+      "*.svg": {
+        loaders: ["@svgr/webpack"],
+        as: "*.js",
       },
     },
   },
   // Enable compression
   compress: true,
-  // Production optimizations
-  swcMinify: true,
   // Reduce bundle size
   webpack: (config, { isServer }) => {
     if (!isServer) {
@@ -67,9 +65,30 @@ const nextConfig = {
       },
     ],
     formats: ["image/avif", "image/webp"],
-    minimumCacheTTL: 60,
+    minimumCacheTTL: 31536000, // 1 year - images don't change often
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    dangerouslyAllowSVG: true,
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
   },
   // ------------------------------------------------------------------
 };
 
-export default nextConfig;
+// Conditionally apply bundle analyzer if installed and enabled
+// To use: Install @next/bundle-analyzer and run ANALYZE=true npm run build
+let config = nextConfig;
+
+if (process.env.ANALYZE === "true") {
+  try {
+    const bundleAnalyzer = require("@next/bundle-analyzer")({
+      enabled: true,
+    });
+    config = bundleAnalyzer(nextConfig);
+  } catch (error) {
+    console.warn(
+      "@next/bundle-analyzer not installed. Install it to analyze bundle size."
+    );
+  }
+}
+
+export default config;

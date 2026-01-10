@@ -15,6 +15,7 @@ export const pendingRedemptionsQueryKeys = {
 };
 
 // Get all pending redemptions
+// Dynamic data: pending redemptions change frequently, cache for 1 minute
 export function usePendingRedemptions(
   limit?: number,
   offset?: number,
@@ -25,8 +26,9 @@ export function usePendingRedemptions(
     queryFn: () => pendingRedemptionsService.getAll(limit, offset),
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
-    staleTime: 30 * 1000, // 30 seconds - shorter for real-time updates
-    refetchInterval: 60 * 1000, // Refetch every minute
+    staleTime: 1 * 60 * 1000, // 1 minute - dynamic data
+    gcTime: 10 * 60 * 1000, // 10 minutes - keep in cache
+    refetchInterval: 2 * 60 * 1000, // Refetch every 2 minutes for real-time updates
   });
 }
 
@@ -39,15 +41,26 @@ export function usePendingRedemptionById(id: string) {
   });
 }
 
-// Confirm pending redemption (burns sGHS)
+// Confirm pending redemption (burns sGHS) with optimistic updates
 export function useConfirmRedemption() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: ConfirmRedemptionDto }) =>
       pendingRedemptionsService.confirm(id, dto),
-    onSuccess: (response, variables) => {
-      // Update the list cache directly for immediate UI update
+    // Optimistic update: immediately remove from list
+    onMutate: async (variables) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({
+        queryKey: pendingRedemptionsQueryKeys.lists(),
+      });
+
+      // Snapshot previous value
+      const previousData = queryClient.getQueryData<PendingRedemption[]>(
+        pendingRedemptionsQueryKeys.lists()
+      );
+
+      // Optimistically update cache
       queryClient.setQueriesData<PendingRedemption[]>(
         { queryKey: pendingRedemptionsQueryKeys.lists() },
         (oldData) => {
@@ -56,27 +69,57 @@ export function useConfirmRedemption() {
         }
       );
 
-      // Also invalidate to ensure consistency
-      queryClient.invalidateQueries({ queryKey: pendingRedemptionsQueryKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: pendingRedemptionsQueryKeys.detail(variables.id) });
-      toast.success(response.message || "Redemption confirmed and sGHS burned successfully");
+      // Return context for rollback
+      return { previousData };
     },
-    onError: (error: AxiosError<ApiErrorResponse>) => {
-      const message = error.response?.data.message ?? "Failed to confirm redemption";
+    onSuccess: (response, variables) => {
+      // Invalidate to ensure consistency
+      queryClient.invalidateQueries({
+        queryKey: pendingRedemptionsQueryKeys.lists(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: pendingRedemptionsQueryKeys.detail(variables.id),
+      });
+      toast.success(
+        response.message ||
+          "Redemption confirmed and sGHS burned successfully"
+      );
+    },
+    onError: (error: AxiosError<ApiErrorResponse>, variables, context) => {
+      // Rollback on error
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          pendingRedemptionsQueryKeys.lists(),
+          context.previousData
+        );
+      }
+      const message =
+        error.response?.data.message ?? "Failed to confirm redemption";
       toast.error(message);
     },
   });
 }
 
-// Reject pending redemption
+// Reject pending redemption with optimistic updates
 export function useRejectRedemption() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, dto }: { id: string; dto: RejectRedemptionDto }) =>
       pendingRedemptionsService.reject(id, dto),
-    onSuccess: (_, variables) => {
-      // Update the list cache directly for immediate UI update
+    // Optimistic update: immediately remove from list
+    onMutate: async (variables) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({
+        queryKey: pendingRedemptionsQueryKeys.lists(),
+      });
+
+      // Snapshot previous value
+      const previousData = queryClient.getQueryData<PendingRedemption[]>(
+        pendingRedemptionsQueryKeys.lists()
+      );
+
+      // Optimistically update cache
       queryClient.setQueriesData<PendingRedemption[]>(
         { queryKey: pendingRedemptionsQueryKeys.lists() },
         (oldData) => {
@@ -85,13 +128,29 @@ export function useRejectRedemption() {
         }
       );
 
-      // Also invalidate to ensure consistency
-      queryClient.invalidateQueries({ queryKey: pendingRedemptionsQueryKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: pendingRedemptionsQueryKeys.detail(variables.id) });
+      // Return context for rollback
+      return { previousData };
+    },
+    onSuccess: (_, variables) => {
+      // Invalidate to ensure consistency
+      queryClient.invalidateQueries({
+        queryKey: pendingRedemptionsQueryKeys.lists(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: pendingRedemptionsQueryKeys.detail(variables.id),
+      });
       toast.success("Redemption rejected successfully");
     },
-    onError: (error: AxiosError<ApiErrorResponse>) => {
-      const message = error.response?.data.message ?? "Failed to reject redemption";
+    onError: (error: AxiosError<ApiErrorResponse>, variables, context) => {
+      // Rollback on error
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          pendingRedemptionsQueryKeys.lists(),
+          context.previousData
+        );
+      }
+      const message =
+        error.response?.data.message ?? "Failed to reject redemption";
       toast.error(message);
     },
   });

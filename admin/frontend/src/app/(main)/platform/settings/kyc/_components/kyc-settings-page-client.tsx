@@ -1,10 +1,26 @@
 "use client";
 
-import { KycSettings } from "@/types/settings/kyc";
-import { useKycSettings } from "@/hooks/settings/use-kyc-settings";
-import { KycSettingsForm } from "./kyc-settings-form";
+import dynamic from "next/dynamic";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
+
+import { KycSettings } from "@/types/settings/kyc";
+import { useKycSettings } from "@/hooks/settings/use-kyc-settings";
+
+// Dynamically import settings form (heavy with react-hook-form, zod, etc.)
+const KycSettingsForm = dynamic(
+  () => import("./kyc-settings-form").then((mod) => ({
+    default: mod.KycSettingsForm,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 interface KycSettingsPageClientProps {
   initialSettings: KycSettings;

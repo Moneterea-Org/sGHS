@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   useFailedVerifications,
   usePendingVerifications,
@@ -25,7 +25,6 @@ export function KYCVerificationDetailsPageClient({
   initialVerification,
   initialKycDetails,
 }: KYCVerificationDetailsPageClientProps) {
-  const router = useRouter();
 
   // Get failed and pending verifications to find the verification details
   const { data: failedVerifications, isLoading: isLoadingFailed } =
@@ -105,14 +104,14 @@ export function KYCVerificationDetailsPageClient({
               "Failed to load verification details. Please try again."}
           </AlertDescription>
         </Alert>
-        <Button
-          variant="outline"
-          onClick={() =>
-            router.push("/platform/frontend/kyc-aml/failed-verifications")
-          }
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Failed Verifications
+        <Button variant="outline" asChild>
+          <Link
+            href="/platform/frontend/kyc-aml/failed-verifications"
+            prefetch={true}
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Failed Verifications
+          </Link>
         </Button>
       </div>
     );
@@ -122,16 +121,14 @@ export function KYCVerificationDetailsPageClient({
     <div className="@container/main flex flex-col gap-4 md:gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              router.push("/platform/frontend/kyc-aml/failed-verifications")
-            }
-            className="mb-2"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Failed Verifications
+          <Button variant="ghost" size="sm" className="mb-2" asChild>
+            <Link
+              href="/platform/frontend/kyc-aml/failed-verifications"
+              prefetch={true}
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Failed Verifications
+            </Link>
           </Button>
           <h1 className="text-3xl font-bold tracking-tight">
             KYC Verification Details

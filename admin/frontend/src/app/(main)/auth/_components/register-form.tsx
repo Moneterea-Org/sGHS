@@ -106,8 +106,8 @@ export function RegisterForm({ defaultValues }: RegisterFormProps) {
       {
         onSuccess: () => {
           form.reset();
-          // Navigate to login
-          router.push("/auth/login");
+          // Navigate to login - use replace to avoid back button issues
+          router.replace("/auth/login");
         },
       },
     );

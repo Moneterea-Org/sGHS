@@ -1,15 +1,46 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { Loader2 } from "lucide-react";
+
 import { useDashboard } from "@/hooks/use-dashboard";
 import { DashboardData } from "@/types/dashboard";
+
+// Dynamically import heavy chart components (Recharts ~200KB)
+const TransactionVolumeChart = dynamic(
+  () => import("../components/transaction-volume-chart").then((mod) => ({
+    default: mod.TransactionVolumeChart,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-[400px]">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
+
+const ReserveBreakdown = dynamic(
+  () => import("../components/reserve-breakdown").then((mod) => ({
+    default: mod.ReserveBreakdown,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-[400px]">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
+
+// Lightweight components can be imported normally
 import { ComplianceStatus } from "../components/compliance-status";
 import { PlatformInsights } from "../components/platform-insights";
 import { PlatformMetricsOverview } from "../components/platform-metrics-overview";
 import { PlatformQuickActions } from "../components/platform-quick-actions";
 import { RecentSGHSTransactions } from "../components/recent-sghs-transactions";
-import { ReserveBreakdown } from "../components/reserve-breakdown";
-import { TransactionVolumeChart } from "../components/transaction-volume-chart";
-import { Loader2 } from "lucide-react";
 
 interface DashboardPageClientProps {
   initialData?: DashboardData;

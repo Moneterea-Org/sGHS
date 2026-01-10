@@ -118,6 +118,7 @@ export function useStaffLogin() {
 /**
  * Get current authenticated staff
  * This is the primary source of truth for auth state
+ * Optimized for Phase 2: Uses SSR initialData, better caching
  */
 export function useStaff(initialData?: AuthStaff) {
   return useQuery<AuthStaff>({
@@ -125,12 +126,12 @@ export function useStaff(initialData?: AuthStaff) {
     queryFn: authService.me,
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
+    staleTime: 5 * 60 * 1000, // 5 minutes - staff data changes infrequently
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache longer
     retry: false, // Don't retry on 401 - let interceptor handle it
     refetchOnWindowFocus: false, // Prevent refetch on tab switch
-    // Force refetch to get updated roleType
-    refetchOnMount: true,
+    refetchOnMount: false, // Don't refetch on mount if we have initialData
+    // Only refetch if data is stale and component remounts
   });
 }
 

@@ -1,14 +1,45 @@
 "use client";
 
-import { KYCStatisticsCards } from "./kyc-statistics-cards";
-import { StatusDistributionChart } from "./status-distribution-chart";
-import { RiskRatingChart } from "./risk-rating-chart";
-import { RecentSubmissionsTable } from "./recent-submissions-table";
-import { ProcessingMetrics } from "./processing-metrics";
-import { useKycAmlOverview } from "@/hooks/frontend/use-kyc";
+import dynamic from "next/dynamic";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
+
+import { useKycAmlOverview } from "@/hooks/frontend/use-kyc";
 import { KycAmlOverview } from "./schema";
+
+// Lightweight components - import normally
+import { KYCStatisticsCards } from "./kyc-statistics-cards";
+import { RecentSubmissionsTable } from "./recent-submissions-table";
+import { ProcessingMetrics } from "./processing-metrics";
+
+// Dynamically import heavy chart components (Recharts ~200KB)
+const StatusDistributionChart = dynamic(
+  () => import("./status-distribution-chart").then((mod) => ({
+    default: mod.StatusDistributionChart,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-[300px]">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
+
+const RiskRatingChart = dynamic(
+  () => import("./risk-rating-chart").then((mod) => ({
+    default: mod.RiskRatingChart,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-[300px]">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 interface KYCALMPageClientProps {
   initialData?: KycAmlOverview;

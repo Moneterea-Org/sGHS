@@ -18,6 +18,7 @@ const tierLimitsQueryKeys = {
 };
 
 // Get tier details
+// Static data: tier limits rarely change, cache for 10 minutes, no auto-refetch
 export function useTierDetails(
   tier: TierLevel,
   enabled: boolean = true,
@@ -29,8 +30,9 @@ export function useTierDetails(
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
     enabled: enabled && !!tier,
-    staleTime: 30 * 1000, // 30 seconds
-    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
+    staleTime: 10 * 60 * 1000, // 10 minutes - static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus for static data
   });
 }
 

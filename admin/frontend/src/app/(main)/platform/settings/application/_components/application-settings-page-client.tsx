@@ -1,9 +1,25 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { Loader } from "lucide-react";
+
 import { ApplicationSettings } from "@/types/settings/application";
 import { useApplicationSettings } from "@/hooks/settings/use-application-settings";
-import { ApplicationSettingsForm } from "./application-settings-form";
-import { Loader } from "lucide-react";
+
+// Dynamically import settings form (heavy with react-hook-form, zod, etc.)
+const ApplicationSettingsForm = dynamic(
+  () => import("./application-settings-form").then((mod) => ({
+    default: mod.ApplicationSettingsForm,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <Loader className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 interface ApplicationSettingsPageClientProps {
   initialData: ApplicationSettings;

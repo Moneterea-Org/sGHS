@@ -102,10 +102,14 @@ export function HeaderCard({
                       ? URL.createObjectURL(image)
                       : (staffDetails.profileImage ?? "/default-profile.png")
                   }
-                  alt={`${staffDetails.firstName.charAt(0)} ${staffDetails.lastName.charAt(0)}`}
+                  alt={`${staffDetails.firstName} ${staffDetails.lastName} profile picture`}
                   className="h-24 w-24 rounded-full object-cover"
-                  width={80}
-                  height={80}
+                  width={96}
+                  height={96}
+                  sizes="96px"
+                  priority={true}
+                  quality={85}
+                  unoptimized={!!image}
                 />
                 {isOwnProfile && (
                   <Button

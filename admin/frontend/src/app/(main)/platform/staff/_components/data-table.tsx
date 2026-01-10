@@ -16,12 +16,31 @@ import { useDataTableInstance } from "@/hooks/use-data-table-instance";
 import { useAllStaff } from "@/hooks/use-staff";
 import { StaffListItem } from "@/types/staff";
 
-import { DataTable as DataTableNew } from "../../../../../components/data-table/data-table";
+import dynamic from "next/dynamic";
+import { Loader2 } from "lucide-react";
+
 import { DataTablePagination } from "../../../../../components/data-table/data-table-pagination";
 import { DataTableViewOptions } from "../../../../../components/data-table/data-table-view-options";
 
 import { staffColumns } from "./columns";
-import InitiateStaffDialog from "./create-staff-dialog";
+
+// Lazy load heavy components
+const DataTableNew = dynamic(
+  () => import("../../../../../components/data-table/data-table").then((mod) => ({ default: mod.DataTable })),
+  { ssr: false }
+);
+
+const InitiateStaffDialog = dynamic(
+  () => import("./create-staff-dialog").then((mod) => ({ default: mod.default })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex items-center justify-center">
+        <Loader2 className="h-4 w-4 animate-spin" />
+      </div>
+    ),
+  }
+);
 
 export function DataTable({ data: initialData }: { data: StaffListItem[] }) {
   // Use the query hook for real-time updates

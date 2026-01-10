@@ -22,28 +22,36 @@ const clientsQueryKeys = {
 };
 
 // Get all clients
+// Semi-static data: clients list changes moderately, cache for 5 minutes
 export function useClients(initialData?: Client[]) {
   return useQuery<Client[], AxiosError<ApiErrorResponse>>({
     queryKey: clientsQueryKeys.clients(),
     queryFn: () => clientsService.getAll(),
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
-    staleTime: 30 * 1000, // 30 seconds
-    refetchInterval: 60 * 1000, // Refetch every minute
+    staleTime: 5 * 60 * 1000, // 5 minutes - semi-static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus
+    // Optional: refetch every 2 minutes in background if needed
+    // refetchInterval: 2 * 60 * 1000,
   });
 }
 
 // Get client by ID
+// Semi-static data: client details change moderately, cache for 5 minutes
 export function useClient(id: string, enabled: boolean = true) {
   return useQuery<Client, AxiosError<ApiErrorResponse>>({
     queryKey: clientsQueryKeys.client(id),
     queryFn: () => clientsService.getById(id),
     enabled: enabled && !!id,
-    staleTime: 30 * 1000, // 30 seconds
+    staleTime: 5 * 60 * 1000, // 5 minutes - semi-static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus
   });
 }
 
 // Get client details (full profile)
+// Semi-static data: client details change moderately, cache for 5 minutes
 export function useClientDetails(
   clientId: string,
   enabled: boolean = true,
@@ -55,7 +63,9 @@ export function useClientDetails(
     enabled: enabled && !!clientId,
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
-    staleTime: 30 * 1000, // 30 seconds
+    staleTime: 5 * 60 * 1000, // 5 minutes - semi-static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus
   });
 }
 

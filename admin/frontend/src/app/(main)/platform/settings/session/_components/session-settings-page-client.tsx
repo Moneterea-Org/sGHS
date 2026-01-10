@@ -1,10 +1,26 @@
 "use client";
 
-import { SessionSettings } from "@/types/settings/session";
-import { useSessionSettings } from "@/hooks/settings/use-session-settings";
-import { SessionSettingsForm } from "./session-settings-form";
+import dynamic from "next/dynamic";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
+
+import { SessionSettings } from "@/types/settings/session";
+import { useSessionSettings } from "@/hooks/settings/use-session-settings";
+
+// Dynamically import settings form (heavy with react-hook-form, zod, etc.)
+const SessionSettingsForm = dynamic(
+  () => import("./session-settings-form").then((mod) => ({
+    default: mod.SessionSettingsForm,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 interface SessionSettingsPageClientProps {
   initialSettings: SessionSettings;

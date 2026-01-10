@@ -9,14 +9,16 @@ import { ApiErrorResponse } from "@/types/staff";
 import { accessControlQueryKeys } from "./query-keys";
 
 // Get all permissions
+// Static data: permissions rarely change, cache for 10 minutes, no auto-refetch
 export function useAllPermissions(initialData?: PermissionResponseDto[]) {
   return useQuery({
     queryKey: accessControlQueryKeys.permissionsList(),
     queryFn: accessControlService.getAllPermissions,
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
+    staleTime: 10 * 60 * 1000, // 10 minutes - static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus for static data
   });
 }
 

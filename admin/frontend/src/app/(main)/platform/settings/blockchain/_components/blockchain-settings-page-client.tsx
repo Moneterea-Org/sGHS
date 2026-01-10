@@ -1,10 +1,26 @@
 "use client";
 
-import { BlockchainSettings } from "@/types/settings/blockchain";
-import { useBlockchainSettings } from "@/hooks/settings/use-blockchain-settings";
-import { BlockchainSettingsForm } from "./blockchain-settings-form";
+import dynamic from "next/dynamic";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
+
+import { BlockchainSettings } from "@/types/settings/blockchain";
+import { useBlockchainSettings } from "@/hooks/settings/use-blockchain-settings";
+
+// Dynamically import settings form (heavy with react-hook-form, zod, etc.)
+const BlockchainSettingsForm = dynamic(
+  () => import("./blockchain-settings-form").then((mod) => ({
+    default: mod.BlockchainSettingsForm,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 interface BlockchainSettingsPageClientProps {
   initialSettings: BlockchainSettings | null;

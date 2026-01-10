@@ -14,6 +14,8 @@ import {
   type ThemeMode,
 } from "@/types/preferences/theme";
 
+import { WebVitals } from "./_components/web-vitals";
+
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -52,14 +54,16 @@ export default async function RootLayout({
         <NextTopLoader
           color='var(--primary)'
           initialPosition={0.08}
-          crawlSpeed={200}
-          height={3}
+          crawlSpeed={300}
+          height={2}
           crawl={true}
           showSpinner={false}
           easing="ease"
-          speed={200}
+          speed={300}
           shadow="0 0 10px var(--primary),0 0 5px var(--primary)"
+          zIndex={1600}
         />
+        <WebVitals />
         <Providers>
           <PreferencesStoreProvider
             themeMode={themeMode}

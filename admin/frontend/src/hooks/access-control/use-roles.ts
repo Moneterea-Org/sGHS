@@ -14,18 +14,21 @@ import { ApiErrorResponse } from "@/types/staff";
 import { accessControlQueryKeys } from "./query-keys";
 
 // Get all roles
+// Static data: roles rarely change, cache for 10 minutes, no auto-refetch
 export function useAllRoles(initialData?: RoleResponseDto[]) {
   return useQuery({
     queryKey: accessControlQueryKeys.rolesList(),
     queryFn: accessControlService.getAllRoles,
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
+    staleTime: 10 * 60 * 1000, // 10 minutes - static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus for static data
   });
 }
 
 // Get single role by ID
+// Static data: roles rarely change, cache for 10 minutes, no auto-refetch
 export function useRoleById(id: string, initialData?: RoleResponseDto) {
   return useQuery({
     queryKey: accessControlQueryKeys.roleDetail(id),
@@ -33,8 +36,9 @@ export function useRoleById(id: string, initialData?: RoleResponseDto) {
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
     enabled: !!id,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
+    staleTime: 10 * 60 * 1000, // 10 minutes - static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus for static data
   });
 }
 

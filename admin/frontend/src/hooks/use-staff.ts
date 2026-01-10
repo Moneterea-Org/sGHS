@@ -22,18 +22,23 @@ const staffQueryKeys = {
 };
 
 // Get all staff
+// Semi-static data: staff list changes moderately, cache for 5 minutes
 export function useAllStaff(initialData?: StaffListItem[]) {
   return useQuery({
     queryKey: staffQueryKeys.list(),
     queryFn: staffService.getAll,
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
-    staleTime: 5 * 60 * 1000,
-    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
+    staleTime: 5 * 60 * 1000, // 5 minutes - semi-static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus
+    // Optional: refetch every 2 minutes in background if needed
+    // refetchInterval: 2 * 60 * 1000,
   });
 }
 
 // Get single staff details
+// Semi-static data: staff details change moderately, cache for 5 minutes
 export function useStaffById(id: string, initialData?: Staff) {
   return useQuery({
     queryKey: staffQueryKeys.detail(id),
@@ -41,8 +46,9 @@ export function useStaffById(id: string, initialData?: Staff) {
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
     enabled: !!id,
-    staleTime: 5 * 60 * 1000,
-    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
+    staleTime: 5 * 60 * 1000, // 5 minutes - semi-static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus
   });
 }
 

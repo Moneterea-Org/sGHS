@@ -1,10 +1,26 @@
 "use client";
 
-import { RateLimitingSettings } from "@/types/settings/rate-limiting";
-import { useRateLimitingSettings } from "@/hooks/settings/use-rate-limiting-settings";
-import { RateLimitingSettingsForm } from "./rate-limiting-settings-form";
+import dynamic from "next/dynamic";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
+
+import { RateLimitingSettings } from "@/types/settings/rate-limiting";
+import { useRateLimitingSettings } from "@/hooks/settings/use-rate-limiting-settings";
+
+// Dynamically import settings form (heavy with react-hook-form, zod, etc.)
+const RateLimitingSettingsForm = dynamic(
+  () => import("./rate-limiting-settings-form").then((mod) => ({
+    default: mod.RateLimitingSettingsForm,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 interface RateLimitingSettingsPageClientProps {
   initialSettings: RateLimitingSettings;

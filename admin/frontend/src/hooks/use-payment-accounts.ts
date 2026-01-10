@@ -16,6 +16,7 @@ const paymentAccountsQueryKeys = {
 };
 
 // Get all payment accounts
+// Semi-static data: payment accounts change moderately, cache for 5 minutes
 export function useAllPaymentAccounts(
   paymentMethod?: PaymentMethod,
   includeInactive?: boolean,
@@ -26,8 +27,9 @@ export function useAllPaymentAccounts(
     queryFn: () => paymentAccountsService.getAll(paymentMethod, includeInactive),
     initialData,
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
+    staleTime: 5 * 60 * 1000, // 5 minutes - semi-static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus
   });
 }
 
@@ -153,11 +155,14 @@ export function useTogglePaymentAccountStatus(id: string) {
 }
 
 // Get supported banks
+// Static data: supported banks rarely change, cache for 10 minutes
 export function useSupportedBanks() {
   return useQuery<Array<{ name: string; value: string }>>({
     queryKey: ["supported-banks"] as const,
     queryFn: () => paymentAccountsService.getSupportedBanks(),
-    staleTime: 10 * 60 * 1000, // 10 minutes
+    staleTime: 10 * 60 * 1000, // 10 minutes - static data
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache
+    refetchOnWindowFocus: false, // Don't refetch on focus for static data
   });
 }
 

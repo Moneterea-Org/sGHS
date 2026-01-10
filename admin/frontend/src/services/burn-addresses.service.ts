@@ -5,6 +5,7 @@ import {
   AddBurnWalletResponse,
   DeactivateBurnWalletResponse,
   BurnWalletBalance,
+  ActiveChain,
 } from "@/types/burn-addresses";
 
 export const burnAddressesService = {
@@ -62,6 +63,14 @@ export const burnAddressesService = {
   getBurnWalletBalance: async (walletId: string): Promise<BurnWalletBalance> => {
     const { data } = await api.get<BurnWalletBalance>(
       `/staff/blockchain-config/burn-wallets/${walletId}/balance`
+    );
+    return data;
+  },
+
+  // Get active chains
+  getActiveChains: async (): Promise<ActiveChain[]> => {
+    const { data } = await api.get<ActiveChain[]>(
+      "/staff/blockchain-config/active-chains"
     );
     return data;
   },

@@ -160,8 +160,6 @@ export class SessionStrategy
     // Extend session on activity (do this AFTER validation passes)
     await this.extendSession(_sghs_staffId, securityPolicy.maxSessionDuration);
 
-    console.log('🔍 session:', session);
-
     // Return user data (available as req.user)
     return {
       sub: session.staffId,
@@ -219,23 +217,7 @@ export class SessionStrategy
     const lastActivity = session.lastActivityAt || session.createdAt;
     const inactivityDuration = currentTime.getTime() - lastActivity.getTime();
 
-    console.log('🔍 Idle timeout check (early):', {
-      sessionId: session.id,
-      lastActivity: lastActivity.toISOString(),
-      currentTime: currentTime.toISOString(),
-      inactivityDurationMs: inactivityDuration,
-      inactivityDurationMinutes: Math.round(inactivityDuration / 60000),
-      inactivityDurationSeconds: Math.round(inactivityDuration / 1000),
-      idleTimeoutMs: securityPolicy.idleTimeout,
-      idleTimeoutMinutes: Math.round(securityPolicy.idleTimeout / 60000),
-      idleTimeoutSeconds: Math.round(securityPolicy.idleTimeout / 1000),
-      isExpired: inactivityDuration > securityPolicy.idleTimeout,
-    });
-
     if (inactivityDuration > securityPolicy.idleTimeout) {
-      console.log(
-        '❌ Session expired due to inactivity, invalidating session...',
-      );
       await this.invalidateSession(session.id);
       throw new UnauthorizedException(
         'Session expired due to inactivity. Please log in again.',
@@ -422,12 +404,6 @@ export class SessionStrategy
         },
       });
 
-      console.log('✅ Session extended:', {
-        sessionId: _sghs_staffId,
-        newExpiry: newExpiry.toISOString(),
-        lastActivityAt: now.toISOString(),
-        sessionDurationMs: sessionDuration,
-      });
     } catch (error) {
       // Log but don't throw - session extension failure shouldn't break the request
       console.error('Failed to extend session:', error);

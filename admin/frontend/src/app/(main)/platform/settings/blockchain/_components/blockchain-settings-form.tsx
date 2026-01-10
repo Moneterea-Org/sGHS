@@ -1,37 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import {
-  BlockchainSettings,
-  UpdateBlockchainSettingsDto,
-  SmartContractAddress,
-  TokenConfig,
-  ChainConfig,
-} from "@/types/settings/blockchain";
-import { useUpdateBlockchainSettings } from "@/hooks/settings/use-blockchain-settings";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+
 import {
   Select,
   SelectContent,
@@ -57,37 +29,69 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Save, RotateCcw, FileCode, Coins, Network, Plus, Trash2, Wallet, ChevronDown, ChevronUp } from "lucide-react";
+import { useForm, useFieldArray } from "react-hook-form";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { z } from "zod";
+
 import { DataTable } from "@/app/(main)/platform/management/redeem/burn-addresses/_components/data-table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { useUpdateBlockchainSettings } from "@/hooks/settings/use-blockchain-settings";
 import { useBurnAddresses } from "@/hooks/use-burn-addresses";
+import {
+  BlockchainSettings,
+  UpdateBlockchainSettingsDto,
+  SmartContractAddress,
+  TokenConfig,
+  ChainConfig,
+} from "@/types/settings/blockchain";
 
 // Zod schema for validation
 const smartContractSchema = z.object({
   id: z.string().optional(),
   chainId: z.string().min(1, "Chain ID is required"),
   chainName: z.string().min(1, "Chain name is required"),
-  contractAddress: z.string().regex(/^0x[a-fA-F0-9]{40}$/, "Must be a valid Ethereum address"),
-  abi: z.union([
-    z.array(z.any()),
-    z.record(z.any()),
-    z.string(),
-  ]).optional().refine(
-    (val) => {
-      if (!val || val === "") return true; // Optional
-      if (typeof val === "string") {
-        try {
-          JSON.parse(val);
-          return true;
-        } catch {
-          return false;
+  contractAddress: z
+    .string()
+    .regex(/^0x[a-fA-F0-9]{40}$/, "Must be a valid Ethereum address"),
+  abi: z
+    .union([z.array(z.any()), z.record(z.any()), z.string()])
+    .optional()
+    .refine(
+      (val) => {
+        if (!val || val === "") return true; // Optional
+        if (typeof val === "string") {
+          try {
+            JSON.parse(val);
+            return true;
+          } catch {
+            return false;
+          }
         }
-      }
-      return true; // Already parsed JSON
-    },
-    { message: "ABI must be valid JSON" }
-  ),
+        return true; // Already parsed JSON
+      },
+      { message: "ABI must be valid JSON" },
+    ),
   isTestnet: z.boolean(),
   isActive: z.boolean(),
 });
@@ -104,7 +108,9 @@ const tokenConfigSchema = z.object({
 const chainConfigSchema = z.object({
   id: z.string().optional(),
   chainId: z.string().min(1, "Chain ID is required"),
-  chainIdHex: z.string().regex(/^0x[a-fA-F0-9]+$/, "Must be a valid hex string"),
+  chainIdHex: z
+    .string()
+    .regex(/^0x[a-fA-F0-9]+$/, "Must be a valid hex string"),
   name: z.string().min(1, "Chain name is required"),
   shortName: z.string().min(1, "Short name is required"),
   rpcUrl: z.string().url("Must be a valid URL"),
@@ -115,13 +121,19 @@ const chainConfigSchema = z.object({
     decimals: z.number().min(0).max(18),
   }),
   blockExplorer: z.string().url("Must be a valid URL"),
-  blockExplorerApi: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  blockExplorerApi: z
+    .string()
+    .url("Must be a valid URL")
+    .optional()
+    .or(z.literal("")),
   isTestnet: z.boolean(),
   isActive: z.boolean(),
-  gasPrice: z.object({
-    min: z.string(),
-    max: z.string(),
-  }).optional(),
+  gasPrice: z
+    .object({
+      min: z.string(),
+      max: z.string(),
+    })
+    .optional(),
 });
 
 const blockchainSettingsSchema = z.object({
@@ -137,7 +149,9 @@ interface BlockchainSettingsFormProps {
   settings: BlockchainSettings;
 }
 
-export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps) {
+export function BlockchainSettingsForm({
+  settings,
+}: BlockchainSettingsFormProps) {
   const updateMutation = useUpdateBlockchainSettings();
   const [hasChanges, setHasChanges] = useState(false);
 
@@ -188,7 +202,7 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
       const currentStr = JSON.stringify(currentValues);
       const originalStr = JSON.stringify(originalValues);
       const changed = currentStr !== originalStr;
-      
+
       if (changed !== hasChanges) {
         console.log("📝 Form changes detected:", {
           changed,
@@ -204,22 +218,23 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
   const onSubmit = async (data: BlockchainSettingsFormData) => {
     console.log("✅ Form submitted with data:", data);
     console.log("Form errors:", form.formState.errors);
-    
+
     try {
       // Ensure id fields are preserved for existing items and ABI is properly formatted
       const updateData: UpdateBlockchainSettingsDto = {
         smartContracts: data.smartContracts.map((sc) => ({
           ...sc,
           // Ensure ABI is a valid object/array or undefined
-          abi: sc.abi && typeof sc.abi === "string" 
-            ? (() => {
-                try {
-                  return JSON.parse(sc.abi);
-                } catch {
-                  return undefined;
-                }
-              })()
-            : sc.abi,
+          abi:
+            sc.abi && typeof sc.abi === "string"
+              ? (() => {
+                  try {
+                    return JSON.parse(sc.abi);
+                  } catch {
+                    return undefined;
+                  }
+                })()
+              : sc.abi,
         })),
         tokens: data.tokens,
         chains: data.chains,
@@ -253,7 +268,10 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit, onError)} className="space-y-6">
+      <form
+        onSubmit={form.handleSubmit(onSubmit, onError)}
+        className="space-y-6"
+      >
         {/* Sticky Save Button Bar */}
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b pb-4 mb-6">
           <div className="flex items-center justify-end gap-4">
@@ -279,11 +297,13 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                   isDirty: form.formState.isDirty,
                   formValues: form.getValues(),
                 });
-                
+
                 // If button is disabled, show why
                 if (!hasChanges) {
                   console.warn("⚠️ Button disabled: No changes detected");
-                  toast.info("No changes detected. Make changes to the form to enable save.");
+                  toast.info(
+                    "No changes detected. Make changes to the form to enable save.",
+                  );
                 }
               }}
             >
@@ -296,7 +316,10 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
         {/* Tabs */}
         <Tabs defaultValue="smart-contracts" className="w-full">
           <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="smart-contracts" className="flex items-center gap-2">
+            <TabsTrigger
+              value="smart-contracts"
+              className="flex items-center gap-2"
+            >
               <FileCode className="h-4 w-4" />
               <span className="hidden sm:inline">Smart Contracts</span>
             </TabsTrigger>
@@ -308,7 +331,10 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
               <Network className="h-4 w-4" />
               <span className="hidden sm:inline">Chains</span>
             </TabsTrigger>
-            <TabsTrigger value="burn-addresses" className="flex items-center gap-2">
+            <TabsTrigger
+              value="burn-addresses"
+              className="flex items-center gap-2"
+            >
               <Wallet className="h-4 w-4" />
               <span className="hidden sm:inline">Burn Addresses</span>
             </TabsTrigger>
@@ -322,7 +348,8 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                   <div>
                     <CardTitle>Smart Contract Addresses</CardTitle>
                     <CardDescription>
-                      Manage sGHS smart contract addresses for each blockchain network.
+                      Manage sGHS smart contract addresses for each blockchain
+                      network.
                     </CardDescription>
                   </div>
                   <Button
@@ -359,10 +386,14 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                         <div className="flex items-center gap-3">
                           <div>
                             <div className="font-medium">
-                              {form.watch(`smartContracts.${index}.chainName`) || "New Contract"}
+                              {form.watch(
+                                `smartContracts.${index}.chainName`,
+                              ) || "New Contract"}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              Chain ID: {form.watch(`smartContracts.${index}.chainId`) || "Not set"}
+                              Chain ID:{" "}
+                              {form.watch(`smartContracts.${index}.chainId`) ||
+                                "Not set"}
                             </div>
                           </div>
                           {form.watch(`smartContracts.${index}.isTestnet`) && (
@@ -397,185 +428,203 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                             </Button>
                           )}
                           <AccordionTrigger className="hover:no-underline [&>svg]:ml-0">
-                            <span className="sr-only">Toggle contract details</span>
+                            <span className="sr-only">
+                              Toggle contract details
+                            </span>
                           </AccordionTrigger>
                         </div>
                       </div>
                       <AccordionContent>
                         <div className="space-y-4 pt-4">
-                      <div className="grid gap-4 md:grid-cols-2">
-                        <FormField
-                          control={form.control}
-                          name={`smartContracts.${index}.chainId`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Chain ID</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="137"
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`smartContracts.${index}.chainName`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Chain Name</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="Polygon"
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`smartContracts.${index}.contractAddress`}
-                          render={({ field }) => (
-                            <FormItem className="md:col-span-2">
-                              <FormLabel>Contract Address</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="0x..."
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                  className="font-mono"
-                                />
-                              </FormControl>
-                              <FormDescription>
-                                Ethereum address format (0x followed by 40 hex characters)
-                              </FormDescription>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`smartContracts.${index}.abi`}
-                          render={({ field }) => {
-                            const [isAbiOpen, setIsAbiOpen] = React.useState(false);
-                            const hasAbi = field.value && (
-                              typeof field.value === "string" 
-                                ? field.value.trim().length > 0
-                                : (Array.isArray(field.value) || typeof field.value === "object")
-                            );
-                            
-                            return (
-                              <FormItem className="md:col-span-2">
-                                <Collapsible
-                                  open={isAbiOpen}
-                                  onOpenChange={setIsAbiOpen}
-                                  className="w-full"
-                                >
-                                  <div className="flex items-center justify-between">
-                                    <div className="space-y-0.5">
-                                      <FormLabel>ABI (Application Binary Interface)</FormLabel>
-                                      <FormDescription className="text-xs">
-                                        JSON array or object containing the contract ABI. {hasAbi && "(ABI configured)"}
-                                      </FormDescription>
-                                    </div>
-                                    <CollapsibleTrigger asChild>
-                                      <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-8 w-8 p-0"
-                                      >
-                                        {isAbiOpen ? (
-                                          <ChevronUp className="h-4 w-4" />
-                                        ) : (
-                                          <ChevronDown className="h-4 w-4" />
-                                        )}
-                                        <span className="sr-only">Toggle ABI field</span>
-                                      </Button>
-                                    </CollapsibleTrigger>
-                                  </div>
-                                  <CollapsibleContent className="mt-2">
-                                    <FormControl>
-                                      <Textarea
-                                        placeholder='[{"type":"function","name":"transfer",...}]'
-                                        value={
-                                          field.value
-                                            ? typeof field.value === "string"
-                                              ? field.value
-                                              : JSON.stringify(field.value, null, 2)
-                                            : ""
-                                        }
-                                        onChange={(e) => {
-                                          const value = e.target.value.trim();
-                                          if (!value) {
-                                            field.onChange(undefined);
-                                            return;
-                                          }
-                                          try {
-                                            const parsed = JSON.parse(value);
-                                            field.onChange(parsed);
-                                          } catch (error) {
-                                            // Invalid JSON - still update field but mark as error
-                                            field.onChange(value);
-                                          }
-                                        }}
-                                        onBlur={field.onBlur}
-                                        disabled={updateMutation.isPending}
-                                        className="font-mono min-h-[200px]"
-                                      />
-                                    </FormControl>
-                                  </CollapsibleContent>
+                          <div className="grid gap-4 md:grid-cols-2">
+                            <FormField
+                              control={form.control}
+                              name={`smartContracts.${index}.chainId`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Chain ID</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="137"
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
                                   <FormMessage />
-                                </Collapsible>
-                              </FormItem>
-                            );
-                          }}
-                        />
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <FormField
-                          control={form.control}
-                          name={`smartContracts.${index}.isTestnet`}
-                          render={({ field }) => (
-                            <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                              <FormControl>
-                                <Switch
-                                  checked={field.value}
-                                  onCheckedChange={field.onChange}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <div className="space-y-1 leading-none">
-                                <FormLabel>Testnet</FormLabel>
-                              </div>
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`smartContracts.${index}.isActive`}
-                          render={({ field }) => (
-                            <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                              <FormControl>
-                                <Switch
-                                  checked={field.value}
-                                  onCheckedChange={field.onChange}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <div className="space-y-1 leading-none">
-                                <FormLabel>Active</FormLabel>
-                              </div>
-                            </FormItem>
-                          )}
-                        />
-                      </div>
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`smartContracts.${index}.chainName`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Chain Name</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="Polygon"
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`smartContracts.${index}.contractAddress`}
+                              render={({ field }) => (
+                                <FormItem className="md:col-span-2">
+                                  <FormLabel>Contract Address</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="0x..."
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                      className="font-mono"
+                                    />
+                                  </FormControl>
+                                  <FormDescription>
+                                    Ethereum address format (0x followed by 40
+                                    hex characters)
+                                  </FormDescription>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`smartContracts.${index}.abi`}
+                              render={({ field }) => {
+                                const [isAbiOpen, setIsAbiOpen] =
+                                  React.useState(false);
+                                const hasAbi =
+                                  field.value &&
+                                  (typeof field.value === "string"
+                                    ? field.value.trim().length > 0
+                                    : Array.isArray(field.value) ||
+                                      typeof field.value === "object");
+
+                                return (
+                                  <FormItem className="md:col-span-2">
+                                    <Collapsible
+                                      open={isAbiOpen}
+                                      onOpenChange={setIsAbiOpen}
+                                      className="w-full"
+                                    >
+                                      <div className="flex items-center justify-between">
+                                        <div className="space-y-0.5">
+                                          <FormLabel>
+                                            ABI (Application Binary Interface)
+                                          </FormLabel>
+                                          <FormDescription className="text-xs">
+                                            JSON array or object containing the
+                                            contract ABI.{" "}
+                                            {hasAbi && "(ABI configured)"}
+                                          </FormDescription>
+                                        </div>
+                                        <CollapsibleTrigger asChild>
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-8 w-8 p-0"
+                                          >
+                                            {isAbiOpen ? (
+                                              <ChevronUp className="h-4 w-4" />
+                                            ) : (
+                                              <ChevronDown className="h-4 w-4" />
+                                            )}
+                                            <span className="sr-only">
+                                              Toggle ABI field
+                                            </span>
+                                          </Button>
+                                        </CollapsibleTrigger>
+                                      </div>
+                                      <CollapsibleContent className="mt-2">
+                                        <FormControl>
+                                          <Textarea
+                                            placeholder='[{"type":"function","name":"transfer",...}]'
+                                            value={
+                                              field.value
+                                                ? typeof field.value ===
+                                                  "string"
+                                                  ? field.value
+                                                  : JSON.stringify(
+                                                      field.value,
+                                                      null,
+                                                      2,
+                                                    )
+                                                : ""
+                                            }
+                                            onChange={(e) => {
+                                              const value =
+                                                e.target.value.trim();
+                                              if (!value) {
+                                                field.onChange(undefined);
+                                                return;
+                                              }
+                                              try {
+                                                const parsed =
+                                                  JSON.parse(value);
+                                                field.onChange(parsed);
+                                              } catch (error) {
+                                                // Invalid JSON - still update field but mark as error
+                                                field.onChange(value);
+                                              }
+                                            }}
+                                            onBlur={field.onBlur}
+                                            disabled={updateMutation.isPending}
+                                            className="font-mono min-h-[200px]"
+                                          />
+                                        </FormControl>
+                                      </CollapsibleContent>
+                                      <FormMessage />
+                                    </Collapsible>
+                                  </FormItem>
+                                );
+                              }}
+                            />
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <FormField
+                              control={form.control}
+                              name={`smartContracts.${index}.isTestnet`}
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                                  <FormControl>
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={field.onChange}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <div className="space-y-1 leading-none">
+                                    <FormLabel>Testnet</FormLabel>
+                                  </div>
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`smartContracts.${index}.isActive`}
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                                  <FormControl>
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={field.onChange}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <div className="space-y-1 leading-none">
+                                    <FormLabel>Active</FormLabel>
+                                  </div>
+                                </FormItem>
+                              )}
+                            />
+                          </div>
                         </div>
                       </AccordionContent>
                     </AccordionItem>
@@ -629,10 +678,12 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                         <div className="flex items-center gap-3">
                           <div>
                             <div className="font-medium">
-                              {form.watch(`tokens.${index}.symbol`) || "New Token"}
+                              {form.watch(`tokens.${index}.symbol`) ||
+                                "New Token"}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              {form.watch(`tokens.${index}.name`) || "Token name"}
+                              {form.watch(`tokens.${index}.name`) ||
+                                "Token name"}
                             </div>
                           </div>
                           <Badge variant="outline" className="text-xs">
@@ -665,7 +716,9 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                             </Button>
                           )}
                           <AccordionTrigger className="hover:no-underline [&>svg]:ml-0">
-                            <span className="sr-only">Toggle token details</span>
+                            <span className="sr-only">
+                              Toggle token details
+                            </span>
                           </AccordionTrigger>
                         </div>
                       </div>
@@ -676,17 +729,17 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                               control={form.control}
                               name={`tokens.${index}.symbol`}
                               render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Symbol</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="sGHS"
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
+                                <FormItem>
+                                  <FormLabel>Symbol</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="sGHS"
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
                               )}
                             />
                             <FormField
@@ -719,7 +772,9 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                                       max={18}
                                       {...field}
                                       onChange={(e) =>
-                                        field.onChange(parseInt(e.target.value, 10))
+                                        field.onChange(
+                                          parseInt(e.target.value, 10),
+                                        )
                                       }
                                       disabled={updateMutation.isPending}
                                     />
@@ -748,9 +803,15 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                                       </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                      <SelectItem value="stablecoin">Stablecoin</SelectItem>
-                                      <SelectItem value="native">Native</SelectItem>
-                                      <SelectItem value="other">Other</SelectItem>
+                                      <SelectItem value="stablecoin">
+                                        Stablecoin
+                                      </SelectItem>
+                                      <SelectItem value="native">
+                                        Native
+                                      </SelectItem>
+                                      <SelectItem value="other">
+                                        Other
+                                      </SelectItem>
                                     </SelectContent>
                                   </Select>
                                   <FormMessage />
@@ -793,7 +854,8 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                   <div>
                     <CardTitle>Chain Configuration</CardTitle>
                     <CardDescription>
-                      Configure blockchain network settings, RPC endpoints, and gas prices.
+                      Configure blockchain network settings, RPC endpoints, and
+                      gas prices.
                     </CardDescription>
                   </div>
                   <div className="flex items-center gap-2">
@@ -819,10 +881,18 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                                   const chain = form.watch(`chains.${idx}`);
                                   return { chainField, chain, idx };
                                 })
-                                .filter(({ chain }) => chain.chainId && chain.chainId.trim() !== "")
+                                .filter(
+                                  ({ chain }) =>
+                                    chain.chainId &&
+                                    chain.chainId.trim() !== "",
+                                )
                                 .map(({ chainField, chain, idx }) => (
-                                  <SelectItem key={chainField.id} value={chain.chainId}>
-                                    {chain.name || "Unnamed Chain"} ({chain.chainId})
+                                  <SelectItem
+                                    key={chainField.id}
+                                    value={chain.chainId}
+                                  >
+                                    {chain.name || "Unnamed Chain"} (
+                                    {chain.chainId})
                                   </SelectItem>
                                 ))}
                             </SelectContent>
@@ -874,10 +944,13 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                         <div className="flex items-center gap-3">
                           <div>
                             <div className="font-medium">
-                              {form.watch(`chains.${index}.name`) || "New Chain"}
+                              {form.watch(`chains.${index}.name`) ||
+                                "New Chain"}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              Chain ID: {form.watch(`chains.${index}.chainId`) || "Not set"}
+                              Chain ID:{" "}
+                              {form.watch(`chains.${index}.chainId`) ||
+                                "Not set"}
                             </div>
                           </div>
                           {form.watch(`chains.${index}.isTestnet`) && (
@@ -894,7 +967,8 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                               Inactive
                             </Badge>
                           )}
-                          {form.watch("defaultChain") === form.watch(`chains.${index}.chainId`) && (
+                          {form.watch("defaultChain") ===
+                            form.watch(`chains.${index}.chainId`) && (
                             <Badge variant="default" className="text-xs">
                               Default
                             </Badge>
@@ -917,330 +991,362 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
                             </Button>
                           )}
                           <AccordionTrigger className="hover:no-underline [&>svg]:ml-0">
-                            <span className="sr-only">Toggle chain details</span>
+                            <span className="sr-only">
+                              Toggle chain details
+                            </span>
                           </AccordionTrigger>
                         </div>
                       </div>
                       <AccordionContent>
                         <div className="space-y-4 pt-4">
                           <div className="grid gap-4 md:grid-cols-2">
-                        <FormField
-                          control={form.control}
-                          name={`chains.${index}.chainId`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Chain ID</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="137"
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`chains.${index}.chainIdHex`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Chain ID (Hex)</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="0x89"
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                  className="font-mono"
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`chains.${index}.name`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Chain Name</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="Polygon"
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`chains.${index}.shortName`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Short Name</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="polygon"
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`chains.${index}.rpcUrl`}
-                          render={({ field }) => (
-                            <FormItem className="md:col-span-2">
-                              <FormLabel>Primary RPC URL</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="https://polygon-rpc.com"
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <div className="md:col-span-2">
-                          <FormLabel>Additional RPC URLs</FormLabel>
-                          <div className="space-y-2 mt-2">
-                            {form.watch(`chains.${index}.rpcUrls`)?.map((url, urlIndex) => (
-                              <div key={urlIndex} className="flex items-center gap-2">
-                                <Input
-                                  value={url}
-                                  onChange={(e) => {
-                                    const currentUrls = form.getValues(`chains.${index}.rpcUrls`) || [];
-                                    const newUrls = [...currentUrls];
-                                    newUrls[urlIndex] = e.target.value;
-                                    form.setValue(`chains.${index}.rpcUrls`, newUrls);
-                                  }}
-                                  placeholder="https://rpc-mainnet.matic.network"
-                                  disabled={updateMutation.isPending}
-                                  className="flex-1"
-                                />
+                            <FormField
+                              control={form.control}
+                              name={`chains.${index}.chainId`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Chain ID</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="137"
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`chains.${index}.chainIdHex`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Chain ID (Hex)</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="0x89"
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                      className="font-mono"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`chains.${index}.name`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Chain Name</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="Polygon"
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`chains.${index}.shortName`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Short Name</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="polygon"
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`chains.${index}.rpcUrl`}
+                              render={({ field }) => (
+                                <FormItem className="md:col-span-2">
+                                  <FormLabel>Primary RPC URL</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="https://polygon-rpc.com"
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <div className="md:col-span-2">
+                              <FormLabel>Additional RPC URLs</FormLabel>
+                              <div className="space-y-2 mt-2">
+                                {form
+                                  .watch(`chains.${index}.rpcUrls`)
+                                  ?.map((url, urlIndex) => (
+                                    <div
+                                      key={urlIndex}
+                                      className="flex items-center gap-2"
+                                    >
+                                      <Input
+                                        value={url}
+                                        onChange={(e) => {
+                                          const currentUrls =
+                                            form.getValues(
+                                              `chains.${index}.rpcUrls`,
+                                            ) || [];
+                                          const newUrls = [...currentUrls];
+                                          newUrls[urlIndex] = e.target.value;
+                                          form.setValue(
+                                            `chains.${index}.rpcUrls`,
+                                            newUrls,
+                                          );
+                                        }}
+                                        placeholder="https://rpc-mainnet.matic.network"
+                                        disabled={updateMutation.isPending}
+                                        className="flex-1"
+                                      />
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => {
+                                          const currentUrls =
+                                            form.getValues(
+                                              `chains.${index}.rpcUrls`,
+                                            ) || [];
+                                          const newUrls = currentUrls.filter(
+                                            (_, i) => i !== urlIndex,
+                                          );
+                                          form.setValue(
+                                            `chains.${index}.rpcUrls`,
+                                            newUrls,
+                                          );
+                                        }}
+                                        disabled={updateMutation.isPending}
+                                      >
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                      </Button>
+                                    </div>
+                                  ))}
                                 <Button
                                   type="button"
-                                  variant="ghost"
+                                  variant="outline"
                                   size="sm"
                                   onClick={() => {
-                                    const currentUrls = form.getValues(`chains.${index}.rpcUrls`) || [];
-                                    const newUrls = currentUrls.filter((_, i) => i !== urlIndex);
-                                    form.setValue(`chains.${index}.rpcUrls`, newUrls);
+                                    const currentUrls =
+                                      form.getValues(
+                                        `chains.${index}.rpcUrls`,
+                                      ) || [];
+                                    form.setValue(`chains.${index}.rpcUrls`, [
+                                      ...currentUrls,
+                                      "",
+                                    ]);
                                   }}
                                   disabled={updateMutation.isPending}
                                 >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                  <Plus className="h-4 w-4 mr-2" />
+                                  Add RPC URL
                                 </Button>
                               </div>
-                            ))}
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => {
-                                const currentUrls = form.getValues(`chains.${index}.rpcUrls`) || [];
-                                form.setValue(`chains.${index}.rpcUrls`, [...currentUrls, ""]);
-                              }}
-                              disabled={updateMutation.isPending}
-                            >
-                              <Plus className="h-4 w-4 mr-2" />
-                              Add RPC URL
-                            </Button>
-                          </div>
-                          <FormDescription>
-                            Additional RPC endpoints for redundancy and failover
-                          </FormDescription>
-                        </div>
-                        <FormField
-                          control={form.control}
-                          name={`chains.${index}.blockExplorer`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Block Explorer</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="https://polygonscan.com"
-                                  {...field}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name={`chains.${index}.blockExplorerApi`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Block Explorer API (Optional)</FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder="https://api.polygonscan.com/api"
-                                  {...field}
-                                  value={field.value ?? ""}
-                                  disabled={updateMutation.isPending}
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                          </div>
-                        <Separator className="md:col-span-2" />
-                        <div className="md:col-span-2">
-                          <FormLabel>Native Currency</FormLabel>
-                          <div className="grid gap-4 md:grid-cols-3 mt-2">
-                            <FormField
-                              control={form.control}
-                              name={`chains.${index}.nativeCurrency.name`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Name</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      placeholder="MATIC"
-                                      {...field}
-                                      disabled={updateMutation.isPending}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={form.control}
-                              name={`chains.${index}.nativeCurrency.symbol`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Symbol</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      placeholder="MATIC"
-                                      {...field}
-                                      disabled={updateMutation.isPending}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={form.control}
-                              name={`chains.${index}.nativeCurrency.decimals`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Decimals</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      type="number"
-                                      min={0}
-                                      max={18}
-                                      {...field}
-                                      onChange={(e) =>
-                                        field.onChange(parseInt(e.target.value, 10))
-                                      }
-                                      disabled={updateMutation.isPending}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
-                        </div>
-                        {form.watch(`chains.${index}.gasPrice`) && (
-                          <>
-                            <Separator className="md:col-span-2" />
-                            <div className="md:col-span-2">
-                              <FormLabel>Gas Price (Gwei)</FormLabel>
-                              <div className="grid gap-4 md:grid-cols-2 mt-2">
-                                <FormField
-                                  control={form.control}
-                                  name={`chains.${index}.gasPrice.min`}
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>Min</FormLabel>
-                                      <FormControl>
-                                        <Input
-                                          placeholder="30"
-                                          {...field}
-                                          disabled={updateMutation.isPending}
-                                        />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                <FormField
-                                  control={form.control}
-                                  name={`chains.${index}.gasPrice.max`}
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>Max</FormLabel>
-                                      <FormControl>
-                                        <Input
-                                          placeholder="100"
-                                          {...field}
-                                          disabled={updateMutation.isPending}
-                                        />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                              </div>
+                              <FormDescription>
+                                Additional RPC endpoints for redundancy and
+                                failover
+                              </FormDescription>
                             </div>
-                          </>
-                        )}
-                        <Separator className="md:col-span-2" />
-                        <div className="flex items-center gap-4 md:col-span-2">
-                          <FormField
-                            control={form.control}
-                            name={`chains.${index}.isTestnet`}
-                            render={({ field }) => (
-                              <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                                <FormControl>
-                                  <Switch
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                    disabled={updateMutation.isPending}
+                            <FormField
+                              control={form.control}
+                              name={`chains.${index}.blockExplorer`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Block Explorer</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="https://polygonscan.com"
+                                      {...field}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`chains.${index}.blockExplorerApi`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>
+                                    Block Explorer API (Optional)
+                                  </FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="https://api.polygonscan.com/api"
+                                      {...field}
+                                      value={field.value ?? ""}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          <Separator className="md:col-span-2" />
+                          <div className="md:col-span-2">
+                            <FormLabel>Native Currency</FormLabel>
+                            <div className="grid gap-4 md:grid-cols-3 mt-2">
+                              <FormField
+                                control={form.control}
+                                name={`chains.${index}.nativeCurrency.name`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Name</FormLabel>
+                                    <FormControl>
+                                      <Input
+                                        placeholder="MATIC"
+                                        {...field}
+                                        disabled={updateMutation.isPending}
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={form.control}
+                                name={`chains.${index}.nativeCurrency.symbol`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Symbol</FormLabel>
+                                    <FormControl>
+                                      <Input
+                                        placeholder="MATIC"
+                                        {...field}
+                                        disabled={updateMutation.isPending}
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={form.control}
+                                name={`chains.${index}.nativeCurrency.decimals`}
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Decimals</FormLabel>
+                                    <FormControl>
+                                      <Input
+                                        type="number"
+                                        min={0}
+                                        max={18}
+                                        {...field}
+                                        onChange={(e) =>
+                                          field.onChange(
+                                            parseInt(e.target.value, 10),
+                                          )
+                                        }
+                                        disabled={updateMutation.isPending}
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
+                          </div>
+                          {form.watch(`chains.${index}.gasPrice`) && (
+                            <>
+                              <Separator className="md:col-span-2" />
+                              <div className="md:col-span-2">
+                                <FormLabel>Gas Price (Gwei)</FormLabel>
+                                <div className="grid gap-4 md:grid-cols-2 mt-2">
+                                  <FormField
+                                    control={form.control}
+                                    name={`chains.${index}.gasPrice.min`}
+                                    render={({ field }) => (
+                                      <FormItem>
+                                        <FormLabel>Min</FormLabel>
+                                        <FormControl>
+                                          <Input
+                                            placeholder="30"
+                                            {...field}
+                                            disabled={updateMutation.isPending}
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
                                   />
-                                </FormControl>
-                                <div className="space-y-1 leading-none">
-                                  <FormLabel>Testnet</FormLabel>
-                                </div>
-                              </FormItem>
-                            )}
-                          />
-                          <FormField
-                            control={form.control}
-                            name={`chains.${index}.isActive`}
-                            render={({ field }) => (
-                              <FormItem className="flex flex-row items-center space-x-3 space-y-0">
-                                <FormControl>
-                                  <Switch
-                                    checked={field.value}
-                                    onCheckedChange={field.onChange}
-                                    disabled={updateMutation.isPending}
+                                  <FormField
+                                    control={form.control}
+                                    name={`chains.${index}.gasPrice.max`}
+                                    render={({ field }) => (
+                                      <FormItem>
+                                        <FormLabel>Max</FormLabel>
+                                        <FormControl>
+                                          <Input
+                                            placeholder="100"
+                                            {...field}
+                                            disabled={updateMutation.isPending}
+                                          />
+                                        </FormControl>
+                                        <FormMessage />
+                                      </FormItem>
+                                    )}
                                   />
-                                </FormControl>
-                                <div className="space-y-1 leading-none">
-                                  <FormLabel>Active</FormLabel>
                                 </div>
-                              </FormItem>
-                            )}
-                          />
-                        </div>
+                              </div>
+                            </>
+                          )}
+                          <Separator className="md:col-span-2" />
+                          <div className="flex items-center gap-4 md:col-span-2">
+                            <FormField
+                              control={form.control}
+                              name={`chains.${index}.isTestnet`}
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                                  <FormControl>
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={field.onChange}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <div className="space-y-1 leading-none">
+                                    <FormLabel>Testnet</FormLabel>
+                                  </div>
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`chains.${index}.isActive`}
+                              render={({ field }) => (
+                                <FormItem className="flex flex-row items-center space-x-3 space-y-0">
+                                  <FormControl>
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={field.onChange}
+                                      disabled={updateMutation.isPending}
+                                    />
+                                  </FormControl>
+                                  <div className="space-y-1 leading-none">
+                                    <FormLabel>Active</FormLabel>
+                                  </div>
+                                </FormItem>
+                              )}
+                            />
+                          </div>
                         </div>
                       </AccordionContent>
                     </AccordionItem>
@@ -1256,7 +1362,9 @@ export function BlockchainSettingsForm({ settings }: BlockchainSettingsFormProps
               <CardHeader>
                 <CardTitle>Burn Addresses</CardTitle>
                 <CardDescription>
-                  Manage burn wallet addresses for token redemptions. These addresses are used to receive and burn sGHS tokens when users redeem.
+                  Manage burn wallet addresses for token redemptions. These
+                  addresses are used to receive and burn sGHS tokens when users
+                  redeem.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -1279,7 +1387,9 @@ function BurnAddressesTable() {
       <div className="flex items-center justify-center py-8">
         <div className="flex flex-col items-center gap-2">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">Loading burn addresses...</p>
+          <p className="text-sm text-muted-foreground">
+            Loading burn addresses...
+          </p>
         </div>
       </div>
     );
@@ -1299,4 +1409,3 @@ function BurnAddressesTable() {
 
   return <DataTable data={burnAddresses} />;
 }
-

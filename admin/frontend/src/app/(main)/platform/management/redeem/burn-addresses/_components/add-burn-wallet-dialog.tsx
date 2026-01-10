@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useAddBurnWallet } from "@/hooks/use-burn-addresses";
+import { useAddBurnWallet, useActiveChains } from "@/hooks/use-burn-addresses";
 
 const addBurnWalletSchema = z.object({
   chainId: z.string().min(1, "Chain ID is required"),
@@ -41,19 +41,6 @@ type AddBurnWalletDialogProps = {
   setIsDialogOpen: (open: boolean) => void;
 };
 
-// Common blockchain chain IDs
-const CHAIN_OPTIONS = [
-  { value: "84532", label: "Base Sepolia (84532)" },
-  { value: "137", label: "Polygon (137)" },
-  { value: "1", label: "Ethereum Mainnet (1)" },
-  { value: "11155111", label: "Sepolia (11155111)" },
-  { value: "8453", label: "Base Mainnet (8453)" },
-  { value: "42161", label: "Arbitrum One (42161)" },
-  { value: "10", label: "Optimism (10)" },
-  { value: "56", label: "BNB Smart Chain Mainnet (56)" },
-  { value: "97", label: "BNB Smart Chain Testnet (97)" },
-];
-
 export function AddBurnWalletDialog({
   isDialogOpen,
   setIsDialogOpen,
@@ -66,6 +53,7 @@ export function AddBurnWalletDialog({
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
 
   const addBurnWalletMutation = useAddBurnWallet();
+  const { data: activeChains = [], isLoading: isLoadingChains } = useActiveChains();
 
   const resetState = useCallback(() => {
     setFormData({
@@ -165,20 +153,30 @@ export function AddBurnWalletDialog({
                 setFormData((prev) => ({ ...prev, chainId: value }));
                 setErrors((prev) => ({ ...prev, chainId: undefined }));
               }}
+              disabled={isLoadingChains}
             >
               <SelectTrigger id="chainId">
-                <SelectValue placeholder="Select a chain" />
+                <SelectValue placeholder={isLoadingChains ? "Loading chains..." : "Select a chain"} />
               </SelectTrigger>
               <SelectContent>
-                {CHAIN_OPTIONS.map((chain) => (
-                  <SelectItem key={chain.value} value={chain.value}>
-                    {chain.label}
+                {activeChains.length === 0 && !isLoadingChains ? (
+                  <SelectItem value="no-chains" disabled>
+                    No active chains available
                   </SelectItem>
-                ))}
+                ) : (
+                  activeChains.map((chain) => (
+                    <SelectItem key={chain.chainId} value={chain.chainId}>
+                      {chain.chainName} ({chain.chainId}){chain.isTestnet ? " - Testnet" : ""}
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
             {errors.chainId && (
               <p className="text-sm text-destructive">{errors.chainId}</p>
+            )}
+            {isLoadingChains && (
+              <p className="text-sm text-muted-foreground">Loading available chains...</p>
             )}
           </div>
 

@@ -10,6 +10,7 @@ import {
   DeactivateBurnWalletResponse,
   BurnWalletBalance,
   ApiErrorResponse,
+  ActiveChain,
 } from "@/types/burn-addresses";
 
 // Centralized query keys
@@ -17,6 +18,7 @@ const burnAddressesQueryKeys = {
   all: ["burn-addresses"] as const,
   burnAddresses: () => [...burnAddressesQueryKeys.all, "addresses"] as const,
   balance: (walletId: string) => [...burnAddressesQueryKeys.all, "balance", walletId] as const,
+  activeChains: () => [...burnAddressesQueryKeys.all, "active-chains"] as const,
 };
 
 // Get all burn addresses (public addresses for users)
@@ -87,5 +89,17 @@ export function useDeactivateBurnWallet() {
 // Activate burn wallet mutation
 export function useActivateBurnWallet() {
   return useToggleBurnWalletStatus("activate");
+}
+
+// Get active chains
+export function useActiveChains(initialData?: ActiveChain[]) {
+  return useQuery<ActiveChain[]>({
+    queryKey: burnAddressesQueryKeys.activeChains(),
+    queryFn: () => burnAddressesService.getActiveChains(),
+    initialData,
+    initialDataUpdatedAt: initialData ? Date.now() : undefined,
+    staleTime: 5 * 60 * 1000, // 5 minutes (chains don't change often)
+    refetchInterval: 10 * 60 * 1000, // Refetch every 10 minutes
+  });
 }
 

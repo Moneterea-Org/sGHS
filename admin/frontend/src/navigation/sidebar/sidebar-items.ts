@@ -10,6 +10,7 @@ import {
   FileEdit,
   UserCog,
   Settings,
+  Network,
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -119,6 +120,19 @@ export const sidebarItems: NavGroup[] = [
         icon: FileEdit,
         comingSoon: false,
       },
+      {
+        title: "Blockchain",
+        url: "/platform/management/blockchain",
+        icon: Network,
+        comingSoon: false,
+        subItems: [
+          {
+            title: "Wallet Setup",
+            url: "/platform/management/blockchain/wallet-setup",
+            newTab: false,
+          },
+        ],
+      },
     ],
   },
   {
@@ -145,8 +159,18 @@ export const sidebarItems: NavGroup[] = [
         comingSoon: false,
         subItems: [
           {
+            title: "Initiated",
+            url: "/platform/redemptions/initiated",
+            newTab: false,
+          },
+          {
             title: "Pending",
             url: "/platform/redemptions/pending",
+            newTab: false,
+          },
+          {
+            title: "Failed",
+            url: "/platform/redemptions/failed",
             newTab: false,
           },
         ],

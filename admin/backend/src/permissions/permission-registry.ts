@@ -98,6 +98,9 @@ export const PERMISSIONS = {
   CLIENT_ACTIVATE: 'client.activate',
   CLIENT_DEACTIVATE: 'client.deactivate',
 
+  // Dashboard
+  DASHBOARD_READ: 'dashboard.read',
+
   // KYC Management
   READ_KYC: 'kyc.read',
   APPROVE_KYC: 'kyc.approve',

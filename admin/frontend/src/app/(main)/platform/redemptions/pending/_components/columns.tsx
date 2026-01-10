@@ -7,12 +7,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { EllipsisVertical, User, Building2, CreditCard, Eye, CheckCircle, XCircle, Clock, Wallet } from "lucide-react";
+import { EllipsisVertical, User, Building2, CreditCard, Eye, CheckCircle, XCircle, Clock, Wallet, Search } from "lucide-react";
 import { PendingRedemption } from "@/types/pending-redemptions";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { ViewRedemptionDialog } from "./view-redemption-dialog";
 import { ConfirmRedemptionDialog } from "./approve-redemption-dialog";
 import { RejectRedemptionDialog } from "./reject-redemption-dialog";
+import { CheckTransactionDialog } from "./check-transaction-dialog";
 import { format } from "date-fns";
 
 export const pendingRedemptionColumns: ColumnDef<PendingRedemption>[] = [
@@ -84,7 +85,16 @@ export const pendingRedemptionColumns: ColumnDef<PendingRedemption>[] = [
       <DataTableColumnHeader column={column} title="Wallet" />
     ),
     cell: ({ row }) => {
-      const wallet = row.original.wallet;
+      // Handle both 'wallet' and 'fromWallet' field names for backward compatibility
+      const wallet = row.original.wallet || (row.original as any).fromWallet;
+      if (!wallet || !wallet.address) {
+        return (
+          <div className="flex items-center gap-2">
+            <Wallet className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground">N/A</span>
+          </div>
+        );
+      }
       return (
         <div className="flex items-center gap-2">
           <Wallet className="h-4 w-4 text-muted-foreground" />

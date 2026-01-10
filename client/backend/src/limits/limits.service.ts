@@ -74,8 +74,20 @@ export class LimitsService {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
+        id: true,
         kycTier: true,
-        kycTierLimit: true,
+        kycTierLimit: {
+          select: {
+            singleMint: true,
+            dailyMint: true,
+            monthlyMint: true,
+            singleRedemption: true,
+            dailyRedemption: true,
+            monthlyRedemption: true,
+            minimumDeposit: true,
+            isActive: true,
+          },
+        },
         kycStatus: true,
       },
     });
@@ -167,13 +179,46 @@ export class LimitsService {
       }
     }
 
-    const limitsAssigned = user.kycTierLimit;
+    // Get tier limits - use relation if available, otherwise fetch directly
+    let limitsAssigned = user.kycTierLimit;
+    
+    // If relation is null, fetch tier limits directly from database
+    if (!limitsAssigned && user.kycTier) {
+      console.log(`[LimitsService] User ${userId} has tier ${user.kycTier} but kycTierLimit relation is null. Fetching tier limits directly.`);
+      const tierLimits = await this.getTierLimits(user.kycTier);
+      console.log(`[LimitsService] Fetched tier limits for ${user.kycTier}:`, tierLimits);
+      
+      // Convert to the format expected by the relation
+      limitsAssigned = {
+        singleMint: tierLimits.singleMint,
+        dailyMint: tierLimits.dailyMint,
+        monthlyMint: tierLimits.monthlyMint,
+        singleRedemption: tierLimits.singleRedemption,
+        dailyRedemption: tierLimits.dailyRedemption,
+        monthlyRedemption: tierLimits.monthlyRedemption,
+        minimumDeposit: tierLimits.minimumDeposit,
+      } as any;
+    } else if (!limitsAssigned) {
+      console.warn(`[LimitsService] User ${userId} has no kycTier set. Returning zero limits.`);
+    } else {
+      console.log(`[LimitsService] Using tier limits from relation for user ${userId}:`, {
+        dailyMint: limitsAssigned.dailyMint,
+        monthlyMint: limitsAssigned.monthlyMint,
+      });
+    }
 
-    return {
+    const dailyMintLimitValue = Number(limitsAssigned?.dailyMint) || 0;
+    const monthlyMintLimitValue = Number(limitsAssigned?.monthlyMint) || 0;
+    const dailyMintedValue = Number(limitsTracking.dailyMinted) || 0;
+    const monthlyMintedValue = Number(limitsTracking.monthlyMinted) || 0;
+    const dailyMintRemainingValue = Math.max(0, dailyMintLimitValue - dailyMintedValue);
+    const monthlyMintRemainingValue = Math.max(0, monthlyMintLimitValue - monthlyMintedValue);
+
+    const result = {
       // Kyc limits
       singleMintLimit: Number(limitsAssigned?.singleMint) || 0,
-      dailyMintLimit: Number(limitsAssigned?.dailyMint) || 0,
-      monthlyMintLimit: Number(limitsAssigned?.monthlyMint) || 0,
+      dailyMintLimit: dailyMintLimitValue,
+      monthlyMintLimit: monthlyMintLimitValue,
       singleRedemptionLimit: Number(limitsAssigned?.singleRedemption) || 0,
       dailyRedemptionLimit: Number(limitsAssigned?.dailyRedemption) || 0,
       monthlyRedemptionLimit: Number(limitsAssigned?.monthlyRedemption) || 0,
@@ -181,18 +226,14 @@ export class LimitsService {
       minimumDeposit: Number(limitsAssigned?.minimumDeposit) || 0,
 
       // Used amounts
-      dailyMintUsed: Number(limitsTracking.dailyMinted) || 0,
-      monthlyMintUsed: Number(limitsTracking.monthlyMinted) || 0,
+      dailyMintUsed: dailyMintedValue,
+      monthlyMintUsed: monthlyMintedValue,
       dailyRedemptionUsed: Number(limitsTracking.dailyRedeemed) || 0,
       monthlyRedemptionUsed: Number(limitsTracking.monthlyRedeemed) || 0,
 
       // Remaining amounts
-      dailyMintRemaining:
-        (Number(limitsAssigned?.dailyMint) || 0) -
-        (Number(limitsTracking.dailyMinted) || 0),
-      monthlyMintRemaining:
-        (Number(limitsAssigned?.monthlyMint) || 0) -
-        (Number(limitsTracking.monthlyMinted) || 0),
+      dailyMintRemaining: dailyMintRemainingValue,
+      monthlyMintRemaining: monthlyMintRemainingValue,
       dailyRedemptionRemaining:
         (Number(limitsAssigned?.dailyRedemption) || 0) -
         (Number(limitsTracking.dailyRedeemed) || 0),
@@ -200,5 +241,17 @@ export class LimitsService {
         (Number(limitsAssigned?.monthlyRedemption) || 0) -
         (Number(limitsTracking.monthlyRedeemed) || 0),
     };
+
+    console.log(`[LimitsService] Returning limits for user ${userId}:`, {
+      tier: user.kycTier,
+      dailyMintLimit: result.dailyMintLimit,
+      dailyMintUsed: result.dailyMintUsed,
+      dailyMintRemaining: result.dailyMintRemaining,
+      monthlyMintLimit: result.monthlyMintLimit,
+      monthlyMintUsed: result.monthlyMintUsed,
+      monthlyMintRemaining: result.monthlyMintRemaining,
+    });
+
+    return result;
   }
 }

@@ -55,7 +55,7 @@ export default async function MintPage() {
         },
       });
 
-      console.log("Limits response data:", limitsResponse.data);
+      console.log("Limits response data:", JSON.stringify(limitsResponse.data, null, 2));
 
       if (limitsResponse.data) {
         limitsData = limitsResponse.data;
@@ -66,21 +66,39 @@ export default async function MintPage() {
     // Continue with 0 balance - component will handle gracefully
   }
 
-  // Calculate remaining limits
+  // Calculate remaining limits - prefer API-provided values, fallback to calculation
   const dailyMintLimit = limitsData
-    ? parseFloat(limitsData.dailyMintLimit || "0")
+    ? parseFloat(String(limitsData.dailyMintLimit || "0"))
     : 0;
   const monthlyMintLimit = limitsData
-    ? parseFloat(limitsData.monthlyMintLimit || "0")
+    ? parseFloat(String(limitsData.monthlyMintLimit || "0"))
     : 0;
   const dailyMinted = limitsData
-    ? parseFloat(limitsData.dailyMinted || "0")
+    ? parseFloat(String(limitsData.dailyMintUsed || limitsData.dailyMinted || "0"))
     : 0;
   const monthlyMinted = limitsData
-    ? parseFloat(limitsData.monthlyMinted || "0")
+    ? parseFloat(String(limitsData.monthlyMintUsed || limitsData.monthlyMinted || "0"))
     : 0;
-  const remainingDailyLimit = Math.max(0, dailyMintLimit - dailyMinted);
-  const remainingMonthlyLimit = Math.max(0, monthlyMintLimit - monthlyMinted);
+  
+  // Use API-provided remaining if available, otherwise calculate
+  const remainingDailyLimit = limitsData?.dailyMintRemaining !== undefined && limitsData?.dailyMintRemaining !== null
+    ? parseFloat(String(limitsData.dailyMintRemaining))
+    : Math.max(0, dailyMintLimit - dailyMinted);
+  const remainingMonthlyLimit = limitsData?.monthlyMintRemaining !== undefined && limitsData?.monthlyMintRemaining !== null
+    ? parseFloat(String(limitsData.monthlyMintRemaining))
+    : Math.max(0, monthlyMintLimit - monthlyMinted);
+
+  console.log("Mint limits calculated:", {
+    rawLimitsData: limitsData,
+    dailyMintLimit,
+    dailyMinted,
+    remainingDailyLimit,
+    monthlyMintLimit,
+    monthlyMinted,
+    remainingMonthlyLimit,
+    dailyMintRemainingFromAPI: limitsData?.dailyMintRemaining,
+    monthlyMintRemainingFromAPI: limitsData?.monthlyMintRemaining,
+  });
 
   return (
     <div className="min-h-screen bg-background">
@@ -170,6 +188,13 @@ export default async function MintPage() {
             <MintFormClient
               initialBalance={availableBalance}
               initialBalances={initialBalances}
+              dailyMintRemaining={remainingDailyLimit}
+              monthlyMintRemaining={remainingMonthlyLimit}
+              singleMintLimit={
+                limitsData
+                  ? parseFloat(String(limitsData.singleMintLimit || "0"))
+                  : 0
+              }
             />
           </div>
         </div>

@@ -24,14 +24,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { GrowthChart } from "./growth-chart";
 
-const platformGrowthData = [
-  { month: "Jan", new: 245, active: 890, inactive: 45 },
-  { month: "Feb", new: 312, active: 934, inactive: 52 },
-  { month: "Mar", new: 289, active: 1023, inactive: 38 },
-  { month: "Apr", new: 456, active: 1156, inactive: 61 },
-  { month: "May", new: 523, active: 1298, inactive: 47 },
-  { month: "Jun", new: 634, active: 1445, inactive: 55 },
-];
+import { UserGrowthData, UserDemographics, RegionData } from "@/types/dashboard";
+
+interface PlatformInsightsProps {
+  userGrowth: UserGrowthData[];
+  userDemographics: UserDemographics[];
+  regionsData: RegionData[];
+}
 
 const chartConfig = {
   new: {
@@ -48,84 +47,13 @@ const chartConfig = {
   },
 };
 
-const userDemographicsData = [
-  {
-    ageGroup: "18-24",
-    users: 2847,
-    percentage: "18.0%",
-    growth: "+15.2%",
-    growthColor: "text-green-600",
-  },
-  {
-    ageGroup: "25-34",
-    users: 4521,
-    percentage: "28.5%",
-    growth: "+8.7%",
-    growthColor: "text-green-600",
-  },
-  {
-    ageGroup: "35-44",
-    users: 3982,
-    percentage: "25.1%",
-    growth: "+3.4%",
-    growthColor: "text-blue-600",
-  },
-  {
-    ageGroup: "45-54",
-    users: 2734,
-    percentage: "17.2%",
-    growth: "+1.2%",
-    growthColor: "text-orange-600",
-  },
-  {
-    ageGroup: "55+",
-    users: 1763,
-    percentage: "11.2%",
-    growth: "-2.1%",
-    growthColor: "text-red-600",
-  },
-];
-
-const regionsData = [
-  {
-    region: "Greater Accra",
-    users: 6847,
-    volume: "₵847,523",
-    growth: "+12.3%",
-    growthColor: "text-green-600",
-  },
-  {
-    region: "Ashanti",
-    users: 4521,
-    volume: "₵563,891",
-    growth: "+9.7%",
-    growthColor: "text-green-600",
-  },
-  {
-    region: "Western",
-    users: 2892,
-    volume: "₵321,456",
-    growth: "+18.4%",
-    growthColor: "text-blue-600",
-  },
-  {
-    region: "Central",
-    users: 1123,
-    volume: "₵187,234",
-    growth: "+15.8%",
-    growthColor: "text-green-600",
-  },
-  {
-    region: "Others",
-    users: 464,
-    volume: "₵67,891",
-    growth: "+5.2%",
-    growthColor: "text-orange-600",
-  },
-];
-
-export function PlatformInsights() {
+export function PlatformInsights({
+  userGrowth,
+  userDemographics,
+  regionsData,
+}: PlatformInsightsProps) {
   const [activeTab, setActiveTab] = useState("growth");
+
 
   return (
     <Card className="h-fit">
@@ -162,7 +90,7 @@ export function PlatformInsights() {
           </TabsList>
 
           <TabsContent value="growth" className="mt-8 space-y-6">
-            <GrowthChart data={platformGrowthData} config={chartConfig} />
+            <GrowthChart data={userGrowth} config={chartConfig} />
           </TabsContent>
 
           <TabsContent value="demographics" className="mt-8">
@@ -185,7 +113,7 @@ export function PlatformInsights() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {userDemographicsData.map((row) => (
+                  {userDemographics.map((row) => (
                     <TableRow
                       key={row.ageGroup}
                       className="hover:bg-muted/30 transition-colors"
@@ -211,7 +139,7 @@ export function PlatformInsights() {
             </div>
             <div className="flex items-center justify-end space-x-2 py-6">
               <div className="text-muted-foreground text-sm hidden sm:block">
-                0 of {userDemographicsData.length} row(s) selected.
+                0 of {userDemographics.length} row(s) selected.
               </div>
               <div className="space-x-2 space-y-2">
                 <Button variant="outline" size="sm" disabled>

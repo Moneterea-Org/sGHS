@@ -19,70 +19,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const sghsTransactions = [
-  {
-    id: "TXN-001",
-    user: {
-      name: "Kwame Asante",
-      email: "kwame.asante@email.com",
-      avatar: "/avatars/01.png",
-    },
-    amount: "₵1,999.00",
-    type: "mint",
-    status: "completed",
-    date: "2 hours ago",
-  },
-  {
-    id: "TXN-002",
-    user: {
-      name: "Ama Serwaa",
-      email: "ama.serwaa@email.com",
-      avatar: "/avatars/02.png",
-    },
-    amount: "₵2,999.00",
-    type: "transfer",
-    status: "pending",
-    date: "5 hours ago",
-  },
-  {
-    id: "TXN-003",
-    user: {
-      name: "Kofi Mensah",
-      email: "kofi.mensah@email.com",
-      avatar: "/avatars/03.png",
-    },
-    amount: "₵39.00",
-    type: "burn",
-    status: "completed",
-    date: "1 day ago",
-  },
-  {
-    id: "TXN-004",
-    user: {
-      name: "Akosua Boateng",
-      email: "akosua.boateng@email.com",
-      avatar: "/avatars/04.png",
-    },
-    amount: "₵299.00",
-    type: "transfer",
-    status: "failed",
-    date: "2 days ago",
-  },
-  {
-    id: "TXN-005",
-    user: {
-      name: "Yaw Osei",
-      email: "yaw.osei@email.com",
-      avatar: "/avatars/05.png",
-    },
-    amount: "₵99.00",
-    type: "mint",
-    status: "completed",
-    date: "3 days ago",
-  },
-];
+import { RecentTransaction } from "@/types/dashboard";
 
-export function RecentSGHSTransactions() {
+interface RecentSGHSTransactionsProps {
+  data: RecentTransaction[];
+}
+
+export function RecentSGHSTransactions({ data }: RecentSGHSTransactionsProps) {
   const getTransactionIcon = (type: string) => {
     switch (type) {
       case "mint":
@@ -122,7 +65,7 @@ export function RecentSGHSTransactions() {
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
-        {sghsTransactions.map((transaction) => (
+        {data.map((transaction) => (
           <div key={transaction.id}>
             <div className="flex p-3 rounded-lg border gap-2">
               <Avatar className="h-8 w-8">

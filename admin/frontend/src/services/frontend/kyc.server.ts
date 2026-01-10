@@ -4,6 +4,7 @@ import { ApprovedVerification } from "@/app/(main)/platform/frontend/kyc-aml/app
 import { PendingVerification } from "@/app/(main)/platform/frontend/kyc-aml/pending-verifications/_components/schema";
 import { FailedVerification } from "@/app/(main)/platform/frontend/kyc-aml/failed-verifications/_components/schema";
 import { KycDetails } from "@/services/frontend/kyc.service";
+import { CACHE_CONFIG } from "@/lib/cache-config";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
@@ -31,7 +32,7 @@ export const kycServerService = {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
-      cache: "no-store", // Always fetch fresh data
+      next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
     });
 
     if (!response.ok) {
@@ -146,7 +147,7 @@ export const kycServerService = {
             "Content-Type": "application/json",
             Cookie: cookieHeader,
           },
-          cache: "no-store",
+          next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
         }
       ).catch(() => ({ ok: false, json: async () => ({ data: [] }) })),
       fetch(
@@ -157,7 +158,7 @@ export const kycServerService = {
             "Content-Type": "application/json",
             Cookie: cookieHeader,
           },
-          cache: "no-store",
+          next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
         }
       ).catch(() => ({ ok: false, json: async () => ({ data: [] }) })),
     ]);
@@ -204,7 +205,7 @@ export const kycServerService = {
             "Content-Type": "application/json",
             Cookie: cookieHeader,
           },
-          cache: "no-store",
+          next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
         }
       ).catch(() => ({ ok: false, json: async () => ({ data: [] }) })),
       fetch(
@@ -215,7 +216,7 @@ export const kycServerService = {
             "Content-Type": "application/json",
             Cookie: cookieHeader,
           },
-          cache: "no-store",
+          next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
         }
       ).catch(() => ({ ok: false, json: async () => ({ data: [] }) })),
     ]);
@@ -266,7 +267,7 @@ export const kycServerService = {
             "Content-Type": "application/json",
             Cookie: cookieHeader,
           },
-          cache: "no-store",
+          next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
         }
       );
 
@@ -290,7 +291,7 @@ export const kycServerService = {
             "Content-Type": "application/json",
             Cookie: cookieHeader,
           },
-          cache: "no-store",
+          next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
         }
       );
 
@@ -309,7 +310,7 @@ export const kycServerService = {
               "Content-Type": "application/json",
               Cookie: cookieHeader,
             },
-            cache: "no-store",
+            next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
           }
         );
 
@@ -350,7 +351,7 @@ export const kycServerService = {
             "Content-Type": "application/json",
             Cookie: cookieHeader,
           },
-          cache: "no-store",
+          next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
         }
       ).catch(() => ({ ok: false, json: async () => ({ data: [] }) })),
       fetch(
@@ -361,7 +362,7 @@ export const kycServerService = {
             "Content-Type": "application/json",
             Cookie: cookieHeader,
           },
-          cache: "no-store",
+          next: CACHE_CONFIG.DASHBOARD, // Cache for 30 seconds
         }
       ).catch(() => ({ ok: false, json: async () => ({ data: [] }) })),
     ]);

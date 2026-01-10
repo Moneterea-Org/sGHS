@@ -29,7 +29,7 @@ export const kycSettingsServerService = {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
-      cache: "no-store",
+      next: CACHE_CONFIG.SETTINGS, // Cache for 5 minutes
     });
 
     if (!response.ok) {

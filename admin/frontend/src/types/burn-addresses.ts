@@ -58,3 +58,9 @@ export interface ApiErrorResponse {
   statusCode?: number;
 }
 
+export interface ActiveChain {
+  chainId: string;
+  chainName: string;
+  isTestnet: boolean;
+}
+

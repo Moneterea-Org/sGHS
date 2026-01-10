@@ -15,7 +15,11 @@
     "verify:base": "hardhat ignition verify chain-8453",
     "verify:bsc-testnet": "hardhat ignition verify chain-97",
     "verify:bsc": "hardhat ignition verify chain-56",
-    "status:base-sepolia": "hardhat ignition status chain-84532"
+    "status:base-sepolia": "hardhat ignition status chain-84532",
+    "setup:wallets:bsc-testnet": "hardhat run scripts/setupWallets.ts --network bsc-testnet",
+    "setup:wallets:bsc": "hardhat run scripts/setupWallets.ts --network bsc",
+    "setup:wallets:base-sepolia": "hardhat run scripts/setupWallets.ts --network base-sepolia",
+    "setup:wallets:base": "hardhat run scripts/setupWallets.ts --network base"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ignition": "^0.15.0",

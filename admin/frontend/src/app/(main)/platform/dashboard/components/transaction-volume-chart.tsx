@@ -25,20 +25,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const transactionData = [
-  { month: "Jan", volume: 12500, target: 15000 },
-  { month: "Feb", volume: 18200, target: 15000 },
-  { month: "Mar", volume: 16800, target: 15000 },
-  { month: "Apr", volume: 22400, target: 20000 },
-  { month: "May", volume: 24600, target: 20000 },
-  { month: "Jun", volume: 28200, target: 25000 },
-  { month: "Jul", volume: 31500, target: 25000 },
-  { month: "Aug", volume: 29800, target: 25000 },
-  { month: "Sep", volume: 33200, target: 30000 },
-  { month: "Oct", volume: 35100, target: 30000 },
-  { month: "Nov", volume: 38900, target: 35000 },
-  { month: "Dec", volume: 42300, target: 35000 },
-];
+import { TransactionVolumeData } from "@/types/dashboard";
+
+interface TransactionVolumeChartProps {
+  data: TransactionVolumeData[];
+}
 
 const chartConfig = {
   volume: {
@@ -51,7 +42,7 @@ const chartConfig = {
   },
 };
 
-export function TransactionVolumeChart() {
+export function TransactionVolumeChart({ data }: TransactionVolumeChartProps) {
   const [timeRange, setTimeRange] = useState("12m");
 
   return (
@@ -89,7 +80,7 @@ export function TransactionVolumeChart() {
         <div className="px-6 pb-6">
           <ChartContainer config={chartConfig} className="h-[350px] w-full">
             <AreaChart
-              data={transactionData}
+              data={data}
               margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
             >
               <defs>

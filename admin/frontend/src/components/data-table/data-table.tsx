@@ -1,22 +1,6 @@
 import * as React from "react";
+import dynamic from "next/dynamic";
 
-import {
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-  DndContext,
-  closestCenter,
-  type UniqueIdentifier,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
-import {
-  SortableContext,
-  verticalListSortingStrategy,
-  arrayMove,
-} from "@dnd-kit/sortable";
 import {
   ColumnDef,
   flexRender,
@@ -32,7 +16,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { DraggableRow } from "./draggable-row";
+// Lazy load DnD functionality only when needed (saves ~50KB)
+const DraggableRow = dynamic(
+  () => import("./draggable-row").then((mod) => ({ default: mod.DraggableRow })),
+  { ssr: false }
+);
+
+// Lazy load DnD wrapper component (hooks are called at top level in that component)
+const DndWrapper = dynamic(
+  () => import("./dnd-wrapper").then((mod) => ({ default: mod.DndWrapper })),
+  { ssr: false }
+);
 
 interface DataTableProps<TData, TValue> {
   table: TanStackTable<TData>;
@@ -40,6 +34,8 @@ interface DataTableProps<TData, TValue> {
   dndEnabled?: boolean;
   onReorder?: (newData: TData[]) => void;
 }
+
+type UniqueIdentifier = string | number;
 
 function renderTableBody<TData, TValue>({
   table,
@@ -61,16 +57,9 @@ function renderTableBody<TData, TValue>({
       </TableRow>
     );
   }
-  if (dndEnabled) {
-    return (
-      <SortableContext items={dataIds} strategy={verticalListSortingStrategy}>
-        {table.getRowModel().rows.map((row) => (
-          <DraggableRow key={row.id} row={row} />
-        ))}
-      </SortableContext>
-    );
-  }
-  return table.getRowModel().rows.map((row) => (
+
+  // Non-DnD rendering (always available)
+  const regularRows = table.getRowModel().rows.map((row) => (
     <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
       {row.getVisibleCells().map((cell) => (
         <TableCell key={cell.id}>
@@ -79,7 +68,60 @@ function renderTableBody<TData, TValue>({
       ))}
     </TableRow>
   ));
+
+  // If DnD is not enabled, return regular rows immediately
+  if (!dndEnabled) {
+    return <>{regularRows}</>;
+  }
+
+  // DnD rendering (lazy loaded)
+  return (
+    <React.Suspense fallback={<>{regularRows}</>}>
+      <DndSortableWrapper dataIds={dataIds}>
+        {table.getRowModel().rows.map((row) => (
+          <DraggableRow key={row.id} row={row} />
+        ))}
+      </DndSortableWrapper>
+    </React.Suspense>
+  );
 }
+
+// Wrapper component for DnD sortable context (lazy loaded)
+function DndSortableWrapper({
+  children,
+  dataIds,
+}: {
+  children: React.ReactNode;
+  dataIds: UniqueIdentifier[];
+}) {
+  const [DndSortableComponents, setDndSortableComponents] = React.useState<{
+    SortableContext: typeof import("@dnd-kit/sortable").SortableContext;
+    verticalListSortingStrategy: typeof import("@dnd-kit/sortable").verticalListSortingStrategy;
+  } | null>(null);
+
+  React.useEffect(() => {
+    import("@dnd-kit/sortable").then((sortableMod) => {
+      setDndSortableComponents({
+        SortableContext: sortableMod.SortableContext,
+        verticalListSortingStrategy: sortableMod.verticalListSortingStrategy,
+      });
+    });
+  }, []);
+
+  if (!DndSortableComponents) {
+    return <>{children}</>;
+  }
+
+  return (
+    <DndSortableComponents.SortableContext
+      items={dataIds}
+      strategy={DndSortableComponents.verticalListSortingStrategy}
+    >
+      {children}
+    </DndSortableComponents.SortableContext>
+  );
+}
+
 
 export function DataTable<TData, TValue>({
   table,
@@ -87,28 +129,10 @@ export function DataTable<TData, TValue>({
   dndEnabled = false,
   onReorder,
 }: DataTableProps<TData, TValue>) {
-
   const dataIds: UniqueIdentifier[] = table
     .getRowModel()
     .rows.map((row) => row.id as UniqueIdentifier);
   const sortableId = React.useId();
-  const sensors = useSensors(
-    useSensor(MouseSensor, {}),
-    useSensor(TouchSensor, {}),
-    useSensor(KeyboardSensor, {})
-  );
-
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      const oldIndex = dataIds.indexOf(active.id);
-      const newIndex = dataIds.indexOf(over.id);
-
-      // Call parent with new data order (parent manages state)
-      const newData = arrayMove(table.options.data, oldIndex, newIndex);
-      onReorder?.(newData);
-    }
-  }
 
   const tableContent = (
     <Table>
@@ -138,17 +162,19 @@ export function DataTable<TData, TValue>({
 
   if (dndEnabled) {
     return (
-      <DndContext
-        collisionDetection={closestCenter}
-        modifiers={[restrictToVerticalAxis]}
-        onDragEnd={handleDragEnd}
-        sensors={sensors}
-        id={sortableId}
-      >
-        {tableContent}
-      </DndContext>
+      <React.Suspense fallback={tableContent}>
+        <DndWrapper
+          dataIds={dataIds}
+          onReorder={onReorder}
+          tableData={table.options.data}
+          sortableId={sortableId}
+        >
+          {tableContent}
+        </DndWrapper>
+      </React.Suspense>
     );
   }
 
+  // Fallback: render without DnD if not enabled
   return tableContent;
 }

@@ -1,10 +1,26 @@
 "use client";
 
-import { SystemSettings } from "@/types/settings/system";
-import { useSystemSettings } from "@/hooks/settings/use-system-settings";
-import { SystemSettingsForm } from "./system-settings-form";
+import dynamic from "next/dynamic";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, Loader2 } from "lucide-react";
+
+import { SystemSettings } from "@/types/settings/system";
+import { useSystemSettings } from "@/hooks/settings/use-system-settings";
+
+// Dynamically import settings form (heavy with react-hook-form, zod, etc.)
+const SystemSettingsForm = dynamic(
+  () => import("./system-settings-form").then((mod) => ({
+    default: mod.SystemSettingsForm,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 interface SystemSettingsPageClientProps {
   initialSettings: SystemSettings;

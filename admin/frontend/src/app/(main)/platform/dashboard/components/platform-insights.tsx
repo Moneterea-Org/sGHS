@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 
 import { MapPin, TrendingUp, UserIcon } from "lucide-react";
 
@@ -22,7 +23,20 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { GrowthChart } from "./growth-chart";
+// Dynamically import GrowthChart (heavy with Recharts)
+const GrowthChart = dynamic(
+  () => import("./growth-chart").then((mod) => ({
+    default: mod.GrowthChart,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-[400px]">
+        <div className="text-muted-foreground">Loading chart...</div>
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 import { UserGrowthData, UserDemographics, RegionData } from "@/types/dashboard";
 

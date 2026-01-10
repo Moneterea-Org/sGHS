@@ -181,8 +181,8 @@ export default function LoginForm() {
           email: values.email,
         });
       } else {
-        // Handle successful login
-        router.push("/platform/dashboard");
+        // Handle successful login - use replace to avoid back button issues
+        router.replace("/platform/dashboard");
         toast.success(getContentByPath("auth.messages.loginSuccess"));
       }
     } catch (err) {

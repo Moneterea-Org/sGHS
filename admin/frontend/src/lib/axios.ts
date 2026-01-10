@@ -1,4 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import { trackApiPerformance } from "./performance";
 
 // Define the shape of error responses from the API
 interface ApiErrorResponse {
@@ -21,12 +22,17 @@ const api = axios.create({
 
 /**
  * ==============================
- * REQUEST INTERCEPTOR (Optional)
+ * REQUEST INTERCEPTOR
  * ==============================
  * This can be used to modify requests before they are sent (e.g., add a custom header)
+ * Also tracks request start time for performance monitoring
  */
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    // Track request start time for performance monitoring
+    // Store start time in a custom property on the config
+    (config as InternalAxiosRequestConfig & { _startTime?: number })._startTime = Date.now();
+    
     // We can add logic here if needed, but for cookie-based auth, it's often empty.
     return config;
   },
@@ -48,10 +54,30 @@ api.interceptors.request.use(
  */
 api.interceptors.response.use(
   // 1. If the response is successful, just return it
-  (response) => response,
+  (response) => {
+    // Track API performance for successful requests
+    const startTime = (response.config as InternalAxiosRequestConfig & { _startTime?: number })._startTime;
+    if (startTime) {
+      const duration = Date.now() - startTime;
+      const endpoint = response.config.url || response.config.baseURL || "unknown";
+      trackApiPerformance(endpoint, duration, response.status);
+    }
+    return response;
+  },
 
   // 2. If an error occurs, handle it below
   async (error: AxiosError<ApiErrorResponse>) => {
+    // Track API performance for failed requests
+    const startTime = error.config
+      ? (error.config as InternalAxiosRequestConfig & { _startTime?: number })._startTime
+      : undefined;
+    if (startTime) {
+      const duration = Date.now() - startTime;
+      const endpoint = error.config?.url || error.config?.baseURL || "unknown";
+      const status = error.response?.status || 0;
+      trackApiPerformance(endpoint, duration, status);
+    }
+
     // Handle network or unknown errors (no response object)
     if (!error.response) {
       return Promise.reject(error);

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Loader } from "lucide-react";
 
 import { useEmailSettings } from "@/hooks/settings/use-email-settings";
@@ -7,7 +8,20 @@ import { useEmailTemplates } from "@/hooks/use-email-templates";
 import { EmailTemplateResponse } from "@/services/mail.service";
 import { EmailSettings } from "@/types/settings/email";
 
-import { EmailSettingsForm } from "./email-settings-form";
+// Dynamically import settings form (heavy with react-hook-form, zod, etc.)
+const EmailSettingsForm = dynamic(
+  () => import("./email-settings-form").then((mod) => ({
+    default: mod.EmailSettingsForm,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <Loader className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 interface EmailSettingsPageClientProps {
   initialData: EmailSettings;

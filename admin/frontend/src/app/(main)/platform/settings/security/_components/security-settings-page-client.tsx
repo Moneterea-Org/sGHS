@@ -1,9 +1,25 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { Loader } from "lucide-react";
+
 import { SecuritySettings } from "@/types/settings/security";
 import { useSecuritySettings } from "@/hooks/settings/use-security-settings";
-import { SecuritySettingsForm } from "./security-settings-form";
-import { Loader } from "lucide-react";
+
+// Dynamically import settings form (heavy with react-hook-form, zod, etc.)
+const SecuritySettingsForm = dynamic(
+  () => import("./security-settings-form").then((mod) => ({
+    default: mod.SecuritySettingsForm,
+  })),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center p-8">
+        <Loader className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    ),
+    ssr: false,
+  }
+);
 
 interface SecuritySettingsPageClientProps {
   initialData: SecuritySettings;

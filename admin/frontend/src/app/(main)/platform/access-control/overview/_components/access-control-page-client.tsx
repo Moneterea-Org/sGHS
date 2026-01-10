@@ -1,5 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { Loader2 } from "lucide-react";
+
 import { Shield, Users, Key, UserCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -10,7 +13,18 @@ import {
   PermissionResponseDto,
 } from "@/types/access-control";
 
-import { DataTable } from "./data-table";
+// Lazy load DataTable component (includes React Table and DnD)
+const DataTable = dynamic(
+  () => import("./data-table").then((mod) => ({ default: mod.DataTable })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    ),
+  }
+);
 
 interface UserAssignment {
   id: string;

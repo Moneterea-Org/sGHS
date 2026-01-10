@@ -1,4 +1,5 @@
 import { Module, Global } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { BlockchainSettingsController } from './blockchain-settings.controller';
 import { BlockchainSettingsService } from './blockchain-settings.service';
 import { ChainConfigService } from '../blockchain-config/chain-config.service';
@@ -11,7 +12,7 @@ import { AuditLogsModule } from '../auditlogs/auditlogs.module';
 
 @Global()
 @Module({
-  imports: [PrismaModule, AuditLogsModule],
+  imports: [PrismaModule, AuditLogsModule, EventEmitterModule],
   controllers: [BlockchainSettingsController, BlockchainConfigController],
   providers: [
     BlockchainSettingsService,

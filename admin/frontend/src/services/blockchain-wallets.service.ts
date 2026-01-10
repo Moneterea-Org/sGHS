@@ -35,10 +35,14 @@ export const blockchainWalletsService = {
   setupWallets: async (
     request: SetupWalletsRequest
   ): Promise<SetupWalletsResponse> => {
+    console.log("Setup wallets request:", request);
+
     const { data } = await api.post<SetupWalletsResponse>(
       "/staff/blockchain-config/wallets/setup",
       request
     );
+
+    console.log("Setup wallets response:", data);
     return data;
   },
 

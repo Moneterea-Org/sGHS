@@ -33,7 +33,6 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { DataTable } from "@/app/(main)/platform/management/redeem/burn-addresses/_components/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,7 +56,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useUpdateBlockchainSettings } from "@/hooks/settings/use-blockchain-settings";
-import { useBurnAddresses } from "@/hooks/use-burn-addresses";
+import { WalletSetupPageClient } from "@/app/(main)/platform/settings/blockchain/wallet-setup/_components/wallet-setup-page-client";
 import {
   BlockchainSettings,
   UpdateBlockchainSettingsDto,
@@ -332,11 +331,11 @@ export function BlockchainSettingsForm({
               <span className="hidden sm:inline">Chains</span>
             </TabsTrigger>
             <TabsTrigger
-              value="burn-addresses"
+              value="wallet-setup"
               className="flex items-center gap-2"
             >
               <Wallet className="h-4 w-4" />
-              <span className="hidden sm:inline">Burn Addresses</span>
+              <span className="hidden sm:inline">Wallet Setup</span>
             </TabsTrigger>
           </TabsList>
 
@@ -1356,21 +1355,9 @@ export function BlockchainSettingsForm({
             </Card>
           </TabsContent>
 
-          {/* Burn Addresses Tab */}
-          <TabsContent value="burn-addresses" className="space-y-4 mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Burn Addresses</CardTitle>
-                <CardDescription>
-                  Manage burn wallet addresses for token redemptions. These
-                  addresses are used to receive and burn sGHS tokens when users
-                  redeem.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <BurnAddressesTable />
-              </CardContent>
-            </Card>
+          {/* Wallet Setup Tab */}
+          <TabsContent value="wallet-setup" className="space-y-4 mt-6">
+            <WalletSetupPageClient initialWalletStatus={undefined} />
           </TabsContent>
         </Tabs>
       </form>
@@ -1378,34 +1365,3 @@ export function BlockchainSettingsForm({
   );
 }
 
-// Separate component for burn addresses table to avoid form integration issues
-function BurnAddressesTable() {
-  const { data, isLoading, error } = useBurnAddresses();
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <div className="flex flex-col items-center gap-2">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">
-            Loading burn addresses...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4">
-        <p className="text-sm text-destructive">
-          Failed to load burn addresses: {error.message || "Unknown error"}
-        </p>
-      </div>
-    );
-  }
-
-  const burnAddresses = data?.burnAddresses || [];
-
-  return <DataTable data={burnAddresses} />;
-}

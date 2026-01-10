@@ -5,11 +5,21 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ethers } from 'ethers';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChainConfigService } from './chain-config.service';
 import { TokenConfigService } from './token-config.service';
 import { SetupWalletsDto, VerifyWalletsDto } from './dto/wallet-setup.dto';
+import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
+import { AuditAction } from 'src/auditlogs/constants/audit-actions';
+import { AuditResource } from 'src/auditlogs/constants/audit-resources';
+import {
+  AuditStatus,
+  AuditSeverity,
+} from 'src/auditlogs/constants/audit-severity';
+import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
+import { Request } from 'express';
 
 export interface WalletStatus {
   address: string;
@@ -25,7 +35,6 @@ export interface ChainWalletStatus {
   isTestnet: boolean;
   contractAddress: string | null;
   masterMinter: string | null;
-  mintWallet: WalletStatus | null;
   burnWallet: WalletStatus | null;
 }
 
@@ -33,21 +42,19 @@ export interface SetupWalletsResult {
   success: boolean;
   message: string;
   chainId: string;
-  mintWallet: {
-    address: string;
-    isMinter: boolean;
-    allowance: string;
-  };
   burnWallet: {
+    id: string;
     address: string;
     isMinter: boolean;
     allowance: string;
+    isActive: boolean;
   };
 }
 
 const TOKEN_ABI = [
   'function masterMinter() external view returns (address)',
   'function configureMinter(address minter, uint256 minterAllowedAmount) external returns (bool)',
+  'function removeMinter(address minter) external returns (bool)',
   'function isMinter(address account) external view returns (bool)',
   'function minterAllowance(address minter) external view returns (uint256)',
   'function owner() external view returns (address)',
@@ -63,7 +70,9 @@ export class WalletSetupService {
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
-  ) {}
+    private readonly auditLogsService: AuditLogsService,
+    private readonly eventEmitter: EventEmitter2,
+  ) { }
 
   private getProvider(chainId: string): ethers.Provider {
     const cached = this.providers.get(chainId);
@@ -100,17 +109,17 @@ export class WalletSetupService {
     if (!defaultKey) {
       throw new BadRequestException(
         `Master minter private key not configured for chain ${chainId}. ` +
-          `Set MASTER_MINTER_PRIVATE_KEY_${chainId} or DEPLOYER_PRIVATE_KEY_ONE in environment variables.`,
+        `Set MASTER_MINTER_PRIVATE_KEY_${chainId} or DEPLOYER_PRIVATE_KEY_ONE in environment variables.`,
       );
     }
 
     return defaultKey;
   }
 
-  private async getContractInstance(
+  private getContractInstance(
     chainId: string,
     contractAddress: string,
-  ): Promise<ethers.Contract> {
+  ): ethers.Contract {
     const provider = this.getProvider(chainId);
     const masterMinterKey = this.getMasterMinterPrivateKey(chainId);
     const masterMinterWallet = new ethers.Wallet(masterMinterKey, provider);
@@ -123,7 +132,7 @@ export class WalletSetupService {
     contractAddress: string,
     walletAddress: string,
   ): Promise<WalletStatus> {
-    const contract = await this.getContractInstance(chainId, contractAddress);
+    const contract = this.getContractInstance(chainId, contractAddress);
 
     const [isMinter, allowanceBigInt] = await Promise.all([
       contract.isMinter(walletAddress) as Promise<boolean>,
@@ -160,14 +169,13 @@ export class WalletSetupService {
         isTestnet: chain.isTestnet,
         contractAddress: null,
         masterMinter: null,
-        mintWallet: null,
         burnWallet: null,
       };
     }
 
     let masterMinter: string | null = null;
     try {
-      const contract = await this.getContractInstance(chainId, contractAddress);
+      const contract = this.getContractInstance(chainId, contractAddress);
       masterMinter = (await contract.masterMinter()) as string;
     } catch (error) {
       this.logger.warn(
@@ -192,26 +200,7 @@ export class WalletSetupService {
       );
     }
 
-    const mintWalletAddress =
-      this.configService.get<string>(`MINT_WALLET_${chainId}`) ||
-      this.configService.get<string>('MINT_WALLET');
-
-    let mintWalletStatus: WalletStatus | null = null;
     let burnWalletStatus: WalletStatus | null = null;
-
-    if (mintWalletAddress) {
-      try {
-        mintWalletStatus = await this.getWalletStatus(
-          chainId,
-          contractAddress,
-          mintWalletAddress,
-        );
-      } catch (error) {
-        this.logger.warn(
-          `Failed to get mint wallet status for chain ${chainId}: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
-    }
 
     if (burnWallet?.address) {
       try {
@@ -233,7 +222,6 @@ export class WalletSetupService {
       isTestnet: chain.isTestnet,
       contractAddress,
       masterMinter: masterMinter?.toLowerCase() || null,
-      mintWallet: mintWalletStatus,
       burnWallet: burnWalletStatus,
     };
   }
@@ -260,137 +248,444 @@ export class WalletSetupService {
     chainId: string;
     contractAddress: string;
     masterMinter: string;
-    mintWallet: WalletStatus;
     burnWallet: WalletStatus;
   }> {
     try {
       const chain = this.chainConfigService.getChain(dto.chainId);
-    if (!chain) {
-      throw new NotFoundException(`Chain ${dto.chainId} not found`);
-    }
+      if (!chain) {
+        throw new NotFoundException(`Chain ${dto.chainId} not found`);
+      }
 
-    const contractAddress = this.tokenConfigService.getSGHSConfig(
-      dto.chainId,
-    ).contractAddress;
+      const contractAddress = this.tokenConfigService.getSGHSConfig(
+        dto.chainId,
+      ).contractAddress;
 
-    if (!contractAddress) {
-      throw new NotFoundException(
-        `sGHS contract not deployed on chain ${dto.chainId}`,
+      if (!contractAddress) {
+        throw new NotFoundException(
+          `sGHS contract not deployed on chain ${dto.chainId}`,
+        );
+      }
+
+      const contract = this.getContractInstance(dto.chainId, contractAddress);
+      const masterMinter = (await contract.masterMinter()) as string;
+
+      const burnWallet = await this.getWalletStatus(
+        dto.chainId,
+        contractAddress,
+        dto.burnWalletAddress,
       );
-    }
 
-    const contract = await this.getContractInstance(
-      dto.chainId,
-      contractAddress,
-    );
-    const masterMinter = (await contract.masterMinter()) as string;
-
-    const [mintWallet, burnWallet] = await Promise.all([
-      this.getWalletStatus(dto.chainId, contractAddress, dto.mintWalletAddress),
-      this.getWalletStatus(dto.chainId, contractAddress, dto.burnWalletAddress),
-    ]);
-
-    return {
-      chainId: dto.chainId,
-      contractAddress,
-      masterMinter: masterMinter.toLowerCase(),
-      mintWallet,
-      burnWallet,
-    };
-  } catch {
-    throw new BadRequestException('Failed to verify wallets');
-  }
-  }
-
-  async setupWallets(dto: SetupWalletsDto): Promise<SetupWalletsResult> {
-    const chain = this.chainConfigService.getChain(dto.chainId);
-    if (!chain) {
-      throw new NotFoundException(`Chain ${dto.chainId} not found`);
-    }
-
-    const contractAddress = this.tokenConfigService.getSGHSConfig(
-      dto.chainId,
-    ).contractAddress;
-
-    if (!contractAddress) {
-      throw new NotFoundException(
-        `sGHS contract not deployed on chain ${dto.chainId}`,
+      this.logger.log(
+        `Verified burn wallet for chain ${dto.chainId}: ${dto.burnWalletAddress} - isMinter: ${burnWallet.isMinter}, allowance: ${burnWallet.allowance} sGHS`,
       );
-    }
 
-    if (
-      dto.mintWalletAddress.toLowerCase() ===
-      dto.burnWalletAddress.toLowerCase()
-    ) {
+      return {
+        chainId: dto.chainId,
+        contractAddress,
+        masterMinter: masterMinter.toLowerCase(),
+        burnWallet,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Failed to verify burn wallet for chain ${dto.chainId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
       throw new BadRequestException(
-        'Mint wallet and burn wallet must be different addresses',
+        `Failed to verify burn wallet: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
+  }
 
-    const contract = await this.getContractInstance(
-      dto.chainId,
-      contractAddress,
-    );
-    const provider = this.getProvider(dto.chainId);
-    const masterMinterKey = this.getMasterMinterPrivateKey(dto.chainId);
-    const masterMinterWallet = new ethers.Wallet(masterMinterKey, provider);
-
-    const currentMasterMinter = (await contract.masterMinter()) as string;
-    if (
-      currentMasterMinter.toLowerCase() !==
-      masterMinterWallet.address.toLowerCase()
-    ) {
-      throw new BadRequestException(
-        `Current account (${masterMinterWallet.address}) is not the master minter. ` +
-          `Master minter is ${currentMasterMinter}. ` +
-          `Please use the correct master minter private key.`,
-      );
-    }
-
-    const tokenConfig = this.tokenConfigService.getSGHSConfig(dto.chainId);
-    const mintAllowanceBigInt = ethers.parseUnits(
-      dto.mintAllowance,
-      tokenConfig.decimals,
-    );
-    const burnAllowanceBigInt = 0n;
-
-    const mintTx = await contract.configureMinter(
-      dto.mintWalletAddress,
-      mintAllowanceBigInt,
-    );
-    await mintTx.wait();
-
-    const burnTx = await contract.configureMinter(
-      dto.burnWalletAddress,
-      burnAllowanceBigInt,
-    );
-    await burnTx.wait();
-
-    const [mintWallet, burnWallet] = await Promise.all([
-      this.getWalletStatus(dto.chainId, contractAddress, dto.mintWalletAddress),
-      this.getWalletStatus(dto.chainId, contractAddress, dto.burnWalletAddress),
-    ]);
+  async setupWallets(
+    dto: SetupWalletsDto,
+    staffId: string,
+    request: Request,
+  ): Promise<SetupWalletsResult> {
+    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
+    const startTime = Date.now();
 
     this.logger.log(
-      `Wallets configured for chain ${dto.chainId}: ` +
-        `Mint wallet ${dto.mintWalletAddress} (allowance: ${mintWallet.allowance} sGHS), ` +
-        `Burn wallet ${dto.burnWalletAddress} (allowance: ${burnWallet.allowance} sGHS)`,
+      `[SETUP_WALLETS] Starting burn wallet setup for chain ${dto.chainId} by staff ${staffId}`,
     );
 
-    return {
-      success: true,
-      message: 'Wallets configured successfully',
-      chainId: dto.chainId,
-      mintWallet: {
-        address: mintWallet.address,
-        isMinter: mintWallet.isMinter,
-        allowance: mintWallet.allowance,
-      },
-      burnWallet: {
-        address: burnWallet.address,
-        isMinter: burnWallet.isMinter,
-        allowance: burnWallet.allowance,
-      },
-    };
+    try {
+      // 1. Validate chain
+      const chain = this.chainConfigService.getChain(dto.chainId);
+      if (!chain) {
+        throw new NotFoundException(`Chain ${dto.chainId} not found`);
+      }
+
+      // 2. Validate wallet address
+      if (!ethers.isAddress(dto.burnWalletAddress)) {
+        throw new BadRequestException(
+          `Invalid burn wallet address: ${String(dto.burnWalletAddress)}`,
+        );
+      }
+
+      // 3. Validate private key if provided (for validation only)
+      if (dto.privateKey) {
+        const privateKey = String(dto.privateKey).startsWith('0x')
+          ? String(dto.privateKey)
+          : `0x${String(dto.privateKey)}`;
+
+        let wallet: ethers.Wallet;
+        try {
+          wallet = new ethers.Wallet(privateKey);
+        } catch (error: unknown) {
+          throw new BadRequestException(
+            `Invalid private key format: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          );
+        }
+
+        if (wallet.address.toLowerCase() !== dto.burnWalletAddress.toLowerCase()) {
+          throw new BadRequestException(
+            'Private key does not match the burn wallet address',
+          );
+        }
+      }
+
+      // 4. Check if contract is deployed
+      const contractAddress = this.tokenConfigService.getSGHSConfig(
+        dto.chainId,
+      ).contractAddress;
+
+      if (!contractAddress) {
+        throw new NotFoundException(
+          `sGHS contract not deployed on chain ${dto.chainId}`,
+        );
+      }
+
+      // 5. Check if burn wallet already exists for this chain
+      const existingWallet = await this.prisma.burnWallet.findFirst({
+        where: {
+          chainId: dto.chainId,
+          isActive: true,
+        },
+      });
+
+      if (existingWallet) {
+        // If same address, update it; otherwise, remove minter role and deactivate old one
+        if (
+          existingWallet.address.toLowerCase() ===
+          dto.burnWalletAddress.toLowerCase()
+        ) {
+          this.logger.log(
+            `Burn wallet ${dto.burnWalletAddress} already exists for chain ${dto.chainId}, updating configuration`,
+          );
+        } else {
+          // Remove minter role from old wallet on-chain before deactivating
+          this.logger.log(
+            `Removing minter role from old burn wallet ${existingWallet.address} on chain ${dto.chainId}...`,
+          );
+
+          try {
+            const contract = this.getContractInstance(dto.chainId, contractAddress);
+
+            // Verify the old wallet is actually a minter before attempting removal
+            const isCurrentlyMinter = (await contract.isMinter(
+              existingWallet.address,
+            )) as boolean;
+
+            if (isCurrentlyMinter) {
+              const removeTx = (await contract.removeMinter(
+                existingWallet.address,
+              )) as ethers.TransactionResponse;
+
+              this.logger.log(
+                `Minter removal transaction sent for ${existingWallet.address}: ${removeTx.hash}`,
+              );
+
+              const removeReceipt = (await removeTx.wait()) as ethers.TransactionReceipt;
+
+              if (!removeReceipt || removeReceipt.status !== 1) {
+                throw new BadRequestException(
+                  `Failed to remove minter role from old burn wallet ${existingWallet.address}`,
+                );
+              }
+
+              this.logger.log(
+                `✅ Minter role removed from old burn wallet ${existingWallet.address}. Block: ${removeReceipt.blockNumber}, Gas: ${removeReceipt.gasUsed.toString()}`,
+              );
+
+              // Verify removal was successful
+              const isStillMinter = (await contract.isMinter(
+                existingWallet.address,
+              )) as boolean;
+
+              if (isStillMinter) {
+                throw new BadRequestException(
+                  `Failed to verify minter role removal for ${existingWallet.address}`,
+                );
+              }
+
+              // Audit log for minter removal
+              await this.auditLogsService.createAuditLog({
+                staffId,
+                action: AuditAction.BURN_WALLET_DEACTIVATED,
+                description: `Removed minter role from old burn wallet ${existingWallet.address} on ${chain.name}`,
+                resource: AuditResource.PLATFORM_WALLET,
+                resourceId: existingWallet.id,
+                status: AuditStatus.SUCCESS,
+                ipAddress,
+                userAgent,
+                severity: AuditSeverity.HIGH,
+                metadata: {
+                  chainId: dto.chainId,
+                  chainName: chain.name,
+                  oldAddress: existingWallet.address,
+                  newAddress: dto.burnWalletAddress,
+                  action: 'MINTER_ROLE_REMOVED',
+                  transactionHash: String(removeTx.hash),
+                  blockNumber: Number(removeReceipt.blockNumber),
+                },
+              });
+            } else {
+              this.logger.log(
+                `Old burn wallet ${existingWallet.address} is not a minter, skipping on-chain removal`,
+              );
+            }
+          } catch (error) {
+            this.logger.error(
+              `Failed to remove minter role from old burn wallet ${existingWallet.address}: ${error instanceof Error ? error.message : String(error)}`,
+            );
+
+            // Audit log for failure
+            await this.auditLogsService.createAuditLog({
+              staffId,
+              action: AuditAction.BURN_WALLET_DEACTIVATED,
+              description: `Failed to remove minter role from old burn wallet ${existingWallet.address}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+              resource: AuditResource.PLATFORM_WALLET,
+              resourceId: existingWallet.id,
+              status: AuditStatus.FAILED,
+              ipAddress,
+              userAgent,
+              severity: AuditSeverity.HIGH,
+              metadata: {
+                chainId: dto.chainId,
+                chainName: chain.name,
+                oldAddress: existingWallet.address,
+                error: error instanceof Error ? error.message : 'Unknown error',
+              },
+            });
+
+            // Re-throw to prevent wallet replacement if minter removal fails
+            throw new BadRequestException(
+              `Cannot configure new burn wallet: Failed to remove minter role from existing wallet ${existingWallet.address}. ` +
+              `Error: ${error instanceof Error ? error.message : 'Unknown error'}. ` +
+              `This is a security requirement to prevent multiple active minter wallets.`,
+            );
+          }
+
+          // Deactivate old wallet in database after successful on-chain removal
+          await this.prisma.burnWallet.update({
+            where: { id: existingWallet.id },
+            data: { isActive: false },
+          });
+
+          this.logger.log(
+            `Deactivated old burn wallet ${existingWallet.address} in database for chain ${dto.chainId}`,
+          );
+        }
+      }
+
+      // 6. Check if this address is already registered on another chain
+      const duplicateAddress = await this.prisma.burnWallet.findFirst({
+        where: {
+          address: dto.burnWalletAddress.toLowerCase(),
+          chainId: { not: dto.chainId },
+        },
+      });
+
+      if (duplicateAddress) {
+        throw new BadRequestException(
+          `This wallet address is already registered as a burn wallet on chain ${duplicateAddress.chainId}`,
+        );
+      }
+
+      // 7. Verify private key is in environment variable
+      const envKeyName = `BURN_WALLET_PRIVATE_KEY_${dto.chainId}`;
+      const envPrivateKey = process.env[envKeyName];
+
+      if (!envPrivateKey) {
+        throw new BadRequestException(
+          `Private key not found in environment variable: ${envKeyName}. ` +
+          `Please add it to your .env file before configuring the burn wallet. ` +
+          `Format: ${envKeyName}=0x...`,
+        );
+      }
+
+      // Verify the private key in env matches the provided address
+      let envWallet: ethers.Wallet;
+      try {
+        envWallet = new ethers.Wallet(envPrivateKey);
+      } catch (error: unknown) {
+        throw new BadRequestException(
+          `Invalid private key format in environment variable ${envKeyName}. ` +
+          `Error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        );
+      }
+
+      if (envWallet.address.toLowerCase() !== dto.burnWalletAddress.toLowerCase()) {
+        throw new BadRequestException(
+          `Private key in environment variable ${envKeyName} does not match the provided address. ` +
+          `Expected address: ${envWallet.address}, but got: ${dto.burnWalletAddress}. ` +
+          `Please verify the private key in your .env file matches the wallet address.`,
+        );
+      }
+
+      // 8. Get contract instance and verify master minter
+      const contract = this.getContractInstance(dto.chainId, contractAddress);
+      const provider = this.getProvider(dto.chainId);
+      const masterMinterKey = this.getMasterMinterPrivateKey(dto.chainId);
+      const masterMinterWallet = new ethers.Wallet(masterMinterKey, provider);
+
+      const currentMasterMinter = (await contract.masterMinter()) as string;
+      if (
+        currentMasterMinter.toLowerCase() !==
+        masterMinterWallet.address.toLowerCase()
+      ) {
+        throw new BadRequestException(
+          `Current account (${masterMinterWallet.address}) is not the master minter. ` +
+          `Master minter is ${currentMasterMinter}. ` +
+          `Please use the correct master minter private key.`,
+        );
+      }
+
+      // 9. Configure burn wallet as minter on-chain (with 0 allowance for burn-only)
+      this.logger.log(
+        `Configuring burn wallet ${dto.burnWalletAddress} as minter on chain ${dto.chainId}...`,
+      );
+
+      const burnAllowanceBigInt = 0n; // Burn-only wallet
+      const burnTx = (await contract.configureMinter(
+        dto.burnWalletAddress,
+        burnAllowanceBigInt,
+      )) as ethers.TransactionResponse;
+
+      this.logger.log(
+        `Burn wallet minter configuration transaction sent: ${burnTx.hash}`,
+      );
+
+      const burnReceipt = (await burnTx.wait()) as ethers.TransactionReceipt;
+      if (!burnReceipt || burnReceipt.status !== 1) {
+        throw new BadRequestException(
+          'Failed to configure burn wallet as minter on-chain',
+        );
+      }
+
+      this.logger.log(
+        `✅ Burn wallet configured as minter on-chain. Block: ${burnReceipt.blockNumber}, Gas: ${burnReceipt.gasUsed.toString()}`,
+      );
+
+      // 10. Verify on-chain configuration
+      const burnWalletStatus = await this.getWalletStatus(
+        dto.chainId,
+        contractAddress,
+        dto.burnWalletAddress,
+      );
+
+      if (!burnWalletStatus.isMinter) {
+        throw new BadRequestException(
+          'Failed to verify burn wallet as minter after configuration',
+        );
+      }
+
+      // 11. Create or update burn wallet record in database
+      const burnWallet =
+        existingWallet &&
+          existingWallet.address.toLowerCase() ===
+          dto.burnWalletAddress.toLowerCase()
+          ? await this.prisma.burnWallet.update({
+            where: { id: existingWallet.id },
+            data: {
+              chainName: chain.name,
+              address: dto.burnWalletAddress.toLowerCase(),
+              isActive: true,
+              purpose: `Burn wallet for ${chain.name} - receives sGHS for redemptions`,
+            },
+          })
+          : await this.prisma.burnWallet.create({
+            data: {
+              chainId: dto.chainId,
+              chainName: chain.name,
+              address: dto.burnWalletAddress.toLowerCase(),
+              isActive: true,
+              purpose: `Burn wallet for ${chain.name} - receives sGHS for redemptions`,
+              totalReceived: 0,
+              totalBurned: 0,
+            },
+          });
+
+      // 12. Audit log
+      await this.auditLogsService.createAuditLog({
+        staffId,
+        action: AuditAction.BURN_WALLET_ADDED,
+        description: `Configured burn wallet for ${chain.name}: ${dto.burnWalletAddress} (on-chain + database)`,
+        resource: AuditResource.PLATFORM_WALLET,
+        resourceId: burnWallet.id,
+        status: AuditStatus.SUCCESS,
+        ipAddress,
+        userAgent,
+        severity: AuditSeverity.HIGH,
+        metadata: {
+          chainId: dto.chainId,
+          chainName: chain.name,
+          address: dto.burnWalletAddress,
+          type: 'BURN',
+          transactionHash: String(burnTx.hash),
+          blockNumber: Number(burnReceipt.blockNumber),
+          isMinter: burnWalletStatus.isMinter,
+          allowance: burnWalletStatus.allowance,
+        },
+      });
+
+      const duration = Date.now() - startTime;
+      this.logger.log(
+        `✅ Burn wallet setup completed for ${chain.name} in ${duration}ms: ${burnWallet.address} by staff ${staffId}`,
+      );
+
+      // 13. Emit event to trigger wallet initialization in TokenBurnService
+      this.eventEmitter.emit('burn-wallet.configured', {
+        chainId: dto.chainId,
+        walletId: burnWallet.id,
+      });
+
+      return {
+        success: true,
+        message: `Burn wallet configured successfully for ${chain.name}`,
+        chainId: dto.chainId,
+        burnWallet: {
+          id: burnWallet.id,
+          address: burnWallet.address,
+          isMinter: burnWalletStatus.isMinter,
+          allowance: burnWalletStatus.allowance,
+          isActive: burnWallet.isActive,
+        },
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      this.logger.error(
+        `❌ Failed to setup burn wallet for chain ${dto.chainId} after ${duration}ms: ${error instanceof Error ? error.message : String(error)}`,
+      );
+
+      // Audit log for failure
+      await this.auditLogsService.createAuditLog({
+        staffId,
+        action: AuditAction.BURN_WALLET_ADDED,
+        description: `Failed to configure burn wallet: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        resource: AuditResource.PLATFORM_WALLET,
+        resourceId: '',
+        status: AuditStatus.FAILED,
+        ipAddress,
+        userAgent,
+        severity: AuditSeverity.HIGH,
+        metadata: {
+          chainId: dto.chainId,
+          address: dto.burnWalletAddress,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        },
+      });
+
+      throw error;
+    }
   }
 }

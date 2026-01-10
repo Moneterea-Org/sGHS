@@ -16,12 +16,15 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { TokenBurnService } from './token-burn.service';
+import { ChainConfigService } from './chain-config.service';
+import { WalletSetupService } from './wallet-setup.service';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import { CurrentStaffId } from 'src/sucurity-guards/guards/decorators/current-staff.decorator';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
 import { PERMISSIONS } from 'src/permissions/permission-registry';
 import { AddBurnWalletDto } from '../redeem/dto/burn-wallet.dto';
+import { SetupWalletsDto, VerifyWalletsDto } from './dto/wallet-setup.dto';
 import express from 'express';
 
 @ApiTags('Admin - Blockchain Config')
@@ -29,7 +32,25 @@ import express from 'express';
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class BlockchainConfigController {
-  constructor(private readonly tokenBurnService: TokenBurnService) {}
+  constructor(
+    private readonly tokenBurnService: TokenBurnService,
+    private readonly chainConfigService: ChainConfigService,
+    private readonly walletSetupService: WalletSetupService,
+  ) {}
+
+  // Get active chains
+  @Get('active-chains')
+  @Permissions(PERMISSIONS.READ_BURN_WALLETS)
+  @ApiOperation({ summary: 'Get all active chains' })
+  @ApiResponse({ status: 200, description: 'Active chains retrieved' })
+  getActiveChains() {
+    const chains = this.chainConfigService.getActiveChains();
+    return chains.map((chain) => ({
+      chainId: chain.chainId,
+      chainName: chain.name,
+      isTestnet: chain.isTestnet,
+    }));
+  }
 
   // Get all burn wallets
   @Get('burn-wallets')
@@ -112,5 +133,83 @@ export class BlockchainConfigController {
   })
   async getBurnWalletBalance(@Param('walletId') walletId: string) {
     return this.tokenBurnService.getBurnWalletBalanceById(walletId);
+  }
+
+  // Reinitialize burn wallet (useful if env var was added after server start)
+  @Post('burn-wallets/:walletId/reinitialize')
+  @Permissions(PERMISSIONS.ADD_BURN_WALLETS)
+  @ApiOperation({
+    summary: 'Reinitialize burn wallet',
+    description:
+      'Manually trigger initialization of a burn wallet. Useful if the private key environment variable was added after server startup.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Burn wallet reinitialized successfully',
+  })
+  @ApiParam({
+    name: 'walletId',
+    description: 'ID of the burn wallet to reinitialize',
+  })
+  async reinitializeBurnWallet(@Param('walletId') walletId: string) {
+    return this.tokenBurnService.reinitializeBurnWallet(walletId);
+  }
+
+  @Get('wallets/status')
+  @Permissions(PERMISSIONS.READ_BURN_WALLETS)
+  @ApiOperation({ summary: 'Get wallet status for all chains' })
+  @ApiResponse({
+    status: 200,
+    description: 'Wallet status for all chains retrieved',
+  })
+  async getAllChainsWalletStatus() {
+    return this.walletSetupService.getAllChainsWalletStatus();
+  }
+
+  @Get('wallets/status/:chainId')
+  @Permissions(PERMISSIONS.READ_BURN_WALLETS)
+  @ApiOperation({ summary: 'Get wallet status for a specific chain' })
+  @ApiResponse({
+    status: 200,
+    description: 'Wallet status for chain retrieved',
+  })
+  @ApiParam({
+    name: 'chainId',
+    description: 'Chain ID to get wallet status for',
+  })
+  async getChainWalletStatus(@Param('chainId') chainId: string) {
+    return this.walletSetupService.getChainWalletStatus(chainId);
+  }
+
+  @Post('wallets/setup')
+  @Permissions(PERMISSIONS.BLOCKCHAIN_SETTINGS_UPDATE)
+  @ApiOperation({ summary: 'Setup mint and burn wallets for a chain' })
+  @ApiResponse({
+    status: 200,
+    description: 'Wallets configured successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid data or configuration error',
+  })
+  @ApiBody({ type: SetupWalletsDto })
+  async setupWallets(@Body() dto: SetupWalletsDto) {
+    return this.walletSetupService.setupWallets(dto);
+  }
+
+  @Post('wallets/verify')
+  @Permissions(PERMISSIONS.READ_BURN_WALLETS)
+  @ApiOperation({ summary: 'Verify wallet configuration for a chain' })
+  @ApiResponse({
+    status: 200,
+    description: 'Wallet configuration verified',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid data or verification failed',
+  })
+  @ApiBody({ type: VerifyWalletsDto })
+  async verifyWallets(@Body() dto: VerifyWalletsDto) {
+    return this.walletSetupService.verifyWallets(dto);
   }
 }

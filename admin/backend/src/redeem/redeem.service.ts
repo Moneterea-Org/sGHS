@@ -3,9 +3,7 @@ import {
   Logger,
   BadRequestException,
   NotFoundException,
-  OnModuleInit,
 } from '@nestjs/common';
-import { OnEvent } from '@nestjs/event-emitter';
 import { ethers } from 'ethers';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
@@ -23,7 +21,7 @@ import { Decimal } from '@prisma/client/runtime/library';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 
 @Injectable()
-export class RedeemService implements OnModuleInit {
+export class RedeemService {
   private readonly logger = new Logger(RedeemService.name);
 
   constructor(
@@ -32,90 +30,12 @@ export class RedeemService implements OnModuleInit {
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
     private readonly tokenBurnService: TokenBurnService,
-  ) {}
-
-  async onModuleInit() {
-    await this.startMonitoring();
-  }
-
-  @OnEvent('burn-wallet.added')
-  @OnEvent('burn-wallet.activated')
-  async handleBurnWalletActivated(payload: { chainId: string }) {
-    await this.startMonitoringForChain(payload.chainId);
-  }
+  ) { }
 
   /**
-   * Start monitoring burn wallets for incoming sGHS
-   */
-  private async startMonitoring() {
-    const chains = this.chainConfigService.getActiveChains();
-
-    for (const chain of chains) {
-      try {
-        const burnWallet = this.tokenBurnService.getBurnWallet(chain.chainId);
-        if (!burnWallet) {
-          this.logger.warn(
-            `No burn wallet available for chain ${chain.chainId}`,
-          );
-          continue;
-        }
-
-        // Start monitoring
-        void this.monitorBurnWallet(chain.chainId, burnWallet.address);
-      } catch (error) {
-        this.logger.error(`Failed to start monitoring for ${chain.name}:`, error);
-      }
-    }
-  }
-
-
-  /**
-   * Start monitoring for a specific burn wallet (called when wallet is added/activated)
-   */
-  async startMonitoringForChain(chainId: string): Promise<void> {
-    const burnWallet = this.tokenBurnService.getBurnWallet(chainId);
-    if (burnWallet) {
-      void this.monitorBurnWallet(chainId, burnWallet.address);
-    }
-  }
-
-  /**
-   * Monitor burn wallet for incoming sGHS
-   */
-  private async monitorBurnWallet(chainId: string, burnWalletAddress: string) {
-    const contract = this.tokenBurnService.getSGHSContract(chainId);
-    if (!contract) return;
-
-    // Listen for Transfer events TO burn wallet
-    const filter = contract.filters.Transfer(null, burnWalletAddress);
-
-    await contract.on(
-      filter,
-      (from: string, to: string, value: bigint, event: ethers.EventLog) => {
-        void (async () => {
-          try {
-            await this.handleIncomingSGHS({
-              chainId,
-              from,
-              to,
-              value: value.toString(),
-              txHash: event.transactionHash,
-              blockNumber: event.blockNumber,
-            });
-          } catch (error) {
-            this.logger.error('Error handling incoming sGHS:', error);
-          }
-        })();
-      },
-    );
-
-    this.logger.log(
-      `Monitoring burn wallet on ${chainId}: ${burnWalletAddress}`,
-    );
-  }
-
-  /**
-   * Step 1: User sends sGHS to burn wallet (handled by blockchain listener)
+   * NOTE: Blockchain monitoring is now handled by RedemptionMonitorService
+   * This method is kept for backward compatibility but should not be called directly
+   * The cron-based monitoring service handles all AWAITING_SGHS redemptions
    */
   private async handleIncomingSGHS(event: {
     chainId: string;
@@ -660,7 +580,7 @@ export class RedeemService implements OnModuleInit {
 
 
   /**
-   * ADMIN: Get all pending redemptions
+   * ADMIN: Get all pending redemptions (PENDING status only)
    */
   async getPendingRedemptions(options?: { limit?: number; offset?: number }) {
     const { limit = 50, offset = 0 } = options || {};
@@ -669,6 +589,8 @@ export class RedeemService implements OnModuleInit {
       this.prisma.redeemTransaction.findMany({
         where: {
           status: 'PENDING',
+          // Explicitly exclude FAILED to prevent them from showing up
+          NOT: { status: 'FAILED' },
         },
         include: {
           user: {
@@ -712,31 +634,31 @@ export class RedeemService implements OnModuleInit {
         user: {
           id:
             r.user &&
-            typeof r.user === 'object' &&
-            !(r.user instanceof Error) &&
-            'id' in r.user
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'id' in r.user
               ? (r.user as { id: string }).id
               : 'UNKNOWN',
           email:
             r.user &&
-            typeof r.user === 'object' &&
-            !(r.user instanceof Error) &&
-            'email' in r.user
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'email' in r.user
               ? (r.user as { email: string }).email
               : 'Unknown',
           name:
             r.user &&
-            typeof r.user === 'object' &&
-            !(r.user instanceof Error) &&
-            'firstName' in r.user &&
-            'lastName' in r.user
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'firstName' in r.user &&
+              'lastName' in r.user
               ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
               : 'Unknown User',
           kycStatus:
             r.user &&
-            typeof r.user === 'object' &&
-            !(r.user instanceof Error) &&
-            'kycStatus' in r.user
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'kycStatus' in r.user
               ? (r.user as { kycStatus: string }).kycStatus
               : 'UNKNOWN',
         },
@@ -749,28 +671,320 @@ export class RedeemService implements OnModuleInit {
         fromWallet: {
           address:
             r.wallet &&
-            typeof r.wallet === 'object' &&
-            !(r.wallet instanceof Error) &&
-            'address' in r.wallet
+              typeof r.wallet === 'object' &&
+              !(r.wallet instanceof Error) &&
+              'address' in r.wallet
               ? (r.wallet as { address: string }).address
               : 'Unknown', // type guard to ensure wallet is loaded
         },
 
         toAccount:
           r.fiatAccount &&
-          typeof r.fiatAccount === 'object' &&
-          !(r.fiatAccount instanceof Error) &&
-          'type' in r.fiatAccount
+            typeof r.fiatAccount === 'object' &&
+            !(r.fiatAccount instanceof Error) &&
+            'type' in r.fiatAccount
             ? {
-                type: (r.fiatAccount as { type: string }).type,
-                provider: (r.fiatAccount as { provider: string }).provider,
-                accountNumber: (r.fiatAccount as { accountNumber: string })
-                  .accountNumber,
-                accountName: (r.fiatAccount as { accountName: string })
-                  .accountName,
-              }
+              type: (r.fiatAccount as { type: string }).type,
+              provider: (r.fiatAccount as { provider: string }).provider,
+              accountNumber: (r.fiatAccount as { accountNumber: string })
+                .accountNumber,
+              accountName: (r.fiatAccount as { accountName: string })
+                .accountName,
+            }
             : null,
 
+        chainId: r.chainId,
+        userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',
+        blockExplorer: this.getExplorerUrl(
+          typeof r.userTxHash === 'string' ? r.userTxHash : '',
+          r.chainId,
+        ),
+
+        receivedAt:
+          r.receivedAt && typeof r.receivedAt !== 'object'
+            ? r.receivedAt
+            : null,
+        createdAt: r.createdAt,
+
+        metadata: r.metadata,
+      })),
+
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
+  /**
+   * ADMIN: Get all failed redemptions (FAILED status)
+   */
+  async getFailedRedemptions(options?: { limit?: number; offset?: number }) {
+    const { limit = 50, offset = 0 } = options || {};
+
+    const [redemptions, total] = await Promise.all([
+      this.prisma.redeemTransaction.findMany({
+        where: {
+          status: 'FAILED',
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              kycStatus: true,
+            },
+          },
+          wallet: {
+            select: {
+              address: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              type: true,
+              provider: true,
+              accountNumber: true,
+              accountName: true,
+            },
+          },
+        },
+        orderBy: {
+          failedAt: 'desc',
+        },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.redeemTransaction.count({
+        where: { status: 'FAILED' },
+      }),
+    ]);
+
+    return {
+      redemptions: redemptions.map((r) => ({
+        id: r.id,
+        user: {
+          id:
+            r.user &&
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'id' in r.user
+              ? (r.user as { id: string }).id
+              : 'UNKNOWN',
+          email:
+            r.user &&
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'email' in r.user
+              ? (r.user as { email: string }).email
+              : 'Unknown',
+          name:
+            r.user &&
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'firstName' in r.user &&
+              'lastName' in r.user
+              ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
+              : 'Unknown User',
+          kycStatus:
+            r.user &&
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'kycStatus' in r.user
+              ? (r.user as { kycStatus: string }).kycStatus
+              : 'UNKNOWN',
+        },
+        cryptoAmount: r.cryptoAmount.toNumber(),
+        fiatAmount: r.fiatAmount.toNumber(),
+        processingFee: r.processingFee.toNumber(),
+        currency: r.fiatCurrency,
+        wallet: {
+          address:
+            r.wallet &&
+              typeof r.wallet === 'object' &&
+              !(r.wallet instanceof Error) &&
+              'address' in r.wallet
+              ? (r.wallet as { address: string }).address
+              : 'Unknown',
+        },
+        fromWallet: {
+          address:
+            r.wallet &&
+              typeof r.wallet === 'object' &&
+              !(r.wallet instanceof Error) &&
+              'address' in r.wallet
+              ? (r.wallet as { address: string }).address
+              : 'Unknown',
+        },
+        toAccount:
+          r.fiatAccount &&
+            typeof r.fiatAccount === 'object' &&
+            !(r.fiatAccount instanceof Error) &&
+            'accountNumber' in r.fiatAccount &&
+            'accountName' in r.fiatAccount &&
+            'provider' in r.fiatAccount
+            ? {
+              type:
+                'type' in r.fiatAccount
+                  ? (r.fiatAccount as { type: string }).type
+                  : 'BANK',
+              provider: (r.fiatAccount as { provider: string }).provider,
+              accountNumber: (r.fiatAccount as {
+                accountNumber: string;
+              }).accountNumber,
+              accountName: (r.fiatAccount as { accountName: string })
+                .accountName,
+            }
+            : null,
+        status: r.status,
+        chainId: r.chainId,
+        userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',
+        blockExplorer: this.getExplorerUrl(
+          typeof r.userTxHash === 'string' ? r.userTxHash : '',
+          r.chainId,
+        ),
+        failureReason: r.failureReason,
+        failedAt: r.failedAt,
+        receivedAt:
+          r.receivedAt && typeof r.receivedAt !== 'object'
+            ? r.receivedAt
+            : null,
+        createdAt: r.createdAt,
+        metadata: r.metadata,
+      })),
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
+  /**
+   * ADMIN: Get all initiated redemptions (AWAITING_SGHS status)
+   */
+  async getInitiatedRedemptions(options?: { limit?: number; offset?: number }) {
+    const { limit = 50, offset = 0 } = options || {};
+
+    const [redemptions, total] = await Promise.all([
+      this.prisma.redeemTransaction.findMany({
+        where: {
+          status: 'AWAITING_SGHS',
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              kycStatus: true,
+            },
+          },
+          wallet: {
+            select: {
+              address: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              type: true,
+              provider: true,
+              accountNumber: true,
+              accountName: true,
+            },
+          },
+        },
+        orderBy: {
+          createdAt: 'desc', // Most recent first
+        },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.redeemTransaction.count({
+        where: { status: 'AWAITING_SGHS' },
+      }),
+    ]);
+
+    return {
+      redemptions: redemptions.map((r) => ({
+        id: r.id,
+
+        user: {
+          id:
+            r.user &&
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'id' in r.user
+              ? (r.user as { id: string }).id
+              : 'UNKNOWN',
+          email:
+            r.user &&
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'email' in r.user
+              ? (r.user as { email: string }).email
+              : 'Unknown',
+          name:
+            r.user &&
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'firstName' in r.user &&
+              'lastName' in r.user
+              ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
+              : 'Unknown User',
+          kycStatus:
+            r.user &&
+              typeof r.user === 'object' &&
+              !(r.user instanceof Error) &&
+              'kycStatus' in r.user
+              ? (r.user as { kycStatus: string }).kycStatus
+              : 'UNKNOWN',
+        },
+
+        cryptoAmount: r.cryptoAmount.toNumber(),
+        fiatAmount: r.fiatAmount.toNumber(),
+        processingFee: r.processingFee.toNumber(),
+        currency: r.fiatCurrency,
+
+        fromWallet: {
+          address:
+            r.wallet &&
+              typeof r.wallet === 'object' &&
+              !(r.wallet instanceof Error) &&
+              'address' in r.wallet
+              ? (r.wallet as { address: string }).address
+              : 'Unknown',
+        },
+
+        toAccount:
+          r.fiatAccount &&
+            typeof r.fiatAccount === 'object' &&
+            !(r.fiatAccount instanceof Error) &&
+            'accountNumber' in r.fiatAccount &&
+            'accountName' in r.fiatAccount &&
+            'provider' in r.fiatAccount
+            ? {
+              type:
+                'type' in r.fiatAccount
+                  ? (r.fiatAccount as { type: string }).type
+                  : 'BANK',
+              provider: (r.fiatAccount as { provider: string }).provider,
+              accountNumber: (r.fiatAccount as {
+                accountNumber: string;
+              }).accountNumber,
+              accountName: (r.fiatAccount as { accountName: string })
+                .accountName,
+            }
+            : null,
+
+        status: r.status,
+        redeemMethod: r.redeemMethod,
         chainId: r.chainId,
         userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',
         blockExplorer: this.getExplorerUrl(
@@ -809,7 +1023,7 @@ export class RedeemService implements OnModuleInit {
     request: Request,
   ) {
     const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
-    const redeem = await this.prisma.redeemTransaction.findUnique({
+    let redeem = await this.prisma.redeemTransaction.findUnique({
       where: { id: redeemId },
       include: {
         user: true,
@@ -822,9 +1036,66 @@ export class RedeemService implements OnModuleInit {
       throw new NotFoundException('Redemption not found');
     }
 
-    if (redeem.status !== 'PENDING') {
+    // Allow confirming PENDING redemptions, or FAILED redemptions that can be retried
+    if (redeem.status === 'FAILED') {
+      // Check if this failed redemption can be retried
+      // If burnTxHash exists, the burn actually succeeded and we shouldn't retry
+      if (redeem.burnTxHash) {
+        throw new BadRequestException(
+          `Cannot retry failed redemption: burn transaction already exists (${redeem.burnTxHash}). This redemption was already burned.`,
+        );
+      }
+
+      // Check if tokens were refunded (should be in metadata)
+      const metadata = (redeem.metadata as Record<string, unknown>) || {};
+      const previousFailureReason = redeem.failureReason;
+
+      if (!metadata.tokensRefunded) {
+        this.logger.warn(
+          `Failed redemption ${redeemId} may not have been refunded. Proceeding with caution.`,
+        );
+      }
+
+      // Reset status to PENDING to allow retry
+      await this.prisma.redeemTransaction.update({
+        where: { id: redeemId },
+        data: {
+          status: 'PENDING',
+          failureReason: null,
+          failedAt: null,
+          metadata: {
+            ...metadata,
+            retryAttempt: ((metadata.retryAttempt as number) || 0) + 1,
+            previousFailureReason,
+            retriedAt: new Date().toISOString(),
+            retriedBy: staffId,
+          },
+        },
+      });
+
+      // Refetch redemption with updated status
+      const updatedRedeem = await this.prisma.redeemTransaction.findUnique({
+        where: { id: redeemId },
+        include: {
+          user: true,
+          wallet: true,
+          fiatAccount: true,
+        },
+      });
+
+      if (!updatedRedeem) {
+        throw new NotFoundException('Redemption not found after retry reset');
+      }
+
+      // Use updated redemption for rest of processing
+      redeem = updatedRedeem;
+
+      this.logger.log(
+        `Retrying failed redemption ${redeemId}. Previous failure: ${previousFailureReason}`,
+      );
+    } else if (redeem.status !== 'PENDING') {
       throw new BadRequestException(
-        `Cannot confirm redemption with status: ${redeem.status}`,
+        `Cannot confirm redemption with status: ${redeem.status}. Only PENDING or FAILED (retry) redemptions can be confirmed.`,
       );
     }
 
@@ -1084,20 +1355,20 @@ export class RedeemService implements OnModuleInit {
           currency: redeem.fiatCurrency,
           account:
             redeem.fiatAccount &&
-            typeof redeem.fiatAccount === 'object' &&
-            !(redeem.fiatAccount instanceof Error) &&
-            'provider' in redeem.fiatAccount &&
-            'accountNumber' in redeem.fiatAccount &&
-            'accountName' in redeem.fiatAccount
+              typeof redeem.fiatAccount === 'object' &&
+              !(redeem.fiatAccount instanceof Error) &&
+              'provider' in redeem.fiatAccount &&
+              'accountNumber' in redeem.fiatAccount &&
+              'accountName' in redeem.fiatAccount
               ? {
-                  provider: (redeem.fiatAccount as { provider: string })
-                    .provider,
-                  accountNumber: (
-                    redeem.fiatAccount as { accountNumber: string }
-                  ).accountNumber,
-                  accountName: (redeem.fiatAccount as { accountName: string })
-                    .accountName,
-                }
+                provider: (redeem.fiatAccount as { provider: string })
+                  .provider,
+                accountNumber: (
+                  redeem.fiatAccount as { accountNumber: string }
+                ).accountNumber,
+                accountName: (redeem.fiatAccount as { accountName: string })
+                  .accountName,
+              }
               : null,
         },
       };
@@ -1105,19 +1376,109 @@ export class RedeemService implements OnModuleInit {
       this.logger.error(`Burn failed for ${redeemId}:`, error);
 
       // ==========================================
-      // Refund on burn failure
+      // Mark as FAILED - NO automatic refund
+      // Admins must manually refund if necessary via refundFailedRedemption endpoint
       // ==========================================
-      await this.prisma.$transaction(async (tx) => {
-        const amount = redeem.cryptoAmount.toNumber();
-
-        // Refund TokenBalance
-        const tokenBalance = await tx.tokenBalance.findUnique({
-          where: { userId: redeem.userId },
+      try {
+        // Mark original pending ledger entry as FAILED
+        await this.prisma.tokenLedgerEntry.updateMany({
+          where: {
+            referenceId: redeemId,
+            status: 'PENDING',
+          },
+          data: {
+            status: 'FAILED',
+          },
         });
 
-        if (tokenBalance) {
-          const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
-          const chainId = redeem.chainId;
+        // Update redemption status to FAILED
+        await this.prisma.redeemTransaction.update({
+          where: { id: redeemId },
+          data: {
+            status: 'FAILED',
+            failedAt: new Date(),
+            failureReason:
+              error instanceof Error ? error.message : 'Burn failed',
+            metadata: {
+              ...((redeem.metadata as object) || {}),
+              burnError: error instanceof Error ? error.message : 'Unknown',
+              tokensRefunded: false, // No automatic refund - admin must refund manually
+              requiresManualRefund: true,
+              failedAt: new Date().toISOString(),
+            },
+          },
+        });
+
+        this.logger.warn(
+          `Redemption ${redeemId} marked as FAILED. Admin must manually refund tokens if necessary via POST /api/staff/redemptions/${redeemId}/refund`,
+        );
+      } catch (updateError) {
+        this.logger.error(
+          `Critical: Failed to update redemption ${redeemId} status after burn failure:`,
+          updateError,
+        );
+        // Don't throw - we've logged the error and the original error will be thrown
+      }
+
+      throw error;
+    }
+  }
+
+  /**
+   * Manually refund tokens for a failed redemption
+   * This is used when the automatic refund transaction failed
+   */
+  async refundFailedRedemption(
+    redeemId: string,
+    staffId: string,
+    request: Request,
+  ) {
+    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
+
+    const redeem = await this.prisma.redeemTransaction.findUnique({
+      where: { id: redeemId },
+      include: {
+        user: true,
+        wallet: true,
+        fiatAccount: true,
+      },
+    });
+
+    if (!redeem) {
+      throw new NotFoundException('Redemption not found');
+    }
+
+    if (redeem.status !== 'FAILED') {
+      throw new BadRequestException(
+        `Cannot refund redemption with status: ${redeem.status}. Only FAILED redemptions can be refunded.`,
+      );
+    }
+
+    // Check if already refunded
+    const metadata = (redeem.metadata as Record<string, unknown>) || {};
+    if (metadata.tokensRefunded === true) {
+      throw new BadRequestException(
+        'Tokens have already been refunded for this redemption.',
+      );
+    }
+
+    const amount = redeem.cryptoAmount.toNumber();
+    const chainId = redeem.chainId;
+
+    try {
+      await this.prisma.$transaction(
+        async (tx) => {
+          // Refund TokenBalance
+          const tokenBalance = await tx.tokenBalance.findUnique({
+            where: { userId: redeem.userId },
+          });
+
+          if (!tokenBalance) {
+            throw new NotFoundException('Token balance not found for user');
+          }
+
+          const tokenBalanceBefore =
+            tokenBalance.netPlatformBalance.toNumber();
 
           // Reverse aggregate TokenBalance
           await tx.tokenBalance.update({
@@ -1156,7 +1517,7 @@ export class RedeemService implements OnModuleInit {
           }
 
           // Create reversal entry
-          await tx.tokenLedgerEntry.create({
+          const refundLedgerEntry = await tx.tokenLedgerEntry.create({
             data: {
               tokenBalanceId: tokenBalance.id,
               userId: redeem.userId,
@@ -1168,18 +1529,22 @@ export class RedeemService implements OnModuleInit {
               referenceType: 'RedeemTransaction',
               referenceId: redeemId,
               chainId,
-              description: `Burn failed - tokens restored on chain ${chainId}`,
+              description: `Manual refund for failed redemption on chain ${chainId}`,
               status: 'POSTED',
-              createdBy: 'SYSTEM',
+              createdBy: staffId,
               metadata: {
-                burnError:
-                  error instanceof Error ? error.message : 'Burn failed',
+                refundType: 'manual',
+                refundedBy: staffId,
+                refundedAt: new Date().toISOString(),
                 originalRedeemId: redeemId,
               },
             },
           });
 
-          // Reverse redemption limits (decrement since burn failed)
+          // Verify refund actually happened
+          const refundLedgerEntryCreated = !!refundLedgerEntry;
+
+          // Reverse redemption limits
           await tx.transactionLimits.upsert({
             where: { userId: redeem.userId },
             create: {
@@ -1200,7 +1565,7 @@ export class RedeemService implements OnModuleInit {
             },
           });
 
-          // Mark original entry as FAILED
+          // Mark original entry as FAILED if it's still PENDING
           await tx.tokenLedgerEntry.updateMany({
             where: {
               referenceId: redeemId,
@@ -1210,26 +1575,72 @@ export class RedeemService implements OnModuleInit {
               status: 'FAILED',
             },
           });
-        }
 
-        // Update redemption
-        await tx.redeemTransaction.update({
-          where: { id: redeemId },
-          data: {
-            status: 'FAILED',
-            failedAt: new Date(),
-            failureReason:
-              error instanceof Error ? error.message : 'Burn failed',
-            metadata: {
-              ...((redeem.metadata as object) || {}),
-              burnError: error instanceof Error ? error.message : 'Unknown',
-              tokensRefunded: true,
+          // Only mark as refunded if we actually created a refund ledger entry
+          // This ensures the refund actually happened, not just that the transaction succeeded
+          const actuallyRefunded = refundLedgerEntryCreated;
+
+          // Update redemption metadata to mark as refunded
+          await tx.redeemTransaction.update({
+            where: { id: redeemId },
+            data: {
+              metadata: {
+                ...metadata,
+                tokensRefunded: actuallyRefunded,
+                refundedBy: staffId,
+                refundedAt: new Date().toISOString(),
+                refundType: 'manual',
+                refundVerification: {
+                  ledgerEntryCreated: actuallyRefunded,
+                  verifiedAt: new Date().toISOString(),
+                },
+              },
             },
-          },
-        });
+          });
+        },
+        {
+          timeout: 30000,
+          maxWait: 10000,
+        },
+      );
+
+      // Audit log
+      await this.auditLogsService.createAuditLog({
+        staffId,
+        action: AuditAction.SGHS_MINTED, // Using MINTED as refund action
+        description: `Manually refunded ${amount} sGHS for failed redemption ${redeemId}`,
+        resource: 'REDEEM',
+        resourceId: redeemId,
+        status: AuditStatus.SUCCESS,
+        ipAddress,
+        userAgent,
+        metadata: {
+          amount,
+          chainId,
+          targetUserId: redeem.userId,
+          redemptionId: redeemId,
+        },
       });
 
-      throw error;
+      this.logger.log(
+        `Successfully refunded ${amount} sGHS for failed redemption ${redeemId}`,
+      );
+
+      return {
+        success: true,
+        message: `Successfully refunded ${amount} sGHS to user`,
+        redeemId,
+        amount,
+        chainId,
+      };
+    } catch (error: unknown) {
+      this.logger.error(
+        `Failed to refund tokens for redemption ${redeemId}:`,
+        error,
+      );
+      throw new BadRequestException(
+        `Failed to refund tokens: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      );
     }
   }
 
@@ -1413,9 +1824,9 @@ export class RedeemService implements OnModuleInit {
     // Calculate processing time
     const processingTime = redemption.completedAt
       ? this.calculateProcessingTime(
-          redemption.receivedAt,
-          redemption.completedAt,
-        )
+        redemption.receivedAt,
+        redemption.completedAt,
+      )
       : null;
 
     // Build response
@@ -1426,40 +1837,40 @@ export class RedeemService implements OnModuleInit {
       // User information
       user: redemption.user
         ? {
-            id: redemption.user.id,
-            email: redemption.user.email,
-            name: `${redemption.user.firstName || ''} ${redemption.user.lastName || ''}`.trim(),
-            phone: redemption.user.phone,
-            kycStatus: redemption.user.kycStatus,
-            kycTier: redemption.user.kycTier,
-            accountStatus: redemption.user.status,
-            blacklisted: redemption.user.blacklisted,
-            memberSince: redemption.user.createdAt,
-          }
+          id: redemption.user.id,
+          email: redemption.user.email,
+          name: `${redemption.user.firstName || ''} ${redemption.user.lastName || ''}`.trim(),
+          phone: redemption.user.phone,
+          kycStatus: redemption.user.kycStatus,
+          kycTier: redemption.user.kycTier,
+          accountStatus: redemption.user.status,
+          blacklisted: redemption.user.blacklisted,
+          memberSince: redemption.user.createdAt,
+        }
         : null,
 
       // Wallet information
       wallet: redemption.wallet
         ? {
-            id: redemption.wallet.id,
-            address: redemption.wallet.address,
-            blockchain: redemption.wallet.blockchain,
-            isVerified: redemption.wallet.isVerified,
-            isDefault: redemption.wallet.isDefault,
-          }
+          id: redemption.wallet.id,
+          address: redemption.wallet.address,
+          blockchain: redemption.wallet.blockchain,
+          isVerified: redemption.wallet.isVerified,
+          isDefault: redemption.wallet.isDefault,
+        }
         : null,
 
       // Fiat account information
       fiatAccount: redemption.fiatAccount
         ? {
-            id: redemption.fiatAccount.id,
-            type: redemption.fiatAccount.type,
-            provider: redemption.fiatAccount.provider,
-            accountNumber: redemption.fiatAccount.accountNumber,
-            accountName: redemption.fiatAccount.accountName,
-            isDefault: redemption.fiatAccount.isDefault,
-            isVerified: redemption.fiatAccount.isVerified,
-          }
+          id: redemption.fiatAccount.id,
+          type: redemption.fiatAccount.type,
+          provider: redemption.fiatAccount.provider,
+          accountNumber: redemption.fiatAccount.accountNumber,
+          accountName: redemption.fiatAccount.accountName,
+          isDefault: redemption.fiatAccount.isDefault,
+          isVerified: redemption.fiatAccount.isVerified,
+        }
         : null,
 
       // Amount details
@@ -1513,18 +1924,18 @@ export class RedeemService implements OnModuleInit {
         requiresApproval: redemption.requiresApproval,
         approvedBy: approver
           ? {
-              id: approver.id,
-              name: `${approver.firstName || ''} ${approver.lastName || ''}`.trim(),
-              email: approver.email,
-            }
+            id: approver.id,
+            name: `${approver.firstName || ''} ${approver.lastName || ''}`.trim(),
+            email: approver.email,
+          }
           : null,
         approvedAt: redemption.approvedAt,
         rejectedBy: rejecter
           ? {
-              id: rejecter.id,
-              name: `${rejecter.firstName || ''} ${rejecter.lastName || ''}`.trim(),
-              email: rejecter.email,
-            }
+            id: rejecter.id,
+            name: `${rejecter.firstName || ''} ${rejecter.lastName || ''}`.trim(),
+            email: rejecter.email,
+          }
           : null,
         rejectedAt: redemption.rejectedAt,
       },

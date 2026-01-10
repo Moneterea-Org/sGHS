@@ -94,9 +94,9 @@ export function DepositFormWrapperClient({
         label: data.label,
         description: data.description,
       };
-      
+
       console.log("Submitting fiat account:", payload);
-      
+
       const response = await api.post("/fiat-accounts", payload);
       return response.data;
     },
@@ -121,13 +121,13 @@ export function DepositFormWrapperClient({
   };
 
   const handleDepositSubmit = async (formData: DepositFormData) => {
-    console.log("handleDepositSubmit called with:", formData);  
+    console.log("handleDepositSubmit called with:", formData);
     // Check if user has mobile money fiat accounts
     // const mobileMoneyFiatAccounts = fiatAccounts.filter((acc) => acc.type === "MOBILE_MONEY" && acc.isActive);
     const mobileMoneyFiatAccounts = fiatAccounts.filter((acc) => acc.type === "MOMO");
 
     console.log("mobileMoneyFiatAccounts:", mobileMoneyFiatAccounts);
-    
+
     if (mobileMoneyFiatAccounts.length === 0) {
       toast.error("No mobile money accounts available", {
         description: "Please add a mobile money account before making a deposit.",
@@ -296,7 +296,7 @@ export function DepositFormWrapperClient({
             No Mobile Money Account
           </CardTitle>
           <CardDescription className="text-sm mt-1.5 text-muted-foreground max-w-md mx-auto">
-            You need to add a mobile money account before you can make deposits. 
+            You need to add a mobile money account before you can make deposits.
             This account will be used to send funds to the platform.
           </CardDescription>
         </CardHeader>
@@ -310,7 +310,7 @@ export function DepositFormWrapperClient({
                 <div className="flex-1 space-y-1">
                   <h4 className="font-semibold text-sm">Why add a mobile money account?</h4>
                   <p className="text-xs text-muted-foreground">
-                    Your mobile money account is required to send funds to the platform&apos;s 
+                    Your mobile money account is required to send funds to the platform&apos;s
                     mobile money account when making deposits. This ensures secure and verified transactions.
                   </p>
                 </div>

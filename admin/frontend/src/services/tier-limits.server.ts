@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { TierLevel, TierDetails } from "@/types/tier-limits";
+import { CACHE_CONFIG } from "@/lib/cache-config";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
@@ -26,7 +27,7 @@ export const tierLimitsServerService = {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
-      cache: "no-store", // Always fetch fresh data
+      next: CACHE_CONFIG.SETTINGS, // Cache for 5 minutes
     });
 
     if (!response.ok) {
@@ -57,7 +58,7 @@ export const tierLimitsServerService = {
           "Content-Type": "application/json",
           Cookie: cookieHeader,
         },
-        cache: "no-store",
+        next: CACHE_CONFIG.SETTINGS, // Cache for 5 minutes
       }),
       fetch(`${API_BASE_URL}/limits/tiers/TIER_2`, {
         method: "GET",
@@ -65,7 +66,7 @@ export const tierLimitsServerService = {
           "Content-Type": "application/json",
           Cookie: cookieHeader,
         },
-        cache: "no-store",
+        next: CACHE_CONFIG.SETTINGS, // Cache for 5 minutes
       }),
       fetch(`${API_BASE_URL}/limits/tiers/TIER_3`, {
         method: "GET",
@@ -73,7 +74,7 @@ export const tierLimitsServerService = {
           "Content-Type": "application/json",
           Cookie: cookieHeader,
         },
-        cache: "no-store",
+        next: CACHE_CONFIG.SETTINGS, // Cache for 5 minutes
       }),
     ]);
 

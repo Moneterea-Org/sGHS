@@ -124,4 +124,46 @@ export class RedeemController {
   async getPendingRedemptions(@CurrentUserId() userId: string) {
     return this.redeemService.getUserRedemptions(userId, 'PENDING');
   }
+
+  @Post('redemptions/:redemptionId/verify-transaction')
+  @UseGuards(SessionAuthGuard)
+  @ApiOperation({
+    summary: 'Verify transaction hash for redemption',
+    description:
+      'Manually verify that user has sent sGHS to burn wallet by providing transaction hash',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Transaction verification result',
+  })
+  @ApiResponse({ status: 404, description: 'Redemption not found' })
+  @ApiResponse({
+    status: 403,
+    description: 'Redemption does not belong to user',
+  })
+  @ApiParam({ name: 'redemptionId', description: 'Redemption ID' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['txHash'],
+      properties: {
+        txHash: {
+          type: 'string',
+          example: '0xabc123...',
+          description: 'Transaction hash to verify',
+        },
+      },
+    },
+  })
+  async verifyRedemptionTransaction(
+    @CurrentUserId() userId: string,
+    @Param('redemptionId') redemptionId: string,
+    @Body() body: { txHash: string },
+  ) {
+    return this.redeemService.verifyRedemptionTransaction(
+      userId,
+      redemptionId,
+      body.txHash,
+    );
+  }
 }

@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SecuritySettings, SecurityPolicy } from "@/types/settings/security";
+import { CACHE_CONFIG } from "@/lib/cache-config";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
@@ -27,7 +28,7 @@ export const securitySettingsServerService = {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
-      cache: "no-store",
+      next: CACHE_CONFIG.SETTINGS, // Cache for 5 minutes
     });
 
     if (!response.ok) {
@@ -71,7 +72,7 @@ export const securitySettingsServerService = {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
-      cache: "no-store",
+      next: CACHE_CONFIG.SETTINGS, // Cache for 5 minutes
     });
 
     if (!response.ok) {

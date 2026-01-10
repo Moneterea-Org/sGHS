@@ -1,4 +1,4 @@
-export type RedemptionStatus = "PENDING" | "COMPLETED" | "FAILED" | "CANCELLED";
+export type RedemptionStatus = "PENDING" | "COMPLETED" | "FAILED" | "CANCELLED" | "AWAITING_SGHS";
 
 export type RedeemMethod = "BANK_TRANSFER" | "MOBILE_MONEY";
 
@@ -39,7 +39,8 @@ export interface PendingRedemption {
   description: string;
   createdAt: string;
   user: RedemptionUser;
-  wallet: RedemptionWallet;
+  wallet?: RedemptionWallet; // Optional for backward compatibility
+  fromWallet?: RedemptionWallet; // Backend returns this field
   fiatAccount: RedemptionFiatAccount;
 }
 
@@ -74,5 +75,20 @@ export interface ConfirmRedemptionResponse {
       accountName: string;
     };
   };
+}
+
+export interface CheckTransactionResponse {
+  found: boolean;
+  matches?: boolean;
+  txHash?: string;
+  blockNumber?: number;
+  details?: {
+    from: string;
+    to: string;
+    amount: number;
+    expectedAmount: number;
+    amountDiff: number;
+  };
+  error?: string;
 }
 

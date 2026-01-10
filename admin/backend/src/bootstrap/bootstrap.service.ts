@@ -103,7 +103,9 @@ export class BootstrapService {
 
     // Seed permissions OUTSIDE transaction first (faster and no atomicity needed)
     await this.seedPermissions();
-    await this.initializeBlockchainSettings();
+    // Skip initializeBlockchainSettings during bootstrap - it requires a staff member to exist
+    // It will be created lazily by BlockchainSettingsService when first accessed
+    // await this.initializeBlockchainSettings();
     await this.initializeKycTierLimits();
 
     // Use transaction for the critical operations only
@@ -520,36 +522,63 @@ export class BootstrapService {
    * Get initialization status with details
    */
   async getInitializationStatus() {
-    const staffCount = await this.prisma.staff.count();
-    const rolesCount = await this.prisma.role.count();
-    const permissionsCount = await this.prisma.permission.count();
+    try {
+      const staffCount = await this.prisma.staff.count();
+      const rolesCount = await this.prisma.role.count();
+      const permissionsCount = await this.prisma.permission.count();
 
-    const superAdminRole = await this.prisma.role.findFirst({
-      where: { name: 'Super Administrator', type: 'System' },
-      include: { _count: { select: { permissions: true, staff: true } } },
-    });
+      const superAdminRole = await this.prisma.role.findFirst({
+        where: { name: 'Super Administrator', type: 'System' },
+        include: { _count: { select: { permissions: true, staff: true } } },
+      });
 
-    const isInitialized = await this.isSystemInitialized();
+      const isInitialized = await this.isSystemInitialized();
 
-    return {
-      initialized: isInitialized,
-      stats: {
-        staff: staffCount,
-        roles: rolesCount,
-        permissions: permissionsCount,
-        superAdminRole: superAdminRole
-          ? {
-              id: superAdminRole.id,
-              name: superAdminRole.name,
-              permissionsCount: superAdminRole._count.permissions,
-              staffCount: superAdminRole._count.staff,
-            }
-          : null,
-      },
-      message: isInitialized
-        ? 'System is initialized and ready'
-        : 'System needs initialization - call POST /bootstrap/start-system with SUPER_PASSWORD',
-    };
+      return {
+        initialized: isInitialized,
+        stats: {
+          staff: staffCount,
+          roles: rolesCount,
+          permissions: permissionsCount,
+          superAdminRole: superAdminRole
+            ? {
+                id: superAdminRole.id,
+                name: superAdminRole.name,
+                permissionsCount: superAdminRole._count.permissions,
+                staffCount: superAdminRole._count.staff,
+              }
+            : null,
+        },
+        message: isInitialized
+          ? 'System is initialized and ready'
+          : 'System needs initialization - call POST /bootstrap/start-system with SUPER_PASSWORD',
+      };
+    } catch (error: unknown) {
+      // Handle case where tables don't exist yet (migrations not run)
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        (error.code === 'P2021' ||
+          (typeof error === 'object' &&
+            'message' in error &&
+            typeof error.message === 'string' &&
+            error.message.includes('does not exist')))
+      ) {
+        return {
+          initialized: false,
+          stats: {
+            staff: 0,
+            roles: 0,
+            permissions: 0,
+            superAdminRole: null,
+          },
+          message:
+            'Database tables do not exist. Please run database migrations: npx prisma migrate deploy',
+        };
+      }
+      throw error;
+    }
   }
 
   /**

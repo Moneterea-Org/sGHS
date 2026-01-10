@@ -10,7 +10,6 @@ import { UsersService } from 'src/users/user.service';
 import { MFAService } from 'src/mfaservice/mfaservice.service';
 import { SessionStrategy } from 'src/sucurity-guards/strategies/session-strategy';
 import { DocumentsService } from 'src/documents/documents.service';
-import { LimitsModule } from 'src/limits/limits.module';
 
 @Module({
   imports: [
@@ -26,7 +25,6 @@ import { LimitsModule } from 'src/limits/limits.module';
       }),
     }),
     MailModule,
-    LimitsModule,
   ],
   controllers: [AuthController],
   providers: [

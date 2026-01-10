@@ -8,7 +8,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
 export class PaymentAccountsService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * [ADMIN] Get all payment accounts with optional filters
@@ -121,16 +121,6 @@ export class PaymentAccountsService {
     return this.prisma.paymentAccount.update({
       where: { id },
       data,
-    });
-  }
-
-  /**
-   * Get supported banks
-   */
-  getSupportedBanks() {
-    return this.prisma.supportedBank.findMany({
-      select: { name: true, value: true },
-      orderBy: { name: 'asc' },
     });
   }
 

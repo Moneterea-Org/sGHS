@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { TransactionController } from './token-transactions.controller';
 import { TokenTransactionService } from './token-transactions.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
+import { TokenConfigService } from 'src/accounts/wallet/config/token-config.service';
 import { WalletModule } from 'src/accounts/wallet/wallet.module';
 import { AuditLogsModule } from 'src/auditlogs/auditlogs.module';
 import { PrismaModule } from 'src/prisma/prisma.module';
@@ -17,6 +18,7 @@ import { MailService } from 'src/mail/mail.service';
   providers: [
     TokenTransactionService,
     AuditLogsService,
+    TokenConfigService,
     tokenMintService,
     FiatAccountService,
     LimitsService,

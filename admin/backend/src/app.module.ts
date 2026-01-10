@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { EventEmitterModule } from '@nestjs/event-emitter';
-import { ScheduleModule } from '@nestjs/schedule';
 import { PrismaModule } from './prisma/prisma.module';
 import { MailModule } from './mail/mail.module';
 import { DocumentsModule } from './documents/documents.module';
@@ -20,10 +18,6 @@ import { KycModule } from './kyc/kyc.module';
 import { LimitsModule } from './limits/limits.module';
 import { RedeemModule } from './redeem/redeem.module';
 import { ClientModule } from './clients/client.module';
-import { AuthPolicyModule } from './auth-policy/auth-policy.module';
-import { EmailSettingsModule } from './email-settings/email-settings.module';
-import { BlockchainSettingsModule } from './blockchain-settings/blockchain-settings.module';
-import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -33,17 +27,9 @@ import { DashboardModule } from './dashboard/dashboard.module';
       envFilePath: '.env',
     }),
 
-    // Event emitter for event-driven architecture
-    EventEmitterModule.forRoot(),
-
-    // Schedule module for cron jobs
-    ScheduleModule.forRoot(),
-
     // Application modules
     PrismaModule,
     MailModule,
-    EmailSettingsModule,
-    BlockchainSettingsModule,
     DocumentsModule,
     AuthModule,
     StaffModule,
@@ -59,8 +45,6 @@ import { DashboardModule } from './dashboard/dashboard.module';
     LimitsModule,
     RedeemModule,
     ClientModule,
-    AuthPolicyModule,
-    DashboardModule,
   ],
   providers: [CleanupService],
 })

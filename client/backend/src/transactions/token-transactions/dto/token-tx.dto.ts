@@ -1,7 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsNotEmpty,
-  IsOptional,
   IsString,
   IsNumberString,
   Matches,
@@ -51,27 +50,17 @@ export class SendSGHSDto {
 }
 
 export class MintSGHSDto {
-  /**
-   * NOTE: fiatAccountId is NOT used in the current implementation.
-   * The system uses FiatBalance (per-user) instead of FiatAccount (per-account).
-   * This field is kept for backward compatibility but may be removed in the future.
-   * 
-   * The mint operation deducts from the user's FiatBalance, which aggregates
-   * all their fiat accounts. If you need to specify a specific account,
-   * this would require additional implementation.
-   */
   @ApiProperty({
-    description: 'Fiat account ID (NOT CURRENTLY USED - kept for backward compatibility). The system uses FiatBalance (per-user) instead.',
+    description: 'Fiat account ID to deduct balance from',
     example: 'clx123456789',
-    required: false,
-    deprecated: true,
+    required: true,
   })
-  @IsOptional()
+  @IsNotEmpty({ message: 'Fiat account ID is required' })
   @IsString({ message: 'Fiat account ID must be a string' })
-  fiatAccountId?: string;
+  fiatAccountId: string;
 
   @ApiProperty({
-    description: 'Wallet ID to receive sGHS tokens. Must be verified and belong to the specified chain.',
+    description: 'Wallet ID to receive sGHS tokens',
     example: 'clw987654321',
     required: true,
   })
@@ -101,17 +90,4 @@ export class MintSGHSDto {
     message: 'Amount must have up to 2 decimal places',
   })
   amount: string;
-
-  @ApiProperty({
-    description: 'Idempotency key to prevent duplicate mints. Must be unique per mint request. Same key returns same result (idempotent).',
-    example: 'mint-1704556800000-550e8400-e29b-41d4-a716-446655440000',
-    required: true,
-    pattern: '^[a-zA-Z0-9_-]{1,100}$',
-  })
-  @IsNotEmpty({ message: 'Idempotency key is required' })
-  @IsString({ message: 'Idempotency key must be a string' })
-  @Matches(/^[a-zA-Z0-9_-]{1,100}$/, {
-    message: 'Idempotency key must be alphanumeric with dashes/underscores, max 100 characters',
-  })
-  idempotencyKey: string;
 }

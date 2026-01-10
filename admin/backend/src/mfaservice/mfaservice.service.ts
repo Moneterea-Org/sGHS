@@ -11,7 +11,7 @@ import {
   NORMAL_STAFF_SECURITY_POLICY,
   SUPER_ADMIN_SECURITY_POLICY,
 } from 'src/auth/policies/sucurity-policies';
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@shared-prisma';
 
 const prisma = new PrismaClient();
 
@@ -63,8 +63,8 @@ export class MFAService {
    * Enable MFA for a staff member
    */
   async enableMFA(staffId: string): Promise<MFASetupResult> {
-    // Generate TOTP secret (32 characters = 160 bits for better compatibility)
-    const secret = authenticator.generateSecret(32);
+    // Generate TOTP secret
+    const secret = authenticator.generateSecret();
 
     // Get staff email for QR code
     const staff = await prisma.staff.findUnique({

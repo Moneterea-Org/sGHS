@@ -12,30 +12,170 @@ import {
   AuditStatus,
 } from 'src/auditlogs/constants/audit-severity';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
-import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
-import { TokenConfigService } from 'src/blockchain-config/token-config.service';
-import { TokenBurnService } from 'src/blockchain-config/token-burn.service';
+import { ChainConfigService } from 'src/wallet/chain-config.service';
+import { TokenConfigService } from 'src/wallet/config/token-config.service';
 import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
 import { Request } from 'express';
-import { Decimal } from '@prisma/client/runtime/library';
+import * as crypto from 'crypto';
+import { AddBurnWalletDto } from './dto/burn-wallet.dto';
+import { Decimal } from '@prisma/client/runtime/binary';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 
 @Injectable()
 export class RedeemService {
   private readonly logger = new Logger(RedeemService.name);
+  private providers: Map<string, ethers.Provider> = new Map();
+  private sghsContracts: Map<string, ethers.Contract> = new Map();
+  private burnWallets: Map<string, ethers.Wallet> = new Map();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogsService: AuditLogsService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
-    private readonly tokenBurnService: TokenBurnService,
-  ) { }
+  ) {
+    void this.initializeBurnWallets();
+  }
 
   /**
-   * NOTE: Blockchain monitoring is now handled by RedemptionMonitorService
-   * This method is kept for backward compatibility but should not be called directly
-   * The cron-based monitoring service handles all AWAITING_SGHS redemptions
+   * Initialize burn wallets and start monitoring
+   */
+  private async initializeBurnWallets() {
+    const chains = this.chainConfigService.getActiveChains();
+
+    for (const chain of chains) {
+      try {
+        const provider = new ethers.JsonRpcProvider(chain.rpcUrl);
+        this.providers.set(chain.chainId, provider);
+
+        // Get platform burn wallet
+        const burnWalletRecord = await this.prisma.burnWallet.findFirst({
+          where: {
+            chainId: chain.chainId,
+            isActive: true,
+          },
+        });
+
+        if (!burnWalletRecord) {
+          this.logger.warn(
+            `No burn wallet configured for chain ${chain.chainId}`,
+          );
+          continue;
+        }
+
+        // Decrypt private key
+        const privateKey = this.decryptPrivateKey(
+          burnWalletRecord.encryptedPrivateKey,
+          burnWalletRecord.keyVersion,
+        );
+        if (!privateKey) {
+          this.logger.error(
+            `Failed to decrypt burn wallet for chain ${chain.chainId}`,
+          );
+          return;
+        }
+
+        // Create wallet instance for burning
+        const wallet = new ethers.Wallet(privateKey, provider);
+        this.burnWallets.set(chain.chainId, wallet);
+
+        // Setup sGHS contract connected to burn wallet
+        const sghsConfig = this.tokenConfigService.getSGHSConfig(chain.chainId);
+        if (sghsConfig?.contractAddress) {
+          const contract = new ethers.Contract(
+            sghsConfig.contractAddress,
+            [
+              'function transfer(address to, uint256 amount) returns (bool)',
+              'function balanceOf(address account) view returns (uint256)',
+              'event Transfer(address indexed from, address indexed to, uint256 value)',
+            ],
+            wallet,
+          );
+          this.sghsContracts.set(chain.chainId, contract);
+        }
+
+        this.logger.log(
+          `Burn wallet initialized: ${chain.name} - ${wallet.address}`,
+        );
+
+        // Start monitoring
+        void this.monitorBurnWallet(chain.chainId, wallet.address);
+      } catch {
+        this.logger.error(`Failed to initialize ${chain.name}:`);
+      }
+    }
+  }
+
+  /**
+   * Get platform burn wallet addresses for users
+   */
+  async getBurnWalletAddresses() {
+    const burnWallets = await this.prisma.burnWallet.findMany({
+      select: {
+        chainId: true,
+        chainName: true,
+        address: true,
+        id: true,
+        isActive: true,
+      },
+      orderBy: {
+        chainName: 'asc',
+      },
+    });
+
+    return burnWallets.map((wallet) => ({
+      walletId: wallet.id,
+      chainId: wallet.chainId,
+      chainName: wallet.chainName,
+      address: wallet.address,
+      isActive: wallet.isActive,
+      qrCode: `ethereum:${wallet.address}`,
+      instructions: [
+        `Send sGHS to this address on ${wallet.chainName}`,
+        'Only send sGHS tokens - no other tokens',
+        'Send from your verified wallet',
+        'We will process your redemption within 1-3 business days',
+      ],
+    }));
+  }
+
+  /**
+   * Monitor burn wallet for incoming sGHS
+   */
+  private async monitorBurnWallet(chainId: string, burnWalletAddress: string) {
+    const contract = this.sghsContracts.get(chainId);
+    if (!contract) return;
+
+    // Listen for Transfer events TO burn wallet
+    const filter = contract.filters.Transfer(null, burnWalletAddress);
+
+    await contract.on(
+      filter,
+      (from: string, to: string, value: bigint, event: ethers.EventLog) => {
+        void (async () => {
+          try {
+            await this.handleIncomingSGHS({
+              chainId,
+              from,
+              to,
+              value: value.toString(),
+              txHash: event.transactionHash,
+              blockNumber: event.blockNumber,
+            });
+          } catch (error) {
+            this.logger.error('Error handling incoming sGHS:', error);
+          }
+        })();
+      },
+    );
+
+    this.logger.log(
+      `Monitoring burn wallet on ${chainId}: ${burnWalletAddress}`,
+    );
+  }
+
+  /**
+   * Step 1: User sends sGHS to burn wallet (handled by blockchain listener)
    */
   private async handleIncomingSGHS(event: {
     chainId: string;
@@ -181,53 +321,9 @@ export class RedeemService {
         }
 
         const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
-        const chainId = event.chainId;
 
-        // Update aggregate TokenBalance
         await tx.tokenBalance.update({
           where: { userId: user.id },
-          data: {
-            platformBurned: { increment: amount },
-            netPlatformBalance: { decrement: amount },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        // Get or create TokenBalancePerChain for this chain
-        let perChainBalance = await tx.tokenBalancePerChain.findUnique({
-          where: {
-            userId_chainId: {
-              userId: user.id,
-              chainId,
-            },
-          },
-        });
-
-        if (!perChainBalance) {
-          perChainBalance = await tx.tokenBalancePerChain.create({
-            data: {
-              userId: user.id,
-              chainId,
-              tokenBalanceId: tokenBalance.id,
-              platformMinted: 0,
-              platformBurned: 0,
-              netPlatformBalance: 0,
-              balanceVersion: 0,
-            },
-          });
-        }
-
-        const perChainBalanceBefore = perChainBalance.netPlatformBalance.toNumber();
-
-        // Update per-chain TokenBalancePerChain
-        await tx.tokenBalancePerChain.update({
-          where: {
-            userId_chainId: {
-              userId: user.id,
-              chainId,
-            },
-          },
           data: {
             platformBurned: { increment: amount },
             netPlatformBalance: { decrement: amount },
@@ -248,10 +344,10 @@ export class RedeemService {
             balanceAfter: tokenBalanceBefore - amount,
             referenceType: 'RedeemTransaction',
             referenceId: redeem.id,
-            chainId,
+            chainId: event.chainId,
             txHash: event.txHash,
             blockNumber: event.blockNumber,
-            description: `Redemption: ${amount} sGHS sent to burn wallet on chain ${chainId}`,
+            description: `Redemption: ${amount} sGHS sent to burn wallet`,
             status: 'PENDING',
             createdBy: user.id,
             metadata: {
@@ -267,27 +363,6 @@ export class RedeemService {
           data: {
             totalReceived: { increment: amount },
             lastUsedAt: new Date(),
-          },
-        });
-
-        // Update transaction limits (atomic increment) - increment redemption limits
-        await tx.transactionLimits.upsert({
-          where: { userId: user.id },
-          create: {
-            userId: user.id,
-            dailyRedeemed: amount,
-            monthlyRedeemed: amount,
-            dailyMinted: 0,
-            monthlyMinted: 0,
-            dailyTransactionCount: 0,
-            monthlyTransactionCount: 0,
-            lastDailyReset: new Date(),
-            lastMonthlyReset: new Date(),
-            lastYearlyReset: new Date(),
-          },
-          update: {
-            dailyRedeemed: { increment: amount },
-            monthlyRedeemed: { increment: amount },
           },
         });
 
@@ -360,54 +435,11 @@ export class RedeemService {
       });
 
       const amount = redemption!.cryptoAmount.toNumber();
-      const chainId = redemption!.chainId;
       const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
 
-      // Deduct TokenBalance (aggregate)
+      // Deduct TokenBalance
       await tx.tokenBalance.update({
         where: { userId },
-        data: {
-          platformBurned: { increment: amount },
-          netPlatformBalance: { decrement: amount },
-          lastTransactionAt: new Date(),
-          balanceVersion: { increment: 1 },
-        },
-      });
-
-      // Get or create TokenBalancePerChain for this chain
-      let perChainBalance = await tx.tokenBalancePerChain.findUnique({
-        where: {
-          userId_chainId: {
-            userId,
-            chainId,
-          },
-        },
-      });
-
-      if (!perChainBalance) {
-        perChainBalance = await tx.tokenBalancePerChain.create({
-          data: {
-            userId,
-            chainId,
-            tokenBalanceId: tokenBalance.id,
-            platformMinted: 0,
-            platformBurned: 0,
-            netPlatformBalance: 0,
-            balanceVersion: 0,
-          },
-        });
-      }
-
-      const perChainBalanceBefore = perChainBalance.netPlatformBalance.toNumber();
-
-      // Deduct TokenBalancePerChain (per-chain)
-      await tx.tokenBalancePerChain.update({
-        where: {
-          userId_chainId: {
-            userId,
-            chainId,
-          },
-        },
         data: {
           platformBurned: { increment: amount },
           netPlatformBalance: { decrement: amount },
@@ -428,10 +460,10 @@ export class RedeemService {
           balanceAfter: tokenBalanceBefore - amount,
           referenceType: 'RedeemTransaction',
           referenceId: redemptionId,
-          chainId,
+          chainId: redemption!.chainId,
           txHash,
           blockNumber,
-          description: `Redemption confirmed: ${amount} sGHS sent to burn wallet on chain ${chainId}`,
+          description: `Redemption confirmed: ${amount} sGHS sent to burn wallet`,
           status: 'PENDING',
           createdBy: userId,
         },
@@ -445,30 +477,213 @@ export class RedeemService {
           lastUsedAt: new Date(),
         },
       });
-
-      // Update transaction limits (atomic increment) - increment redemption limits
-      await tx.transactionLimits.upsert({
-        where: { userId },
-        create: {
-          userId,
-          dailyRedeemed: amount,
-          monthlyRedeemed: amount,
-          dailyMinted: 0,
-          monthlyMinted: 0,
-          dailyTransactionCount: 0,
-          monthlyTransactionCount: 0,
-          lastDailyReset: new Date(),
-          lastMonthlyReset: new Date(),
-          lastYearlyReset: new Date(),
-        },
-        update: {
-          dailyRedeemed: { increment: amount },
-          monthlyRedeemed: { increment: amount },
-        },
-      });
     });
   }
 
+  /**
+   * * ADMIN: Add a burn wallet to accept redemptions
+   */
+  async addBurnWallet(
+    data: AddBurnWalletDto,
+    staffId: string,
+    request: Request,
+  ) {
+    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
+
+    try {
+      // 1. Validate chain
+      const chain = this.chainConfigService.getChain(data.chainId);
+      if (!chain) {
+        throw new BadRequestException(`Invalid chain ID: ${data.chainId}`);
+      }
+
+      // 2. Validate wallet address
+      if (!ethers.isAddress(String(data.address))) {
+        throw new BadRequestException(
+          `Invalid wallet address: ${String(data.address)}`,
+        );
+      }
+
+      // 3. Validate private key format
+      const privateKey = data.privateKey.startsWith('0x')
+        ? data.privateKey
+        : `0x${data.privateKey}`;
+
+      // 4. Create wallet and verify it matches address
+      let wallet: ethers.Wallet;
+      try {
+        wallet = new ethers.Wallet(privateKey);
+      } catch (error) {
+        throw new BadRequestException(
+          'Invalid private key format' +
+            (error instanceof Error ? `: ${error.message}` : ''),
+        );
+      }
+
+      if (wallet.address.toLowerCase() !== data.address.toLowerCase()) {
+        throw new BadRequestException(
+          'Private key does not match the wallet address',
+        );
+      }
+
+      // 5. Check if burn wallet already exists for this chain
+      const existingWallet = await this.prisma.burnWallet.findFirst({
+        where: {
+          chainId: data.chainId,
+          isActive: true,
+        },
+      });
+
+      if (existingWallet) {
+        throw new BadRequestException(
+          `Active burn wallet already exists for chain ${chain.name}. Deactivate it first.`,
+        );
+      }
+
+      // 6. Check if this address is already registered
+      const duplicateAddress = await this.prisma.burnWallet.findFirst({
+        where: {
+          address: data.address.toLowerCase(),
+        },
+      });
+
+      if (duplicateAddress) {
+        throw new BadRequestException(
+          `This wallet address is already registered as a burn wallet`,
+        );
+      }
+
+      // 7. Encrypt private key
+      const keyVersion = 1; // Increment this when rotating encryption keys
+      const encryptedPrivateKey = this.encryptPrivateKey(
+        privateKey,
+        keyVersion,
+      );
+
+      // 8. Create platform wallet record
+      const burnWallet = await this.prisma.burnWallet.create({
+        data: {
+          chainId: data.chainId,
+          chainName: chain.name,
+          address: data.address.toLowerCase(),
+          encryptedPrivateKey,
+          keyVersion,
+          isActive: true,
+          purpose: `Burn wallet for ${chain.name} - receives sGHS for redemptions`,
+          totalReceived: 0,
+          totalBurned: 0,
+        },
+      });
+
+      // 9. Audit log
+      await this.auditLogsService.createAuditLog({
+        staffId,
+        action: AuditAction.BURN_WALLET_ADDED,
+        description: `Added burn wallet for ${chain.name}: ${data.address}`,
+        resource: 'PLATFORM_WALLET',
+        resourceId: burnWallet.id,
+        status: AuditStatus.SUCCESS,
+        ipAddress,
+        userAgent,
+        severity: AuditSeverity.HIGH,
+        metadata: {
+          chainId: data.chainId,
+          chainName: chain.name,
+          address: data.address,
+          type: 'BURN',
+        },
+      });
+
+      this.logger.log(
+        `✅ Burn wallet added for ${chain.name}: ${burnWallet.address} by staff ${staffId}`,
+      );
+
+      // 10. Initialize this wallet in the monitoring service
+      await this.initializeSingleBurnWallet(data.chainId);
+
+      return {
+        success: true,
+        message: `Burn wallet added successfully for ${chain.name}`,
+        wallet: {
+          id: burnWallet.id,
+          chainId: burnWallet.chainId,
+          chainName: burnWallet.chainName,
+          address: burnWallet.address,
+          isActive: burnWallet.isActive,
+        },
+      };
+    } catch (error) {
+      this.logger.error('Failed to add burn wallet:', error);
+
+      // Audit log for failure
+      await this.auditLogsService.createAuditLog({
+        staffId,
+        action: AuditAction.BURN_WALLET_ADDED,
+        description: `Failed to add burn wallet: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        resource: 'PLATFORM_WALLET',
+        resourceId: '',
+        status: AuditStatus.FAILED,
+        ipAddress,
+        userAgent,
+        metadata: {
+          chainId: data.chainId,
+          address: data.address,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        },
+      });
+
+      throw error;
+    }
+  }
+
+  /**
+   * Deactivate burn wallet
+   */
+  async toggleBurnWalletStatus(
+    walletId: string,
+    staffId: string,
+    request: Request,
+  ) {
+    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
+
+    const wallet = await this.prisma.burnWallet.findUnique({
+      where: { id: walletId },
+    });
+
+    if (!wallet) {
+      throw new NotFoundException('Burn wallet not found');
+    }
+
+    // Toggle wallet status between active/inactive
+    await this.prisma.burnWallet.update({
+      where: { id: walletId },
+      data: { isActive: !wallet.isActive },
+    });
+
+    if (!wallet.isActive) {
+      // Stop monitoring
+      this.burnWallets.delete(wallet.chainId);
+      this.sghsContracts.delete(wallet.chainId);
+    }
+
+    // Audit log
+    await this.auditLogsService.createAuditLog({
+      staffId,
+      action: AuditAction.BURN_WALLET_DEACTIVATED,
+      description: `Deactivated burn wallet: ${wallet.address}`,
+      resource: AuditResource.PLATFORM_WALLET,
+      resourceId: walletId,
+      status: AuditStatus.SUCCESS,
+      ipAddress,
+      userAgent,
+      severity: AuditSeverity.MEDIUM,
+    });
+
+    return {
+      success: true,
+      message: 'Burn wallet deactivated successfully',
+    };
+  }
 
   /**
    * Create fee structure (Admin only)
@@ -578,9 +793,32 @@ export class RedeemService {
     };
   }
 
+  /**
+   * Check burn wallet balance
+   */
+  async checkBurnWalletBalance(chainId: string) {
+    const contract = this.sghsContracts.get(chainId);
+    const wallet = this.burnWallets.get(chainId);
+
+    if (!contract || !wallet) {
+      throw new NotFoundException(`Burn wallet not found for chain ${chainId}`);
+    }
+
+    const balance: bigint = (await contract.balanceOf(
+      wallet.address,
+    )) as bigint;
+    const formattedBalance = ethers.formatUnits(balance, 2);
+
+    return {
+      chainId,
+      address: wallet.address,
+      balance: parseFloat(formattedBalance),
+      balanceRaw: balance.toString(),
+    };
+  }
 
   /**
-   * ADMIN: Get all pending redemptions (PENDING status only)
+   * ADMIN: Get all pending redemptions
    */
   async getPendingRedemptions(options?: { limit?: number; offset?: number }) {
     const { limit = 50, offset = 0 } = options || {};
@@ -589,8 +827,6 @@ export class RedeemService {
       this.prisma.redeemTransaction.findMany({
         where: {
           status: 'PENDING',
-          // Explicitly exclude FAILED to prevent them from showing up
-          NOT: { status: 'FAILED' },
         },
         include: {
           user: {
@@ -634,31 +870,31 @@ export class RedeemService {
         user: {
           id:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'id' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'id' in r.user
               ? (r.user as { id: string }).id
               : 'UNKNOWN',
           email:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'email' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'email' in r.user
               ? (r.user as { email: string }).email
               : 'Unknown',
           name:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'firstName' in r.user &&
-              'lastName' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'firstName' in r.user &&
+            'lastName' in r.user
               ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
               : 'Unknown User',
           kycStatus:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'kycStatus' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'kycStatus' in r.user
               ? (r.user as { kycStatus: string }).kycStatus
               : 'UNKNOWN',
         },
@@ -671,320 +907,28 @@ export class RedeemService {
         fromWallet: {
           address:
             r.wallet &&
-              typeof r.wallet === 'object' &&
-              !(r.wallet instanceof Error) &&
-              'address' in r.wallet
+            typeof r.wallet === 'object' &&
+            !(r.wallet instanceof Error) &&
+            'address' in r.wallet
               ? (r.wallet as { address: string }).address
               : 'Unknown', // type guard to ensure wallet is loaded
         },
 
         toAccount:
           r.fiatAccount &&
-            typeof r.fiatAccount === 'object' &&
-            !(r.fiatAccount instanceof Error) &&
-            'type' in r.fiatAccount
+          typeof r.fiatAccount === 'object' &&
+          !(r.fiatAccount instanceof Error) &&
+          'type' in r.fiatAccount
             ? {
-              type: (r.fiatAccount as { type: string }).type,
-              provider: (r.fiatAccount as { provider: string }).provider,
-              accountNumber: (r.fiatAccount as { accountNumber: string })
-                .accountNumber,
-              accountName: (r.fiatAccount as { accountName: string })
-                .accountName,
-            }
+                type: (r.fiatAccount as { type: string }).type,
+                provider: (r.fiatAccount as { provider: string }).provider,
+                accountNumber: (r.fiatAccount as { accountNumber: string })
+                  .accountNumber,
+                accountName: (r.fiatAccount as { accountName: string })
+                  .accountName,
+              }
             : null,
 
-        chainId: r.chainId,
-        userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',
-        blockExplorer: this.getExplorerUrl(
-          typeof r.userTxHash === 'string' ? r.userTxHash : '',
-          r.chainId,
-        ),
-
-        receivedAt:
-          r.receivedAt && typeof r.receivedAt !== 'object'
-            ? r.receivedAt
-            : null,
-        createdAt: r.createdAt,
-
-        metadata: r.metadata,
-      })),
-
-      pagination: {
-        total,
-        limit,
-        offset,
-        hasMore: offset + limit < total,
-      },
-    };
-  }
-
-  /**
-   * ADMIN: Get all failed redemptions (FAILED status)
-   */
-  async getFailedRedemptions(options?: { limit?: number; offset?: number }) {
-    const { limit = 50, offset = 0 } = options || {};
-
-    const [redemptions, total] = await Promise.all([
-      this.prisma.redeemTransaction.findMany({
-        where: {
-          status: 'FAILED',
-        },
-        include: {
-          user: {
-            select: {
-              id: true,
-              email: true,
-              firstName: true,
-              lastName: true,
-              kycStatus: true,
-            },
-          },
-          wallet: {
-            select: {
-              address: true,
-            },
-          },
-          fiatAccount: {
-            select: {
-              type: true,
-              provider: true,
-              accountNumber: true,
-              accountName: true,
-            },
-          },
-        },
-        orderBy: {
-          failedAt: 'desc',
-        },
-        take: limit,
-        skip: offset,
-      }),
-      this.prisma.redeemTransaction.count({
-        where: { status: 'FAILED' },
-      }),
-    ]);
-
-    return {
-      redemptions: redemptions.map((r) => ({
-        id: r.id,
-        user: {
-          id:
-            r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'id' in r.user
-              ? (r.user as { id: string }).id
-              : 'UNKNOWN',
-          email:
-            r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'email' in r.user
-              ? (r.user as { email: string }).email
-              : 'Unknown',
-          name:
-            r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'firstName' in r.user &&
-              'lastName' in r.user
-              ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
-              : 'Unknown User',
-          kycStatus:
-            r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'kycStatus' in r.user
-              ? (r.user as { kycStatus: string }).kycStatus
-              : 'UNKNOWN',
-        },
-        cryptoAmount: r.cryptoAmount.toNumber(),
-        fiatAmount: r.fiatAmount.toNumber(),
-        processingFee: r.processingFee.toNumber(),
-        currency: r.fiatCurrency,
-        wallet: {
-          address:
-            r.wallet &&
-              typeof r.wallet === 'object' &&
-              !(r.wallet instanceof Error) &&
-              'address' in r.wallet
-              ? (r.wallet as { address: string }).address
-              : 'Unknown',
-        },
-        fromWallet: {
-          address:
-            r.wallet &&
-              typeof r.wallet === 'object' &&
-              !(r.wallet instanceof Error) &&
-              'address' in r.wallet
-              ? (r.wallet as { address: string }).address
-              : 'Unknown',
-        },
-        toAccount:
-          r.fiatAccount &&
-            typeof r.fiatAccount === 'object' &&
-            !(r.fiatAccount instanceof Error) &&
-            'accountNumber' in r.fiatAccount &&
-            'accountName' in r.fiatAccount &&
-            'provider' in r.fiatAccount
-            ? {
-              type:
-                'type' in r.fiatAccount
-                  ? (r.fiatAccount as { type: string }).type
-                  : 'BANK',
-              provider: (r.fiatAccount as { provider: string }).provider,
-              accountNumber: (r.fiatAccount as {
-                accountNumber: string;
-              }).accountNumber,
-              accountName: (r.fiatAccount as { accountName: string })
-                .accountName,
-            }
-            : null,
-        status: r.status,
-        chainId: r.chainId,
-        userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',
-        blockExplorer: this.getExplorerUrl(
-          typeof r.userTxHash === 'string' ? r.userTxHash : '',
-          r.chainId,
-        ),
-        failureReason: r.failureReason,
-        failedAt: r.failedAt,
-        receivedAt:
-          r.receivedAt && typeof r.receivedAt !== 'object'
-            ? r.receivedAt
-            : null,
-        createdAt: r.createdAt,
-        metadata: r.metadata,
-      })),
-      pagination: {
-        total,
-        limit,
-        offset,
-        hasMore: offset + limit < total,
-      },
-    };
-  }
-
-  /**
-   * ADMIN: Get all initiated redemptions (AWAITING_SGHS status)
-   */
-  async getInitiatedRedemptions(options?: { limit?: number; offset?: number }) {
-    const { limit = 50, offset = 0 } = options || {};
-
-    const [redemptions, total] = await Promise.all([
-      this.prisma.redeemTransaction.findMany({
-        where: {
-          status: 'AWAITING_SGHS',
-        },
-        include: {
-          user: {
-            select: {
-              id: true,
-              email: true,
-              firstName: true,
-              lastName: true,
-              kycStatus: true,
-            },
-          },
-          wallet: {
-            select: {
-              address: true,
-            },
-          },
-          fiatAccount: {
-            select: {
-              type: true,
-              provider: true,
-              accountNumber: true,
-              accountName: true,
-            },
-          },
-        },
-        orderBy: {
-          createdAt: 'desc', // Most recent first
-        },
-        take: limit,
-        skip: offset,
-      }),
-      this.prisma.redeemTransaction.count({
-        where: { status: 'AWAITING_SGHS' },
-      }),
-    ]);
-
-    return {
-      redemptions: redemptions.map((r) => ({
-        id: r.id,
-
-        user: {
-          id:
-            r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'id' in r.user
-              ? (r.user as { id: string }).id
-              : 'UNKNOWN',
-          email:
-            r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'email' in r.user
-              ? (r.user as { email: string }).email
-              : 'Unknown',
-          name:
-            r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'firstName' in r.user &&
-              'lastName' in r.user
-              ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
-              : 'Unknown User',
-          kycStatus:
-            r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'kycStatus' in r.user
-              ? (r.user as { kycStatus: string }).kycStatus
-              : 'UNKNOWN',
-        },
-
-        cryptoAmount: r.cryptoAmount.toNumber(),
-        fiatAmount: r.fiatAmount.toNumber(),
-        processingFee: r.processingFee.toNumber(),
-        currency: r.fiatCurrency,
-
-        fromWallet: {
-          address:
-            r.wallet &&
-              typeof r.wallet === 'object' &&
-              !(r.wallet instanceof Error) &&
-              'address' in r.wallet
-              ? (r.wallet as { address: string }).address
-              : 'Unknown',
-        },
-
-        toAccount:
-          r.fiatAccount &&
-            typeof r.fiatAccount === 'object' &&
-            !(r.fiatAccount instanceof Error) &&
-            'accountNumber' in r.fiatAccount &&
-            'accountName' in r.fiatAccount &&
-            'provider' in r.fiatAccount
-            ? {
-              type:
-                'type' in r.fiatAccount
-                  ? (r.fiatAccount as { type: string }).type
-                  : 'BANK',
-              provider: (r.fiatAccount as { provider: string }).provider,
-              accountNumber: (r.fiatAccount as {
-                accountNumber: string;
-              }).accountNumber,
-              accountName: (r.fiatAccount as { accountName: string })
-                .accountName,
-            }
-            : null,
-
-        status: r.status,
-        redeemMethod: r.redeemMethod,
         chainId: r.chainId,
         userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',
         blockExplorer: this.getExplorerUrl(
@@ -1023,7 +967,7 @@ export class RedeemService {
     request: Request,
   ) {
     const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
-    let redeem = await this.prisma.redeemTransaction.findUnique({
+    const redeem = await this.prisma.redeemTransaction.findUnique({
       where: { id: redeemId },
       include: {
         user: true,
@@ -1036,66 +980,9 @@ export class RedeemService {
       throw new NotFoundException('Redemption not found');
     }
 
-    // Allow confirming PENDING redemptions, or FAILED redemptions that can be retried
-    if (redeem.status === 'FAILED') {
-      // Check if this failed redemption can be retried
-      // If burnTxHash exists, the burn actually succeeded and we shouldn't retry
-      if (redeem.burnTxHash) {
-        throw new BadRequestException(
-          `Cannot retry failed redemption: burn transaction already exists (${redeem.burnTxHash}). This redemption was already burned.`,
-        );
-      }
-
-      // Check if tokens were refunded (should be in metadata)
-      const metadata = (redeem.metadata as Record<string, unknown>) || {};
-      const previousFailureReason = redeem.failureReason;
-
-      if (!metadata.tokensRefunded) {
-        this.logger.warn(
-          `Failed redemption ${redeemId} may not have been refunded. Proceeding with caution.`,
-        );
-      }
-
-      // Reset status to PENDING to allow retry
-      await this.prisma.redeemTransaction.update({
-        where: { id: redeemId },
-        data: {
-          status: 'PENDING',
-          failureReason: null,
-          failedAt: null,
-          metadata: {
-            ...metadata,
-            retryAttempt: ((metadata.retryAttempt as number) || 0) + 1,
-            previousFailureReason,
-            retriedAt: new Date().toISOString(),
-            retriedBy: staffId,
-          },
-        },
-      });
-
-      // Refetch redemption with updated status
-      const updatedRedeem = await this.prisma.redeemTransaction.findUnique({
-        where: { id: redeemId },
-        include: {
-          user: true,
-          wallet: true,
-          fiatAccount: true,
-        },
-      });
-
-      if (!updatedRedeem) {
-        throw new NotFoundException('Redemption not found after retry reset');
-      }
-
-      // Use updated redemption for rest of processing
-      redeem = updatedRedeem;
-
-      this.logger.log(
-        `Retrying failed redemption ${redeemId}. Previous failure: ${previousFailureReason}`,
-      );
-    } else if (redeem.status !== 'PENDING') {
+    if (redeem.status !== 'PENDING') {
       throw new BadRequestException(
-        `Cannot confirm redemption with status: ${redeem.status}. Only PENDING or FAILED (retry) redemptions can be confirmed.`,
+        `Cannot confirm redemption with status: ${redeem.status}`,
       );
     }
 
@@ -1113,9 +1000,7 @@ export class RedeemService {
 
         if (tokenBalance) {
           const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
-          const chainId = redeem.chainId;
 
-          // Reverse aggregate TokenBalance
           await tx.tokenBalance.update({
             where: { userId: redeem.userId },
             data: {
@@ -1124,32 +1009,6 @@ export class RedeemService {
               balanceVersion: { increment: 1 },
             },
           });
-
-          // Reverse per-chain TokenBalancePerChain
-          const perChainBalance = await tx.tokenBalancePerChain.findUnique({
-            where: {
-              userId_chainId: {
-                userId: redeem.userId,
-                chainId,
-              },
-            },
-          });
-
-          if (perChainBalance) {
-            await tx.tokenBalancePerChain.update({
-              where: {
-                userId_chainId: {
-                  userId: redeem.userId,
-                  chainId,
-                },
-              },
-              data: {
-                platformBurned: { decrement: amount },
-                netPlatformBalance: { increment: amount },
-                balanceVersion: { increment: 1 },
-              },
-            });
-          }
 
           // Create reversal token ledger entry
           await tx.tokenLedgerEntry.create({
@@ -1163,8 +1022,8 @@ export class RedeemService {
               balanceAfter: tokenBalanceBefore + amount,
               referenceType: 'RedeemTransaction',
               referenceId: redeemId,
-              chainId,
-              description: `Redemption rejected - tokens restored on chain ${chainId}`,
+              chainId: redeem.chainId,
+              description: `Redemption rejected - tokens restored`,
               status: 'POSTED',
               createdBy: staffId,
               metadata: {
@@ -1182,27 +1041,6 @@ export class RedeemService {
             },
             data: {
               status: 'FAILED',
-            },
-          });
-
-          // Reverse redemption limits (decrement since redemption is rejected)
-          await tx.transactionLimits.upsert({
-            where: { userId: redeem.userId },
-            create: {
-              userId: redeem.userId,
-              dailyRedeemed: 0,
-              monthlyRedeemed: 0,
-              dailyMinted: 0,
-              monthlyMinted: 0,
-              dailyTransactionCount: 0,
-              monthlyTransactionCount: 0,
-              lastDailyReset: new Date(),
-              lastMonthlyReset: new Date(),
-              lastYearlyReset: new Date(),
-            },
-            update: {
-              dailyRedeemed: { decrement: amount },
-              monthlyRedeemed: { decrement: amount },
             },
           });
         }
@@ -1245,13 +1083,47 @@ export class RedeemService {
         },
       });
 
-      // Burn tokens using token-burn service
-      const burnResult = await this.tokenBurnService.burnTokens(
-        redeem.chainId,
-        redeem.cryptoAmount.toNumber(),
+      // Get burn wallet and contract
+      const contract = this.sghsContracts.get(redeem.chainId);
+      const burnWallet = this.burnWallets.get(redeem.chainId);
+
+      if (!contract || !burnWallet) {
+        throw new Error(
+          `Burn wallet not available for chain ${redeem.chainId}`,
+        );
+      }
+
+      const amountInSmallestUnit = ethers.parseUnits(
+        redeem.cryptoAmount.toString(),
+        2, // 2 decimals for pesewas
       );
 
-      const gasFee = parseFloat(burnResult.gasFee);
+      this.logger.log(
+        `Burning ${redeem.cryptoAmount.toString()} sGHS on chain ${redeem.chainId}...`,
+      );
+
+      // Call burn() instead of transfer() - as transfer to zero address still keeps record of tokens
+      // And doesnt reduce total supply
+      const burnTx = (await contract.burn(
+        amountInSmallestUnit,
+      )) as ethers.TransactionResponse;
+
+      this.logger.log(`Burn transaction sent: ${burnTx.hash}`);
+
+      // Wait for confirmation
+      const receipt = await burnTx.wait();
+
+      if (!receipt || receipt.status !== 1) {
+        throw new Error('Burn transaction failed');
+      }
+
+      const gasFee = receipt.gasPrice
+        ? parseFloat(ethers.formatEther(receipt.gasUsed * receipt.gasPrice))
+        : 0;
+
+      this.logger.log(
+        `✅ Burn successful! Block: ${receipt.blockNumber}, Gas: ${gasFee}`,
+      );
 
       // ==========================================
       // Update ledger entry to POSTED
@@ -1262,16 +1134,16 @@ export class RedeemService {
           where: { id: redeemId },
           data: {
             status: 'BURNED',
-            burnTxHash: burnResult.transactionHash,
-            burnBlockNumber: burnResult.blockNumber,
-            burnBlockHash: burnResult.blockHash,
+            burnTxHash: burnTx.hash,
+            burnBlockNumber: receipt.blockNumber,
+            burnBlockHash: receipt.blockHash,
             burnedAt: new Date(),
             gasFee,
             totalFee: redeem.processingFee.toNumber() + gasFee,
             metadata: {
               ...((redeem.metadata as object) || {}),
-              burnTxHash: burnResult.transactionHash,
-              burnBlockNumber: burnResult.blockNumber,
+              burnTxHash: burnTx.hash,
+              burnBlockNumber: receipt.blockNumber,
               gasFee,
               burnedBy: staffId,
               burnedAt: new Date().toISOString(),
@@ -1288,34 +1160,21 @@ export class RedeemService {
           },
           data: {
             status: 'POSTED',
-            txHash: burnResult.transactionHash,
-            blockNumber: burnResult.blockNumber,
+            txHash: burnTx.hash,
+            blockNumber: receipt.blockNumber,
             metadata: {
-              burnTxHash: burnResult.transactionHash,
-              burnBlockNumber: burnResult.blockNumber,
+              burnTxHash: burnTx.hash,
+              burnBlockNumber: receipt.blockNumber,
               gasFee,
             },
           },
         });
 
-        // Note: Redemption limits are already incremented when status changed to PENDING
-        // No need to increment again here, just ensure they exist
-        await tx.transactionLimits.upsert({
-          where: { userId: redeem.userId },
-          create: {
-            userId: redeem.userId,
-            dailyRedeemed: 0,
-            monthlyRedeemed: 0,
-            dailyMinted: 0,
-            monthlyMinted: 0,
-            dailyTransactionCount: 0,
-            monthlyTransactionCount: 0,
-            lastDailyReset: new Date(),
-            lastMonthlyReset: new Date(),
-            lastYearlyReset: new Date(),
-          },
-          update: {
-            // Limits already incremented in updateRedemptionToPending
+        // Update platform wallet
+        await tx.burnWallet.updateMany({
+          where: { chainId: redeem.chainId },
+          data: {
+            totalBurned: { increment: redeem.cryptoAmount.toNumber() },
           },
         });
       });
@@ -1332,8 +1191,8 @@ export class RedeemService {
         userAgent: userAgent,
         metadata: {
           amount: redeem.cryptoAmount.toNumber(),
-          burnTxHash: burnResult.transactionHash,
-          blockNumber: burnResult.blockNumber,
+          burnTxHash: burnTx.hash,
+          blockNumber: receipt.blockNumber,
           gasFee,
           targetUserId: redeem.userId,
         },
@@ -1347,28 +1206,28 @@ export class RedeemService {
         success: true,
         message: 'sGHS burned successfully. Ready to send GHS to user.',
         redeemId,
-        burnTxHash: burnResult.transactionHash,
-        blockExplorer: this.getExplorerUrl(burnResult.transactionHash, redeem.chainId),
+        burnTxHash: burnTx.hash,
+        blockExplorer: this.getExplorerUrl(burnTx.hash, redeem.chainId),
         nextStep: 'Send GHS to user bank account and mark as completed',
         payoutDetails: {
           amount: redeem.fiatAmount.toNumber(),
           currency: redeem.fiatCurrency,
           account:
             redeem.fiatAccount &&
-              typeof redeem.fiatAccount === 'object' &&
-              !(redeem.fiatAccount instanceof Error) &&
-              'provider' in redeem.fiatAccount &&
-              'accountNumber' in redeem.fiatAccount &&
-              'accountName' in redeem.fiatAccount
+            typeof redeem.fiatAccount === 'object' &&
+            !(redeem.fiatAccount instanceof Error) &&
+            'provider' in redeem.fiatAccount &&
+            'accountNumber' in redeem.fiatAccount &&
+            'accountName' in redeem.fiatAccount
               ? {
-                provider: (redeem.fiatAccount as { provider: string })
-                  .provider,
-                accountNumber: (
-                  redeem.fiatAccount as { accountNumber: string }
-                ).accountNumber,
-                accountName: (redeem.fiatAccount as { accountName: string })
-                  .accountName,
-              }
+                  provider: (redeem.fiatAccount as { provider: string })
+                    .provider,
+                  accountNumber: (
+                    redeem.fiatAccount as { accountNumber: string }
+                  ).accountNumber,
+                  accountName: (redeem.fiatAccount as { accountName: string })
+                    .accountName,
+                }
               : null,
         },
       };
@@ -1376,111 +1235,19 @@ export class RedeemService {
       this.logger.error(`Burn failed for ${redeemId}:`, error);
 
       // ==========================================
-      // Mark as FAILED - NO automatic refund
-      // Admins must manually refund if necessary via refundFailedRedemption endpoint
+      // Refund on burn failure
       // ==========================================
-      try {
-        // Mark original pending ledger entry as FAILED
-        await this.prisma.tokenLedgerEntry.updateMany({
-          where: {
-            referenceId: redeemId,
-            status: 'PENDING',
-          },
-          data: {
-            status: 'FAILED',
-          },
+      await this.prisma.$transaction(async (tx) => {
+        const amount = redeem.cryptoAmount.toNumber();
+
+        // Refund TokenBalance
+        const tokenBalance = await tx.tokenBalance.findUnique({
+          where: { userId: redeem.userId },
         });
 
-        // Update redemption status to FAILED
-        await this.prisma.redeemTransaction.update({
-          where: { id: redeemId },
-          data: {
-            status: 'FAILED',
-            failedAt: new Date(),
-            failureReason:
-              error instanceof Error ? error.message : 'Burn failed',
-            metadata: {
-              ...((redeem.metadata as object) || {}),
-              burnError: error instanceof Error ? error.message : 'Unknown',
-              tokensRefunded: false, // No automatic refund - admin must refund manually
-              requiresManualRefund: true,
-              failedAt: new Date().toISOString(),
-            },
-          },
-        });
+        if (tokenBalance) {
+          const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
 
-        this.logger.warn(
-          `Redemption ${redeemId} marked as FAILED. Admin must manually refund tokens if necessary via POST /api/staff/redemptions/${redeemId}/refund`,
-        );
-      } catch (updateError) {
-        this.logger.error(
-          `Critical: Failed to update redemption ${redeemId} status after burn failure:`,
-          updateError,
-        );
-        // Don't throw - we've logged the error and the original error will be thrown
-      }
-
-      throw error;
-    }
-  }
-
-  /**
-   * Manually refund tokens for a failed redemption
-   * This is used when the automatic refund transaction failed
-   */
-  async refundFailedRedemption(
-    redeemId: string,
-    staffId: string,
-    request: Request,
-  ) {
-    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
-
-    const redeem = await this.prisma.redeemTransaction.findUnique({
-      where: { id: redeemId },
-      include: {
-        user: true,
-        wallet: true,
-        fiatAccount: true,
-      },
-    });
-
-    if (!redeem) {
-      throw new NotFoundException('Redemption not found');
-    }
-
-    if (redeem.status !== 'FAILED') {
-      throw new BadRequestException(
-        `Cannot refund redemption with status: ${redeem.status}. Only FAILED redemptions can be refunded.`,
-      );
-    }
-
-    // Check if already refunded
-    const metadata = (redeem.metadata as Record<string, unknown>) || {};
-    if (metadata.tokensRefunded === true) {
-      throw new BadRequestException(
-        'Tokens have already been refunded for this redemption.',
-      );
-    }
-
-    const amount = redeem.cryptoAmount.toNumber();
-    const chainId = redeem.chainId;
-
-    try {
-      await this.prisma.$transaction(
-        async (tx) => {
-          // Refund TokenBalance
-          const tokenBalance = await tx.tokenBalance.findUnique({
-            where: { userId: redeem.userId },
-          });
-
-          if (!tokenBalance) {
-            throw new NotFoundException('Token balance not found for user');
-          }
-
-          const tokenBalanceBefore =
-            tokenBalance.netPlatformBalance.toNumber();
-
-          // Reverse aggregate TokenBalance
           await tx.tokenBalance.update({
             where: { userId: redeem.userId },
             data: {
@@ -1490,34 +1257,8 @@ export class RedeemService {
             },
           });
 
-          // Reverse per-chain TokenBalancePerChain
-          const perChainBalance = await tx.tokenBalancePerChain.findUnique({
-            where: {
-              userId_chainId: {
-                userId: redeem.userId,
-                chainId,
-              },
-            },
-          });
-
-          if (perChainBalance) {
-            await tx.tokenBalancePerChain.update({
-              where: {
-                userId_chainId: {
-                  userId: redeem.userId,
-                  chainId,
-                },
-              },
-              data: {
-                platformBurned: { decrement: amount },
-                netPlatformBalance: { increment: amount },
-                balanceVersion: { increment: 1 },
-              },
-            });
-          }
-
           // Create reversal entry
-          const refundLedgerEntry = await tx.tokenLedgerEntry.create({
+          await tx.tokenLedgerEntry.create({
             data: {
               tokenBalanceId: tokenBalance.id,
               userId: redeem.userId,
@@ -1528,44 +1269,19 @@ export class RedeemService {
               balanceAfter: tokenBalanceBefore + amount,
               referenceType: 'RedeemTransaction',
               referenceId: redeemId,
-              chainId,
-              description: `Manual refund for failed redemption on chain ${chainId}`,
+              chainId: redeem.chainId,
+              description: `Burn failed - tokens restored`,
               status: 'POSTED',
-              createdBy: staffId,
+              createdBy: 'SYSTEM',
               metadata: {
-                refundType: 'manual',
-                refundedBy: staffId,
-                refundedAt: new Date().toISOString(),
+                burnError:
+                  error instanceof Error ? error.message : 'Burn failed',
                 originalRedeemId: redeemId,
               },
             },
           });
 
-          // Verify refund actually happened
-          const refundLedgerEntryCreated = !!refundLedgerEntry;
-
-          // Reverse redemption limits
-          await tx.transactionLimits.upsert({
-            where: { userId: redeem.userId },
-            create: {
-              userId: redeem.userId,
-              dailyRedeemed: 0,
-              monthlyRedeemed: 0,
-              dailyMinted: 0,
-              monthlyMinted: 0,
-              dailyTransactionCount: 0,
-              monthlyTransactionCount: 0,
-              lastDailyReset: new Date(),
-              lastMonthlyReset: new Date(),
-              lastYearlyReset: new Date(),
-            },
-            update: {
-              dailyRedeemed: { decrement: amount },
-              monthlyRedeemed: { decrement: amount },
-            },
-          });
-
-          // Mark original entry as FAILED if it's still PENDING
+          // Mark original entry as FAILED
           await tx.tokenLedgerEntry.updateMany({
             where: {
               referenceId: redeemId,
@@ -1575,72 +1291,26 @@ export class RedeemService {
               status: 'FAILED',
             },
           });
+        }
 
-          // Only mark as refunded if we actually created a refund ledger entry
-          // This ensures the refund actually happened, not just that the transaction succeeded
-          const actuallyRefunded = refundLedgerEntryCreated;
-
-          // Update redemption metadata to mark as refunded
-          await tx.redeemTransaction.update({
-            where: { id: redeemId },
-            data: {
-              metadata: {
-                ...metadata,
-                tokensRefunded: actuallyRefunded,
-                refundedBy: staffId,
-                refundedAt: new Date().toISOString(),
-                refundType: 'manual',
-                refundVerification: {
-                  ledgerEntryCreated: actuallyRefunded,
-                  verifiedAt: new Date().toISOString(),
-                },
-              },
+        // Update redemption
+        await tx.redeemTransaction.update({
+          where: { id: redeemId },
+          data: {
+            status: 'FAILED',
+            failedAt: new Date(),
+            failureReason:
+              error instanceof Error ? error.message : 'Burn failed',
+            metadata: {
+              ...((redeem.metadata as object) || {}),
+              burnError: error instanceof Error ? error.message : 'Unknown',
+              tokensRefunded: true,
             },
-          });
-        },
-        {
-          timeout: 30000,
-          maxWait: 10000,
-        },
-      );
-
-      // Audit log
-      await this.auditLogsService.createAuditLog({
-        staffId,
-        action: AuditAction.SGHS_MINTED, // Using MINTED as refund action
-        description: `Manually refunded ${amount} sGHS for failed redemption ${redeemId}`,
-        resource: 'REDEEM',
-        resourceId: redeemId,
-        status: AuditStatus.SUCCESS,
-        ipAddress,
-        userAgent,
-        metadata: {
-          amount,
-          chainId,
-          targetUserId: redeem.userId,
-          redemptionId: redeemId,
-        },
+          },
+        });
       });
 
-      this.logger.log(
-        `Successfully refunded ${amount} sGHS for failed redemption ${redeemId}`,
-      );
-
-      return {
-        success: true,
-        message: `Successfully refunded ${amount} sGHS to user`,
-        redeemId,
-        amount,
-        chainId,
-      };
-    } catch (error: unknown) {
-      this.logger.error(
-        `Failed to refund tokens for redemption ${redeemId}:`,
-        error,
-      );
-      throw new BadRequestException(
-        `Failed to refund tokens: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      );
+      throw error;
     }
   }
 
@@ -1824,9 +1494,9 @@ export class RedeemService {
     // Calculate processing time
     const processingTime = redemption.completedAt
       ? this.calculateProcessingTime(
-        redemption.receivedAt,
-        redemption.completedAt,
-      )
+          redemption.receivedAt,
+          redemption.completedAt,
+        )
       : null;
 
     // Build response
@@ -1837,40 +1507,40 @@ export class RedeemService {
       // User information
       user: redemption.user
         ? {
-          id: redemption.user.id,
-          email: redemption.user.email,
-          name: `${redemption.user.firstName || ''} ${redemption.user.lastName || ''}`.trim(),
-          phone: redemption.user.phone,
-          kycStatus: redemption.user.kycStatus,
-          kycTier: redemption.user.kycTier,
-          accountStatus: redemption.user.status,
-          blacklisted: redemption.user.blacklisted,
-          memberSince: redemption.user.createdAt,
-        }
+            id: redemption.user.id,
+            email: redemption.user.email,
+            name: `${redemption.user.firstName || ''} ${redemption.user.lastName || ''}`.trim(),
+            phone: redemption.user.phone,
+            kycStatus: redemption.user.kycStatus,
+            kycTier: redemption.user.kycTier,
+            accountStatus: redemption.user.status,
+            blacklisted: redemption.user.blacklisted,
+            memberSince: redemption.user.createdAt,
+          }
         : null,
 
       // Wallet information
       wallet: redemption.wallet
         ? {
-          id: redemption.wallet.id,
-          address: redemption.wallet.address,
-          blockchain: redemption.wallet.blockchain,
-          isVerified: redemption.wallet.isVerified,
-          isDefault: redemption.wallet.isDefault,
-        }
+            id: redemption.wallet.id,
+            address: redemption.wallet.address,
+            blockchain: redemption.wallet.blockchain,
+            isVerified: redemption.wallet.isVerified,
+            isDefault: redemption.wallet.isDefault,
+          }
         : null,
 
       // Fiat account information
       fiatAccount: redemption.fiatAccount
         ? {
-          id: redemption.fiatAccount.id,
-          type: redemption.fiatAccount.type,
-          provider: redemption.fiatAccount.provider,
-          accountNumber: redemption.fiatAccount.accountNumber,
-          accountName: redemption.fiatAccount.accountName,
-          isDefault: redemption.fiatAccount.isDefault,
-          isVerified: redemption.fiatAccount.isVerified,
-        }
+            id: redemption.fiatAccount.id,
+            type: redemption.fiatAccount.type,
+            provider: redemption.fiatAccount.provider,
+            accountNumber: redemption.fiatAccount.accountNumber,
+            accountName: redemption.fiatAccount.accountName,
+            isDefault: redemption.fiatAccount.isDefault,
+            isVerified: redemption.fiatAccount.isVerified,
+          }
         : null,
 
       // Amount details
@@ -1924,18 +1594,18 @@ export class RedeemService {
         requiresApproval: redemption.requiresApproval,
         approvedBy: approver
           ? {
-            id: approver.id,
-            name: `${approver.firstName || ''} ${approver.lastName || ''}`.trim(),
-            email: approver.email,
-          }
+              id: approver.id,
+              name: `${approver.firstName || ''} ${approver.lastName || ''}`.trim(),
+              email: approver.email,
+            }
           : null,
         approvedAt: redemption.approvedAt,
         rejectedBy: rejecter
           ? {
-            id: rejecter.id,
-            name: `${rejecter.firstName || ''} ${rejecter.lastName || ''}`.trim(),
-            email: rejecter.email,
-          }
+              id: rejecter.id,
+              name: `${rejecter.firstName || ''} ${rejecter.lastName || ''}`.trim(),
+              email: rejecter.email,
+            }
           : null,
         rejectedAt: redemption.rejectedAt,
       },
@@ -1991,6 +1661,140 @@ export class RedeemService {
     }
   }
 
+  /**
+   * Encrypt private key before storing
+   */
+  private encryptPrivateKey(privateKey: string, version: number): string {
+    try {
+      const encryptionKey = this.getEncryptionKey(version);
+
+      // Using AES-256-GCM encryption
+      const algorithm = 'aes-256-gcm';
+      const iv = crypto.randomBytes(16);
+      const cipher = crypto.createCipheriv(algorithm, encryptionKey, iv);
+
+      let encrypted = cipher.update(privateKey, 'utf8', 'hex');
+      encrypted += cipher.final('hex');
+
+      const authTag = cipher.getAuthTag();
+
+      // Combine IV + AuthTag + Encrypted data
+      const combined =
+        iv.toString('hex') + ':' + authTag.toString('hex') + ':' + encrypted;
+
+      return combined;
+    } catch (error) {
+      this.logger.error('Encryption failed:', error);
+      throw new Error('Failed to encrypt private key');
+    }
+  }
+
+  /**
+   * Decrypt private key when needed
+   */
+  private decryptPrivateKey(encrypted: string, version: number): string {
+    try {
+      const encryptionKey = this.getEncryptionKey(version);
+
+      // Split the combined string
+      const parts = encrypted.split(':');
+      if (parts.length !== 3) {
+        throw new Error('Invalid encrypted format');
+      }
+
+      const iv = Buffer.from(parts[0], 'hex');
+      const authTag = Buffer.from(parts[1], 'hex');
+      const encryptedData = parts[2];
+
+      // Decrypt
+      const algorithm = 'aes-256-gcm';
+      const decipher = crypto.createDecipheriv(algorithm, encryptionKey, iv);
+      decipher.setAuthTag(authTag);
+
+      let decrypted = decipher.update(encryptedData, 'hex', 'utf8');
+      decrypted += decipher.final('utf8');
+
+      return decrypted;
+    } catch (error) {
+      this.logger.error('Decryption failed:', error);
+      throw new Error('Failed to decrypt private key');
+    }
+  }
+
+  /**
+   * Get encryption key from environment
+   */
+  private getEncryptionKey(version: number): Buffer {
+    const key = process.env[`ENCRYPTION_KEY_V${version}`]; // eg. ENCRYPTION_KEY_V1
+
+    if (!key) {
+      throw new Error(
+        `Encryption key version ${version} not found in environment`,
+      );
+    }
+
+    // Key should be 32 bytes for AES-256
+    return crypto.scryptSync(key, 'salt', 32);
+  }
+
+  /**
+   * Initialize a single burn wallet for monitoring
+   */
+  private async initializeSingleBurnWallet(chainId: string) {
+    try {
+      const chain = this.chainConfigService.getChain(chainId);
+      if (!chain) return;
+
+      const provider = new ethers.JsonRpcProvider(chain.rpcUrl);
+      this.providers.set(chainId, provider);
+
+      const burnWalletRecord = await this.prisma.burnWallet.findFirst({
+        where: {
+          chainId,
+          isActive: true,
+        },
+      });
+
+      if (!burnWalletRecord) return;
+
+      // Decrypt private key
+      const privateKey = this.decryptPrivateKey(
+        burnWalletRecord.encryptedPrivateKey,
+        burnWalletRecord.keyVersion,
+      );
+
+      // Create wallet instance
+      const wallet = new ethers.Wallet(privateKey, provider);
+      this.burnWallets.set(chainId, wallet);
+
+      // Setup sGHS contract
+      const sghsConfig = this.tokenConfigService.getSGHSConfig(chainId);
+      if (sghsConfig?.contractAddress) {
+        const contract = new ethers.Contract(
+          sghsConfig.contractAddress,
+          [
+            'function transfer(address to, uint256 amount) returns (bool)',
+            'function balanceOf(address account) view returns (uint256)',
+            'event Transfer(address indexed from, address indexed to, uint256 value)',
+          ],
+          wallet,
+        );
+        this.sghsContracts.set(chainId, contract);
+      }
+
+      // Start monitoring
+      await this.monitorBurnWallet(chainId, wallet.address);
+
+      this.logger.log(
+        `Burn wallet initialized and monitoring started: ${chain.name} - ${wallet.address}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to initialize burn wallet for ${chainId}:`,
+        error,
+      );
+    }
+  }
 
   private getExplorerUrl(txHash: string, chainId: string): string {
     const explorers = {

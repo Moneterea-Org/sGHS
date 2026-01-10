@@ -22,8 +22,6 @@ import { CreateStaffDto } from 'src/staff/dto/staff.dto';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from '../sucurity-guards/guards/decorators/permissions.decorator';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
-import { PERMISSIONS } from 'src/permissions/permission-registry';
-import { Public } from 'src/sucurity-guards/guards/decorators/public.decorator';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -32,8 +30,8 @@ export class AuthController {
 
   // Initiate new staff member // staff.create
   // POST /auth/initiate-staff
-  @Post('initiate')
-  @Permissions(PERMISSIONS.STAFF_CREATE)
+  @Post('initiate-staff')
+  @Permissions('staff.create')
   @UseGuards(SessionAuthGuard, PermissionsGuard)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
@@ -71,7 +69,6 @@ export class AuthController {
   // Verify staff token // NO PERMISSION REQUIRED
   // POST /auth/verify-token
   @Post('verify-token')
-  @Public()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify staff registration token' })
   @ApiResponse({
@@ -87,9 +84,8 @@ export class AuthController {
   }
 
   // Create staff member // NO PERMISSION REQUIRED
-  // POST /auth/create
-  @Post('create')
-  @Public()
+  // POST /auth/create-staff
+  @Post('create-staff')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Complete staff member registration after token verification',
@@ -122,35 +118,21 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    try {
-      const result = await this.authService.initLogin(
-        email,
-        password,
-        request,
-        response,
-      );
+    const result = await this.authService.initLogin(
+      email,
+      password,
+      request,
+      response,
+    );
 
-      // Handle successful login (tokens returned)
-      if (result && result.status === 'SUCCESS' && result.staff) {
-        // Return only staff data
-        return { staff: result.staff };
-      }
-
-      // Return MFA or other status directly
-      return result;
-    } catch (error) {
-      // Log the error for debugging
-      console.error('Login error:', {
-        email,
-        error: error instanceof Error ? error.message : String(error),
-        statusCode:
-          error instanceof UnauthorizedException
-            ? error.getStatus()
-            : undefined,
-      });
-      // Re-throw to let NestJS handle the response
-      throw error;
+    // Handle successful login (tokens returned)
+    if (result && result.status === 'SUCCESS' && result.staff) {
+      // Return only staff data
+      return { staff: result.staff };
     }
+
+    // Return MFA or other status directly
+    return result;
   }
 
   // Verify MFA // NO PERMISSION REQUIRED

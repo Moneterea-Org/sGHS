@@ -23,7 +23,7 @@
     "noFallthroughCasesInSwitch": false,
     "noImplicitThis": true,
     "paths": {
-      "@prisma/client": ["./prisma/generated/index"]
+      "@shared-prisma": ["../../shared-database/prisma/generated/client"]
     }
   }
 }

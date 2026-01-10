@@ -36,7 +36,6 @@ import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.d
 import { Throttle } from '@nestjs/throttler';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
 import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
-import { PERMISSIONS } from 'src/permissions/permission-registry';
 
 @ApiTags('Staff - Payment Accounts')
 @Controller('payment-accounts')
@@ -49,10 +48,10 @@ export class AdminPaymentAccountsController {
   constructor(
     private readonly paymentAccountsService: PaymentAccountsService,
     private readonly auditLogsService: AuditLogsService,
-  ) { }
+  ) {}
 
   @Get()
-  @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_READ)
+  @Permissions('read_payment_accounts')
   @ApiOperation({
     summary: '[ADMIN] Get all payment accounts (including inactive)',
   })
@@ -72,7 +71,7 @@ export class AdminPaymentAccountsController {
   }
 
   @Post()
-  @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_CREATE)
+  @Permissions('create_payment_account')
   @ApiOperation({ summary: '[ADMIN] Create payment account' })
   @ApiResponse({ status: 201, description: 'Payment account created' })
   @ApiResponse({ status: 400, description: 'Bad request' })
@@ -124,41 +123,17 @@ export class AdminPaymentAccountsController {
     }
   }
 
-  // Get supported banks
-  // GET /payment-accounts/banks
-  @Get('banks')
-  @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_READ)
-  @ApiOperation({ summary: '[ADMIN] Get supported banks' })
-  @ApiResponse({
-    status: 200,
-    description: 'Supported banks retrieved successfully',
-  })
-  async getSupportedBanks() {
-    return this.paymentAccountsService.getSupportedBanks();
-  }
-
   // Add supported banks
-  // POST /payment-accounts/banks
+  // POST /fiat-accounts/banks
   @Post('banks')
-  @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_ADD_BANK)
-  @ApiOperation({ summary: '[ADMIN] Add supported banks' })
-  @ApiResponse({
-    status: 200,
-    description: 'Supported banks added successfully',
-  })
-  @ApiBody({
-    schema: {
-      type: 'array',
-      items: { type: 'string' },
-      example: ['Access Bank', 'GCB Bank', 'Ecobank Ghana'],
-    },
-  })
+  @Permissions('add_supported_bank')
+  @ApiOperation({ summary: 'Add supported banks' })
   async addSupportedBanks(@Body() banks: string[]) {
     return this.paymentAccountsService.addSupportedBanks(banks);
   }
 
   @Get(':accountId')
-  @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_READ)
+  @Permissions('read_payment_accounts')
   @ApiOperation({ summary: '[ADMIN] Get single payment account' })
   @ApiResponse({ status: 200, description: 'Payment account retrieved' })
   @ApiParam({ name: 'accountId', description: 'Payment account ID' })
@@ -173,7 +148,7 @@ export class AdminPaymentAccountsController {
   }
 
   @Patch(':accountId')
-  @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_UPDATE)
+  @Permissions('update_payment_account')
   @ApiOperation({ summary: '[ADMIN] Update payment account' })
   @ApiResponse({ status: 200, description: 'Payment account updated' })
   @ApiResponse({ status: 404, description: 'Payment account not found' })
@@ -230,7 +205,7 @@ export class AdminPaymentAccountsController {
   }
 
   @Delete(':accountId')
-  @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_DELETE)
+  @Permissions('delete_payment_account')
   @ApiOperation({ summary: '[ADMIN] Delete payment account' })
   @ApiResponse({ status: 200, description: 'Payment account deleted' })
   @ApiResponse({ status: 404, description: 'Payment account not found' })
@@ -278,7 +253,7 @@ export class AdminPaymentAccountsController {
   }
 
   @Patch(':accountId/toggle')
-  @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_UPDATE)
+  @Permissions('update_payment_account')
   @ApiOperation({ summary: '[ADMIN] Toggle payment account active status' })
   @ApiResponse({ status: 200, description: 'Payment account status toggled' })
   @ApiParam({ name: 'accountId', description: 'Payment account ID' })

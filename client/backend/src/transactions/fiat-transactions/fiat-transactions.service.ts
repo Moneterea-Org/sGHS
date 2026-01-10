@@ -21,8 +21,7 @@ import {
   FiatLedgerStatus,
   WithdrawalStatus,
   TransactionStatus,
-} from '@prisma/client';
-import { LimitsService } from 'src/limits/limits.service';
+} from '@shared-prisma';
 
 @Injectable()
 export class FiatTransactionService {
@@ -31,7 +30,6 @@ export class FiatTransactionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogsService: AuditLogsService,
-    private readonly limitsService: LimitsService,
   ) {}
 
   /**
@@ -58,44 +56,31 @@ export class FiatTransactionService {
         );
       }
 
-      // Pre-fetch data for validation and response (read-only operations)
-      const [user, userLimits, fiatAccount, paymentAccount] = await Promise.all(
-        [
-          this.prisma.user.findUnique({
-            where: { id: userId },
-            select: {
-              id: true,
-              kycStatus: true,
-              status: true,
-              blacklisted: true,
-              kycTier: true,
-            },
-          }),
-          this.limitsService.getUserLimits(userId),
-          this.prisma.fiatAccount.findFirst({
-            where: {
-              id: data.fiatAccountId,
-              userId,
-              isActive: true,
-            },
-          }),
-          this.prisma.paymentAccount.findUnique({
-            where: { id: data.paymentAccountId },
-          }),
-        ],
-      );
+      // Validate minimum amount TODO: Move to database/config
+      if (data.fiatAmount < 1000) {
+        throw new BadRequestException('Minimum deposit amount is GHS 1000');
+      }
 
-      // Validate user
+      // Get user with KYC status
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        include: {
+          transactionLimits: true,
+        },
+      });
+
       if (!user) {
         throw new NotFoundException('User not found');
       }
 
+      // Check KYC status
       if (user.kycStatus !== 'VERIFIED') {
         throw new BadRequestException(
           'Please complete KYC verification before depositing',
         );
       }
 
+      // Check account status
       if (user.status !== 'ACTIVE') {
         throw new BadRequestException('Account is not active');
       }
@@ -104,135 +89,162 @@ export class FiatTransactionService {
         throw new BadRequestException('Account is blacklisted');
       }
 
-      console.log('User limits:', userLimits);
+      // Verify fiat account exists and belongs to user
+      const fiatAccount = await this.prisma.fiatAccount.findFirst({
+        where: {
+          id: data.fiatAccountId,
+          userId,
+          isActive: true,
+        },
+      });
 
-      // Validate minimum deposit requirement
-      if (data.fiatAmount < userLimits.minimumDeposit) {
-        throw new BadRequestException(
-          `Minimum deposit amount is GHS ${userLimits.minimumDeposit}`,
-        );
-      }
-
-      // Validate accounts
       if (!fiatAccount) {
         throw new NotFoundException('Fiat account not found or inactive');
       }
+
+      // Verify payment account (OUR receiving account)
+      const paymentAccount = await this.prisma.paymentAccount.findUnique({
+        where: { id: data.paymentAccountId },
+      });
 
       if (!paymentAccount || !paymentAccount.isActive) {
         throw new NotFoundException('Payment account not found or inactive');
       }
 
+      // Validate payment method matches
       if (paymentAccount.type !== data.paymentMethod) {
         throw new BadRequestException(
           `Payment method mismatch. Expected ${paymentAccount.type}, got ${data.paymentMethod}`,
         );
       }
 
-      // ATOMIC TRANSACTION: All database writes must be within this transaction
-      const deposit = await this.prisma.$transaction(
-        async (tx) => {
-          // 1. Check for duplicate reference number INSIDE transaction (prevent race condition)
-          const existingDeposit = await tx.depositTransaction.findFirst({
-            where: {
-              paymentReference: data.referenceNumber,
-              userId,
-              status: {
-                in: ['PENDING', 'AWAITING_PAYMENT', 'COMPLETED'],
-              },
+      // Check for duplicate reference number (prevent double submission)
+      const existingDeposit = await this.prisma.depositTransaction.findFirst({
+        where: {
+          paymentReference: data.referenceNumber,
+          userId,
+          status: {
+            in: ['PENDING', 'AWAITING_PAYMENT', 'COMPLETED'],
+          },
+        },
+      });
+
+      if (existingDeposit) {
+        throw new BadRequestException(
+          `A deposit with reference "${data.referenceNumber}" already exists. Status: ${existingDeposit.status}`,
+        );
+      }
+
+      // Check transaction limits (if applicable)
+      // if (user.transactionLimits) {
+      //   const limits = user.transactionLimits;
+
+      //   // Check single deposit limit
+      //   if (data.fiatAmount > limits.singleMintLimit.toNumber()) {
+      //     throw new BadRequestException(
+      //       `Amount exceeds single deposit limit of GHS ${limits.singleMintLimit.toNumber()}`,
+      //     );
+      //   }
+
+      //   // Check daily limit
+      //   const todaySpent = limits.dailyMinted.toNumber();
+      //   if (todaySpent + data.fiatAmount > limits.dailyMintLimit.toNumber()) {
+      //     throw new BadRequestException(
+      //       `Amount exceeds daily deposit limit. Available: GHS ${limits.dailyMintLimit.toNumber() - todaySpent}`,
+      //     );
+      //   }
+
+      //   // Check monthly limit
+      //   const monthlySpent = limits.monthlyMinted.toNumber();
+      //   if (
+      //     monthlySpent + data.fiatAmount >
+      //     limits.monthlyMintLimit.toNumber()
+      //   ) {
+      //     throw new BadRequestException(
+      //       `Amount exceeds monthly deposit limit. Available: GHS ${limits.monthlyMintLimit.toNumber() - monthlySpent}`,
+      //     );
+      //   }
+      // }
+
+      // Create deposit transaction (PENDING - awaiting admin confirmation)
+      const deposit = await this.prisma.$transaction(async (tx) => {
+        // Create deposit
+        const createdDeposit = await tx.depositTransaction.create({
+          data: {
+            userId,
+            fiatAccountId: data.fiatAccountId,
+
+            // Amount details
+            fiatAmount: data.fiatAmount,
+            fiatCurrency: 'GHS',
+
+            // Payment details
+            paymentMethod: data.paymentMethod,
+            paymentReference: data.referenceNumber, // User's bank/MoMo reference
+
+            // Status: PENDING (waiting for admin to verify in our bank account)
+            status: 'PENDING',
+
+            // Metadata
+            metadata: {
+              // OUR receiving account details
+              paymentAccountId: data.paymentAccountId,
+              paymentProvider: paymentAccount.provider,
+              paymentAccountNumber: paymentAccount.accountNumber,
+              paymentAccountName: paymentAccount.accountName,
+
+              // User's sending account details
+              userFiatAccountId: fiatAccount.id,
+              userAccountType: fiatAccount.type,
+              userAccountProvider: fiatAccount.provider,
+              userAccountNumber: fiatAccount.accountNumber,
+              userAccountName: fiatAccount.accountName,
+
+              // Additional info
+              userProvidedReference: data.referenceNumber,
+              initiatedVia: 'manual',
+              ipAddress,
+              userAgent,
+              submittedAt: new Date().toISOString(),
             },
-          });
 
-          if (existingDeposit) {
-            throw new BadRequestException(
-              `A deposit with reference "${data.referenceNumber}" already exists. Status: ${existingDeposit.status}`,
-            );
-          }
+            description: `Deposit from ${fiatAccount.provider} ${fiatAccount.accountNumber} to ${paymentAccount.provider}`,
+          },
+          include: {
+            fiatAccount: true,
+          },
+        });
 
-          // 2. Create deposit transaction
-          const createdDeposit = await tx.depositTransaction.create({
+        // DON'T update balance yet - wait for admin confirmation
+        // Just track that there's a pending deposit
+        const fiatBalance = await tx.fiatBalance.findUnique({
+          where: { userId },
+        });
+
+        if (!fiatBalance) {
+          // Create FiatBalance if it doesn't exist
+          await tx.fiatBalance.create({
             data: {
               userId,
-              fiatAccountId: data.fiatAccountId,
-
-              // Amount details
-              fiatAmount: data.fiatAmount,
-              fiatCurrency: 'GHS',
-
-              // Payment details
-              paymentMethod: data.paymentMethod,
-              paymentReference: data.referenceNumber,
-
-              // Status: PENDING (waiting for admin to verify in our bank account)
-              status: 'PENDING',
-
-              // Metadata
-              metadata: {
-                // OUR receiving account details
-                paymentAccountId: data.paymentAccountId,
-                paymentProvider: paymentAccount.provider,
-                paymentAccountNumber: paymentAccount.accountNumber,
-                paymentAccountName: paymentAccount.accountName,
-
-                // User's sending account details
-                userFiatAccountId: fiatAccount.id,
-                userAccountType: fiatAccount.type,
-                userAccountProvider: fiatAccount.provider,
-                userAccountNumber: fiatAccount.accountNumber,
-                userAccountName: fiatAccount.accountName,
-
-                // Additional info
-                userProvidedReference: data.referenceNumber,
-                initiatedVia: 'manual',
-                ipAddress,
-                userAgent,
-                submittedAt: new Date().toISOString(),
-              },
-
-              description: `Deposit from ${fiatAccount.provider} ${fiatAccount.accountNumber} to ${paymentAccount.provider}`,
-            },
-            include: {
-              fiatAccount: true,
+              availableBalance: 0,
+              pendingBalance: data.fiatAmount, // Track as pending
+              currency: 'GHS',
+              balanceVersion: 1,
             },
           });
-
-          // 3. Update fiat balance (track as pending)
-          const fiatBalance = await tx.fiatBalance.findUnique({
+        } else {
+          // Update pending balance
+          await tx.fiatBalance.update({
             where: { userId },
+            data: {
+              pendingBalance: { increment: data.fiatAmount },
+              balanceVersion: { increment: 1 },
+            },
           });
+        }
 
-          if (!fiatBalance) {
-            // Create FiatBalance if it doesn't exist
-            await tx.fiatBalance.create({
-              data: {
-                userId,
-                availableBalance: 0,
-                pendingBalance: data.fiatAmount,
-                currency: 'GHS',
-                balanceVersion: 1,
-              },
-            });
-          } else {
-            // Update pending balance with optimistic locking
-            await tx.fiatBalance.update({
-              where: {
-                userId,
-                balanceVersion: fiatBalance.balanceVersion,
-              },
-              data: {
-                pendingBalance: { increment: data.fiatAmount },
-                balanceVersion: { increment: 1 },
-              },
-            });
-          }
-
-          return createdDeposit;
-        },
-        {
-          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-          maxWait: 5000,
-          timeout: 10000,
-        },
-      );
+        return createdDeposit;
+      });
 
       // Non-critical operations outside transaction
       await this.auditLogsService
@@ -271,6 +283,10 @@ export class FiatTransactionService {
         .catch((error) => {
           this.logger.error('Failed to create recent activity:', error);
         });
+
+      this.logger.log(
+        `Deposit submitted: ${deposit.id} for user ${userId} - Amount: GHS ${data.fiatAmount}, Ref: ${data.referenceNumber}`,
+      );
 
       // Return success message
       return {

@@ -5,20 +5,20 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
-import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
+import { ChainConfigService } from './config/chain-config.service';
 import { ethers } from 'ethers';
 import { Request } from 'express';
 import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
-import { TokenConfigService } from 'src/blockchain-config/token-config.service';
+import { TokenConfigService } from './config/token-config.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { SetPreferredChainDto } from './dto/send-transaction.dto';
 import { MailService } from 'src/mail/mail.service';
 import * as crypto from 'crypto';
-import { Wallet } from '@prisma/client';
+import { Wallet } from '@shared-prisma';
 
 @Injectable()
 export class WalletService {
@@ -515,6 +515,10 @@ export class WalletService {
 
       throw error;
     }
+  }
+
+  getActiveChains() {
+    return this.chainConfigService.getActiveChains();
   }
 
   /**

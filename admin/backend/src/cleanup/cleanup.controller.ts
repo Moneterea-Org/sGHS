@@ -3,11 +3,10 @@ import { CleanupService } from './cleanup.service';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
-import { PERMISSIONS } from 'src/permissions/permission-registry';
 
 @Controller('admin/cleanup')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
-@Permissions(PERMISSIONS.CLEANUP_MANAGE)
+@Permissions('cleaup.manage')
 export class CleanupController {
   constructor(private readonly cleanupService: CleanupService) { }
 

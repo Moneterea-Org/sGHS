@@ -35,14 +35,13 @@ import {
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
-import { PERMISSIONS } from 'src/permissions/permission-registry';
 
 @ApiTags('access')
 @Controller('access')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class AccessControlController {
-  constructor(private readonly acService: AccessControlService) {}
+  constructor(private readonly acService: AccessControlService) { }
 
   // ============================================================================
   // PERMISSION ENDPOINTS
@@ -55,7 +54,7 @@ export class AccessControlController {
   // Find all permissions // permission.read
   // GET /access/permissions
   @Get('permissions')
-  // @Permissions(PERMISSIONS.PERMISSION_READ)
+  // @Permissions('permission.read')
   @ApiOperation({
     summary: 'Get all permissions',
     description:
@@ -78,7 +77,7 @@ export class AccessControlController {
   // Find permission by ID // permission.read
   // GET /access/permissions/:id
   @Get('permissions/:id')
-  @Permissions(PERMISSIONS.PERMISSION_READ)
+  @Permissions('permission.read')
   @ApiOperation({ summary: 'Get permission by ID' })
   @ApiResponse({
     status: 200,
@@ -98,7 +97,7 @@ export class AccessControlController {
   // Get permission usage statistics // permission.read
   // GET /access/permissions/:id/usage-stats
   @Get('permissions/:id/usage-stats')
-  @Permissions(PERMISSIONS.PERMISSION_READ)
+  @Permissions('permission.read')
   @ApiOperation({ summary: 'Get usage statistics for a specific permission' })
   @ApiResponse({
     status: 200,
@@ -120,7 +119,7 @@ export class AccessControlController {
   // Deactivate permission (temporary disable) // permission.delete
   // PATCH /access/permissions/:id/deactivate
   @Patch('permissions/:id/deactivate')
-  @Permissions(PERMISSIONS.PERMISSION_DEACTIVATE)
+  @Permissions('permission.deactivate')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Deactivate a permission (temporary disable)',
@@ -152,7 +151,7 @@ export class AccessControlController {
   // Reactivate permission // permission.activate
   // PATCH /access/permissions/:id/activate
   @Patch('permissions/:id/activate')
-  @Permissions(PERMISSIONS.PERMISSION_ACTIVATE)
+  @Permissions('permission.activate')
   @HttpCode(200)
   @ApiOperation({
     summary: 'Reactivate an inactive permission',
@@ -186,7 +185,7 @@ export class AccessControlController {
   // Create role // role.create
   // POST /access/roles
   @Post('roles')
-  @Permissions(PERMISSIONS.ROLE_CREATE)
+  @Permissions('role.create')
   @HttpCode(201)
   @ApiOperation({ summary: 'Create a new role' })
   @ApiResponse({
@@ -212,7 +211,7 @@ export class AccessControlController {
   // POST /access/roles/bulk-assign// src/access/access.controller.ts
 
   @Post('roles/bulk-assign')
-  @Permissions(PERMISSIONS.ROLE_ASSIGN)
+  @Permissions('role.assign')
   @HttpCode(200)
   @ApiOperation({ summary: 'Bulk assign role to multiple staff members' })
   @ApiResponse({
@@ -237,7 +236,7 @@ export class AccessControlController {
   // Find all roles // role.read
   // GET /access/roles
   @Get('roles')
-  // @Permissions(PERMISSIONS.ROLE_READ)
+  // @Permissions('role.read')
   @ApiOperation({ summary: 'Get all roles' })
   @ApiResponse({
     status: 200,
@@ -256,7 +255,7 @@ export class AccessControlController {
   // Get all user assignments (staff with roles)
   // GET /access/user-assignments
   @Get('user-assignments')
-  @Permissions(PERMISSIONS.STAFF_READ, PERMISSIONS.ROLE_READ)
+  @Permissions('staff.read', 'role.read')
   @ApiOperation({
     summary: 'Get all staff role assignments',
     description: 'Returns all staff members with their assigned roles',
@@ -277,7 +276,7 @@ export class AccessControlController {
   // Find role by ID // role.read
   // GET /access/roles/:id
   @Get('roles/:id')
-  @Permissions(PERMISSIONS.ROLE_READ)
+  @Permissions('role.read')
   @ApiOperation({ summary: 'Get role by ID' })
   @ApiResponse({
     status: 200,
@@ -299,7 +298,7 @@ export class AccessControlController {
   // Get staff members by role // role.read, staff.read
   // GET /access/roles/:id/staff
   @Get('roles/:id/staff')
-  @Permissions(PERMISSIONS.ROLE_READ, PERMISSIONS.STAFF_READ)
+  @Permissions('role.read', 'staff.read')
   @ApiOperation({
     summary: 'Get all staff members assigned to a specific role',
   })
@@ -323,7 +322,7 @@ export class AccessControlController {
   // Update role // role.update
   // PATCH /access/roles/:id
   @Patch('roles/:id')
-  @Permissions(PERMISSIONS.ROLE_UPDATE)
+  @Permissions('role.update')
   @ApiOperation({ summary: 'Update role by ID' })
   @ApiResponse({
     status: 200,
@@ -348,7 +347,7 @@ export class AccessControlController {
   // Update role permissions // role.update
   // PATCH /access/roles/:id/permissions
   @Patch('roles/:id/permissions')
-  @Permissions(PERMISSIONS.ROLE_UPDATE)
+  @Permissions('role.update')
   @ApiOperation({ summary: 'Update role permissions' })
   @ApiResponse({
     status: 200,
@@ -373,7 +372,7 @@ export class AccessControlController {
   // Delete role // role.delete
   // DELETE /access/roles/:id
   @Delete('roles/:id')
-  @Permissions(PERMISSIONS.ROLE_DELETE)
+  @Permissions('role.delete')
   @HttpCode(204)
   @ApiOperation({ summary: 'Delete role by ID' })
   @ApiResponse({ status: 204, description: 'Role successfully deleted' })
@@ -401,7 +400,7 @@ export class AccessControlController {
   // Validate role assignment // role.assign
   // POST /access/staff/:staffId/validate-role-assignment
   @Post('staff/:staffId/validate-role-assignment')
-  @Permissions(PERMISSIONS.ROLE_ASSIGN)
+  @Permissions('role.assign')
   @ApiOperation({
     summary: 'Validate if a role can be assigned to a staff member',
   })
@@ -426,7 +425,7 @@ export class AccessControlController {
   // Get staff permissions // staff.read, permission.read
   // GET /access/staff/:staffId/permissions
   @Get('staff/:staffId/permissions')
-  @Permissions(PERMISSIONS.STAFF_READ, PERMISSIONS.PERMISSION_READ)
+  @Permissions('staff.read', 'permission.read')
   @ApiOperation({ summary: 'Get all permissions for a specific staff member' })
   @ApiResponse({
     status: 200,
@@ -448,7 +447,7 @@ export class AccessControlController {
   // Check staff permission // staff.read, permission.read
   // GET /access/staff/:staffId/permissions/:permission/check
   @Get('staff/:staffId/permissions/:permission/check')
-  @Permissions(PERMISSIONS.STAFF_READ, PERMISSIONS.PERMISSION_READ)
+  @Permissions('staff.read', 'permission.read')
   @ApiOperation({ summary: 'Check if staff has a specific permission' })
   @ApiResponse({
     status: 200,
@@ -489,7 +488,7 @@ export class AccessControlController {
   // Get role assignment history // staff.read, role.read
   // GET /access/staff/:staffId/role-history
   @Get('staff/:staffId/role-history')
-  @Permissions(PERMISSIONS.STAFF_READ, PERMISSIONS.ROLE_READ)
+  @Permissions('staff.read', 'role.read')
   @ApiOperation({ summary: 'Get role assignment history for a staff member' })
   @ApiResponse({
     status: 200,
@@ -510,7 +509,7 @@ export class AccessControlController {
   // Assign role to staff // role.assign
   // PATCH /access/staff/:staffId/role
   @Patch('staff/:staffId/role')
-  @Permissions(PERMISSIONS.ROLE_ASSIGN)
+  @Permissions('role.assign')
   @HttpCode(204)
   @ApiOperation({ summary: 'Assign role to staff member' })
   @ApiResponse({

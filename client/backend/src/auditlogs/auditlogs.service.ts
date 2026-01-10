@@ -11,7 +11,7 @@ import {
   ActivityLogPayload,
   AuditLogDetailContext,
 } from 'src/@types/auditlogs/audit-log.type';
-import { AuditLog } from '@prisma/client';
+import { AuditLog } from '@shared-prisma';
 
 @Injectable()
 export class AuditLogsService {

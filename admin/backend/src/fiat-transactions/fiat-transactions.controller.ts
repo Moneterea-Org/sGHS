@@ -22,7 +22,6 @@ import {
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
-import { PERMISSIONS } from 'src/permissions/permission-registry';
 import {
   ConfirmDepositDto,
   LedgerQueryDto,
@@ -45,7 +44,7 @@ export class AdminFiatTransactionController {
   // ==========================================
 
   @Get('deposits/pending')
-  @Permissions(PERMISSIONS.READ_PENDING_DEPOSITS)
+  @Permissions('read_pending_deposits')
   @ApiOperation({ summary: '[ADMIN] Get all pending deposits' })
   @ApiResponse({ status: 200, description: 'Pending deposits retrieved' })
   @ApiQuery({ name: 'limit', required: false, type: Number }) // For pagination of results
@@ -63,7 +62,7 @@ export class AdminFiatTransactionController {
   }
 
   @Post('deposit/:depositId/confirm')
-  @Permissions(PERMISSIONS.CONFIRM_DEPOSIT)
+  @Permissions('confirm_deposit')
   @ApiOperation({ summary: '[ADMIN] Confirm manual deposit' })
   @ApiResponse({
     status: 200,
@@ -99,7 +98,7 @@ export class AdminFiatTransactionController {
   }
 
   @Post('deposit/:depositId/reject')
-  @Permissions(PERMISSIONS.REJECT_DEPOSIT)
+  @Permissions('reject_deposit')
   @ApiOperation({ summary: '[ADMIN] Reject manual deposit' })
   @ApiResponse({ status: 200, description: 'Deposit rejected' })
   @ApiResponse({ status: 404, description: 'Deposit not found' })
@@ -130,7 +129,7 @@ export class AdminFiatTransactionController {
   // USER BALANCE & HISTORY
   // ==========================================
   @Get('user/:userId/ledger')
-  @Permissions(PERMISSIONS.READ_USER_LEDGER)
+  @Permissions('read_user_ledger')
   @ApiOperation({
     summary: '[ADMIN] Get user ledger entries (complete transaction history)',
   })
@@ -162,7 +161,7 @@ export class AdminFiatTransactionController {
   // ==========================================
 
   @Get('user/:userId/verify-balance')
-  @Permissions(PERMISSIONS.VERIFY_BALANCE)
+  @Permissions('verify_balance')
   @ApiOperation({
     summary: '[ADMIN] Verify user balance integrity (reconciliation)',
   })
@@ -179,7 +178,7 @@ export class AdminFiatTransactionController {
   }
 
   @Post('user/:userId/reconcile-all')
-  @Permissions(PERMISSIONS.RECONCILE_BALANCES)
+  @Permissions('reconcile_balances')
   @ApiOperation({ summary: '[ADMIN] Run reconciliation for all user balances' })
   @ApiResponse({ status: 200, description: 'Reconciliation complete' })
   reconcileAllBalances(@Req() request: Request & { user: { sub: string } }) {
@@ -195,8 +194,7 @@ export class AdminFiatTransactionController {
   }
 
   // Note: Reversal endpoint would require additional implementation
-  // When implementing, add REVERSE_LEDGER_ENTRY to permission-registry.ts first
   // @Post('ledger-entry/:ledgerEntryId/reverse')
-  // @Permissions(PERMISSIONS.REVERSE_LEDGER_ENTRY) // TODO: Add this permission to registry
+  // @Permissions('reverse_ledger_entry')
   // This should be very restricted and require approval workflow
 }

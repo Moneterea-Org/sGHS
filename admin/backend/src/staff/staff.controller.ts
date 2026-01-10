@@ -31,7 +31,6 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
-import { PERMISSIONS } from 'src/permissions/permission-registry';
 
 @Controller('staff')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
@@ -45,7 +44,7 @@ export class StaffController {
   // Get all staff members // staff.read
   // GET /staff
   @Get()
-  // @Permissions(PERMISSIONS.STAFF_READ)
+  // @Permissions('staff.read')
   @ApiOperation({ summary: 'Get all staff members' })
   @ApiResponse({
     status: 200,
@@ -139,7 +138,7 @@ export class StaffController {
   // Admin/Privileged user endpoint to reset another staff member's password // staff.password_reset
   // PATCH /staff/:staffId/password-reset
   @Patch(':staffId/password-reset')
-  @Permissions(PERMISSIONS.STAFF_PASSWORD_RESET)
+  @Permissions('staff.password_reset')
   @HttpCode(204)
   @ApiOperation({ summary: "Admin resets a specific staff member's password" })
   @ApiResponse({ status: 204, description: 'Password successfully reset' })
@@ -164,7 +163,7 @@ export class StaffController {
   // Activate staff member by ID // staff.activate
   // PATCH /staff/:staffId/activate
   @Patch(':staffId/activate')
-  @Permissions(PERMISSIONS.STAFF_ACTIVATE)
+  @Permissions('staff.activate')
   @ApiOperation({ summary: 'Activate staff member by ID' })
   @ApiResponse({
     status: 200,
@@ -196,7 +195,7 @@ export class StaffController {
   // Deactivate staff member by ID // staff.deactivate
   // PATCH /staff/:staffId/deactivate
   @Patch(':staffId/deactivate')
-  @Permissions(PERMISSIONS.STAFF_DEACTIVATE)
+  @Permissions('staff.deactivate')
   @HttpCode(204)
   @ApiOperation({ summary: 'Deactivate staff member by ID' })
   @ApiResponse({
@@ -221,10 +220,13 @@ export class StaffController {
     return this.staffService.deactivateStaff(staffId, deactivatedBy, req);
   }
 
+  // IMPORTANT: These routes with :staffId MUST be at the bottom
+  // because they will catch any /staff/{anything} pattern
+
   // Admin/Privileged user endpoint to update another staff member's details // staff.update
   // PATCH /staff/:staffId
   @Patch(':staffId')
-  @Permissions(PERMISSIONS.STAFF_UPDATE)
+  @Permissions('staff.update')
   @ApiOperation({ summary: "Admin updates another staff member's profile" })
   @ApiResponse({
     status: 200,
@@ -259,7 +261,7 @@ export class StaffController {
   // Get single staff member by ID // staff.read_one
   // GET /staff/:staffId
   @Get(':staffId')
-  @Permissions(PERMISSIONS.STAFF_READ_ONE)
+  @Permissions('staff.read_one')
   @ApiOperation({ summary: 'Get staff member by ID' })
   @ApiResponse({
     status: 200,

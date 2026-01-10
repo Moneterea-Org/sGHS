@@ -1,14 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
-import { PrismaService } from '../prisma/prisma.service';
-import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
-import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
-import { AuditAction } from 'src/auditlogs/constants/audit-actions';
-import { AuditResource } from 'src/auditlogs/constants/audit-resources';
-import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
-import { Request } from 'express';
-import { EmailTemplateType } from '@prisma/client';
 
 @Injectable()
 export class MailService {
@@ -16,116 +8,21 @@ export class MailService {
   private fromEmail: string;
   private securityFromEmail: string;
 
-  constructor(
-    private configService: ConfigService,
-    private prisma: PrismaService,
-    private auditLogsService: AuditLogsService,
-  ) {
+  constructor(private configService: ConfigService) {
     const apiKey = this.configService.get<string>('RESEND_API_KEY');
     if (typeof apiKey !== 'string' || !apiKey) {
       throw new Error('RESEND_API_KEY is missing or invalid');
     }
     this.resend = new Resend(apiKey);
-    const mailFrom =
-      this.configService.get<string>('MAIL_FROM') || 'noreply@sghs.so';
-
-    // Extract email from MAIL_FROM if it's already in "Name <email>" format
-    let extractedEmail = mailFrom.trim();
-    const nameEmailMatch = extractedEmail.match(/<([^>]+)>/);
-    if (nameEmailMatch) {
-      // Already in "Name <email>" format, extract just the email
-      extractedEmail = nameEmailMatch[1].trim();
-    }
-
-    // Validate email format using regex
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(extractedEmail)) {
-      throw new Error(
-        `MAIL_FROM must be a valid email address. Got: "${mailFrom}" (extracted: "${extractedEmail}")`,
-      );
-    }
-
-    // Store the clean email (will be used in "Name <email>" format)
-    this.fromEmail = extractedEmail;
+    this.fromEmail =
+      this.configService.get<string>('MAIL_FROM') || 'noreply@sghs.io';
     this.securityFromEmail = `sGHS Security Team <${this.fromEmail}>`;
-  }
-
-  /**
-   * Render template by replacing {{variableName}} placeholders with actual values
-   * Escapes HTML in values to prevent XSS attacks
-   */
-  private renderTemplate(
-    template: string,
-    variables: Record<string, unknown>,
-  ): string {
-    let rendered = template;
-
-    for (const [key, value] of Object.entries(variables)) {
-      // Escape HTML in value to prevent XSS
-      const escapedValue = String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-
-      // Replace all occurrences of {{key}} with escaped value
-      const regex = new RegExp(`{{${key}}}`, 'g');
-      rendered = rendered.replace(regex, escapedValue);
-    }
-
-    return rendered;
-  }
-
-  /**
-   * Fetch email template from database by type
-   * Returns null if not found or disabled
-   */
-  private async getTemplateByType(
-    templateType: EmailTemplateType,
-  ): Promise<{ subject: string; content: string } | null> {
-    try {
-      const template = await this.prisma.emailTemplate.findUnique({
-        where: {
-          templateType,
-          isEnabled: true,
-        },
-        select: {
-          subject: true,
-          content: true,
-        },
-      });
-
-      return template;
-    } catch (error) {
-      console.error(`Error fetching template ${templateType}:`, error);
-      return null;
-    }
   }
 
   async sendSignupEmail(email: string, token: string): Promise<void> {
     const signupUrl = `${this.configService.get('FRONTEND_URL')}/auth/register?token=${token}`;
 
-    // Prepare variables for template
-    const variables = {
-      email,
-      signupUrl,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType('SIGNUP');
-
-    let subject: string;
-    let htmlTemplate: string;
-
-    if (dbTemplate) {
-      // Use database template
-      subject = this.renderTemplate(dbTemplate.subject, variables);
-      htmlTemplate = this.renderTemplate(dbTemplate.content, variables);
-    } else {
-      // Fallback to hardcoded template
-      subject = 'Complete your sGHS Account Signup';
-      htmlTemplate = `
+    const htmlTemplate = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
@@ -187,42 +84,21 @@ export class MailService {
       </body>
       </html>
     `;
-    }
 
     try {
-      // Format from field as "Name <email>" for Resend API
-      // Ensure email is trimmed and valid
-      const cleanEmail = this.fromEmail.trim();
-      const fromField = `sGHS <${cleanEmail}>`;
-
-      // Debug: Log the from field being used
-      if (process.env.NODE_ENV === 'development') {
-        console.log('Sending email with from field:', fromField);
-        console.log('Clean email:', cleanEmail);
-      }
-
-      const { error } = await this.resend.emails.send({
-        from: fromField,
+      const { data, error } = await this.resend.emails.send({
+        from: this.fromEmail,
         to: email,
-        subject,
+        subject: 'Complete your sGHS Account Signup',
         html: htmlTemplate,
       });
 
       if (error) {
         console.error('Error sending signup email:', error);
-        console.error('From field used:', fromField);
-        console.error('From email value:', this.fromEmail);
-
-        // Provide helpful error message for domain verification issues
-        if (error.message?.includes('domain is not verified')) {
-          const domain = this.fromEmail.split('@')[1];
-          throw new Error(
-            `Failed to send signup email: ${error.message}. Please verify the domain "${domain}" in your Resend account at https://resend.com/domains`,
-          );
-        }
-
         throw new Error(`Failed to send signup email: ${error.message}`);
       }
+
+      console.log(`Signup email sent to ${email}, id: ${data?.id}`);
     } catch (error) {
       console.error('Error sending signup email:', error);
       throw error;
@@ -232,26 +108,7 @@ export class MailService {
   async sendWelcomeEmail(email: string, firstName: string): Promise<void> {
     const dashboardUrl = `${this.configService.get('FRONTEND_URL')}/dashboard`;
 
-    // Prepare variables for template
-    const variables = {
-      firstName,
-      dashboardUrl,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType('WELCOME');
-
-    let subject: string;
-    let htmlTemplate: string;
-
-    if (dbTemplate) {
-      // Use database template
-      subject = this.renderTemplate(dbTemplate.subject, variables);
-      htmlTemplate = this.renderTemplate(dbTemplate.content, variables);
-    } else {
-      // Fallback to hardcoded template
-      subject = 'Welcome to sGHS!';
-      htmlTemplate = `
+    const htmlTemplate = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
@@ -312,16 +169,12 @@ export class MailService {
       </body>
       </html>
     `;
-    }
 
     try {
-      // Format from field as "Name <email>" for Resend API
-      const fromField = `sGHS <${this.fromEmail}>`;
-
       const { error } = await this.resend.emails.send({
-        from: fromField,
+        from: this.fromEmail,
         to: email,
-        subject,
+        subject: 'Welcome to sGHS!',
         html: htmlTemplate,
       });
 
@@ -339,25 +192,7 @@ export class MailService {
   async sendPasswordResetEmail(email: string, token: string): Promise<void> {
     const resetUrl = `${this.configService.get('FRONTEND_URL')}/auth/reset-password?token=${token}`;
 
-    // Prepare variables for template
-    const variables = {
-      resetUrl,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType('PASSWORD_RESET');
-
-    let subject: string;
-    let htmlTemplate: string;
-
-    if (dbTemplate) {
-      // Use database template
-      subject = this.renderTemplate(dbTemplate.subject, variables);
-      htmlTemplate = this.renderTemplate(dbTemplate.content, variables);
-    } else {
-      // Fallback to hardcoded template
-      subject = 'Reset your sGHS password';
-      htmlTemplate = `
+    const htmlTemplate = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
@@ -415,16 +250,12 @@ export class MailService {
       </body>
       </html>
     `;
-    }
 
     try {
-      // Format from field as "Name <email>" for Resend API
-      const fromField = `sGHS <${this.fromEmail}>`;
-
       const { data, error } = await this.resend.emails.send({
-        from: fromField,
+        from: this.fromEmail,
         to: email,
-        subject,
+        subject: 'Reset your sGHS password',
         html: htmlTemplate,
       });
 
@@ -446,25 +277,7 @@ export class MailService {
     email: string,
     firstName: string,
   ): Promise<void> {
-    // Prepare variables for template
-    const variables = {
-      firstName,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType('ACCOUNT_LOCKED');
-
-    let subject: string;
-    let htmlTemplate: string;
-
-    if (dbTemplate) {
-      // Use database template
-      subject = this.renderTemplate(dbTemplate.subject, variables);
-      htmlTemplate = this.renderTemplate(dbTemplate.content, variables);
-    } else {
-      // Fallback to hardcoded template
-      subject = '🔒 Your sGHS Account Has Been Locked';
-      htmlTemplate = `
+    const htmlTemplate = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
@@ -518,13 +331,12 @@ export class MailService {
       </body>
       </html>
     `;
-    }
 
     try {
       const { error } = await this.resend.emails.send({
         from: this.securityFromEmail,
         to: email,
-        subject,
+        subject: '🔒 Your sGHS Account Has Been Locked',
         html: htmlTemplate,
       });
 
@@ -547,26 +359,7 @@ export class MailService {
       timeZone: 'Africa/Accra',
     });
 
-    // Prepare variables for template
-    const variables = {
-      firstName,
-      loginTime,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType('PASSWORD_CHANGED');
-
-    let subject: string;
-    let htmlTemplate: string;
-
-    if (dbTemplate) {
-      // Use database template
-      subject = this.renderTemplate(dbTemplate.subject, variables);
-      htmlTemplate = this.renderTemplate(dbTemplate.content, variables);
-    } else {
-      // Fallback to hardcoded template
-      subject = 'Your sGHS Password Has Been Changed';
-      htmlTemplate = `
+    const htmlTemplate = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
@@ -616,13 +409,12 @@ export class MailService {
       </body>
       </html>
     `;
-    }
 
     try {
       const { error } = await this.resend.emails.send({
         from: this.securityFromEmail,
         to: email,
-        subject,
+        subject: 'Your sGHS Password Has Been Changed',
         html: htmlTemplate,
       });
 
@@ -641,30 +433,7 @@ export class MailService {
     email: string,
     firstName: string,
   ): Promise<void> {
-    const loginUrl = `${this.configService.get('FRONTEND_URL')}/auth/login`;
-
-    // Prepare variables for template
-    const variables = {
-      firstName,
-      loginUrl,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType(
-      'PASSWORD_RESET_CONFIRMATION',
-    );
-
-    let subject: string;
-    let htmlTemplate: string;
-
-    if (dbTemplate) {
-      // Use database template
-      subject = this.renderTemplate(dbTemplate.subject, variables);
-      htmlTemplate = this.renderTemplate(dbTemplate.content, variables);
-    } else {
-      // Fallback to hardcoded template
-      subject = 'Password Reset Successful';
-      htmlTemplate = `
+    const htmlTemplate = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
@@ -696,7 +465,7 @@ export class MailService {
                     <table role="presentation" style="width: 100%; border-collapse: collapse;">
                       <tr>
                         <td align="center" style="padding: 20px 0;">
-                          <a href="${loginUrl}" style="display: inline-block; padding: 14px 32px; background-color: #00897B; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 500; border-radius: 6px;">
+                          <a href="${this.configService.get('FRONTEND_URL')}/auth/login" style="display: inline-block; padding: 14px 32px; background-color: #00897B; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 500; border-radius: 6px;">
                             Log In Now
                           </a>
                         </td>
@@ -723,16 +492,12 @@ export class MailService {
       </body>
       </html>
     `;
-    }
 
     try {
-      // Format from field as "Name <email>" for Resend API
-      const fromField = `sGHS <${this.fromEmail}>`;
-
       const { error } = await this.resend.emails.send({
-        from: fromField,
+        from: this.fromEmail,
         to: email,
-        subject,
+        subject: 'Password Reset Successful',
         html: htmlTemplate,
       });
 
@@ -755,31 +520,7 @@ export class MailService {
     firstName: string,
     daysLeft: number,
   ): Promise<void> {
-    const changePasswordUrl = `${this.configService.get('FRONTEND_URL')}/settings/security`;
-    const daysText = `${daysLeft} day${daysLeft === 1 ? '' : 's'}`;
-
-    // Prepare variables for template
-    const variables = {
-      firstName,
-      daysLeft: daysLeft.toString(),
-      daysText,
-      changePasswordUrl,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType('PASSWORD_EXPIRY_WARNING');
-
-    let subject: string;
-    let htmlTemplate: string;
-
-    if (dbTemplate) {
-      // Use database template
-      subject = this.renderTemplate(dbTemplate.subject, variables);
-      htmlTemplate = this.renderTemplate(dbTemplate.content, variables);
-    } else {
-      // Fallback to hardcoded template
-      subject = `⏰ Your sGHS Password Expires in ${daysText}`;
-      htmlTemplate = `
+    const htmlTemplate = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
@@ -806,12 +547,12 @@ export class MailService {
                       Hello ${firstName},
                     </p>
                     <p style="margin: 0 0 20px; font-size: 16px; line-height: 1.6; color: #4a4a4a;">
-                      Your password will expire in <strong>${daysText}</strong>. Please update your password to maintain uninterrupted access to your account.
+                      Your password will expire in <strong>${daysLeft} day${daysLeft === 1 ? '' : 's'}</strong>. Please update your password to maintain uninterrupted access to your account.
                     </p>
                     <table role="presentation" style="width: 100%; border-collapse: collapse;">
                       <tr>
                         <td align="center" style="padding: 20px 0;">
-                          <a href="${changePasswordUrl}" style="display: inline-block; padding: 14px 32px; background-color: #00897B; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 500; border-radius: 6px;">
+                          <a href="${this.configService.get('FRONTEND_URL')}/settings/security" style="display: inline-block; padding: 14px 32px; background-color: #00897B; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 500; border-radius: 6px;">
                             Change Password
                           </a>
                         </td>
@@ -836,13 +577,12 @@ export class MailService {
       </body>
       </html>
     `;
-    }
 
     try {
       const { error } = await this.resend.emails.send({
         from: this.securityFromEmail,
         to: email,
-        subject,
+        subject: `⏰ Your sGHS Password Expires in ${daysLeft} Day${daysLeft === 1 ? '' : 's'}`,
         html: htmlTemplate,
       });
 
@@ -872,7 +612,6 @@ export class MailService {
         border: '#bfdbfe',
         label: 'Information',
         icon: 'ℹ️',
-        templateType: 'SECURITY_ALERT_INFO' as const,
       },
       warning: {
         color: '#f59e0b',
@@ -880,7 +619,6 @@ export class MailService {
         border: '#fde68a',
         label: 'Security Warning',
         icon: '⚠️',
-        templateType: 'SECURITY_ALERT_WARNING' as const,
       },
       critical: {
         color: '#ef4444',
@@ -888,7 +626,6 @@ export class MailService {
         border: '#fecaca',
         label: 'Critical Security Alert',
         icon: '🚨',
-        templateType: 'SECURITY_ALERT_CRITICAL' as const,
       },
     };
 
@@ -899,44 +636,7 @@ export class MailService {
       timeStyle: 'long',
     });
 
-    // Prepare action items based on severity
-    const actionItems =
-      severity === 'critical'
-        ? "• Change your password immediately\n• Review your recent account activity\n• Enable two-factor authentication if not already active\n• Contact the security team if you don't recognize this activity"
-        : severity === 'warning'
-          ? "• Review your recent account activity\n• Ensure your password is strong and unique\n• Contact support if you don't recognize this activity"
-          : "• This is for your information only\n• No action required unless you don't recognize this activity";
-
-    // Prepare variables for template
-    const variables = {
-      email,
-      subject,
-      message,
-      currentTime,
-      severityLabel: config.label,
-      severityIcon: config.icon,
-      severityColor: config.color,
-      severityBg: config.bg,
-      severityBorder: config.border,
-      actionItems,
-    };
-
-    // Try to fetch template from database based on severity
-    const dbTemplate = await this.getTemplateByType(
-      config.templateType as EmailTemplateType,
-    );
-
-    let emailSubject: string;
-    let htmlTemplate: string;
-
-    if (dbTemplate) {
-      // Use database template
-      emailSubject = this.renderTemplate(dbTemplate.subject, variables);
-      htmlTemplate = this.renderTemplate(dbTemplate.content, variables);
-    } else {
-      // Fallback to hardcoded template
-      emailSubject = `[${config.label}] ${subject}`;
-      htmlTemplate = `
+    const htmlTemplate = `
       <!DOCTYPE html>
       <html lang="en">
       <head>
@@ -1002,7 +702,7 @@ export class MailService {
                     <table role="presentation" style="width: 100%; border-collapse: collapse;">
                       <tr>
                         <td align="center" style="padding: 20px 0;">
-                          <a href="mailto:security@sghs.so" style="display: inline-block; padding: 14px 32px; background-color: ${config.color}; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 500; border-radius: 6px;">
+                          <a href="mailto:security@sghs.io" style="display: inline-block; padding: 14px 32px; background-color: ${config.color}; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 500; border-radius: 6px;">
                             Contact Security Team
                           </a>
                         </td>
@@ -1027,23 +727,12 @@ export class MailService {
       </body>
       </html>
     `;
-    }
 
     try {
-      // Validate email format before sending
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(this.fromEmail)) {
-        console.error(
-          `Invalid MAIL_FROM format: ${this.fromEmail}. Using default.`,
-        );
-        this.fromEmail = 'noreply@sghs.so';
-        this.securityFromEmail = `sGHS Security Team <${this.fromEmail}>`;
-      }
-
       const { error } = await this.resend.emails.send({
         from: this.securityFromEmail,
         to: email,
-        subject: emailSubject,
+        subject: `[${config.label}] ${subject}`,
         html: htmlTemplate,
       });
 
@@ -1068,34 +757,7 @@ export class MailService {
       timeZone: 'Africa/Accra',
     });
 
-    // Prepare variables for template
-    const variables = {
-      email,
-      ipAddress,
-      location,
-      userAgent,
-      loginTime,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType(
-      'SUPER_ADMIN_LOGIN_NOTIFICATION',
-    );
-
-    if (dbTemplate) {
-      // Use database template with sendSecurityAlert
-      const customSubject = this.renderTemplate(dbTemplate.subject, variables);
-      const customMessage = this.renderTemplate(dbTemplate.content, variables);
-
-      await this.sendSecurityAlert(
-        email,
-        customSubject,
-        customMessage,
-        'warning',
-      );
-    } else {
-      // Fallback to hardcoded template
-      const message = `Your Super Administrator account was accessed with the following details:
+    const message = `Your Super Administrator account was accessed with the following details:
 
 - IP Address: ${ipAddress}
 - Location: ${location}
@@ -1104,13 +766,12 @@ export class MailService {
 
 If this was not you, please contact the security team immediately and change your password.`;
 
-      await this.sendSecurityAlert(
-        email,
-        'Super Admin Account Access',
-        message,
-        'warning',
-      );
-    }
+    await this.sendSecurityAlert(
+      email,
+      'Super Admin Account Access',
+      message,
+      'warning',
+    );
   }
 
   async sendSuspiciousActivityAlert(
@@ -1122,33 +783,7 @@ If this was not you, please contact the security team immediately and change you
       timeZone: 'Africa/Accra',
     });
 
-    // Prepare variables for template
-    const variables = {
-      email,
-      activityType,
-      details,
-      currentTime,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType(
-      'SUSPICIOUS_ACTIVITY_ALERT',
-    );
-
-    if (dbTemplate) {
-      // Use database template with sendSecurityAlert
-      const customSubject = this.renderTemplate(dbTemplate.subject, variables);
-      const customMessage = this.renderTemplate(dbTemplate.content, variables);
-
-      await this.sendSecurityAlert(
-        email,
-        customSubject,
-        customMessage,
-        'critical',
-      );
-    } else {
-      // Fallback to hardcoded template
-      const message = `Suspicious activity detected on your account:
+    const message = `Suspicious activity detected on your account:
 
 Activity Type: ${activityType}
 Details: ${details}
@@ -1156,41 +791,16 @@ Time: ${currentTime}
 
 If you recognize this activity, no action is needed. Otherwise, please secure your account immediately.`;
 
-      await this.sendSecurityAlert(
-        email,
-        'Suspicious Activity Detected',
-        message,
-        'critical',
-      );
-    }
+    await this.sendSecurityAlert(
+      email,
+      'Suspicious Activity Detected',
+      message,
+      'critical',
+    );
   }
 
   async sendMFASetupReminder(email: string, firstName: string): Promise<void> {
-    const securitySettingsUrl = `${this.configService.get('FRONTEND_URL')}/settings/security`;
-
-    // Prepare variables for template
-    const variables = {
-      firstName,
-      securitySettingsUrl,
-    };
-
-    // Try to fetch template from database
-    const dbTemplate = await this.getTemplateByType('MFA_SETUP_REMINDER');
-
-    if (dbTemplate) {
-      // Use database template with sendSecurityAlert
-      const customSubject = this.renderTemplate(dbTemplate.subject, variables);
-      const customMessage = this.renderTemplate(dbTemplate.content, variables);
-
-      await this.sendSecurityAlert(
-        email,
-        customSubject,
-        customMessage,
-        'warning',
-      );
-    } else {
-      // Fallback to hardcoded template
-      const message = `Hello ${firstName},
+    const message = `Hello ${firstName},
 
 Multi-Factor Authentication (MFA) is required for all Super Administrator accounts.
 
@@ -1198,13 +808,12 @@ Please set up MFA as soon as possible to maintain access to your account. Withou
 
 You can set up MFA in your account security settings.`;
 
-      await this.sendSecurityAlert(
-        email,
-        'MFA Setup Required for Super Admin Account',
-        message,
-        'warning',
-      );
-    }
+    await this.sendSecurityAlert(
+      email,
+      'MFA Setup Required for Super Admin Account',
+      message,
+      'warning',
+    );
   }
 
   async sendPasswordResetNotification(
@@ -1307,281 +916,5 @@ You can set up MFA in your account security settings.`;
     } catch (error) {
       console.error('Error sending password reset notification:', error);
     }
-  }
-
-  // ============================================
-  // EMAIL TEMPLATE MANAGEMENT
-  // ============================================
-
-  /**
-   * Create a new email template
-   */
-  async createEmailTemplate(
-    data: {
-      title: string;
-      subject: string;
-      content: string;
-      description?: string;
-      isEnabled?: boolean;
-      templateType?: EmailTemplateType;
-    },
-    createdBy: string,
-    request: Request,
-  ) {
-    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
-
-    // Sanitize content - trim and normalize whitespace if needed
-    const sanitizedContent = data.content.trim();
-    const sanitizedDescription = data.description?.trim() || undefined;
-
-    const createData: {
-      title: string;
-      subject: string;
-      content: string;
-      description?: string;
-      isEnabled: boolean;
-      templateType?: EmailTemplateType;
-      createdBy: string;
-      createdAt: Date;
-      updatedAt: Date;
-    } = {
-      title: data.title.trim(),
-      subject: data.subject.trim(),
-      content: sanitizedContent,
-      isEnabled: data.isEnabled ?? true,
-      templateType: data.templateType,
-      createdBy: createdBy,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    if (sanitizedDescription) {
-      createData.description = sanitizedDescription;
-    }
-
-    const createdTemplate = await this.prisma.emailTemplate.create({
-      data: createData as Parameters<
-        typeof this.prisma.emailTemplate.create
-      >[0]['data'],
-    });
-
-    // Audit log
-    await this.auditLogsService.createAuditLog({
-      staffId: createdBy ?? undefined,
-      action: AuditAction.EMAIL_TEMPLATE_CREATE,
-      description: `Initiated new email template creation for ${data.title}.`,
-      resource: AuditResource.EMAIL_TEMPLATE,
-      resourceId: data.title,
-      ipAddress: ipAddress,
-      userAgent: userAgent,
-      status: AuditStatus.SUCCESS,
-    });
-
-    return createdTemplate;
-  }
-
-  /**
-   * Get all email templates
-   */
-  async getAllEmailTemplates() {
-    return this.prisma.emailTemplate.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
-  }
-
-  /**
-   * Get email template by ID
-   */
-  async getEmailTemplateById(id: string) {
-    const template = await this.prisma.emailTemplate.findUnique({
-      where: { id },
-    });
-
-    if (!template) {
-      throw new NotFoundException(`Email template with ID '${id}' not found`);
-    }
-
-    return template;
-  }
-
-  /**
-   * Update email template
-   */
-  async updateEmailTemplate(
-    id: string,
-    staffId: string,
-    request: Request,
-    data: {
-      title?: string;
-      subject?: string;
-      content?: string;
-      description?: string;
-      isEnabled?: boolean;
-      templateType?: EmailTemplateType;
-    },
-  ) {
-    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
-
-    const existingTemplate = await this.prisma.emailTemplate.findUnique({
-      where: { id },
-    });
-
-    if (!existingTemplate) {
-      throw new NotFoundException(`Email template with ID '${id}' not found`);
-    }
-
-    // Sanitize description if provided
-    const updateData: {
-      title?: string;
-      subject?: string;
-      content?: string;
-      description?: string | null;
-      isEnabled?: boolean;
-      templateType?: EmailTemplateType;
-    } = { ...data };
-
-    if (data.description !== undefined) {
-      updateData.description = data.description?.trim() || null;
-    }
-
-    const updatedTemplate = await this.prisma.emailTemplate.update({
-      where: { id },
-      data: updateData as Parameters<
-        typeof this.prisma.emailTemplate.update
-      >[0]['data'],
-    });
-
-    // Audit log
-    try {
-      await this.auditLogsService.createAuditLog({
-        staffId,
-        action: AuditAction.EMAIL_TEMPLATE_UPDATE,
-        description: `Updated email template: ${data.title}.`,
-        resource: AuditResource.EMAIL_TEMPLATE,
-        resourceId: data.title,
-        ipAddress: ipAddress,
-        userAgent: userAgent,
-        status: AuditStatus.SUCCESS,
-      });
-    } catch (error) {
-      console.error(
-        'Error logging audit event for email template update:',
-        error,
-      );
-    }
-
-    return updatedTemplate;
-  }
-
-  /**
-   * Delete email template
-   */
-  async deleteEmailTemplate(id: string, staffId: string, request: Request) {
-    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
-
-    const existingTemplate = await this.prisma.emailTemplate.findUnique({
-      where: { id },
-    });
-
-    if (!existingTemplate) {
-      throw new NotFoundException(`Email template with ID '${id}' not found`);
-    }
-
-    const deletedTemplate = await this.prisma.emailTemplate.delete({
-      where: { id },
-    });
-
-    try {
-      await this.auditLogsService.createAuditLog({
-        staffId,
-        action: AuditAction.EMAIL_TEMPLATE_DELETE,
-        description: `Deleted email template: ${existingTemplate.title}.`,
-        resource: AuditResource.EMAIL_TEMPLATE,
-        resourceId: existingTemplate.title,
-        ipAddress: ipAddress,
-        userAgent: userAgent,
-        status: AuditStatus.SUCCESS,
-      });
-    } catch (error) {
-      console.error(
-        'Error logging audit event for email template update:',
-        error,
-      );
-    }
-
-    return deletedTemplate;
-  }
-
-  sendBusinessKycSubmissionEmail(
-    userId: string,
-    legalEntityName: string,
-    businessKycId: string,
-  ) {
-    // Implementation for business KYC submission email
-    console.log(`Business KYC submission email sent to ${userId}`);
-    console.log(`Business KYC submission email sent to ${legalEntityName}`);
-    console.log(`Business KYC submission email sent to ${businessKycId}`);
-  }
-
-  sendKycSubmissionEmail(userId: string, kycType: string, kycRecordId: string) {
-    // Implementation for KYC submission email
-    console.log(`KYC submission email sent to ${userId}`);
-    console.log(`KYC submission email sent to ${kycType}`);
-    console.log(`KYC submission email sent to ${kycRecordId}`);
-  }
-
-  sendKycResubmissionEmail(userId: string, kycRecordId: string) {
-    console.log(`KYC resubmission email sent to ${userId}`);
-    console.log(`KYC resubmission email sent to ${kycRecordId}`);
-  }
-
-  sendKycRejectionEmail(userId: string, kycRecordId: string, reason: string) {
-    console.log(`KYC rejection email sent to ${userId}`);
-    console.log(`KYC rejection email sent to ${kycRecordId}`);
-    console.log(`KYC rejection email sent to ${reason}`);
-  }
-
-  sendKycApprovalEmail(userId: string, kycRecordId: string, tier: string) {
-    console.log(`KYC approval email sent to ${userId}`);
-    console.log(`KYC approval email sent to ${kycRecordId}`);
-    console.log(`KYC approval email sent to ${tier}`);
-  }
-
-  sendKycStepCompletedEmail(
-    userId: string,
-    step: string,
-    progress: number,
-    kycType: string,
-  ) {
-    console.log(`KYC step completed email sent to ${userId}`);
-    console.log(`KYC step completed email sent to ${step}`);
-    console.log(`KYC step completed email sent to ${progress}`);
-    console.log(`KYC step completed email sent to ${kycType}`);
-  }
-
-  sendKycStepFailedEmail(userId: string, step: string, reason: string) {
-    console.log(`KYC step failed email sent to ${userId}`);
-    console.log(`KYC step failed email sent to ${step}`);
-    console.log(`KYC step failed email sent to ${reason}`);
-  }
-
-  sendBusinessKycApprovalEmail(
-    userId: string,
-    kycRecordId: string,
-    tier: string,
-  ) {
-    console.log(`Business KYC approval email sent to ${userId}`);
-    console.log(`Business KYC approval email sent to ${kycRecordId}`);
-    console.log(`Business KYC approval email sent to ${tier}`);
-  }
-
-  sendBusinessKycRejectionEmail(
-    userId: string,
-    kycRecordId: string,
-    reason: string,
-  ) {
-    console.log(`Business KYC rejection email sent to ${userId}`);
-    console.log(`Business KYC rejection email sent to ${kycRecordId}`);
-    console.log(`Business KYC rejection email sent to ${reason}`);
   }
 }

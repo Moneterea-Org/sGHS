@@ -1,4 +1,4 @@
-import { BusinessType } from '@prisma/client';
+import { BusinessType } from '@shared-prisma';
 import { Type } from 'class-transformer';
 import {
   IsString,
@@ -211,6 +211,10 @@ export class SubmitBusinessKycDto {
 
   @IsOptional()
   @IsArray()
+  shareholders?: any[];
+
+  @IsOptional()
+  @IsArray()
   authorizedSignatories?: any[];
 
   // ============================================
@@ -247,6 +251,9 @@ export class SubmitBusinessKycDto {
   // Additional Documents
   @IsOptional()
   boardResolutionUrl?: Express.Multer.File;
+
+  @IsOptional()
+  shareholderRegisterUrl?: Express.Multer.File;
 
   // ============================================
   // REPRESENTATIVE INFORMATION

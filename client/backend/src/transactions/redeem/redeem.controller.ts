@@ -17,7 +17,7 @@ import {
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
 import { RedeemService } from './redeem.service';
-import { RedeemStatus } from '@prisma/client';
+import { RedeemStatus } from '@shared-prisma';
 
 @Controller('transactions/redeem')
 export class RedeemController {
@@ -104,6 +104,15 @@ export class RedeemController {
     return this.redeemService.checkRedemptionStatus(userId, redemptionId);
   }
 
+  @Get('burn-addresses')
+  @UseGuards(SessionAuthGuard)
+  @ApiOperation({
+    summary: 'Get platform burn wallet addresses for redeeming sGHS',
+  })
+  @ApiResponse({ status: 200, description: 'Burn wallet addresses retrieved' })
+  async getBurnAddresses() {
+    return this.redeemService.getBurnWalletAddresses();
+  }
 
   @Get('redemptions')
   @UseGuards(SessionAuthGuard)
@@ -123,47 +132,5 @@ export class RedeemController {
   @ApiResponse({ status: 200, description: 'Pending redemptions retrieved' })
   async getPendingRedemptions(@CurrentUserId() userId: string) {
     return this.redeemService.getUserRedemptions(userId, 'PENDING');
-  }
-
-  @Post('redemptions/:redemptionId/verify-transaction')
-  @UseGuards(SessionAuthGuard)
-  @ApiOperation({
-    summary: 'Verify transaction hash for redemption',
-    description:
-      'Manually verify that user has sent sGHS to burn wallet by providing transaction hash',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Transaction verification result',
-  })
-  @ApiResponse({ status: 404, description: 'Redemption not found' })
-  @ApiResponse({
-    status: 403,
-    description: 'Redemption does not belong to user',
-  })
-  @ApiParam({ name: 'redemptionId', description: 'Redemption ID' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['txHash'],
-      properties: {
-        txHash: {
-          type: 'string',
-          example: '0xabc123...',
-          description: 'Transaction hash to verify',
-        },
-      },
-    },
-  })
-  async verifyRedemptionTransaction(
-    @CurrentUserId() userId: string,
-    @Param('redemptionId') redemptionId: string,
-    @Body() body: { txHash: string },
-  ) {
-    return this.redeemService.verifyRedemptionTransaction(
-      userId,
-      redemptionId,
-      body.txHash,
-    );
   }
 }

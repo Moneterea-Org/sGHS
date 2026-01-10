@@ -19,6 +19,10 @@ import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { LoginAttempt } from 'src/@types/auth';
 import * as geoip from 'geoip-lite';
 import {
+  NORMAL_STAFF_SECURITY_POLICY,
+  SUPER_ADMIN_SECURITY_POLICY,
+} from './policies/sucurity-policies';
+import {
   AuditAction,
   recentActions,
 } from 'src/auditlogs/constants/audit-actions';
@@ -34,52 +38,18 @@ import {
   StaffPermission,
   StaffRole,
 } from './dto';
-import { SecurityPolicy } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
-  private readonly COOKIE_MAX_AGE = 12 * 60 * 60 * 1000; // 12 hours
+  // Constants for security settings
+  private readonly MAX_FAILED_ATTEMPTS = 5;
+  private readonly LOCKOUT_DURATION_MINUTES = 30;
+  private readonly PASSWORD_EXPIRY_DAYS = 90;
+  private readonly SESSION_DURATION = 1000 * 60 * 15; // 15 minutes
+  private readonly MAX_SESSIONS_PER_USER = 5;
 
-  // Policy cache to avoid repeated database queries
-  private policyCache = new Map<
-    string,
-    { policy: SecurityPolicy | null; timestamp: number }
-  >();
-  private readonly CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache
-
-  // Default fallback values (used if policy not found)
-  private readonly DEFAULT_MAX_FAILED_ATTEMPTS = 5;
-  private readonly DEFAULT_SUPER_ADMIN_MAX_FAILED_ATTEMPTS = 3;
-  private readonly DEFAULT_LOCKOUT_DURATION_MINUTES = 30;
-  private readonly DEFAULT_PASSWORD_EXPIRY_DAYS = 90;
-  private readonly DEFAULT_MAX_SESSIONS_PER_USER = 5;
-
-  // MFA rate limiting
-  private readonly MAX_MFA_ATTEMPTS = 5;
-  private readonly MFA_ATTEMPT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-  private mfaAttempts = new Map<
-    string,
-    { attempts: number; firstAttempt: Date; locked: boolean }
-  >();
-
-  // Consistent error messages (prevent information leakage)
-  private readonly ERROR_MESSAGES = {
-    INVALID_CREDENTIALS: 'Invalid credentials',
-    ACCOUNT_LOCKED: 'Account is temporarily locked. Please try again later.',
-    ACCOUNT_INACTIVE: 'Account is inactive. Please contact support.',
-    PASSWORD_EXPIRED:
-      'Your password has expired. Please contact support to reset it.',
-    MFA_REQUIRED:
-      'Multi-Factor Authentication is required. Please contact support to set up MFA.',
-    MFA_INVALID: 'Invalid authentication code. Please try again.',
-    MFA_SESSION_EXPIRED: 'Authentication session expired. Please log in again.',
-    MFA_TOO_MANY_ATTEMPTS:
-      'Too many failed authentication attempts. Please try again later.',
-    BUSINESS_HOURS_RESTRICTED:
-      'Access is restricted to business hours. Please try again during business hours.',
-    SUSPICIOUS_ACTIVITY:
-      'Suspicious activity detected. Please try again later or contact support.',
-  } as const;
+  // Super Admin specific
+  private readonly SUPER_ADMIN_MAX_FAILED_ATTEMPTS = 3;
 
   // In-memory session tracking (consider Redis for production)
   private activeSessions = new Map<
@@ -98,12 +68,6 @@ export class AuthService {
   // Track login attempts per IP
   private loginAttempts = new Map<string, LoginAttempt[]>();
 
-  // Track MFA attempts per session token
-  private mfaSessionAttempts = new Map<
-    string,
-    { attempts: number; firstAttempt: Date }
-  >();
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly mailService: MailService,
@@ -111,20 +75,7 @@ export class AuthService {
     private readonly mfaService: MFAService,
   ) {
     // Cleanup expired sessions every 5 minutes
-    setInterval(
-      () => {
-        void this.cleanupExpiredSessions();
-      },
-      5 * 60 * 1000,
-    );
-
-    // Clear policy cache periodically
-    setInterval(
-      () => {
-        this.clearExpiredPolicyCache();
-      },
-      5 * 60 * 1000,
-    );
+    setInterval(() => this.cleanupExpiredSessions(), 5 * 60 * 1000);
   }
 
   /**
@@ -165,9 +116,7 @@ export class AuthService {
     const tokenExpiry = new Date();
     tokenExpiry.setHours(tokenExpiry.getHours() + 24);
 
-    // Note: NewStaffToken.createdBy is just a string field (no FK constraint),
-    // so 'SYSTEM' is acceptable here during bootstrap
-    const newStaffToken = await this.prisma.newStaffToken.create({
+    await this.prisma.newStaffToken.create({
       data: {
         email,
         roleId,
@@ -178,55 +127,20 @@ export class AuthService {
       },
     });
 
-    if (!newStaffToken) {
-      throw new InternalServerErrorException(
-        'Failed to create new staff token',
-      );
-    }
-
     // Create audit log for initiation
-    // During bootstrap, createdBy might be 'SYSTEM' which doesn't exist as a Staff record
-    // Check if createdBy is a valid staff ID, otherwise use undefined
-    let auditStaffId: string | undefined = undefined;
-    if (createdBy && createdBy !== 'SYSTEM') {
-      // Verify the staff exists before using it
-      const staffExists = await this.prisma.staff.findUnique({
-        where: { id: createdBy },
-        select: { id: true },
-      });
-      if (staffExists) {
-        auditStaffId = createdBy;
-      }
-    }
+    await this.auditLogsService.createAuditLog({
+      staffId: createdBy ?? undefined,
+      action: AuditAction.STAFF_INITIATE,
+      description: `Initiated staff signup for ${email} with role: ${role.name}.`,
+      resource: AuditResource.STAFF,
+      resourceId: email,
+      ipAddress: ipAddress,
+      userAgent: userAgent,
+      status: AuditStatus.SUCCESS,
+    });
 
-    try {
-      await this.auditLogsService.createAuditLog({
-        staffId: auditStaffId,
-        action: AuditAction.STAFF_INITIATE,
-        description: `Initiated staff signup for ${email} with role: ${role.name}.`,
-        resource: AuditResource.STAFF,
-        resourceId: email,
-        ipAddress: ipAddress,
-        userAgent: userAgent,
-        status: AuditStatus.SUCCESS,
-      });
-    } catch (error) {
-      console.error('Audit log creation failed:', error);
-      // Don't throw - audit logging failure shouldn't block staff initiation
-    }
+    // this.mailService.sendSignupEmail(email, verificationToken);
 
-    try {
-      await this.mailService.sendSignupEmail(email, verificationToken);
-    } catch (error) {
-      console.error('Email sending failed:', error);
-      // Don't throw - email sending failure shouldn't block staff initiation
-      // The admin can resend the email later or verify the domain in Resend
-      if (error instanceof Error) {
-        console.warn(
-          `⚠️  Email not sent: ${error.message}. Staff token created but email not sent.`,
-        );
-      }
-    }
     return {
       message: 'Signup link sent to your email',
       email,
@@ -337,20 +251,13 @@ export class AuthService {
       throw new BadRequestException('Email already exists');
     }
 
-    // Determine if this is a Super Administrator (should be ACTIVE immediately)
-    const isSuperAdmin =
-      role.type === 'System' && role.name === 'Super Administrator';
-
     // Hash password
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
-    // Calculate password expiry (from security policy)
-    // Use defaults if policy doesn't exist yet (will be created after staff is created)
-    const policyType = isSuperAdmin ? 'SUPER_ADMIN' : 'NORMAL_STAFF';
-    const passwordExpiryDays = await this.getPasswordExpiryDays(policyType);
+    // Calculate password expiry (90 days from now)
     const passwordExpiryDate = new Date();
     passwordExpiryDate.setDate(
-      passwordExpiryDate.getDate() + passwordExpiryDays,
+      passwordExpiryDate.getDate() + this.PASSWORD_EXPIRY_DAYS,
     );
 
     // Extract IP and User Agent from request
@@ -358,105 +265,83 @@ export class AuthService {
     const userAgent = req.headers['user-agent'] || 'Unknown';
 
     // Use a transaction to ensure atomic creation and log insertion
-    // Increased timeout to 15 seconds to handle complex includes and operations
-    const result = await this.prisma.$transaction(
-      async (tx) => {
-        const newStaff = await tx.staff.create({
-          data: {
-            // Basic Info
-            firstName: dto.firstName,
-            lastName: dto.lastName,
-            middleName: dto.middleName || null,
-            email: email, // Use email from token
-            password: passwordHash,
+    const result = await this.prisma.$transaction(async (tx) => {
+      const newStaff = await tx.staff.create({
+        data: {
+          // Basic Info
+          firstName: dto.firstName,
+          lastName: dto.lastName,
+          middleName: dto.middleName || null,
+          email: email, // Use email from token
+          password: passwordHash,
 
-            // Role from Token
-            roleId: roleId,
+          // Role from Token
+          roleId: roleId,
 
-            // Contact Info
-            phone: dto.phone,
-            address: dto.address,
+          // Contact Info
+          phone: dto.phone,
+          address: dto.address,
 
-            // Emergency Contact
-            emergencyContactName: dto.emergencyContactName,
-            emergencyContactRelationship: dto.emergencyContactRelationship,
-            emergencyContactPhone: dto.emergencyContactPhone,
+          // Emergency Contact
+          emergencyContactName: dto.emergencyContactName,
+          emergencyContactRelationship: dto.emergencyContactRelationship,
+          emergencyContactPhone: dto.emergencyContactPhone,
 
-            // Employment Details
-            employeeId: dto.employeeId,
-            hireDate: dto.hireDate ? new Date(dto.hireDate) : undefined,
-            contractType: dto.contractType,
-            workLocation: dto.workLocation,
+          // Employment Details
+          employeeId: dto.employeeId,
+          hireDate: dto.hireDate ? new Date(dto.hireDate) : undefined,
+          contractType: dto.contractType,
+          workLocation: dto.workLocation,
 
-            // Profile
-            profileImage: dto.profileImage || null,
-            bio: dto.bio || null,
+          // Profile
+          profileImage: dto.profileImage || null,
+          bio: dto.bio || null,
 
-            // Security Info
-            lastPasswordChange: new Date(),
-            passwordExpiry: passwordExpiryDate,
+          // Security Info
+          lastPasswordChange: new Date(),
+          passwordExpiry: passwordExpiryDate,
 
-            // Tracking
-            createdBy: createdBy,
-            // Super Administrators are immediately ACTIVE, others start as PENDING_APPROVAL
-            status: isSuperAdmin ? 'ACTIVE' : 'PENDING_APPROVAL',
-          },
-          include: {
-            role: {
-              include: {
-                permissions: {
-                  include: { permission: true },
-                },
+          // Tracking
+          createdBy: createdBy,
+          status: 'PENDING_APPROVAL', // New staff start as pending approval
+        },
+        include: {
+          role: {
+            include: {
+              permissions: {
+                include: { permission: true },
               },
             },
           },
-        });
+        },
+      });
 
-        // Update the new staff token as used
-        await tx.newStaffToken.updateMany({
-          where: { email: email, token: dto.token },
-          data: {
-            isUsed: true,
-            usedAt: new Date(),
-            ipAddress: ipAddress,
-          },
-        });
+      // Update the signup token as used
+      await tx.signupToken.updateMany({
+        where: { email: email, token: dto.token },
+        data: {
+          isUsed: true,
+          usedAt: new Date(),
+          ipAddress: ipAddress,
+        },
+      });
 
-        return {
-          newStaff,
-        };
-      },
-      {
-        maxWait: 10000, // Maximum time to wait for a transaction slot (10 seconds)
-        timeout: 15000, // Maximum time the transaction can run (15 seconds)
-      },
-    );
-
-    // Ensure security policies exist (create if missing) - do this AFTER staff is created
-    // so we can use the new staff's ID as the creator
-    try {
-      await this.ensureSecurityPoliciesExist(result.newStaff.id);
-    } catch (error) {
-      // Log but don't fail - policies will be created on next staff creation if needed
-      console.error('Failed to create security policies:', error);
-    }
-
-    // AUDIT LOGGING - Move outside transaction to avoid timeout
-    // This is safe because audit logs are non-critical and failures are handled
-    try {
+      //  AUDIT LOGGING
       await this.auditLogsService.createAuditLog({
         staffId: createdBy,
         action: AuditAction.STAFF_CREATE,
         description: `New staff member completed profile: ${email} with role ${role.name}.`,
         resource: AuditResource.STAFF,
-        resourceId: result.newStaff.id,
+        resourceId: newStaff.id,
         ipAddress: ipAddress,
         userAgent: userAgent,
         status: AuditStatus.SUCCESS,
       });
-    } catch (error) {
-      console.error('Audit log creation failed:', error);
-    }
+
+      return {
+        newStaff,
+      };
+    });
 
     return StaffMapper.toResponseDto(result.newStaff);
   }
@@ -476,11 +361,10 @@ export class AuthService {
   ) {
     const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
 
-    // 1. Check for suspicious activity BEFORE processing login (prevents email enumeration)
-    // This checks previous failed attempts, not the current one
-    await this.detectSuspiciousActivity(ipAddress, null);
+    // 1. Track login attempt for rate limiting
+    // this.trackLoginAttempt(ipAddress, false);
 
-    // 3. Find staff with role and permissions
+    // 2. Find staff with role and permissions
     const staff = await this.prisma.staff.findFirst({
       where: {
         email,
@@ -497,59 +381,60 @@ export class AuthService {
       },
     });
 
-    // 4. Use generic error message regardless of whether staff exists (prevent enumeration)
+    console.log('Staff found during login:', staff);
+
     if (!staff) {
-      // Track failed attempt (invalid email)
-      this.trackLoginAttempt(ipAddress, false);
-      throw new UnauthorizedException(this.ERROR_MESSAGES.INVALID_CREDENTIALS);
+      throw new UnauthorizedException('Invalid credentials');
     }
 
-    // 5. Determine if user is Super Admin
+    // 3. Determine if user is Super Admin
     const isSuperAdmin =
       staff.status === 'ACTIVE' &&
       staff.role?.type === 'System' &&
       staff.role?.name === 'Super Administrator';
 
-    // 6. Check account status BEFORE password verification (prevent timing attacks)
+    console.log('Is Super Admin:', isSuperAdmin);
+
+    // 4. Check for suspicious activity (ALL USERS)
+    // await this.detectSuspiciousActivity(ipAddress, staff.id);
+
+    // 5. Check account status (ALL USERS)
     if (staff.status !== 'ACTIVE' && !isSuperAdmin) {
-      throw new UnauthorizedException(this.ERROR_MESSAGES.ACCOUNT_INACTIVE);
+      throw new UnauthorizedException(
+        `Account is ${staff.status}. Please contact support.`,
+      );
     }
 
-    // 7. Check account lockout BEFORE password verification
+    // 6. Check account lockout (ALL USERS)
     if (staff.accountLocked) {
-      const lockoutDurationMinutes = await this.getLockoutDurationMinutes(
-        isSuperAdmin ? 'SUPER_ADMIN' : 'NORMAL_STAFF',
-      );
+      if (isSuperAdmin) {
+        throw new UnauthorizedException(
+          'Your Super Admin account is locked. Please contact the security team immediately.',
+        );
+      }
 
-      // Calculate lockout time (use lastLogin as fallback for lockout start)
-      // TODO: Add lockedAt field to Staff model for accurate tracking
-      const lockoutStartTime =
-        staff.lastLogin?.getTime() ??
-        Date.now() - lockoutDurationMinutes * 60 * 1000;
       const lockoutTime = new Date(
-        lockoutStartTime + lockoutDurationMinutes * 60 * 1000,
+        (staff.lastLogin?.getTime() ?? 0) +
+          this.LOCKOUT_DURATION_MINUTES * 60 * 1000,
       );
 
       if (new Date() < lockoutTime) {
-        throw new UnauthorizedException(this.ERROR_MESSAGES.ACCOUNT_LOCKED);
+        throw new UnauthorizedException(
+          `Account is locked due to multiple failed login attempts. Please try again after ${lockoutTime.toLocaleString()}.`,
+        );
       }
-
-      // Lockout expired - automatically unlock the account
-      await this.prisma.staff.update({
-        where: { id: staff.id },
-        data: {
-          accountLocked: false,
-          failedLoginAttempts: 0,
-        },
-      });
     }
 
-    // 8. Check password expiry BEFORE password verification
+    // 7. Check password expiry
     if (staff.passwordExpiry && new Date() > staff.passwordExpiry) {
-      throw new UnauthorizedException(this.ERROR_MESSAGES.PASSWORD_EXPIRED);
+      throw new UnauthorizedException(
+        'Your password has expired. Please contact support to reset it.',
+      );
     }
 
-    // 9. Route to appropriate login handler (password verification happens inside)
+    console.log('Proceeding to login handler');
+
+    // 8. Route to appropriate login handler
     if (isSuperAdmin) {
       return this.superAdminLogin(
         staff,
@@ -579,51 +464,175 @@ export class AuthService {
     request: Request,
     response: Response,
   ) {
-    // 1. Validate business hours BEFORE password verification
-    await this.validateBusinessHours();
-
-    // 2. Track login attempt
+    // 8. Audit + notification
     this.trackLoginAttempt(ipAddress, true);
 
-    // 3. Handle MFA flow (extracted to reduce duplication)
-    const mfaResult = await this.handleMfaFlow(
-      staff,
-      password,
-      'NORMAL_STAFF',
-      ipAddress,
-      userAgent,
-    );
+    // 1. Validate business hours (Normal Staff ONLY)
+    this.validateBusinessHours();
 
-    if (mfaResult.requiresMfa) {
-      return mfaResult.response;
-    }
+    // 2. Check MFA requirement
+    const requiresMfaVerification = staff.twoFactorEnabled;
+    let isPasswordValid = false;
 
-    // 4. Verify password (if not already verified in MFA flow)
-    if (!mfaResult.passwordValid) {
-      const isPasswordValid = await bcrypt.compare(password, staff.password);
-
-      if (!isPasswordValid) {
-        await this.handleFailedPasswordAttempt(
-          staff.id,
-          'NORMAL_STAFF',
-          ipAddress,
-          userAgent,
-        );
+    // 3. Handle MFA logic
+    if (NORMAL_STAFF_SECURITY_POLICY.mfaRequired) {
+      if (!requiresMfaVerification) {
         throw new UnauthorizedException(
-          this.ERROR_MESSAGES.INVALID_CREDENTIALS,
+          'Multi-Factor Authentication is required for staff accounts. Please contact support to set up MFA.',
         );
       }
+
+      isPasswordValid = await bcrypt.compare(password, staff.password);
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      // Create temporary MFA session
+      const tempToken = await this.createMfaSession(
+        staff.id,
+        ipAddress,
+        userAgent,
+      );
+
+      return {
+        status: 'MFA_REQUIRED',
+        message: 'Enter your 2FA code',
+        tempToken,
+      };
+    } else if (
+      !NORMAL_STAFF_SECURITY_POLICY.mfaRequired &&
+      requiresMfaVerification
+    ) {
+      // If MFA is optional but the user has it enabled
+      isPasswordValid = await bcrypt.compare(password, staff.password);
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      const tempToken = await this.createMfaSession(
+        staff.id,
+        ipAddress,
+        userAgent,
+      );
+
+      return {
+        status: 'MFA_REQUIRED',
+        message: 'Enter your 2FA code',
+        tempToken,
+      };
+    } else {
+      // Normal password verification (no MFA flow)
+      isPasswordValid = await bcrypt.compare(password, staff.password);
     }
 
-    // 5. Password verified - complete login
-    return this.completeLogin(
-      staff,
+    // 4. Handle invalid password
+    if (!isPasswordValid) {
+      const maxAttempts = this.MAX_FAILED_ATTEMPTS;
+      const failedAttempts = staff.failedLoginAttempts + 1;
+      const shouldLock = failedAttempts >= maxAttempts;
+
+      // Update failed attempts
+      await this.prisma.staff.update({
+        where: { id: staff.id },
+        data: {
+          failedLoginAttempts: failedAttempts,
+          accountLocked: shouldLock,
+        },
+      });
+
+      // Log failed attempt
+      await this.auditLogsService.createAuditLog({
+        staffId: staff.id,
+        action: AuditAction.LOGIN_FAILED,
+        description: `Invalid password attempt (${failedAttempts}/${maxAttempts})`,
+        resource: AuditResource.AUTHENTICATION,
+        resourceId: staff.id,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.FAILED,
+      });
+
+      if (shouldLock) {
+        void this.mailService.sendAccountLockedEmail(
+          staff.email,
+          staff.firstName,
+        );
+        throw new UnauthorizedException(
+          'Account locked due to multiple failed login attempts. Please contact support.',
+        );
+      }
+
+      const attemptsLeft = maxAttempts - failedAttempts;
+      throw new UnauthorizedException(
+        `Invalid credentials. ${attemptsLeft} attempts remaining before account lockout.`,
+      );
+    }
+
+    // 5. SESSION MANAGEMENT
+
+    const permissions =
+      staff.role?.permissions?.map((rp) => rp.permission.value) || [];
+
+    // 6. Update user data
+    await this.prisma.staff.update({
+      where: { id: staff.id },
+      data: {
+        failedLoginAttempts: 0,
+        lastLogin: new Date(),
+        totalLogins: { increment: 1 },
+        lastIpAddress: ipAddress,
+        lastUserAgent: userAgent,
+      },
+    });
+
+    // Create full session (password validated, no MFA or MFA passed)
+    const _sghs_staffId = await this.createStaffSession(
+      staff.id,
       ipAddress,
       userAgent,
       request,
-      response,
-      false, // isSuperAdmin
     );
+
+    // Set secure HTTP-only cookie
+    this.setSessionCookie(response, _sghs_staffId);
+
+    await this.auditLogsService.createAuditLog({
+      staffId: staff.id,
+      action: AuditAction.LOGIN,
+      description: 'Successful login',
+      resource: AuditResource.AUTHENTICATION,
+      resourceId: staff.id,
+      ipAddress,
+      userAgent,
+      status: AuditStatus.SUCCESS,
+    });
+
+    await this.prisma.recentActivity.create({
+      data: {
+        userId: staff.id,
+        type: recentActions.LOGIN,
+        description: 'You just logged in successfully',
+        timestamp: new Date(),
+        icon: 'login',
+      },
+    });
+
+    // 9. Return response
+    return {
+      status: 'SUCCESS' as const,
+      message: 'Login successful',
+      _sghs_staffId,
+      staff: {
+        id: staff.id,
+        email: staff.email,
+        firstName: staff.firstName,
+        lastName: staff.lastName,
+        middleName: staff.middleName,
+        role: staff.role?.name || 'Unknown',
+        permissions,
+        profileImage: staff.profileImage,
+      },
+    };
   }
 
   private async createStaffSession(
@@ -634,7 +643,7 @@ export class AuthService {
   ): Promise<string> {
     // Generate cryptographically secure session ID
     const _sghs_staffId = this.generateSecureSessionId();
-    // const expiresAt = new Date(Date.now() + this.SESSION_DURATION);
+    const expiresAt = new Date(Date.now() + this.SESSION_DURATION);
     const deviceFingerprint = this.createDeviceFingerprint(request);
 
     // Enforce max concurrent sessions
@@ -653,7 +662,7 @@ export class AuthService {
         ipAddress,
         userAgent,
         deviceFingerprint,
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+        expiresAt,
         lastActivityAt: new Date(),
         isActive: true,
         metadata: { ...metadata },
@@ -690,44 +699,31 @@ export class AuthService {
     response.cookie('_sghs_staffId', _sghs_staffId, {
       httpOnly: true,
       secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      domain: isProduction ? '.sghs.so' : undefined,
-      maxAge: this.COOKIE_MAX_AGE, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
+      sameSite: isProduction ? 'strict' : 'lax', // Key change
+      maxAge: this.SESSION_DURATION,
       path: '/',
     });
   }
 
-  private async enforceConcurrentSessionLimit(staffId: string): Promise<void> {
-    // Get staff to determine policy type
-    const staff = await this.prisma.staff.findUnique({
-      where: { id: staffId },
-      include: { role: true },
+  private async enforceConcurrentSessionLimit(userId: string): Promise<void> {
+    const activeSessions = await this.prisma.session.count({
+      where: { userId, isActive: true },
     });
 
-    const isSuperAdmin =
-      staff?.status === 'ACTIVE' &&
-      staff?.role?.type === 'System' &&
-      staff?.role?.name === 'Super Administrator';
-
-    const policyType = isSuperAdmin ? 'SUPER_ADMIN' : 'NORMAL_STAFF';
-    const maxSessions = await this.getMaxConcurrentSessions(policyType);
-
-    const activeSessions = await this.prisma.staffSession.count({
-      where: { staffId, isActive: true },
-    });
-
-    if (activeSessions >= maxSessions) {
+    if (activeSessions >= this.MAX_SESSIONS_PER_USER) {
       // Terminate oldest session
-      const oldestSession = await this.prisma.staffSession.findFirst({
-        where: { staffId, isActive: true },
+      const oldestSession = await this.prisma.session.findFirst({
+        where: { userId, isActive: true },
         orderBy: { lastActivityAt: 'asc' },
       });
 
       if (oldestSession) {
-        await this.prisma.staffSession.update({
+        await this.prisma.session.update({
           where: { id: oldestSession.id },
           data: {
             isActive: false,
+            terminatedAt: new Date(),
+            terminationReason: 'concurrent_session_limit',
           },
         });
       }
@@ -742,54 +738,184 @@ export class AuthService {
     request: Request,
     response: Response,
   ) {
-    // 1. Validate IP whitelist BEFORE password verification
-    await this.validateSuperAdminIP(ipAddress, staff.id);
-
-    // 2. Validate geolocation BEFORE password verification
-    await this.validateSuperAdminGeolocation(ipAddress, staff.id);
-
-    // 3. Track login attempt
+    // Track successful login
     this.trackLoginAttempt(ipAddress, true);
 
-    // 4. Handle MFA flow (extracted to reduce duplication)
-    const mfaResult = await this.handleMfaFlow(
-      staff,
-      password,
-      'SUPER_ADMIN',
-      ipAddress,
-      userAgent,
-    );
+    console.log('Super Admin login process started');
 
-    if (mfaResult.requiresMfa) {
-      return mfaResult.response;
-    }
+    // 1. Validate IP whitelist (SUPER ADMIN ONLY)
+    await this.validateSuperAdminIP(ipAddress, staff.id);
 
-    // 5. Verify password (if not already verified in MFA flow)
-    if (!mfaResult.passwordValid) {
-      const isPasswordValid = await bcrypt.compare(password, staff.password);
+    // 2. Validate geolocation (SUPER ADMIN ONLY)
+    await this.validateSuperAdminGeolocation(ipAddress, staff.id);
 
-      if (!isPasswordValid) {
-        await this.handleFailedPasswordAttempt(
-          staff.id,
-          'SUPER_ADMIN',
-          ipAddress,
-          userAgent,
-        );
+    // Check if we need to proceed to password check or if we need MFA first
+    const requiresMfaVerification = staff.twoFactorEnabled;
+    let isPasswordValid: boolean;
+
+    console.log('Checking MFA requirement');
+
+    // 4. Check MFA requirement (SUPER ADMIN ONLY - MANDATORY)
+    if (SUPER_ADMIN_SECURITY_POLICY.mfaRequired) {
+      if (!requiresMfaVerification) {
         throw new UnauthorizedException(
-          this.ERROR_MESSAGES.INVALID_CREDENTIALS,
+          'Multi-Factor Authentication is required for Super Admin accounts. Please contact support to set up MFA.',
         );
       }
+
+      isPasswordValid = await bcrypt.compare(password, staff.password);
+
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      // If password is valid, proceed to verify MFA
+      const tempToken = await this.createMfaSession(
+        staff.id,
+        ipAddress,
+        userAgent,
+      );
+
+      return {
+        status: 'MFA_REQUIRED',
+        message: 'Enter your 2FA code',
+        tempToken,
+      };
+    } else if (
+      !SUPER_ADMIN_SECURITY_POLICY.mfaRequired &&
+      requiresMfaVerification
+    ) {
+      isPasswordValid = await bcrypt.compare(password, staff.password);
+
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      // If password is valid, proceed to verify MFA
+      const tempToken = await this.createMfaSession(
+        staff.id,
+        ipAddress,
+        userAgent,
+      );
+
+      return {
+        status: 'MFA_REQUIRED',
+        message: 'Enter your 2FA code',
+        tempToken,
+      };
     }
 
-    // 6. Password verified - complete login
-    return this.completeLogin(
-      staff,
+    // PASSWORD VERIFICATION
+    isPasswordValid = await bcrypt.compare(password, staff.password);
+
+    if (!isPasswordValid) {
+      // Determine max attempts based on user type
+      const maxAttempts = this.SUPER_ADMIN_MAX_FAILED_ATTEMPTS;
+
+      const failedAttempts = staff.failedLoginAttempts + 1;
+      const shouldLock = failedAttempts >= maxAttempts;
+
+      // Update failed attempts
+      await this.prisma.staff.update({
+        where: { id: staff.id },
+        data: {
+          failedLoginAttempts: failedAttempts,
+          accountLocked: shouldLock,
+        },
+      });
+
+      // Log failed attempt
+      // await this.auditLogsService.createAuditLog({
+      //   staffId: staff.id,
+      //   action: AuditAction.SUPER_ADMIN_LOGIN_FAILED,
+      //   description: `Invalid password attempt (${failedAttempts}/${maxAttempts})`,
+      //   resource: AuditResource.AUTHENTICATION,
+      //   resourceId: staff.id,
+      //   ipAddress,
+      //   userAgent,
+      //   status: AuditStatus.FAILED,
+      // });
+
+      // Handle account lockout
+      if (shouldLock) {
+        void this.mailService.sendAccountLockedEmail(
+          staff.email,
+          staff.firstName,
+        );
+
+        throw new UnauthorizedException(
+          'Super Admin account locked due to failed attempts. Contact security immediately.',
+        );
+      }
+
+      const attemptsLeft = maxAttempts - failedAttempts;
+      throw new UnauthorizedException(
+        `Invalid credentials. ${attemptsLeft} attempts remaining before account lockout.`,
+      );
+    }
+
+    console.log('Password verified, proceeding to session management');
+
+    // SESSION MANAGEMENT
+
+    // Extract permissions
+    const permissions =
+      staff.role?.permissions?.map((rp) => rp.permission.value) || [];
+
+    // Terminate existing Super Admin sessions if policy requires
+    if (SUPER_ADMIN_SECURITY_POLICY.maxConcurrentSessions === 1) {
+      await this.terminateExistingSuperAdminSessions(staff.id);
+    }
+
+    // Create new Super Admin session
+    const _sghs_staffId = await this.createStaffSession(
+      staff.id,
       ipAddress,
       userAgent,
       request,
-      response,
-      true, // isSuperAdmin
     );
+
+    // Set secure HTTP-only cookie
+    this.setSessionCookie(response, _sghs_staffId);
+
+    // AUDIT LOGGING & NOTIFICATIONS
+
+    // Create audit log
+    // await this.auditLogsService.createAuditLog({
+    //   staffId: staff.id,
+    //   action: AuditAction.SUPER_ADMIN_LOGIN,
+    //   description: `Super Admin successful login with MFA from ${ipAddress}`,
+    //   resource: AuditResource.AUTHENTICATION,
+    //   resourceId: staff.id,
+    //   ipAddress,
+    //   userAgent,
+    //   status: AuditStatus.SUCCESS,
+    // });
+
+    // Send security notification for Super Admin
+    // void this.mailService.sendSecurityAlert(
+    //   staff.email,
+    //   'Super Admin Login Notification',
+    //   `Your Super Admin account was accessed from IP: ${ipAddress} at ${new Date().toLocaleString()}`,
+    //   'info',
+    // );
+
+    // RETURN RESPONSE
+    return {
+      status: 'SUCCESS' as const,
+      message: 'Login successful',
+      _sghs_staffId,
+      staff: {
+        id: staff.id,
+        email: staff.email,
+        firstName: staff.firstName,
+        lastName: staff.lastName,
+        middleName: staff.middleName,
+        role: staff.role?.name ?? null,
+        permissions,
+        profileImage: staff.profileImage,
+      },
+    };
   }
 
   /**
@@ -806,49 +932,15 @@ export class AuthService {
   ): Promise<LoginResponse> {
     const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
 
-    // 1. Check MFA rate limiting BEFORE retrieving session
-    const rateLimitCheck = this.checkMfaRateLimit(tempToken);
-    if (!rateLimitCheck.allowed) {
-      // Log suspicious activity
-      try {
-        await this.auditLogsService.createAuditLog({
-          staffId: undefined,
-          action: AuditAction.SUSPICIOUS_ACTIVITY,
-          description: `Too many MFA verification attempts for session: ${tempToken.substring(0, 8)}...`,
-          resource: AuditResource.AUTHENTICATION,
-          resourceId: tempToken,
-          ipAddress,
-          userAgent,
-          status: AuditStatus.FAILED,
-        });
-      } catch (error) {
-        console.error('Failed to log MFA rate limit violation:', error);
-      }
+    const mfaSession = await this.retrieveMfaToken(tempToken, '');
 
-      throw new UnauthorizedException(
-        this.ERROR_MESSAGES.MFA_TOO_MANY_ATTEMPTS,
-      );
+    // IF no valid MFA session OR expired
+    if (!mfaSession || mfaSession.expiresAt < new Date()) {
+      throw new UnauthorizedException('Invalid or expired MFA session');
     }
 
-    // 2. Retrieve and validate MFA session (check expiry again after rate limit)
-    const mfaSession = await this.retrieveTempToken(tempToken);
-
-    if (!mfaSession) {
-      throw new UnauthorizedException(this.ERROR_MESSAGES.MFA_SESSION_EXPIRED);
-    }
-
-    // Double-check expiry to prevent race condition
-    if (mfaSession.expiresAt < new Date()) {
-      // Clean up expired session
-      await this.prisma.staffMfaSession.deleteMany({
-        where: { token: tempToken },
-      });
-      throw new UnauthorizedException(this.ERROR_MESSAGES.MFA_SESSION_EXPIRED);
-    }
-
-    // 3. Find staff
     const staff = await this.prisma.staff.findUnique({
-      where: { id: mfaSession.staffId, deactivatedAt: null },
+      where: { id: mfaSession.userId },
       include: {
         role: {
           include: {
@@ -860,43 +952,13 @@ export class AuthService {
       },
     });
 
-    if (!staff) {
-      throw new UnauthorizedException(this.ERROR_MESSAGES.INVALID_CREDENTIALS);
-    }
+    if (!staff) throw new UnauthorizedException('Account not found');
 
-    // 4. Verify MFA code
+    // Verify MFA code
     const isValid = await this.mfaService.verifyTOTP(staff.id, mfaCode);
+    if (!isValid) throw new UnauthorizedException('Invalid MFA code');
 
-    if (!isValid) {
-      // Track failed attempt
-      this.recordMfaAttempt(tempToken, false);
-
-      // Log failed MFA attempt
-      try {
-        await this.auditLogsService.createAuditLog({
-          staffId: staff.id,
-          action: AuditAction.LOGIN_FAILED,
-          description: 'Invalid MFA code provided',
-          resource: AuditResource.AUTHENTICATION,
-          resourceId: staff.id,
-          ipAddress,
-          userAgent,
-          status: AuditStatus.FAILED,
-        });
-      } catch (error) {
-        console.error('Failed to log MFA failure:', error);
-      }
-
-      throw new UnauthorizedException(this.ERROR_MESSAGES.MFA_INVALID);
-    }
-
-    // 5. MFA verified - record success and clean up session
-    this.recordMfaAttempt(tempToken, true);
-    await this.prisma.staffMfaSession.deleteMany({
-      where: { token: tempToken },
-    });
-
-    // 6. Finalize login
+    // MFA passed → finalize login
     return this.finalizeLogin(staff, ipAddress, userAgent, request, response);
   }
 
@@ -938,20 +1000,16 @@ export class AuthService {
     this.setSessionCookie(response, _sghs_staffId);
 
     // Audit log
-    try {
-      await this.auditLogsService.createAuditLog({
-        staffId: staff.id,
-        action: AuditAction.LOGIN,
-        status: AuditStatus.SUCCESS,
-        ipAddress,
-        userAgent,
-        description: 'Successful login with MFA',
-        resource: AuditResource.AUTHENTICATION,
-        resourceId: staff.id,
-      });
-    } catch (err) {
-      console.error('Failed to create audit log for MFA login:', err);
-    }
+    await this.auditLogsService.createAuditLog({
+      staffId: staff.id,
+      action: AuditAction.LOGIN,
+      status: AuditStatus.SUCCESS,
+      ipAddress,
+      userAgent,
+      description: 'Successful login with MFA',
+      resource: AuditResource.AUTHENTICATION,
+      resourceId: staff.id,
+    });
 
     if (!staff.role) {
       throw new InternalServerErrorException('Staff role not found');
@@ -978,6 +1036,63 @@ export class AuthService {
       },
     } satisfies LoginSuccessResponse;
   }
+  /**
+   * Refresh access token
+   */
+  // async refreshAccessToken(refreshTokenString: string) {
+  //   const refreshToken = await this.prisma.refreshToken.findFirst({
+  //     where: {
+  //       token: refreshTokenString,
+  //       expiresAt: { gt: new Date() },
+  //       isRevoked: false,
+  //     },
+  //     include: {
+  //       staff: {
+  //         include: {
+  //           role: {
+  //             include: { permissions: { include: { permission: true } } },
+  //           },
+  //         },
+  //       },
+  //     },
+  //   });
+
+  //   if (!refreshToken) {
+  //     throw new UnauthorizedException('Invalid or expired refresh token');
+  //   }
+
+  //   const staff = refreshToken.staff;
+  //   if (!staff.role) {
+  //     throw new InternalServerErrorException(
+  //       'Staff record missing assigned role during refresh.',
+  //     );
+  //   }
+
+  //   const permissions = staff.role.permissions.map((rp) => rp.permission.value);
+
+  //   const accessToken = this.jwtService.sign(
+  //     {
+  //       sub: staff.id,
+  //       email: staff.email,
+  //       roleId: staff.roleId,
+  //       permissions: permissions, // Include permissions array for guard
+  //     } as AccessTokenPayload,
+  //     { expiresIn: '15m' },
+  //   );
+
+  //   return {
+  //     accessToken,
+  //     staff: {
+  //       id: staff.id,
+  //       email: staff.email,
+  //       firstName: staff.firstName,
+  //       lastName: staff.lastName,
+  //       middleName: staff.middleName,
+  //       role: staff.role.name, // Return the role name
+  //       permissions: permissions,
+  //     },
+  //   };
+  // }
 
   /**
    * Logout - Accept token parameter as string
@@ -986,47 +1101,34 @@ export class AuthService {
     const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
 
     if (_sghs_staffId) {
-      // Get session to retrieve staffId for audit log
-      const session = await this.prisma.staffSession.findUnique({
-        where: { id: _sghs_staffId },
-        select: { staffId: true },
-      });
-
       // Invalidate session in database
-      await this.prisma.staffSession.update({
+      await this.prisma.session.update({
         where: { id: _sghs_staffId },
         data: {
           isActive: false,
+          terminatedAt: new Date(),
+          terminationReason: 'logout',
         },
       });
 
       // Create Audit Log (Success)
-      if (session) {
-        try {
-          await this.auditLogsService.createAuditLog({
-            staffId: session.staffId,
-            action: AuditAction.LOGOUT,
-            description: 'User logged out',
-            resource: AuditResource.AUTHENTICATION,
-            resourceId: _sghs_staffId,
-            ipAddress,
-            userAgent,
-            status: AuditStatus.SUCCESS,
-          });
-        } catch (err) {
-          console.error('Failed to create audit log for logout:', err);
-        }
-      }
+      await this.auditLogsService.createAuditLog({
+        staffId: _sghs_staffId,
+        action: AuditAction.LOGOUT,
+        description: 'User logged out',
+        resource: AuditResource.AUTHENTICATION,
+        resourceId: _sghs_staffId,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.SUCCESS,
+      });
     }
 
-    // Clear cookie with environment-based configuration
-    const isProduction = process.env.NODE_ENV === 'production';
+    // Clear cookie
     response.clearCookie('_sghs_staffId', {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      domain: isProduction ? '.sghs.so' : undefined,
-      path: '/',
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
     });
 
     return { message: 'Logged out successfully' };
@@ -1049,30 +1151,25 @@ export class AuthService {
 
     if (staff) {
       // Invalidate all active sessions for the staff member
-      await this.prisma.staffSession.updateMany({
-        where: { staffId: staff.id, isActive: true },
+      await this.prisma.session.updateMany({
+        where: { userId: staff.id, isActive: true },
         data: {
           isActive: false,
+          terminatedAt: new Date(),
+          terminationReason: 'logout_all',
         },
       });
 
-      try {
-        await this.auditLogsService.createAuditLog({
-          staffId: staffId,
-          action: AuditAction.LOGOUT_ALL,
-          description: `User forced logout from all devices.`,
-          resource: AuditResource.AUTHENTICATION,
-          resourceId: staffId,
-          ipAddress: 'N/A',
-          userAgent: 'N/A',
-          status: AuditStatus.SUCCESS,
-        });
-      } catch (err) {
-        console.error(
-          'Failed to create audit log for logout all devices:',
-          err,
-        );
-      }
+      await this.auditLogsService.createAuditLog({
+        staffId: staffId,
+        action: AuditAction.LOGOUT_ALL,
+        description: `User forced logout from all devices.`,
+        resource: AuditResource.AUTHENTICATION,
+        resourceId: staffId,
+        ipAddress: 'N/A',
+        userAgent: 'N/A',
+        status: AuditStatus.SUCCESS,
+      });
     }
 
     return { message: 'Logged out from all devices' };
@@ -1105,7 +1202,6 @@ export class AuthService {
       lastName: staff.lastName,
       middleName: staff.middleName,
       role: staff.role.name,
-      roleType: staff.role.type,
       permissions: permissions,
       profileImage: staff.profileImage,
     };
@@ -1152,51 +1248,34 @@ export class AuthService {
     ipAddress: string,
     staffId: string,
   ): Promise<void> {
-    const policy = await this.getSecurityPolicy('SUPER_ADMIN');
-
-    if (!policy?.ipWhitelistEnabled) {
+    if (!SUPER_ADMIN_SECURITY_POLICY.ipWhitelistEnabled) {
       return;
     }
 
     // Check if IP is in whitelist
-    if (!policy.allowedIPs.includes(ipAddress)) {
-      // Log unauthorized access attempt
-      try {
-        await this.auditLogsService.createAuditLog({
-          staffId,
-          action: AuditAction.SUPER_ADMIN_IP_BLOCKED,
-          description: `Super Admin login attempt from unauthorized IP: ${ipAddress}`,
-          resource: AuditResource.AUTHENTICATION,
-          resourceId: staffId,
-          ipAddress,
-          userAgent: 'N/A',
-          status: AuditStatus.FAILED,
-        });
-      } catch (err) {
-        console.error(
-          'Failed to create audit log for unauthorized Super Admin IP access:',
-          err,
-        );
-      }
+    if (!SUPER_ADMIN_SECURITY_POLICY.allowedIPs.includes(ipAddress)) {
+      await this.auditLogsService.createAuditLog({
+        staffId,
+        action: AuditAction.SUPER_ADMIN_IP_BLOCKED,
+        description: `Super Admin login attempt from unauthorized IP: ${ipAddress}`,
+        resource: AuditResource.AUTHENTICATION,
+        resourceId: staffId,
+        ipAddress,
+        userAgent: 'N/A',
+        status: AuditStatus.FAILED,
+      });
 
       // Send security alert email
-      try {
-        const staff = await this.prisma.staff.findUnique({
-          where: { id: staffId },
-        });
-        if (staff) {
-          await this.mailService.sendSecurityAlert(
-            staff.email,
-            'Unauthorized IP Access Attempt',
-            `An attempt was made to access your Super Admin account from an unauthorized IP address: ${ipAddress}`,
-          );
-        }
-      } catch (err) {
-        console.error(
-          'Failed to send security alert email for unauthorized Super Admin IP access:',
-          err,
-        );
-      }
+      // const staff = await this.prisma.staff.findUnique({
+      //   where: { id: staffId },
+      // });
+      // if (staff) {
+      //   await this.mailService.sendSecurityAlert(
+      //     staff.email,
+      //     'Unauthorized IP Access Attempt',
+      //     `An attempt was made to access your Super Admin account from an unauthorized IP address: ${ipAddress}`,
+      //   );
+      // }
 
       throw new ForbiddenException(
         'Access denied: Your IP address is not authorized for Super Admin access',
@@ -1212,12 +1291,10 @@ export class AuthService {
     staffId: string,
     forwardedFor?: string,
   ): Promise<void> {
-    const policy = await this.getSecurityPolicy('SUPER_ADMIN');
+    if (!SUPER_ADMIN_SECURITY_POLICY.geoRestrictionEnabled) return;
 
-    if (!policy?.geoRestrictionEnabled) return;
-
-    const isTrustedProxy = policy.trustedProxies?.some((proxy) =>
-      ipAddress.startsWith(proxy),
+    const isTrustedProxy = SUPER_ADMIN_SECURITY_POLICY.trustedProxies?.some(
+      (proxy) => ipAddress.startsWith(proxy),
     );
 
     // Extract client IP safely behind trusted proxies
@@ -1232,49 +1309,35 @@ export class AuthService {
     const geo = geoip.lookup(clientIp);
 
     if (!geo) {
-      try {
-        await this.auditLogsService.createAuditLog({
-          staffId,
-          action: 'SUPER_ADMIN_GEO_UNKNOWN',
-          description: `Could not determine location for IP: ${clientIp}`,
-          resource: 'auth',
-          resourceId: staffId,
-          ipAddress: clientIp,
-          userAgent: 'N/A',
-          status: 'failed',
-        });
-      } catch (err) {
-        console.error(
-          'Failed to create audit log for unknown Super Admin geolocation:',
-          err,
-        );
-      }
+      await this.auditLogsService.createAuditLog({
+        staffId,
+        action: 'SUPER_ADMIN_GEO_UNKNOWN',
+        description: `Could not determine location for IP: ${clientIp}`,
+        resource: 'auth',
+        resourceId: staffId,
+        ipAddress: clientIp,
+        userAgent: 'N/A',
+        status: 'failed',
+      });
       return;
     }
 
     // Optional: integrate with VPN detection API (e.g., ipdata, ipregistry)
-    if (policy.vpnCheckEnabled) {
+    if (SUPER_ADMIN_SECURITY_POLICY.vpnCheckEnabled) {
       // ...call API to verify VPN status
     }
 
-    if (!policy.allowedCountries.includes(geo.country)) {
-      try {
-        await this.auditLogsService.createAuditLog({
-          staffId,
-          action: 'SUPER_ADMIN_GEO_BLOCKED',
-          description: `Super Admin login attempt from unauthorized country: ${geo.country}`,
-          resource: 'auth',
-          resourceId: staffId,
-          ipAddress: clientIp,
-          userAgent: 'N/A',
-          status: 'failed',
-        });
-      } catch (err) {
-        console.error(
-          'Failed to create audit log for blocked Super Admin geolocation:',
-          err,
-        );
-      }
+    if (!SUPER_ADMIN_SECURITY_POLICY.allowedCountries.includes(geo.country)) {
+      await this.auditLogsService.createAuditLog({
+        staffId,
+        action: 'SUPER_ADMIN_GEO_BLOCKED',
+        description: `Super Admin login attempt from unauthorized country: ${geo.country}`,
+        resource: 'auth',
+        resourceId: staffId,
+        ipAddress: clientIp,
+        userAgent: 'N/A',
+        status: 'failed',
+      });
 
       throw new ForbiddenException(
         `Access denied: Super Admin access not permitted from ${geo.country}`,
@@ -1285,10 +1348,8 @@ export class AuthService {
   /**
    * Validate business hours for Normal Staff
    */
-  private async validateBusinessHours(): Promise<void> {
-    const policy = await this.getSecurityPolicy('NORMAL_STAFF');
-
-    if (!policy?.businessHoursOnly) {
+  private validateBusinessHours(): void {
+    if (!NORMAL_STAFF_SECURITY_POLICY.businessHoursOnly) {
       return;
     }
 
@@ -1297,23 +1358,17 @@ export class AuthService {
     const day = now.getDay();
 
     // Check if within allowed hours
-    const start = policy.allowedHoursStart;
-    const end = policy.allowedHoursEnd;
-    if (start == null || end == null) {
-      throw new InternalServerErrorException(
-        'Business hours policy is not properly configured.',
-      );
-    }
+    const { start, end } = NORMAL_STAFF_SECURITY_POLICY.allowedHours;
     if (hour < start || hour >= end) {
       throw new ForbiddenException(
-        this.ERROR_MESSAGES.BUSINESS_HOURS_RESTRICTED,
+        `Normal Staff access is restricted to business hours (${start}:00 - ${end}:00)`,
       );
     }
 
     // Check if within allowed days
-    if (!policy.allowedDays.includes(day)) {
+    if (!NORMAL_STAFF_SECURITY_POLICY.allowedDays.includes(day)) {
       throw new ForbiddenException(
-        this.ERROR_MESSAGES.BUSINESS_HOURS_RESTRICTED,
+        'Normal Staff access is restricted to weekdays only',
       );
     }
   }
@@ -1348,7 +1403,7 @@ export class AuthService {
   /**
    * Validate Super Admin session
    */
-  private async validateSuperAdminSession(sessionId: string): Promise<boolean> {
+  validateSuperAdminSession(sessionId: string): boolean {
     const session = this.activeSessions.get(sessionId);
     if (!session || !session.isSuperAdmin) {
       return false;
@@ -1358,20 +1413,14 @@ export class AuthService {
     const sessionAge = now - session.loginAt.getTime();
     const idleTime = now - session.lastActivity.getTime();
 
-    const policy = await this.getSecurityPolicy('SUPER_ADMIN');
-
-    if (!policy) {
-      return false;
-    }
-
     // Check max session duration
-    if (sessionAge > policy.maxSessionDuration) {
+    if (sessionAge > SUPER_ADMIN_SECURITY_POLICY.maxSessionDuration) {
       this.activeSessions.delete(sessionId);
       return false;
     }
 
     // Check idle timeout
-    if (idleTime > policy.idleTimeout) {
+    if (idleTime > SUPER_ADMIN_SECURITY_POLICY.idleTimeout) {
       this.activeSessions.delete(sessionId);
       return false;
     }
@@ -1384,18 +1433,16 @@ export class AuthService {
   /**
    * Cleanup expired sessions
    */
-  private async cleanupExpiredSessions(): Promise<void> {
+  private cleanupExpiredSessions(): void {
     const now = Date.now();
 
     for (const [sessionId, session] of this.activeSessions.entries()) {
       const sessionAge = now - session.loginAt.getTime();
       const idleTime = now - session.lastActivity.getTime();
 
-      const policy = await this.getSecurityPolicy('SUPER_ADMIN');
-
       if (
-        sessionAge > (policy?.maxSessionDuration ?? 0) ||
-        idleTime > (policy?.idleTimeout ?? 0)
+        sessionAge > SUPER_ADMIN_SECURITY_POLICY.maxSessionDuration ||
+        idleTime > SUPER_ADMIN_SECURITY_POLICY.idleTimeout
       ) {
         this.activeSessions.delete(sessionId);
       }
@@ -1421,6 +1468,37 @@ export class AuthService {
     this.loginAttempts.set(ipAddress, recentAttempts);
   }
 
+  /**
+   * Check for suspicious login patterns
+   */
+  private async detectSuspiciousActivity(
+    ipAddress: string,
+    staffId: string,
+  ): Promise<void> {
+    const attempts = this.loginAttempts.get(ipAddress) || [];
+    const recentFailures = attempts.filter(
+      (a) => !a.success && a.timestamp > new Date(Date.now() - 15 * 60 * 1000),
+    );
+
+    // If more than 5 failed attempts in 15 minutes
+    if (recentFailures.length >= 5) {
+      await this.auditLogsService.createAuditLog({
+        staffId,
+        action: AuditAction.SUSPICIOUS_LOGIN_ACTIVITY,
+        description: `Multiple failed login attempts detected from IP: ${ipAddress}`,
+        resource: AuditResource.AUTHENTICATION,
+        resourceId: staffId,
+        ipAddress,
+        userAgent: 'N/A',
+        status: AuditStatus.FAILED,
+      });
+
+      throw new UnauthorizedException(
+        'Suspicious activity detected. Please try again later or contact support.',
+      );
+    }
+  }
+
   // MFA SESSION METHODS
   private async createMfaSession(
     _id: string,
@@ -1437,10 +1515,10 @@ export class AuthService {
     //   JSON.stringify({ userId, ipAddress, userAgent }),
     // );
 
-    await this.prisma.staffMfaSession.create({
+    await this.prisma.mfaSession.create({
       data: {
         token: mfaToken,
-        staffId: _id,
+        userId: _id,
         ipAddress: _ipAddress,
         userAgent: _userAgent,
         expiresAt: new Date(Date.now() + 5 * 60 * 1000), // 5 minutes
@@ -1450,7 +1528,10 @@ export class AuthService {
     return mfaToken;
   }
 
-  private async retrieveTempToken(tempToken: string): Promise<MfaSessionData> {
+  private async retrieveMfaToken(
+    mfaToken: string,
+    _id: string,
+  ): Promise<MfaSessionData> {
     const redisStoredMfaData: MfaSessionData | null = null; // await this.redisService.get(`mfa:${mfaToken}`);
 
     if (redisStoredMfaData) {
@@ -1458,8 +1539,8 @@ export class AuthService {
     }
 
     const dbMfaData: MfaSessionData | null =
-      await this.prisma.staffMfaSession.findFirst({
-        where: { token: tempToken, expiresAt: { gt: new Date() } },
+      await this.prisma.mfaSession.findFirst({
+        where: { token: mfaToken, userId: _id },
       });
 
     if (dbMfaData) {
@@ -1467,567 +1548,5 @@ export class AuthService {
     }
 
     throw new UnauthorizedException('Invalid or expired MFA token');
-  }
-
-  /**
-   * Ensure security policies exist, create them if missing
-   * This is called when creating the first staff member
-   */
-  private async ensureSecurityPoliciesExist(createdBy: string): Promise<void> {
-    // Check if NORMAL_STAFF policy exists
-    const normalStaffPolicy = await this.prisma.securityPolicy.findUnique({
-      where: { type: 'NORMAL_STAFF' },
-    });
-
-    if (!normalStaffPolicy) {
-      await this.prisma.securityPolicy.create({
-        data: {
-          type: 'NORMAL_STAFF',
-          mfaRequired: false,
-          requireHardwareKey: false,
-          ipWhitelistEnabled: false,
-          allowedIPs: [],
-          geoRestrictionEnabled: false,
-          allowedCountries: [],
-          blockVPNs: false,
-          maxSessionDuration: 12 * 60 * 60 * 1000, // 12 hours
-          idleTimeout: 30 * 60 * 1000, // 30 minutes
-          maxConcurrentSessions: 5,
-          requireReauthForCritical: true,
-          reauthValidityWindow: 5 * 60 * 1000, // 5 minutes
-          trustedProxies: [],
-          vpnCheckEnabled: false,
-          maxFailedLoginAttempts: 5,
-          accountLockDurationMinutes: 30,
-          autoUnlockAfterLockout: true,
-          notifyOnAccountLockout: true,
-          minPasswordLength: 8,
-          passwordExpiryDays: 90,
-          requireUppercase: true,
-          requireLowercase: true,
-          requireNumber: true,
-          requireSpecialChar: true,
-          businessHoursOnly: false,
-          allowedHoursStart: null,
-          allowedHoursEnd: null,
-          allowedDays: [1, 2, 3, 4, 5], // Monday-Friday
-          timezone: 'Africa/Accra',
-          createdBy: createdBy,
-        },
-      });
-    }
-
-    // Check if SUPER_ADMIN policy exists
-    const superAdminPolicy = await this.prisma.securityPolicy.findUnique({
-      where: { type: 'SUPER_ADMIN' },
-    });
-
-    if (!superAdminPolicy) {
-      await this.prisma.securityPolicy.create({
-        data: {
-          type: 'SUPER_ADMIN',
-          mfaRequired: false,
-          requireHardwareKey: false,
-          ipWhitelistEnabled: false,
-          allowedIPs: [],
-          geoRestrictionEnabled: false,
-          allowedCountries: [],
-          blockVPNs: false,
-          maxSessionDuration: 30 * 60 * 1000, // 30 minutes
-          idleTimeout: 10 * 60 * 1000, // 10 minutes
-          maxConcurrentSessions: 2,
-          requireReauthForCritical: true,
-          reauthValidityWindow: 5 * 60 * 1000, // 5 minutes
-          trustedProxies: [],
-          vpnCheckEnabled: false,
-          maxFailedLoginAttempts: 3,
-          accountLockDurationMinutes: 30,
-          autoUnlockAfterLockout: true,
-          notifyOnAccountLockout: true,
-          minPasswordLength: 8,
-          passwordExpiryDays: 90,
-          requireUppercase: true,
-          requireLowercase: true,
-          requireNumber: true,
-          requireSpecialChar: true,
-          businessHoursOnly: false,
-          allowedHoursStart: null,
-          allowedHoursEnd: null,
-          allowedDays: [],
-          timezone: null,
-          createdBy: createdBy,
-        },
-      });
-    }
-  }
-
-  private async getSecurityPolicy(
-    type: string,
-    useCache = true,
-  ): Promise<SecurityPolicy | null> {
-    // Check cache first
-    if (useCache) {
-      const cached = this.policyCache.get(type);
-      if (cached && Date.now() - cached.timestamp < this.CACHE_TTL) {
-        return cached.policy;
-      }
-    }
-
-    let policy: SecurityPolicy | null = null;
-
-    if (type === 'SUPER_ADMIN') {
-      policy = await this.prisma.securityPolicy.findUnique({
-        where: { type: 'SUPER_ADMIN' },
-      });
-    } else if (type === 'NORMAL_STAFF') {
-      policy = await this.prisma.securityPolicy.findUnique({
-        where: { type: 'NORMAL_STAFF' },
-      });
-
-      // Return null if policy doesn't exist - callers should use defaults
-      // This allows the system to work even if the policy hasn't been created yet
-    }
-
-    // Update cache
-    if (useCache) {
-      this.policyCache.set(type, {
-        policy,
-        timestamp: Date.now(),
-      });
-    }
-
-    return policy;
-  }
-
-  /**
-   * Get maximum failed login attempts from security policy
-   */
-  private async getMaxFailedAttempts(
-    policyType: 'SUPER_ADMIN' | 'NORMAL_STAFF',
-  ): Promise<number> {
-    const policy = await this.getSecurityPolicy(policyType);
-    if (policy?.maxFailedLoginAttempts != null) {
-      return policy.maxFailedLoginAttempts;
-    }
-    // Fallback to defaults
-    return policyType === 'SUPER_ADMIN'
-      ? this.DEFAULT_SUPER_ADMIN_MAX_FAILED_ATTEMPTS
-      : this.DEFAULT_MAX_FAILED_ATTEMPTS;
-  }
-
-  /**
-   * Get account lockout duration in minutes from security policy
-   */
-  private async getLockoutDurationMinutes(
-    policyType: 'SUPER_ADMIN' | 'NORMAL_STAFF',
-  ): Promise<number> {
-    const policy = await this.getSecurityPolicy(policyType);
-    if (policy?.accountLockDurationMinutes != null) {
-      return policy.accountLockDurationMinutes;
-    }
-    return this.DEFAULT_LOCKOUT_DURATION_MINUTES;
-  }
-
-  /**
-   * Get password expiry days from security policy
-   */
-  private async getPasswordExpiryDays(
-    policyType: 'SUPER_ADMIN' | 'NORMAL_STAFF',
-  ): Promise<number> {
-    const policy = await this.getSecurityPolicy(policyType);
-    if (policy?.passwordExpiryDays != null && policy.passwordExpiryDays > 0) {
-      return policy.passwordExpiryDays;
-    }
-    return this.DEFAULT_PASSWORD_EXPIRY_DAYS;
-  }
-
-  /**
-   * Get maximum concurrent sessions from security policy
-   */
-  private async getMaxConcurrentSessions(
-    policyType: 'SUPER_ADMIN' | 'NORMAL_STAFF',
-  ): Promise<number> {
-    const policy = await this.getSecurityPolicy(policyType);
-    if (policy?.maxConcurrentSessions != null) {
-      return policy.maxConcurrentSessions;
-    }
-    return this.DEFAULT_MAX_SESSIONS_PER_USER;
-  }
-
-  /**
-   * Clear expired entries from policy cache
-   */
-  private clearExpiredPolicyCache(): void {
-    const now = Date.now();
-    for (const [key, value] of this.policyCache.entries()) {
-      if (now - value.timestamp >= this.CACHE_TTL) {
-        this.policyCache.delete(key);
-      }
-    }
-  }
-
-  /**
-   * Clear policy cache (useful for testing or when policies are updated)
-   */
-  public clearPolicyCache(): void {
-    this.policyCache.clear();
-  }
-
-  /**
-   * Handle MFA flow logic (extracted to reduce duplication)
-   */
-  private async handleMfaFlow(
-    staff: StaffWithRole,
-    password: string,
-    policyType: 'SUPER_ADMIN' | 'NORMAL_STAFF',
-    ipAddress: string,
-    userAgent: string,
-  ): Promise<{
-    requiresMfa: boolean;
-    passwordValid: boolean;
-    response?: LoginResponse;
-  }> {
-    const requiresMfaVerification = staff.twoFactorEnabled;
-    const policy = await this.getSecurityPolicy(policyType);
-
-    // Case 1: MFA required by policy but not set up
-    if (policy?.mfaRequired && !requiresMfaVerification) {
-      // Verify password first
-      const isPasswordValid = await bcrypt.compare(password, staff.password);
-      if (!isPasswordValid) {
-        throw new UnauthorizedException(
-          this.ERROR_MESSAGES.INVALID_CREDENTIALS,
-        );
-      }
-
-      // Password valid - reset failed attempts
-      await this.prisma.staff.update({
-        where: { id: staff.id },
-        data: { failedLoginAttempts: 0 },
-      });
-
-      return {
-        requiresMfa: true,
-        passwordValid: true,
-        response: {
-          status: 'MFA_SETUP_REQUIRED' as const,
-          message: this.ERROR_MESSAGES.MFA_REQUIRED,
-        },
-      };
-    }
-
-    // Case 2: MFA required by policy and set up, OR MFA optional but enabled
-    if (
-      (policy?.mfaRequired && requiresMfaVerification) ||
-      (!policy?.mfaRequired && requiresMfaVerification)
-    ) {
-      // Verify password first
-      const isPasswordValid = await bcrypt.compare(password, staff.password);
-      if (!isPasswordValid) {
-        throw new UnauthorizedException(
-          this.ERROR_MESSAGES.INVALID_CREDENTIALS,
-        );
-      }
-
-      // Password valid - reset failed attempts
-      await this.prisma.staff.update({
-        where: { id: staff.id },
-        data: { failedLoginAttempts: 0 },
-      });
-
-      // Create MFA session
-      const tempToken = await this.createMfaSession(
-        staff.id,
-        ipAddress,
-        userAgent,
-      );
-
-      return {
-        requiresMfa: true,
-        passwordValid: true,
-        response: {
-          status: 'MFA_REQUIRED',
-          message: 'Enter your 2FA code',
-          tempToken,
-        },
-      };
-    }
-
-    // Case 3: No MFA required
-    return {
-      requiresMfa: false,
-      passwordValid: false, // Will be verified in calling method
-    };
-  }
-
-  /**
-   * Handle failed password attempt with atomic update (prevents race conditions)
-   */
-  private async handleFailedPasswordAttempt(
-    staffId: string,
-    policyType: 'SUPER_ADMIN' | 'NORMAL_STAFF',
-    ipAddress: string,
-    userAgent: string,
-  ): Promise<void> {
-    // Track failed login attempt for suspicious activity detection
-    this.trackLoginAttempt(ipAddress, false);
-    
-    const maxAttempts = await this.getMaxFailedAttempts(policyType);
-
-    // Atomic increment of failed attempts (prevents race conditions)
-    const result = await this.prisma.staff.update({
-      where: {
-        id: staffId,
-        accountLocked: false, // Only update if not already locked
-      },
-      data: {
-        failedLoginAttempts: { increment: 1 },
-      },
-      select: {
-        id: true,
-        failedLoginAttempts: true,
-        email: true,
-        firstName: true,
-        accountLocked: true,
-      },
-    });
-
-    // If update succeeded (account wasn't locked), check if we should lock now
-    if (result && result.failedLoginAttempts >= maxAttempts) {
-      // Lock the account atomically
-      await this.prisma.staff.update({
-        where: { id: staffId },
-        data: {
-          accountLocked: true,
-          // Store lockout timestamp in metadata or use a separate field
-          // For now, we'll use lastLogin as fallback
-        },
-      });
-
-      // Send lockout email
-      void this.mailService.sendAccountLockedEmail(
-        result.email,
-        result.firstName,
-      );
-    }
-
-    // Log failed attempt
-    try {
-      const action =
-        policyType === 'SUPER_ADMIN'
-          ? AuditAction.SUPER_ADMIN_LOGIN_FAILED
-          : AuditAction.LOGIN_FAILED;
-
-      await this.auditLogsService.createAuditLog({
-        staffId: staffId,
-        action,
-        description: `Invalid password attempt (${result?.failedLoginAttempts || 'unknown'}/${maxAttempts})`,
-        resource: AuditResource.AUTHENTICATION,
-        resourceId: staffId,
-        ipAddress,
-        userAgent,
-        status: AuditStatus.FAILED,
-      });
-    } catch (error) {
-      console.error('Audit log creation failed:', error);
-    }
-
-    // If account is now locked, throw appropriate error
-    if (result && result.failedLoginAttempts >= maxAttempts) {
-      throw new UnauthorizedException(this.ERROR_MESSAGES.ACCOUNT_LOCKED);
-    }
-  }
-
-  /**
-   * Complete login process (create session, set cookie, audit log)
-   */
-  private async completeLogin(
-    staff: StaffWithRole,
-    ipAddress: string,
-    userAgent: string,
-    request: Request,
-    response: Response,
-    isSuperAdmin: boolean,
-  ): Promise<LoginSuccessResponse> {
-    const permissions =
-      staff.role?.permissions?.map((rp) => rp.permission.value) || [];
-
-    // Get policy for session management
-    const policyType = isSuperAdmin ? 'SUPER_ADMIN' : 'NORMAL_STAFF';
-    const policy = await this.getSecurityPolicy(policyType);
-
-    // Terminate existing sessions if policy requires single session
-    if (isSuperAdmin && policy?.maxConcurrentSessions === 1) {
-      await this.terminateExistingSuperAdminSessions(staff.id);
-    }
-
-    // Reset failed attempts and update last login
-    await this.prisma.staff.update({
-      where: { id: staff.id },
-      data: {
-        failedLoginAttempts: 0,
-        lastLogin: new Date(),
-        totalLogins: { increment: 1 },
-        lastIpAddress: ipAddress,
-        lastUserAgent: userAgent,
-      },
-    });
-
-    // Create session
-    const _sghs_staffId = await this.createStaffSession(
-      staff.id,
-      ipAddress,
-      userAgent,
-      request,
-    );
-
-    // Set secure HTTP-only cookie
-    this.setSessionCookie(response, _sghs_staffId);
-
-    // Audit logging
-    try {
-      const action = isSuperAdmin
-        ? AuditAction.SUPER_ADMIN_LOGIN
-        : AuditAction.LOGIN;
-
-      const description = isSuperAdmin
-        ? `Super Admin successful login from ${ipAddress}`
-        : 'Successful login';
-
-      await this.auditLogsService.createAuditLog({
-        staffId: staff.id,
-        action,
-        description,
-        resource: AuditResource.AUTHENTICATION,
-        resourceId: staff.id,
-        ipAddress,
-        userAgent,
-        status: AuditStatus.SUCCESS,
-      });
-
-      // Create recent activity
-      await this.prisma.recentActivity.create({
-        data: {
-          staffId: staff.id, // Use staffId for admin backend (not userId)
-          type: recentActions.LOGIN,
-          description: 'You just logged in successfully',
-          timestamp: new Date(),
-          icon: 'login',
-        },
-      });
-    } catch (error) {
-      console.error('Audit log or recent activity creation failed:', error);
-    }
-
-    // Send security notification for Super Admin
-    if (isSuperAdmin) {
-      void this.mailService.sendSecurityAlert(
-        staff.email,
-        'Super Admin Login Notification',
-        `Your Super Admin account was accessed from IP: ${ipAddress} at ${new Date().toLocaleString()}`,
-        'info',
-      );
-    }
-
-    return {
-      status: 'SUCCESS',
-      message: 'Login successful',
-      _sghs_staffId,
-      staff: {
-        id: staff.id,
-        email: staff.email,
-        firstName: staff.firstName,
-        lastName: staff.lastName,
-        middleName: staff.middleName,
-        role: (staff.role?.name as StaffRole) ?? (null as unknown as StaffRole),
-        permissions: permissions as StaffPermission[],
-        profileImage: staff.profileImage,
-      },
-    };
-  }
-
-  /**
-   * Check MFA rate limiting for a session token
-   */
-  private checkMfaRateLimit(tempToken: string): { allowed: boolean } {
-    const attempts = this.mfaSessionAttempts.get(tempToken);
-
-    if (!attempts) {
-      return { allowed: true };
-    }
-
-    const now = Date.now();
-    const windowStart = now - this.MFA_ATTEMPT_WINDOW_MS;
-
-    // Clean up old attempts outside the window
-    if (attempts.firstAttempt.getTime() < windowStart) {
-      this.mfaSessionAttempts.delete(tempToken);
-      return { allowed: true };
-    }
-
-    // Check if exceeded max attempts
-    if (attempts.attempts >= this.MAX_MFA_ATTEMPTS) {
-      return { allowed: false };
-    }
-
-    return { allowed: true };
-  }
-
-  /**
-   * Record MFA attempt (success or failure)
-   */
-  private recordMfaAttempt(tempToken: string, success: boolean): void {
-    if (success) {
-      // Clear attempts on success
-      this.mfaSessionAttempts.delete(tempToken);
-      return;
-    }
-
-    // Record failed attempt
-    const existing = this.mfaSessionAttempts.get(tempToken);
-    if (existing) {
-      existing.attempts += 1;
-    } else {
-      this.mfaSessionAttempts.set(tempToken, {
-        attempts: 1,
-        firstAttempt: new Date(),
-      });
-    }
-  }
-
-  /**
-   * Check for suspicious login patterns (works with or without staffId)
-   */
-  private async detectSuspiciousActivity(
-    ipAddress: string,
-    staffId: string | null,
-  ): Promise<void> {
-    const attempts = this.loginAttempts.get(ipAddress) || [];
-    const recentFailures = attempts.filter(
-      (a) => !a.success && a.timestamp > new Date(Date.now() - 15 * 60 * 1000),
-    );
-
-    // If more than 5 failed attempts in 15 minutes
-    if (recentFailures.length >= 5) {
-      try {
-        await this.auditLogsService.createAuditLog({
-          staffId: staffId ?? undefined,
-          action: AuditAction.SUSPICIOUS_LOGIN_ACTIVITY,
-          description: `Multiple failed login attempts detected from IP: ${ipAddress}`,
-          resource: AuditResource.AUTHENTICATION,
-          resourceId: staffId || ipAddress,
-          ipAddress,
-          userAgent: 'N/A',
-          status: AuditStatus.FAILED,
-        });
-      } catch (err) {
-        console.error(
-          'Failed to create audit log for suspicious login activity:',
-          err,
-        );
-      }
-
-      throw new UnauthorizedException(this.ERROR_MESSAGES.SUSPICIOUS_ACTIVITY);
-    }
   }
 }

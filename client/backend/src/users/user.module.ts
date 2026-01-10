@@ -7,10 +7,8 @@ import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { UsersService } from './user.service';
 import { UsersController } from './user.controller';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
-import { LimitsModule } from 'src/limits/limits.module';
 
 @Module({
-  imports: [LimitsModule],
   providers: [
     UsersService,
     PrismaService,
@@ -18,8 +16,8 @@ import { LimitsModule } from 'src/limits/limits.module';
     JwtService,
     DocumentsService,
     AuditLogsService,
-    SessionAuthGuard,
+    SessionAuthGuard
   ],
   controllers: [UsersController],
 })
-export class UsersModule {}
+export class UsersModule { }

@@ -1,6 +1,6 @@
 import { IsString, IsEnum, IsOptional, IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { FiatAccountType } from '@prisma/client';
+import { FiatAccountType } from '@shared-prisma';
 
 export class CreateFiatAccountDto {
   @ApiProperty({ enum: FiatAccountType, example: 'BANK' })

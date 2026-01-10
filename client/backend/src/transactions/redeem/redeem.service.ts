@@ -4,32 +4,20 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { RedeemStatus } from '@prisma/client';
-import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
-import { BurnWalletReadService } from 'src/blockchain-config/burn-wallet-read.service';
-import { TokenConfigService } from 'src/blockchain-config/token-config.service';
+import { RedeemStatus } from '@shared-prisma';
+import { ChainConfigService } from 'src/accounts/wallet/config/chain-config.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { LimitsService } from 'src/limits/limits.service';
-import { ConfigService } from '@nestjs/config';
-import { ethers } from 'ethers';
-
-const ERC20_TRANSFER_EVENT = 'Transfer(address,address,uint256)';
-const TRANSFER_EVENT_TOPIC = ethers.id(ERC20_TRANSFER_EVENT);
 
 @Injectable()
 export class RedeemService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
-    private readonly tokenConfigService: TokenConfigService,
     private readonly auditLogsService: AuditLogsService,
-    private readonly limitsService: LimitsService,
-    private readonly burnWalletReadService: BurnWalletReadService,
-    private readonly configService: ConfigService,
   ) {}
 
   /**
@@ -45,23 +33,16 @@ export class RedeemService {
     },
   ) {
     const { chainId, cryptoAmount, walletId, fiatAccountId } = data;
-
-    // ==========================================
-    // Step 1: Validate Amount
-    // ==========================================
-    if (isNaN(cryptoAmount) || cryptoAmount <= 0) {
-      throw new BadRequestException('Invalid amount');
+    // Validate amount
+    if (cryptoAmount < 100) {
+      throw new BadRequestException('Minimum redemption amount is 100 sGHS');
     }
 
-    // ==========================================
-    // Step 2: Verify User
-    // ==========================================
+    // Verify user
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
         tokenBalance: true,
-        kycTierLimit: true,
-        transactionLimits: true,
       },
     });
 
@@ -77,88 +58,11 @@ export class RedeemService {
       throw new BadRequestException('Account is blacklisted');
     }
 
-    if (user.kycStatus !== 'VERIFIED') {
+    // Check token balance
+    const tokenBalance = user.tokenBalance?.netPlatformBalance.toNumber() || 0;
+    if (cryptoAmount > tokenBalance) {
       throw new BadRequestException(
-        'KYC verification required. Please complete your verification.',
-      );
-    }
-
-    // ==========================================
-    // Step 3: Check Token Balance (Per-Chain)
-    // ==========================================
-    // Check per-chain balance for the selected chain
-    const perChainBalance = await this.prisma.tokenBalancePerChain.findUnique({
-      where: {
-        userId_chainId: {
-          userId,
-          chainId,
-        },
-      },
-    });
-
-    const chainBalance = perChainBalance?.netPlatformBalance.toNumber() || 0;
-    const aggregateBalance =
-      user.tokenBalance?.netPlatformBalance.toNumber() || 0;
-
-    // Check if user has sufficient balance on the selected chain
-    if (cryptoAmount > chainBalance) {
-      // If no balance on this chain, check aggregate and provide helpful message
-      if (chainBalance === 0 && aggregateBalance > 0) {
-        throw new BadRequestException(
-          `Insufficient balance on ${chainId}. You have ${aggregateBalance} sGHS total, but none on this chain. Please select a different chain or mint on this chain first.`,
-        );
-      }
-      throw new BadRequestException(
-        `Insufficient sGHS balance on ${chainId}. Available: ${chainBalance}, Requested: ${cryptoAmount}`,
-      );
-    }
-
-    // Also check aggregate balance as a safety check
-    if (cryptoAmount > aggregateBalance) {
-      throw new BadRequestException(
-        `Insufficient sGHS balance. Available: ${aggregateBalance}, Requested: ${cryptoAmount}`,
-      );
-    }
-
-    // ==========================================
-    // Step 4: Initialize or Get Transaction Limits
-    // ==========================================
-    // LimitsService.getUserLimits() now handles initialization and resets automatically
-    // No need to manually check/reset here - it's done in the service
-
-    // ==========================================
-    // Step 5: Validate Redemption Limits Using LimitsService
-    // ==========================================
-    // getUserLimits will automatically:
-    // 1. Initialize limits if they don't exist
-    // 2. Reset daily/monthly limits if needed
-    // 3. Return current limits with remaining amounts
-    const userLimits = (await this.limitsService.getUserLimits(userId)) as {
-      singleRedemptionLimit: number;
-      dailyRedemptionLimit: number;
-      monthlyRedemptionLimit: number;
-      dailyRedemptionRemaining: number;
-      monthlyRedemptionRemaining: number;
-    };
-
-    // Validate single redemption limit
-    if (cryptoAmount > userLimits.singleRedemptionLimit) {
-      throw new BadRequestException(
-        `Amount exceeds single redemption limit of GHS ${userLimits.singleRedemptionLimit.toFixed(2)}`,
-      );
-    }
-
-    // Validate daily redemption limit
-    if (cryptoAmount > userLimits.dailyRedemptionRemaining) {
-      throw new BadRequestException(
-        `Amount exceeds daily redemption limit. Available: GHS ${userLimits.dailyRedemptionRemaining.toFixed(2)}`,
-      );
-    }
-
-    // Validate monthly redemption limit
-    if (cryptoAmount > userLimits.monthlyRedemptionRemaining) {
-      throw new BadRequestException(
-        `Amount exceeds monthly redemption limit. Available: GHS ${userLimits.monthlyRedemptionRemaining.toFixed(2)}`,
+        `Insufficient sGHS balance. Available: ${tokenBalance}, Requested: ${cryptoAmount}`,
       );
     }
 
@@ -253,6 +157,38 @@ export class RedeemService {
   }
 
   /**
+   * Get platform burn wallet addresses for users
+   */
+  async getBurnWalletAddresses() {
+    const burnWallets = await this.prisma.burnWallet.findMany({
+      where: {
+        isActive: true,
+      },
+      select: {
+        chainId: true,
+        chainName: true,
+        address: true,
+      },
+      orderBy: {
+        chainName: 'asc',
+      },
+    });
+
+    return burnWallets.map((wallet) => ({
+      chainId: wallet.chainId,
+      chainName: wallet.chainName,
+      address: wallet.address,
+      qrCode: `ethereum:${wallet.address}`,
+      instructions: [
+        `Send sGHS to this address on ${wallet.chainName}`,
+        'Only send sGHS tokens - no other tokens',
+        'Send from your verified wallet',
+        'We will process your redemption within 1-3 business days',
+      ],
+    }));
+  }
+
+  /**
    * Step 2: Confirm and get burn address
    */
   async confirmRedeemAndGetBurnAddress(
@@ -280,22 +216,18 @@ export class RedeemService {
     }
 
     // Get burn wallet for this chain
-    const burnWalletAddress =
-      await this.burnWalletReadService.getBurnWalletAddress(chainId);
-
-    if (!burnWalletAddress) {
-      throw new NotFoundException(
-        `No active burn wallet found for chain ${chainId}`,
-      );
-    }
-
-    // Get full burn wallet record for metadata
     const burnWallet = await this.prisma.burnWallet.findFirst({
       where: {
         chainId,
         isActive: true,
       },
     });
+
+    if (!burnWallet) {
+      throw new NotFoundException(
+        `No active burn wallet found for chain ${chainId}`,
+      );
+    }
 
     // Calculate fees
     const processingFeeRate = 0.01;
@@ -348,8 +280,8 @@ export class RedeemService {
       status: 'INITIATED',
 
       burnAddress: {
-        address: burnWalletAddress,
-        chainId: burnWallet?.chainId || chainId,
+        address: burnWallet.address,
+        chainId: burnWallet.chainId,
         chainName: chainConfig?.name || 'Unknown',
         network: chainConfig?.shortName || 'unknown',
       },
@@ -393,7 +325,7 @@ export class RedeemService {
       },
 
       blockExplorer: chainConfig?.blockExplorer
-        ? `${chainConfig.blockExplorer}/address/${burnWalletAddress}`
+        ? `${chainConfig.blockExplorer}/address/${burnWallet.address}`
         : null,
 
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
@@ -483,18 +415,12 @@ export class RedeemService {
     }
 
     // Get burn wallet for this chain
-    const burnWalletAddress =
-      await this.burnWalletReadService.getBurnWalletAddress(redemption.chainId);
-
-    // Get full burn wallet record for metadata
-    const burnWallet = burnWalletAddress
-      ? await this.prisma.burnWallet.findFirst({
-          where: {
-            chainId: redemption.chainId,
-            isActive: true,
-          },
-        })
-      : null;
+    const burnWallet = await this.prisma.burnWallet.findFirst({
+      where: {
+        chainId: redemption.chainId,
+        isActive: true,
+      },
+    });
 
     // Status details
     const statusDetails: Record<
@@ -556,10 +482,10 @@ export class RedeemService {
         currency: redemption.fiatCurrency,
       },
 
-      burnAddress: burnWalletAddress
+      burnAddress: burnWallet
         ? {
-            address: burnWalletAddress,
-            chainId: redemption.chainId,
+            address: burnWallet.address,
+            chainId: burnWallet.chainId,
           }
         : null,
 
@@ -753,267 +679,5 @@ export class RedeemService {
         createdAt: r.createdAt,
       })),
     };
-  }
-
-  /**
-   * Verify user's redemption transaction by providing transaction hash
-   * Uses ON-CHAIN verification as the single source of truth
-   */
-  async verifyRedemptionTransaction(
-    userId: string,
-    redemptionId: string,
-    txHash: string,
-  ) {
-    // Validate transaction hash format
-    if (!txHash || !txHash.match(/^0x[a-fA-F0-9]{64}$/)) {
-      throw new BadRequestException(
-        'Invalid transaction hash format. Must be 64 hex characters starting with 0x',
-      );
-    }
-
-    // Find redemption and verify ownership
-    const redemption = await this.prisma.redeemTransaction.findUnique({
-      where: { id: redemptionId },
-      include: {
-        wallet: { select: { address: true } },
-      },
-    });
-
-    if (!redemption) {
-      throw new NotFoundException('Redemption not found');
-    }
-
-    if (redemption.userId !== userId) {
-      throw new ForbiddenException(
-        'You do not have permission to verify this redemption',
-      );
-    }
-
-    // Only allow verification for AWAITING_SGHS status
-    if (redemption.status !== RedeemStatus.AWAITING_SGHS) {
-      throw new BadRequestException(
-        `Cannot verify transaction for redemption with status ${redemption.status}. ` +
-          `Only redemptions with status AWAITING_SGHS can be verified.`,
-      );
-    }
-
-    // Get burn wallet address for this chain
-    const burnWalletAddress =
-      await this.burnWalletReadService.getBurnWalletAddress(redemption.chainId);
-
-    if (!burnWalletAddress) {
-      throw new BadRequestException(
-        `No active burn wallet found for chain ${redemption.chainId}`,
-      );
-    }
-
-    // Get chain configuration and RPC URL
-    const chain = this.chainConfigService.getChain(redemption.chainId);
-    if (!chain) {
-      throw new BadRequestException(
-        `Chain ${redemption.chainId} not configured`,
-      );
-    }
-
-    const rpcUrl =
-      chain.rpcUrls && chain.rpcUrls.length > 0
-        ? chain.rpcUrls[0]
-        : chain.rpcUrl;
-
-    // Get token configuration for correct decimals
-    const tokenConfig = this.tokenConfigService.getSGHSConfig(
-      redemption.chainId,
-    );
-    const decimals = tokenConfig.decimals;
-
-    // ON-CHAIN VERIFICATION - Single source of truth
-    const provider = new ethers.JsonRpcProvider(rpcUrl);
-
-    try {
-      // Get transaction receipt from blockchain
-      const receipt = await provider.getTransactionReceipt(txHash);
-
-      if (!receipt) {
-        throw new BadRequestException(
-          'Transaction not found on blockchain. Please ensure the transaction is confirmed.',
-        );
-      }
-
-      if (receipt.status !== 1) {
-        throw new BadRequestException(
-          'Transaction failed on blockchain. Please check the transaction and try again.',
-        );
-      }
-
-      // Parse logs to find Transfer event
-      let transferFound = false;
-      let actualFrom: string | null = null;
-      let actualTo: string | null = null;
-      let actualAmount: bigint | null = null;
-
-      // Create interface for proper event decoding
-      const iface = new ethers.Interface([
-        'event Transfer(address indexed from, address indexed to, uint256 value)',
-      ]);
-
-      for (const log of receipt.logs) {
-        // Check if this is a Transfer event
-        if (log.topics[0] === TRANSFER_EVENT_TOPIC) {
-          try {
-            // Use Interface.parseLog for proper decoding
-            const parsedLog = iface.parseLog({
-              topics: [...log.topics],
-              data: log.data,
-            });
-
-            if (!parsedLog) continue;
-
-            const from = parsedLog.args[0] as string;
-            const to = parsedLog.args[1] as string;
-            const amount = parsedLog.args[2] as bigint;
-
-            actualFrom = from;
-            actualTo = to;
-            actualAmount = amount;
-
-            // Check if this transfer matches our redemption
-            const expectedFrom = redemption.wallet?.address?.toLowerCase();
-            const expectedTo = burnWalletAddress.toLowerCase();
-            const expectedAmount = ethers.parseUnits(
-              redemption.cryptoAmount.toString(),
-              decimals,
-            );
-
-            if (
-              from.toLowerCase() === expectedFrom &&
-              to.toLowerCase() === expectedTo
-            ) {
-              // Check amount with small tolerance (0.01 sGHS)
-              const tolerance = ethers.parseUnits('0.01', decimals);
-              const diff =
-                amount > expectedAmount
-                  ? amount - expectedAmount
-                  : expectedAmount - amount;
-
-              if (diff <= tolerance) {
-                transferFound = true;
-                break;
-              }
-            }
-          } catch {
-            // Skip invalid logs
-            continue;
-          }
-        }
-      }
-
-      if (!transferFound) {
-        const errorDetails: string[] = [];
-
-        if (actualFrom && actualTo && actualAmount !== null) {
-          const expectedAmount = ethers.parseUnits(
-            redemption.cryptoAmount.toString(),
-            decimals,
-          );
-          errorDetails.push(
-            `Found transfer from ${actualFrom} to ${actualTo} with amount ${ethers.formatUnits(actualAmount, decimals)} sGHS (${actualAmount.toString()} wei)`,
-          );
-          errorDetails.push(
-            `Expected: from ${redemption.wallet?.address} to ${burnWalletAddress} with amount ${redemption.cryptoAmount.toString()} sGHS (${expectedAmount.toString()} wei)`,
-          );
-        } else {
-          errorDetails.push('No matching Transfer event found in transaction');
-        }
-
-        throw new BadRequestException(
-          `Transaction does not match redemption details. ${errorDetails.join('. ')}`,
-        );
-      }
-
-      // SUCCESS - Update redemption status to PENDING
-      const updatedRedemption = await this.prisma.redeemTransaction.update({
-        where: { id: redemptionId },
-        data: {
-          status: RedeemStatus.PENDING,
-          userTxHash: txHash,
-          userTxBlockNumber: receipt.blockNumber,
-          receivedAt: new Date(),
-          metadata: {
-            ...(typeof redemption.metadata === 'object' &&
-            redemption.metadata !== null
-              ? redemption.metadata
-              : {}),
-            userProvidedTxHash: true,
-            txHashProvidedAt: new Date().toISOString(),
-            verifiedOnChain: true,
-            verifiedAt: new Date().toISOString(),
-            blockNumber: receipt.blockNumber,
-            transactionHash: txHash,
-          },
-        },
-      });
-
-      // Log audit trail
-      await this.auditLogsService.createAuditLog({
-        userId,
-        action: AuditAction.REDEEM_INITIATED,
-        description: `User verified redemption on-chain with tx hash: ${txHash.slice(0, 10)}... - Status updated to PENDING`,
-        resource: AuditResource.REDEMPTION,
-        resourceId: redemptionId,
-        status: AuditStatus.SUCCESS,
-        ipAddress: 'client-app',
-        userAgent: 'client-app',
-        metadata: {
-          txHash,
-          redemptionId,
-          chainId: redemption.chainId,
-          blockNumber: receipt.blockNumber,
-          from: actualFrom,
-          to: actualTo,
-          amount: actualAmount ? ethers.formatUnits(actualAmount, 18) : null,
-          verifiedOnChain: true,
-        },
-      });
-
-      return {
-        success: true,
-        message:
-          'Transaction verified successfully on blockchain! Your redemption status has been updated to PENDING.',
-        redemptionId,
-        txHash,
-        blockNumber: receipt.blockNumber,
-        status: updatedRedemption.status,
-        verified: true,
-      };
-    } catch (error) {
-      // Log failed verification attempt
-      await this.auditLogsService.createAuditLog({
-        userId,
-        action: AuditAction.REDEEM_INITIATED,
-        description: `Failed to verify redemption on-chain: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        resource: AuditResource.REDEMPTION,
-        resourceId: redemptionId,
-        status: AuditStatus.FAILED,
-        ipAddress: 'client-app',
-        userAgent: 'client-app',
-        metadata: {
-          txHash,
-          redemptionId,
-          chainId: redemption.chainId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        },
-      });
-
-      if (
-        error instanceof BadRequestException ||
-        error instanceof NotFoundException
-      ) {
-        throw error;
-      }
-
-      throw new BadRequestException(
-        `Failed to verify transaction on blockchain: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      );
-    }
   }
 }

@@ -26,7 +26,7 @@ export class MailService {
 
     this.resend = new Resend(this.configService.get<string>('RESEND_API_KEY'));
     this.fromEmail =
-      this.configService.get<string>('MAIL_FROM') || 'noreply@sghs.so';
+      this.configService.get<string>('MAIL_FROM') || 'noreply@sghs.io';
   }
 
   async sendSignupEmail(email: string, token: string): Promise<void> {
@@ -796,29 +796,6 @@ export class MailService {
         .toString(16)
         .slice(1)
     );
-  }
-
-  sendBusinessKycSubmissionEmail(
-    userId: string,
-    legalEntityName: string,
-    businessKycId: string,
-  ) {
-    // Implementation for business KYC submission email
-    console.log(`Business KYC submission email sent to ${userId}`);
-    console.log(`Business KYC submission email sent to ${legalEntityName}`);
-    console.log(`Business KYC submission email sent to ${businessKycId}`);
-  }
-
-  sendKycSubmissionEmail(userId: string, kycType: string, kycRecordId: string) {
-    // Implementation for KYC submission email
-    console.log(`KYC submission email sent to ${userId}`);
-    console.log(`KYC submission email sent to ${kycType}`);
-    console.log(`KYC submission email sent to ${kycRecordId}`);
-  }
-
-  sendKycResubmissionEmail(userId: string, kycRecordId: string) {
-    console.log(`KYC resubmission email sent to ${userId}`);
-    console.log(`KYC resubmission email sent to ${kycRecordId}`);
   }
 
   sendPasswordResetNotification(

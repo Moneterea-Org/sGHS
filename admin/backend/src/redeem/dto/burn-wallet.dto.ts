@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty, IsOptional, Matches } from 'class-validator';
+import { IsString, IsNotEmpty, Matches } from 'class-validator';
 
 export class AddBurnWalletDto {
   @ApiProperty({
@@ -22,16 +22,14 @@ export class AddBurnWalletDto {
   address: string;
 
   @ApiProperty({
-    description:
-      'Private key (optional - for validation only. Must be set in .env as BURN_WALLET_PRIVATE_KEY_{CHAIN_ID})',
+    description: 'Private key (will be encrypted before storage)',
     example:
       '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
-    required: false,
   })
   @IsString()
-  @IsOptional()
+  @IsNotEmpty()
   @Matches(/^(0x)?[a-fA-F0-9]{64}$/, {
     message: 'Invalid private key format (must be 64 hex characters)',
   })
-  privateKey?: string;
+  privateKey: string;
 }

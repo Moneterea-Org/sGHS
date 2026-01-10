@@ -1,4 +1,4 @@
-import { BusinessType } from '@prisma/client';
+import { BusinessType } from '@shared-prisma';
 
 import {
   IsBoolean,

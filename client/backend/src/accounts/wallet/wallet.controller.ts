@@ -63,6 +63,16 @@ export class WalletController {
     return this.walletService.linkWallet(userId, linkWalletDto, request);
   }
 
+  @Get('active-chains')
+  @ApiOperation({
+    summary: 'Get active chains for wallets',
+    description: 'Returns a list of active blockchain chains for sGHS',
+  })
+  @ApiResponse({ status: 200, description: 'List of active chains' })
+  getActiveChains() {
+    return this.walletService.getActiveChains();
+  }
+
   @Post('verify/:walletId')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

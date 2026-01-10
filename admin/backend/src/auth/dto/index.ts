@@ -105,7 +105,7 @@ export interface SessionMetadata {
 }
 
 export interface MfaSessionData {
-  staffId: string;
+  userId: string;
   ipAddress: string;
   userAgent: string;
   expiresAt: Date;
@@ -133,12 +133,4 @@ export interface MfaRequiredResponse {
   tempToken: string;
 }
 
-export interface MfaSetupRequiredResponse {
-  status: 'MFA_SETUP_REQUIRED';
-  message: string;
-}
-
-export type LoginResponse =
-  | LoginSuccessResponse
-  | MfaRequiredResponse
-  | MfaSetupRequiredResponse;
+export type LoginResponse = LoginSuccessResponse | MfaRequiredResponse;

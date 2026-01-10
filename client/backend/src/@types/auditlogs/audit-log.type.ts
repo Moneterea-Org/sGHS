@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '@shared-prisma';
 
 export interface AuditLogPayload {
   // Core Audit Log Fields

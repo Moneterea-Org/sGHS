@@ -22,7 +22,6 @@ import {
   AuditLogPayload,
 } from 'src/@types/auditlogs/audit-log.type';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
-import { PERMISSIONS } from 'src/permissions/permission-registry';
 
 @ApiTags('audit-logs')
 @Controller('audit-logs')
@@ -34,7 +33,7 @@ export class AuditLogsController {
   // Get all audit logs for authenticated staff member // audit_log.read
   // GET /audit-logs
   @Get()
-  @Permissions(PERMISSIONS.AUDIT_LOG_READ)
+  @Permissions('audit_log.read')
   @ApiOperation({
     summary: 'Get audit logs for the authenticated staff member',
   })
@@ -59,7 +58,7 @@ export class AuditLogsController {
   // Get detailed audit log by ID // audit_log.read_detail
   // GET /audit-logs/detail/:logId
   @Get(':logId')
-  @Permissions(PERMISSIONS.AUDIT_LOG_READ_DETAIL)
+  @Permissions('audit_log.read_detail')
   @ApiOperation({ summary: 'Get detailed audit log by ID' })
   @ApiResponse({
     status: 200,
@@ -80,7 +79,7 @@ export class AuditLogsController {
   // Get staff audit logs // audit_log.read_staff
   // GET /audit-logs/staff/:staffId
   @Get('staff/:staffId')
-  @Permissions(PERMISSIONS.AUDIT_LOG_READ_STAFF)
+  @Permissions('audit_log.read_staff')
   @ApiOperation({ summary: 'Get audit logs for a specific staff member' })
   @ApiResponse({
     status: 200,
@@ -101,7 +100,7 @@ export class AuditLogsController {
   // Get staff activity logs // activity_log.read_staff
   // GET /audit-logs/staff/:staffId/activity-logs
   @Get('staff/:staffId/activity-logs')
-  @Permissions(PERMISSIONS.ACTIVITY_LOG_READ_STAFF)
+  @Permissions('activity_log.read_staff')
   @ApiOperation({ summary: 'Get activity logs for a specific staff member' })
   @ApiResponse({
     status: 200,

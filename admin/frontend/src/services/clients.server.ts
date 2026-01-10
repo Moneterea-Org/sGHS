@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { Client } from "@/app/(main)/platform/frontend/clients/_components/schema";
 import { ClientDetails } from "@/types/client-details";
+import { CACHE_CONFIG } from "@/lib/cache-config";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
@@ -27,7 +28,7 @@ export const clientsServerService = {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
-      cache: "no-store", // Always fetch fresh data
+      next: CACHE_CONFIG.LISTS, // Cache for 1 minute
     });
 
     if (!response.ok) {
@@ -54,7 +55,7 @@ export const clientsServerService = {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
-      cache: "no-store", // Always fetch fresh data
+      next: CACHE_CONFIG.LISTS, // Cache for 1 minute
     });
 
     if (!response.ok) {

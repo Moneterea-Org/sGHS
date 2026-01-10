@@ -81,9 +81,25 @@ export class ChainConfigService implements OnModuleInit {
         this.initialized = true;
         return;
       }
-    } catch (error) {
+    } catch (error: unknown) {
+      // Handle case where table doesn't exist yet (migrations not run)
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        (error.code === 'P2021' ||
+          (typeof error === 'object' &&
+            'message' in error &&
+            typeof error.message === 'string' &&
+            error.message.includes('does not exist')))
+      ) {
+        this.logger.warn(
+          'ChainConfiguration table does not exist. Please run database migrations: npx prisma migrate deploy',
+        );
+        return;
+      }
       this.logger.warn(
-        `Could not load chains from database, using defaults: ${error}`,
+        `Could not load chains from database, using defaults: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }

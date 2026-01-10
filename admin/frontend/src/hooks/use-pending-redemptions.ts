@@ -6,7 +6,7 @@ import { pendingRedemptionsService } from "@/services/pending-redemptions.servic
 import { PendingRedemption, ConfirmRedemptionDto, RejectRedemptionDto, ApiErrorResponse } from "@/types/pending-redemptions";
 
 // Centralized query keys
-const pendingRedemptionsQueryKeys = {
+export const pendingRedemptionsQueryKeys = {
   all: ["pending-redemptions"] as const,
   lists: () => [...pendingRedemptionsQueryKeys.all, "list"] as const,
   list: (limit?: number, offset?: number) => [...pendingRedemptionsQueryKeys.lists(), limit, offset] as const,

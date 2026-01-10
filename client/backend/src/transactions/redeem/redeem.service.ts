@@ -7,22 +7,30 @@ import {
 import { RedeemStatus } from '@prisma/client';
 import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
 import { BurnWalletReadService } from 'src/blockchain-config/burn-wallet-read.service';
+import { TokenConfigService } from 'src/blockchain-config/token-config.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { LimitsService } from 'src/limits/limits.service';
+import { ConfigService } from '@nestjs/config';
+import { ethers } from 'ethers';
+
+const ERC20_TRANSFER_EVENT = 'Transfer(address,address,uint256)';
+const TRANSFER_EVENT_TOPIC = ethers.id(ERC20_TRANSFER_EVENT);
 
 @Injectable()
 export class RedeemService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
+    private readonly tokenConfigService: TokenConfigService,
     private readonly auditLogsService: AuditLogsService,
     private readonly limitsService: LimitsService,
     private readonly burnWalletReadService: BurnWalletReadService,
-  ) { }
+    private readonly configService: ConfigService,
+  ) {}
 
   /**
    * Step 1: Initialize redemption - show preview to user
@@ -88,8 +96,7 @@ export class RedeemService {
       },
     });
 
-    const chainBalance =
-      perChainBalance?.netPlatformBalance.toNumber() || 0;
+    const chainBalance = perChainBalance?.netPlatformBalance.toNumber() || 0;
     const aggregateBalance =
       user.tokenBalance?.netPlatformBalance.toNumber() || 0;
 
@@ -245,7 +252,6 @@ export class RedeemService {
     };
   }
 
-
   /**
    * Step 2: Confirm and get burn address
    */
@@ -274,7 +280,8 @@ export class RedeemService {
     }
 
     // Get burn wallet for this chain
-    const burnWalletAddress = await this.burnWalletReadService.getBurnWalletAddress(chainId);
+    const burnWalletAddress =
+      await this.burnWalletReadService.getBurnWalletAddress(chainId);
 
     if (!burnWalletAddress) {
       throw new NotFoundException(
@@ -476,15 +483,18 @@ export class RedeemService {
     }
 
     // Get burn wallet for this chain
-    const burnWalletAddress = await this.burnWalletReadService.getBurnWalletAddress(redemption.chainId);
+    const burnWalletAddress =
+      await this.burnWalletReadService.getBurnWalletAddress(redemption.chainId);
 
     // Get full burn wallet record for metadata
-    const burnWallet = burnWalletAddress ? await this.prisma.burnWallet.findFirst({
-      where: {
-        chainId: redemption.chainId,
-        isActive: true,
-      },
-    }) : null;
+    const burnWallet = burnWalletAddress
+      ? await this.prisma.burnWallet.findFirst({
+          where: {
+            chainId: redemption.chainId,
+            isActive: true,
+          },
+        })
+      : null;
 
     // Status details
     const statusDetails: Record<
@@ -548,9 +558,9 @@ export class RedeemService {
 
       burnAddress: burnWalletAddress
         ? {
-          address: burnWalletAddress,
-          chainId: redemption.chainId,
-        }
+            address: burnWalletAddress,
+            chainId: redemption.chainId,
+          }
         : null,
 
       transactions: {
@@ -564,11 +574,11 @@ export class RedeemService {
         initiated: redemption.createdAt,
         userConfirmed:
           redemption.metadata &&
-            typeof redemption.metadata === 'object' &&
-            !('message' in redemption.metadata)
+          typeof redemption.metadata === 'object' &&
+          !('message' in redemption.metadata)
             ? (redemption.metadata as { userConfirmedSentAt?: string })[
-            'userConfirmedSentAt'
-            ] || null
+                'userConfirmedSentAt'
+              ] || null
             : null,
         tokensReceived: redemption.receivedAt,
         approved: redemption.approvedAt,
@@ -583,11 +593,11 @@ export class RedeemService {
       payout:
         redemption.status === 'COMPLETED'
           ? {
-            amount: redemption.fiatAmount.toNumber(),
-            currency: redemption.fiatCurrency,
-            reference: redemption.payoutReference,
-            date: redemption.payoutDate,
-          }
+              amount: redemption.fiatAmount.toNumber(),
+              currency: redemption.fiatCurrency,
+              reference: redemption.payoutReference,
+              date: redemption.payoutDate,
+            }
           : null,
 
       // Should frontend continue polling?
@@ -711,27 +721,27 @@ export class RedeemService {
         currency: r.fiatCurrency,
         wallet:
           r.wallet &&
-            typeof r.wallet === 'object' &&
-            !(r.wallet instanceof Error) &&
-            'address' in r.wallet
+          typeof r.wallet === 'object' &&
+          !(r.wallet instanceof Error) &&
+          'address' in r.wallet
             ? { address: (r.wallet as { address: string }).address }
             : null,
         fiatAccount:
           r.fiatAccount &&
-            typeof r.fiatAccount === 'object' &&
-            !(r.fiatAccount instanceof Error) &&
-            'type' in r.fiatAccount &&
-            'provider' in r.fiatAccount &&
-            'accountNumber' in r.fiatAccount &&
-            'accountName' in r.fiatAccount
+          typeof r.fiatAccount === 'object' &&
+          !(r.fiatAccount instanceof Error) &&
+          'type' in r.fiatAccount &&
+          'provider' in r.fiatAccount &&
+          'accountNumber' in r.fiatAccount &&
+          'accountName' in r.fiatAccount
             ? {
-              type: (r.fiatAccount as { type: string }).type,
-              provider: (r.fiatAccount as { provider: string }).provider,
-              accountNumber: (r.fiatAccount as { accountNumber: string })
-                .accountNumber,
-              accountName: (r.fiatAccount as { accountName: string })
-                .accountName,
-            }
+                type: (r.fiatAccount as { type: string }).type,
+                provider: (r.fiatAccount as { provider: string }).provider,
+                accountNumber: (r.fiatAccount as { accountNumber: string })
+                  .accountNumber,
+                accountName: (r.fiatAccount as { accountName: string })
+                  .accountName,
+              }
             : null,
         chainId: r.chainId,
         userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',
@@ -743,5 +753,267 @@ export class RedeemService {
         createdAt: r.createdAt,
       })),
     };
+  }
+
+  /**
+   * Verify user's redemption transaction by providing transaction hash
+   * Uses ON-CHAIN verification as the single source of truth
+   */
+  async verifyRedemptionTransaction(
+    userId: string,
+    redemptionId: string,
+    txHash: string,
+  ) {
+    // Validate transaction hash format
+    if (!txHash || !txHash.match(/^0x[a-fA-F0-9]{64}$/)) {
+      throw new BadRequestException(
+        'Invalid transaction hash format. Must be 64 hex characters starting with 0x',
+      );
+    }
+
+    // Find redemption and verify ownership
+    const redemption = await this.prisma.redeemTransaction.findUnique({
+      where: { id: redemptionId },
+      include: {
+        wallet: { select: { address: true } },
+      },
+    });
+
+    if (!redemption) {
+      throw new NotFoundException('Redemption not found');
+    }
+
+    if (redemption.userId !== userId) {
+      throw new ForbiddenException(
+        'You do not have permission to verify this redemption',
+      );
+    }
+
+    // Only allow verification for AWAITING_SGHS status
+    if (redemption.status !== RedeemStatus.AWAITING_SGHS) {
+      throw new BadRequestException(
+        `Cannot verify transaction for redemption with status ${redemption.status}. ` +
+          `Only redemptions with status AWAITING_SGHS can be verified.`,
+      );
+    }
+
+    // Get burn wallet address for this chain
+    const burnWalletAddress =
+      await this.burnWalletReadService.getBurnWalletAddress(redemption.chainId);
+
+    if (!burnWalletAddress) {
+      throw new BadRequestException(
+        `No active burn wallet found for chain ${redemption.chainId}`,
+      );
+    }
+
+    // Get chain configuration and RPC URL
+    const chain = this.chainConfigService.getChain(redemption.chainId);
+    if (!chain) {
+      throw new BadRequestException(
+        `Chain ${redemption.chainId} not configured`,
+      );
+    }
+
+    const rpcUrl =
+      chain.rpcUrls && chain.rpcUrls.length > 0
+        ? chain.rpcUrls[0]
+        : chain.rpcUrl;
+
+    // Get token configuration for correct decimals
+    const tokenConfig = this.tokenConfigService.getSGHSConfig(
+      redemption.chainId,
+    );
+    const decimals = tokenConfig.decimals;
+
+    // ON-CHAIN VERIFICATION - Single source of truth
+    const provider = new ethers.JsonRpcProvider(rpcUrl);
+
+    try {
+      // Get transaction receipt from blockchain
+      const receipt = await provider.getTransactionReceipt(txHash);
+
+      if (!receipt) {
+        throw new BadRequestException(
+          'Transaction not found on blockchain. Please ensure the transaction is confirmed.',
+        );
+      }
+
+      if (receipt.status !== 1) {
+        throw new BadRequestException(
+          'Transaction failed on blockchain. Please check the transaction and try again.',
+        );
+      }
+
+      // Parse logs to find Transfer event
+      let transferFound = false;
+      let actualFrom: string | null = null;
+      let actualTo: string | null = null;
+      let actualAmount: bigint | null = null;
+
+      // Create interface for proper event decoding
+      const iface = new ethers.Interface([
+        'event Transfer(address indexed from, address indexed to, uint256 value)',
+      ]);
+
+      for (const log of receipt.logs) {
+        // Check if this is a Transfer event
+        if (log.topics[0] === TRANSFER_EVENT_TOPIC) {
+          try {
+            // Use Interface.parseLog for proper decoding
+            const parsedLog = iface.parseLog({
+              topics: [...log.topics],
+              data: log.data,
+            });
+
+            if (!parsedLog) continue;
+
+            const from = parsedLog.args[0] as string;
+            const to = parsedLog.args[1] as string;
+            const amount = parsedLog.args[2] as bigint;
+
+            actualFrom = from;
+            actualTo = to;
+            actualAmount = amount;
+
+            // Check if this transfer matches our redemption
+            const expectedFrom = redemption.wallet?.address?.toLowerCase();
+            const expectedTo = burnWalletAddress.toLowerCase();
+            const expectedAmount = ethers.parseUnits(
+              redemption.cryptoAmount.toString(),
+              decimals,
+            );
+
+            if (
+              from.toLowerCase() === expectedFrom &&
+              to.toLowerCase() === expectedTo
+            ) {
+              // Check amount with small tolerance (0.01 sGHS)
+              const tolerance = ethers.parseUnits('0.01', decimals);
+              const diff =
+                amount > expectedAmount
+                  ? amount - expectedAmount
+                  : expectedAmount - amount;
+
+              if (diff <= tolerance) {
+                transferFound = true;
+                break;
+              }
+            }
+          } catch {
+            // Skip invalid logs
+            continue;
+          }
+        }
+      }
+
+      if (!transferFound) {
+        const errorDetails: string[] = [];
+
+        if (actualFrom && actualTo && actualAmount !== null) {
+          const expectedAmount = ethers.parseUnits(
+            redemption.cryptoAmount.toString(),
+            decimals,
+          );
+          errorDetails.push(
+            `Found transfer from ${actualFrom} to ${actualTo} with amount ${ethers.formatUnits(actualAmount, decimals)} sGHS (${actualAmount.toString()} wei)`,
+          );
+          errorDetails.push(
+            `Expected: from ${redemption.wallet?.address} to ${burnWalletAddress} with amount ${redemption.cryptoAmount.toString()} sGHS (${expectedAmount.toString()} wei)`,
+          );
+        } else {
+          errorDetails.push('No matching Transfer event found in transaction');
+        }
+
+        throw new BadRequestException(
+          `Transaction does not match redemption details. ${errorDetails.join('. ')}`,
+        );
+      }
+
+      // SUCCESS - Update redemption status to PENDING
+      const updatedRedemption = await this.prisma.redeemTransaction.update({
+        where: { id: redemptionId },
+        data: {
+          status: RedeemStatus.PENDING,
+          userTxHash: txHash,
+          userTxBlockNumber: receipt.blockNumber,
+          receivedAt: new Date(),
+          metadata: {
+            ...(typeof redemption.metadata === 'object' &&
+            redemption.metadata !== null
+              ? redemption.metadata
+              : {}),
+            userProvidedTxHash: true,
+            txHashProvidedAt: new Date().toISOString(),
+            verifiedOnChain: true,
+            verifiedAt: new Date().toISOString(),
+            blockNumber: receipt.blockNumber,
+            transactionHash: txHash,
+          },
+        },
+      });
+
+      // Log audit trail
+      await this.auditLogsService.createAuditLog({
+        userId,
+        action: AuditAction.REDEEM_INITIATED,
+        description: `User verified redemption on-chain with tx hash: ${txHash.slice(0, 10)}... - Status updated to PENDING`,
+        resource: AuditResource.REDEMPTION,
+        resourceId: redemptionId,
+        status: AuditStatus.SUCCESS,
+        ipAddress: 'client-app',
+        userAgent: 'client-app',
+        metadata: {
+          txHash,
+          redemptionId,
+          chainId: redemption.chainId,
+          blockNumber: receipt.blockNumber,
+          from: actualFrom,
+          to: actualTo,
+          amount: actualAmount ? ethers.formatUnits(actualAmount, 18) : null,
+          verifiedOnChain: true,
+        },
+      });
+
+      return {
+        success: true,
+        message:
+          'Transaction verified successfully on blockchain! Your redemption status has been updated to PENDING.',
+        redemptionId,
+        txHash,
+        blockNumber: receipt.blockNumber,
+        status: updatedRedemption.status,
+        verified: true,
+      };
+    } catch (error) {
+      // Log failed verification attempt
+      await this.auditLogsService.createAuditLog({
+        userId,
+        action: AuditAction.REDEEM_INITIATED,
+        description: `Failed to verify redemption on-chain: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        resource: AuditResource.REDEMPTION,
+        resourceId: redemptionId,
+        status: AuditStatus.FAILED,
+        ipAddress: 'client-app',
+        userAgent: 'client-app',
+        metadata: {
+          txHash,
+          redemptionId,
+          chainId: redemption.chainId,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        },
+      });
+
+      if (
+        error instanceof BadRequestException ||
+        error instanceof NotFoundException
+      ) {
+        throw error;
+      }
+
+      throw new BadRequestException(
+        `Failed to verify transaction on blockchain: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      );
+    }
   }
 }

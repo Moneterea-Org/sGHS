@@ -93,7 +93,9 @@ export function ViewRedemptionDialog({
               <p className="text-sm font-medium">Wallet Address</p>
             </div>
             <div className="bg-muted p-3 rounded">
-              <p className="text-sm font-mono">{redemption.wallet.address}</p>
+              <p className="text-sm font-mono">
+                {(redemption.wallet || (redemption as any).fromWallet)?.address || 'N/A'}
+              </p>
             </div>
           </div>
 

@@ -19,55 +19,13 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
-const complianceItems = [
-  {
-    id: 1,
-    name: "AML Monitoring",
-    status: "active",
-    score: 98.7,
-    growth: "+2.3%",
-    riskLevel: "low",
-    category: "Anti-Money Laundering",
-  },
-  {
-    id: 2,
-    name: "KYC Verification",
-    status: "active",
-    score: 96.2,
-    growth: "+1.8%",
-    riskLevel: "low",
-    category: "Identity Verification",
-  },
-  {
-    id: 3,
-    name: "Transaction Screening",
-    status: "active",
-    score: 94.5,
-    growth: "+0.5%",
-    riskLevel: "medium",
-    category: "Risk Management",
-  },
-  {
-    id: 4,
-    name: "Regulatory Reporting",
-    status: "pending",
-    score: 89.3,
-    growth: "+8.1%",
-    riskLevel: "medium",
-    category: "Compliance",
-  },
-  {
-    id: 5,
-    name: "Audit Trail",
-    status: "active",
-    score: 99.1,
-    growth: "+0.1%",
-    riskLevel: "low",
-    category: "Record Keeping",
-  },
-];
+import { ComplianceItem } from "@/types/dashboard";
 
-export function ComplianceStatus() {
+interface ComplianceStatusProps {
+  data: ComplianceItem[];
+}
+
+export function ComplianceStatus({ data }: ComplianceStatusProps) {
   const getRiskColor = (riskLevel: string) => {
     switch (riskLevel) {
       case "low":
@@ -107,7 +65,7 @@ export function ComplianceStatus() {
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
-        {complianceItems.map((item) => (
+        {data.map((item) => (
           <div
             key={item.id}
             className="flex items-center p-3 rounded-lg border gap-2"

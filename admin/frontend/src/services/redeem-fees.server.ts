@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { RedeemFee } from "@/types/redeem-fees";
+import { CACHE_CONFIG } from "@/lib/cache-config";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
@@ -26,7 +27,7 @@ export const redeemFeesServerService = {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
-      cache: "no-store", // Always fetch fresh data
+      next: CACHE_CONFIG.SETTINGS, // Cache for 5 minutes
     });
 
     if (!response.ok) {

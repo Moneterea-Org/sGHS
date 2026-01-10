@@ -145,10 +145,19 @@ export function DepositFormClient({
 
   // Auto-set provider when selectedMobileMoneyAccount changes
   React.useEffect(() => {
-    if (selectedMobileMoneyAccount) {
-      form.setValue("provider", selectedMobileMoneyAccount.providerCode);
+    if (selectedMobileMoneyAccount?.providerCode) {
+      console.log("Setting provider to:", selectedMobileMoneyAccount.providerCode);
+      form.setValue("provider", selectedMobileMoneyAccount.providerCode, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    } else {
+      console.warn("No provider code found in selectedMobileMoneyAccount:", selectedMobileMoneyAccount);
+      form.setValue("provider", "", {
+        shouldValidate: false,
+      });
     }
-  }, [selectedMobileMoneyAccount, form]);
+  }, [selectedMobileMoneyAccount?.providerCode, form]);
 
   // Calculate fees, sGHS to receive, and total amount
   React.useEffect(() => {
@@ -166,6 +175,38 @@ export function DepositFormClient({
 
   const handleSubmit = async (data: DepositFormData) => {
     console.log("DepositFormClient handleSubmit called with:", data);
+    console.log("selectedMobileMoneyAccount:", selectedMobileMoneyAccount);
+    console.log("Current provider in form data:", data.provider);
+
+    // Ensure provider is set from selectedMobileMoneyAccount before submission
+    const provider = selectedMobileMoneyAccount?.providerCode || data.provider;
+    console.log("Resolved provider:", provider);
+
+    if (!provider) {
+      console.error("No provider found! selectedMobileMoneyAccount:", selectedMobileMoneyAccount);
+      toast.error("Please select a mobile money provider", {
+        description: "No mobile money account is currently selected. Please select one from the list above.",
+      });
+      form.setError("provider", {
+        type: "manual",
+        message: "Provider is required - please select a mobile money account",
+      });
+      return;
+    }
+
+    // Update form value if it's not set or different - do this BEFORE validation
+    if (data.provider !== provider) {
+      console.log("Updating provider from", data.provider, "to", provider);
+      form.setValue("provider", provider, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      // Update data object
+      data.provider = provider;
+    }
+
+    console.log("Final form data before submission:", data);
+
     try {
       await onSubmit(data);
     } catch (error) {
@@ -204,8 +245,8 @@ export function DepositFormClient({
 
   // For mobile money, no daily/monthly limits - only check min/max from method
   const isAmountValid =
-    watchedAmount > 0 && 
-    watchedAmount >= (selectedMethod?.minAmount || 0) && 
+    watchedAmount > 0 &&
+    watchedAmount >= (selectedMethod?.minAmount || 0) &&
     watchedAmount <= (selectedMethod?.maxAmount || Infinity);
   const isKYCVerified = userInfo.kycStatus === "verified";
 
@@ -280,7 +321,7 @@ export function DepositFormClient({
                       }
                     >
                       {copiedField ===
-                      `Account Name-${selectedMobileMoneyAccount.providerCode}` ? (
+                        `Account Name-${selectedMobileMoneyAccount.providerCode}` ? (
                         <Check className="size-3.5 text-green-600" />
                       ) : (
                         <Copy className="size-3.5" />
@@ -309,7 +350,7 @@ export function DepositFormClient({
                       }
                     >
                       {copiedField ===
-                      `Phone Number-${selectedMobileMoneyAccount.providerCode}` ? (
+                        `Phone Number-${selectedMobileMoneyAccount.providerCode}` ? (
                         <Check className="size-3.5 text-green-600" />
                       ) : (
                         <Copy className="size-3.5" />
@@ -324,9 +365,41 @@ export function DepositFormClient({
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(handleSubmit, handleFormError)}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              // CRITICAL: Ensure provider is set BEFORE validation runs
+              const currentProvider = form.getValues("provider");
+              const providerFromAccount = selectedMobileMoneyAccount?.providerCode;
+
+              console.log("Form submission intercepted");
+              console.log("Current provider in form:", currentProvider);
+              console.log("Provider from selectedMobileMoneyAccount:", providerFromAccount);
+
+              // If provider is missing but we have a selected account, set it NOW
+              if (!currentProvider && providerFromAccount) {
+                console.log("Setting provider synchronously before validation:", providerFromAccount);
+                form.setValue("provider", providerFromAccount, {
+                  shouldValidate: true,
+                  shouldDirty: true,
+                });
+                // Trigger validation for this field
+                await form.trigger("provider");
+              }
+
+              // Now proceed with normal form submission
+              form.handleSubmit(handleSubmit, handleFormError)(e);
+            }}
             className="space-y-4"
           >
+            {/* Hidden provider field - automatically set from selectedMobileMoneyAccount */}
+            <FormField
+              control={form.control}
+              name="provider"
+              render={({ field }) => (
+                <input type="hidden" {...field} />
+              )}
+            />
+
             {/* Amount Input */}
             <FormField
               control={form.control}
@@ -364,11 +437,10 @@ export function DepositFormClient({
                                 key={account.providerCode}
                                 type="button"
                                 onClick={() => handleMobileMoneySelect(account)}
-                                className={`w-full text-left p-4 rounded-lg border-2 transition-all hover:border-primary/50 ${
-                                  selectedMobileMoneyAccount?.providerCode === account.providerCode
-                                    ? "border-primary bg-primary/5"
-                                    : "border-border bg-card hover:bg-muted/50"
-                                }`}
+                                className={`w-full text-left p-4 rounded-lg border-2 transition-all hover:border-primary/50 ${selectedMobileMoneyAccount?.providerCode === account.providerCode
+                                  ? "border-primary bg-primary/5"
+                                  : "border-border bg-card hover:bg-muted/50"
+                                  }`}
                               >
                                 <div className="flex items-center justify-between">
                                   <div className="flex-1">

@@ -27,32 +27,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const reserveData = [
-  {
-    category: "deposits",
-    value: 45,
-    amount: 24500,
-    fill: "var(--color-deposits)",
-  },
-  {
-    category: "reserve",
-    value: 30,
-    amount: 16300,
-    fill: "var(--color-reserve)",
-  },
-  {
-    category: "withdraw",
-    value: 15,
-    amount: 8150,
-    fill: "var(--color-withdraw)",
-  },
-  {
-    category: "pending",
-    value: 10,
-    amount: 5430,
-    fill: "var(--color-pending)",
-  },
-];
+import { ReserveBreakdownItem } from "@/types/dashboard";
+
+interface ReserveBreakdownProps {
+  data: ReserveBreakdownItem[];
+}
 
 const chartConfig = {
   reserve: {
@@ -105,19 +84,39 @@ const isValidCategory = (category: string): category is ValidCategory => {
   return VALID_CATEGORIES.includes(category as ValidCategory);
 };
 
-export function ReserveBreakdown() {
+export function ReserveBreakdown({ data }: ReserveBreakdownProps) {
   const id = "reserve-breakdown";
+  
+  // Map backend names to component categories
+  const nameToCategory: Record<string, ValidCategory> = {
+    "User Deposits": "deposits",
+    "Reserve Pool": "reserve",
+    "Withdrawals": "withdraw",
+    "Pending Transactions": "pending",
+  };
+
+  // Map data to match expected format
+  const reserveData = data.map((item) => {
+    const category = nameToCategory[item.name] || "deposits";
+    return {
+      category: category as ValidCategory,
+      value: item.value,
+      amount: item.amount,
+      fill: item.color,
+    };
+  });
+
   const [activeCategory, setActiveCategory] =
-    React.useState<ValidCategory>("deposits");
+    React.useState<ValidCategory>(reserveData[0]?.category || "deposits");
 
   const activeIndex = React.useMemo(
     () => reserveData.findIndex((item) => item.category === activeCategory),
-    [activeCategory],
+    [activeCategory, reserveData],
   );
 
   const categories = React.useMemo(
     () => reserveData.map((item) => item.category),
-    [],
+    [reserveData],
   );
 
   // Safe handler for category changes

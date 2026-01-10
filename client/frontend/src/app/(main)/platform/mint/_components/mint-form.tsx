@@ -49,6 +49,9 @@ interface MintFormProps {
   availableBalance: number;
   initialBalances?: UserBalances | null;
   onMint: (data: MintFormData) => Promise<void>;
+  dailyMintRemaining?: number;
+  monthlyMintRemaining?: number;
+  singleMintLimit?: number;
 }
 
 type MintStep =
@@ -63,6 +66,9 @@ export function MintForm({
   availableBalance,
   initialBalances,
   onMint,
+  dailyMintRemaining = 0,
+  monthlyMintRemaining = 0,
+  singleMintLimit = 0,
 }: MintFormProps) {
   const [currentStep, setCurrentStep] = useState<MintStep>("amount");
   const [isMinting, setIsMinting] = useState(false);
@@ -115,6 +121,42 @@ export function MintForm({
     if (data.amount > currentBalance) {
       toast.error("Insufficient balance", {
         description: `You can only mint up to ${formatCurrency(currentBalance, { currency: "GHS" })}`,
+      });
+      return;
+    }
+
+    // Validate mint limits
+    if (dailyMintRemaining <= 0) {
+      toast.error("Daily mint limit reached", {
+        description: "You have reached your daily mint limit. Please try again tomorrow.",
+      });
+      return;
+    }
+
+    if (monthlyMintRemaining <= 0) {
+      toast.error("Monthly mint limit reached", {
+        description: "You have reached your monthly mint limit. Please try again next month.",
+      });
+      return;
+    }
+
+    if (singleMintLimit > 0 && data.amount > singleMintLimit) {
+      toast.error("Amount exceeds single transaction limit", {
+        description: `Maximum amount per transaction is ${formatCurrency(singleMintLimit, { currency: "GHS" })}`,
+      });
+      return;
+    }
+
+    if (data.amount > dailyMintRemaining) {
+      toast.error("Amount exceeds daily mint limit", {
+        description: `You can only mint up to ${formatCurrency(dailyMintRemaining, { currency: "GHS" })} today.`,
+      });
+      return;
+    }
+
+    if (data.amount > monthlyMintRemaining) {
+      toast.error("Amount exceeds monthly mint limit", {
+        description: `You can only mint up to ${formatCurrency(monthlyMintRemaining, { currency: "GHS" })} this month.`,
       });
       return;
     }
@@ -281,6 +323,58 @@ export function MintForm({
   const handleFinalSubmit = async (data: MintFormData) => {
     setIsMinting(true);
     try {
+      // Validate mint limits before proceeding
+      const amount = data.amount;
+
+      // Check if daily limit is 0 (no limit configured) vs remaining is 0 (limit reached)
+      if (dailyMintRemaining <= 0) {
+        if (dailyMintRemaining === 0 && singleMintLimit === 0 && monthlyMintRemaining === 0) {
+          // All limits are 0 - likely a configuration issue
+          toast.error("Mint limits not configured", {
+            description: "Your account mint limits are not configured. Please contact support.",
+          });
+        } else {
+          // Limit exists but has been reached
+          toast.error("Daily mint limit reached", {
+            description: `You have reached your daily mint limit of ${formatCurrency(dailyMintRemaining + (amount || 0), { currency: "GHS" })}. Please try again tomorrow.`,
+          });
+        }
+        setIsMinting(false);
+        return;
+      }
+
+      if (monthlyMintRemaining <= 0) {
+        toast.error("Monthly mint limit reached", {
+          description: "You have reached your monthly mint limit. Please try again next month.",
+        });
+        setIsMinting(false);
+        return;
+      }
+
+      if (singleMintLimit > 0 && amount > singleMintLimit) {
+        toast.error("Amount exceeds single transaction limit", {
+          description: `Maximum amount per transaction is ${formatCurrency(singleMintLimit, { currency: "GHS" })}`,
+        });
+        setIsMinting(false);
+        return;
+      }
+
+      if (amount > dailyMintRemaining) {
+        toast.error("Amount exceeds daily mint limit", {
+          description: `You can only mint up to ${formatCurrency(dailyMintRemaining, { currency: "GHS" })} today.`,
+        });
+        setIsMinting(false);
+        return;
+      }
+
+      if (amount > monthlyMintRemaining) {
+        toast.error("Amount exceeds monthly mint limit", {
+          description: `You can only mint up to ${formatCurrency(monthlyMintRemaining, { currency: "GHS" })} this month.`,
+        });
+        setIsMinting(false);
+        return;
+      }
+
       // Fetch fiat account ID before minting
       const { fiatAccountsService } = await import(
         "@/services/fiat-accounts.service"

@@ -493,6 +493,24 @@ export class KycReviewService {
     
     const validatedTier = normalizedTier as KycTier;
 
+    // Ensure the KycTierLimit record exists for this tier BEFORE the transaction
+    // This is required for the foreign key constraint
+    await this.prisma.kycTierLimit.upsert({
+      where: { tier: validatedTier },
+      create: {
+        tier: validatedTier,
+        singleMint: 0,
+        dailyMint: 0,
+        monthlyMint: 0,
+        singleRedemption: 0,
+        dailyRedemption: 0,
+        monthlyRedemption: 0,
+        minimumDeposit: 0,
+        isActive: true,
+      },
+      update: {}, // Don't update if it exists
+    });
+
     // Update via transaction
     await this.prisma.$transaction(async (tx) => {
       await tx.kycRecord.update({
@@ -516,7 +534,7 @@ export class KycReviewService {
         where: { id: record.userId },
         data: {
           kycStatus: KycStatus.VERIFIED,
-          kycTier: tier as KycTier,
+          kycTier: validatedTier,
           kycVerifiedAt: new Date(),
           kycExpiresAt: new Date(
             new Date().setFullYear(new Date().getFullYear() + 1),
@@ -1079,12 +1097,31 @@ export class KycReviewService {
     
     const validatedTier = normalizedTier as KycTier;
 
+    // Ensure the KycTierLimit record exists for this tier BEFORE the transaction
+    // This is required for the foreign key constraint
+    await this.prisma.kycTierLimit.upsert({
+      where: { tier: validatedTier },
+      create: {
+        tier: validatedTier,
+        singleMint: 0,
+        dailyMint: 0,
+        monthlyMint: 0,
+        singleRedemption: 0,
+        dailyRedemption: 0,
+        monthlyRedemption: 0,
+        minimumDeposit: 0,
+        isActive: true,
+      },
+      update: {}, // Don't update if it exists
+    });
+
     const userId = record.businessProfile.userId;
     const now = new Date();
     const expiryDate = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
 
     // Update via transaction
     await this.prisma.$transaction(async (tx) => {
+
       await tx.businessKycRecord.update({
         where: { id: businessKycId },
         data: {

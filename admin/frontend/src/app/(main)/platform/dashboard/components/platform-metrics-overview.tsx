@@ -18,51 +18,69 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PlatformMetrics } from "@/types/dashboard";
 
-const platformMetrics = [
-  {
-    title: "Total Reserve Value",
-    value: "₵54.2M",
-    description: "GHS reserves held",
-    change: "+12%",
-    trend: "up",
-    icon: DollarSign,
-    footer: "Reserves growing steadily",
-    subfooter: "Backing sGHS tokens 1:1",
-  },
-  {
-    title: "Active Users",
-    value: "2,350",
-    description: "Platform users",
-    change: "+5.2%",
-    trend: "up",
-    icon: Users,
-    footer: "Strong user adoption",
-    subfooter: "KYC verified users",
-  },
-  {
-    title: "Daily Transactions",
-    value: "1,247",
-    description: "sGHS transactions",
-    change: "-2.1%",
-    trend: "down",
-    icon: Shield,
-    footer: "Slight decrease this period",
-    subfooter: "AML monitoring active",
-  },
-  {
-    title: "Compliance Score",
-    value: "98.7%",
-    description: "Regulatory compliance",
-    change: "+0.3%",
-    trend: "up",
-    icon: BarChart3,
-    footer: "Excellent compliance rating",
-    subfooter: "BoG requirements met",
-  },
-];
+interface PlatformMetricsOverviewProps {
+  data: PlatformMetrics;
+}
 
-export function PlatformMetricsOverview() {
+export function PlatformMetricsOverview({ data }: PlatformMetricsOverviewProps) {
+  // Format numbers
+  const formatCurrency = (value: number) => {
+    if (value >= 1000000) {
+      return `₵${(value / 1000000).toFixed(1)}M`;
+    } else if (value >= 1000) {
+      return `₵${(value / 1000).toFixed(1)}K`;
+    }
+    return `₵${value.toFixed(2)}`;
+  };
+
+  const formatNumber = (value: number) => {
+    return value.toLocaleString("en-US");
+  };
+
+  const platformMetrics = [
+    {
+      title: "Total Reserve Value",
+      value: formatCurrency(data.totalReserveValue),
+      description: "GHS reserves held",
+      change: `${data.reserveChange >= 0 ? "+" : ""}${data.reserveChange.toFixed(1)}%`,
+      trend: data.reserveChange >= 0 ? "up" : "down",
+      icon: DollarSign,
+      footer: data.reserveChange >= 0 ? "Reserves growing steadily" : "Reserves decreasing",
+      subfooter: "Backing sGHS tokens 1:1",
+    },
+    {
+      title: "Active Users",
+      value: formatNumber(data.activeUsers),
+      description: "Platform users",
+      change: `${data.userChange >= 0 ? "+" : ""}${data.userChange.toFixed(1)}%`,
+      trend: data.userChange >= 0 ? "up" : "down",
+      icon: Users,
+      footer: data.userChange >= 0 ? "Strong user adoption" : "User growth slowing",
+      subfooter: "KYC verified users",
+    },
+    {
+      title: "Daily Transactions",
+      value: formatNumber(data.dailyTransactions),
+      description: "sGHS transactions",
+      change: `${data.transactionChange >= 0 ? "+" : ""}${data.transactionChange.toFixed(1)}%`,
+      trend: data.transactionChange >= 0 ? "up" : "down",
+      icon: Shield,
+      footer: data.transactionChange >= 0 ? "Transaction volume increasing" : "Slight decrease this period",
+      subfooter: "AML monitoring active",
+    },
+    {
+      title: "Compliance Score",
+      value: `${data.complianceScore.toFixed(1)}%`,
+      description: "Regulatory compliance",
+      change: `${data.complianceChange >= 0 ? "+" : ""}${data.complianceChange.toFixed(1)}%`,
+      trend: data.complianceChange >= 0 ? "up" : "down",
+      icon: BarChart3,
+      footer: data.complianceScore >= 95 ? "Excellent compliance rating" : "Compliance needs attention",
+      subfooter: "BoG requirements met",
+    },
+  ];
   return (
     <div className="*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 @5xl:grid-cols-4">
       {platformMetrics.map((metric) => {

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { PaymentAccount, PaymentMethod } from "@/types/payment-accounts";
+import { CACHE_CONFIG } from "@/lib/cache-config";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
@@ -41,7 +42,7 @@ export const paymentAccountsServerService = {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
-      cache: "no-store", // Always fetch fresh data
+      next: CACHE_CONFIG.LISTS, // Cache for 1 minute
     });
 
     if (!response.ok) {

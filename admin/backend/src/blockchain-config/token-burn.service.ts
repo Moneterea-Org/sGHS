@@ -51,17 +51,61 @@ export class TokenBurnService implements OnModuleInit {
   }
 
   /**
-   * Initialize burn wallets for all active chains
+   * Initialize burn wallets for all active burn wallets in database
+   * This ensures we initialize burn wallets even if their chain is not in active chains list
    */
   private async initializeBurnWallets() {
-    const chains = this.chainConfigService.getActiveChains();
+    try {
+      // Get all active burn wallets from database
+      const burnWallets = await this.prisma.burnWallet.findMany({
+        where: {
+          isActive: true,
+        },
+        select: {
+          chainId: true,
+          chainName: true,
+          address: true,
+        },
+      });
 
-    for (const chain of chains) {
-      try {
-        await this.initializeSingleBurnWallet(chain.chainId);
-      } catch (error) {
-        this.logger.error(`Failed to initialize ${chain.name}:`, error);
+      if (burnWallets.length === 0) {
+        this.logger.warn('No active burn wallets found in database');
+        return;
       }
+
+      this.logger.log(
+        `Found ${burnWallets.length} active burn wallet(s) to initialize`,
+      );
+
+      for (const burnWallet of burnWallets) {
+        try {
+          await this.initializeSingleBurnWallet(burnWallet.chainId);
+        } catch (error) {
+          this.logger.error(
+            `Failed to initialize burn wallet for ${burnWallet.chainName} (${burnWallet.chainId}):`,
+            error,
+          );
+        }
+      }
+    } catch (error: unknown) {
+      // Handle case where table doesn't exist yet (migrations not run)
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        (error.code === 'P2021' ||
+          (typeof error === 'object' &&
+            'message' in error &&
+            typeof error.message === 'string' &&
+            error.message.includes('does not exist')))
+      ) {
+        this.logger.warn(
+          'BurnWallet table does not exist. Please run database migrations: npx prisma migrate deploy',
+        );
+        return;
+      }
+      // Re-throw other errors
+      throw error;
     }
   }
 
@@ -69,8 +113,10 @@ export class TokenBurnService implements OnModuleInit {
    * Initialize a single burn wallet for a chain
    */
   async initializeSingleBurnWallet(chainId: string) {
+    // Declare chain outside try block so it's accessible in catch block
+    const chain = this.chainConfigService.getChain(chainId);
+    
     try {
-      const chain = this.chainConfigService.getChain(chainId);
       if (!chain) {
         this.logger.warn(`Chain ${chainId} not found`);
         return;
@@ -96,20 +142,61 @@ export class TokenBurnService implements OnModuleInit {
       // Try chainId first, then chainName as fallback
       const privateKey = this.getPrivateKeyFromEnv(chainId, chain.name);
       if (!privateKey) {
+        const chainNameKey = chain.name
+          .toUpperCase()
+          .replace(/\s+/g, '_')
+          .replace(/[^A-Z0-9_]/g, '');
         this.logger.error(
           `No private key found in environment for chain ${chainId} (${chain.name}). ` +
-          `Expected: BURN_WALLET_PRIVATE_KEY_${chainId} or BURN_WALLET_PRIVATE_KEY_${chain.name.toUpperCase().replace(/\s+/g, '_')}`,
+          `Expected one of: BURN_WALLET_PRIVATE_KEY_${chainId} or BURN_WALLET_PRIVATE_KEY_${chainNameKey}`,
+        );
+        this.logger.error(
+          `To fix: Add the private key to your .env file as: BURN_WALLET_PRIVATE_KEY_${chainId}=<your_private_key>`,
+        );
+        this.logger.error(
+          `Then call: POST /api/staff/blockchain-config/burn-wallets/${burnWalletRecord.id}/reinitialize`,
         );
         return;
       }
 
       // Create wallet instance for burning
-      const wallet = new ethers.Wallet(privateKey, provider);
-      this.burnWallets.set(chainId, wallet);
+      let wallet: ethers.Wallet;
+      try {
+        wallet = new ethers.Wallet(privateKey, provider);
+        // Verify the wallet address matches the database record
+        if (wallet.address.toLowerCase() !== burnWalletRecord.address.toLowerCase()) {
+          this.logger.error(
+            `❌ Private key address mismatch for chain ${chainId}. ` +
+            `Expected: ${burnWalletRecord.address}, Got: ${wallet.address}. ` +
+            `The private key in the environment variable does not match the burn wallet address in the database.`,
+          );
+          return;
+        }
+        this.burnWallets.set(chainId, wallet);
+        this.logger.log(
+          `✅ Wallet created for chain ${chainId}: ${wallet.address}`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `❌ Failed to create wallet from private key for chain ${chainId}:`,
+          error instanceof Error ? error.message : error,
+        );
+        throw error; // Re-throw to be caught by outer try-catch
+      }
 
       // Setup sGHS contract connected to burn wallet
       const sghsConfig = this.tokenConfigService.getSGHSConfig(chainId);
-      if (sghsConfig?.contractAddress) {
+      if (!sghsConfig?.contractAddress) {
+        this.logger.error(
+          `❌ No sGHS contract address configured for chain ${chainId}. ` +
+          `Please configure the contract address via the blockchain settings API.`,
+        );
+        // Remove wallet since we can't complete initialization
+        this.burnWallets.delete(chainId);
+        return;
+      }
+
+      try {
         const contract = new ethers.Contract(
           sghsConfig.contractAddress,
           [
@@ -123,6 +210,9 @@ export class TokenBurnService implements OnModuleInit {
           wallet,
         );
         this.sghsContracts.set(chainId, contract);
+        this.logger.log(
+          `✅ Contract instance created for chain ${chainId} at ${sghsConfig.contractAddress}`,
+        );
 
         // Verify burn wallet is configured as minter
         try {
@@ -142,16 +232,42 @@ export class TokenBurnService implements OnModuleInit {
             `Failed to check minter status for burn wallet on ${chain.name}: ${error instanceof Error ? error.message : 'Unknown error'}`,
           );
         }
+      } catch (error) {
+        this.logger.error(
+          `❌ Failed to create contract instance for chain ${chainId}:`,
+          error instanceof Error ? error.message : error,
+        );
+        // Remove wallet since we can't complete initialization
+        this.burnWallets.delete(chainId);
+        throw error; // Re-throw to be caught by outer try-catch
       }
 
       this.logger.log(
-        `Burn wallet initialized: ${chain.name} - ${wallet.address}`,
+        `✅ Burn wallet initialized: ${chain.name} (${chainId}) - ${wallet.address}`,
       );
     } catch (error) {
       this.logger.error(
-        `Failed to initialize burn wallet for ${chainId}:`,
+        `❌ Failed to initialize burn wallet for chain ${chainId} (${chain?.name || 'unknown'}):`,
         error,
       );
+      
+      // If we have a burn wallet record, provide helpful error message
+      try {
+        const burnWalletRecord = await this.prisma.burnWallet.findFirst({
+          where: {
+            chainId,
+            isActive: true,
+          },
+        });
+        
+        if (burnWalletRecord) {
+          this.logger.error(
+            `To retry initialization, call: POST /api/staff/blockchain-config/burn-wallets/${burnWalletRecord.id}/reinitialize`,
+          );
+        }
+      } catch (dbError) {
+        // Ignore database errors in error handler
+      }
     }
   }
 
@@ -260,8 +376,38 @@ export class TokenBurnService implements OnModuleInit {
     const burnWallet = this.burnWallets.get(chainId);
 
     if (!contract || !burnWallet) {
+      // Check if burn wallet exists in database
+      const burnWalletRecord = await this.prisma.burnWallet.findFirst({
+        where: {
+          chainId,
+          isActive: true,
+        },
+      });
+
+      if (!burnWalletRecord) {
+        throw new NotFoundException(
+          `No active burn wallet configured for chain ${chainId}. Please add a burn wallet via the API first.`,
+        );
+      }
+
+      // Burn wallet exists in DB but not initialized - likely missing env var
+      const chain = this.chainConfigService.getChain(chainId);
+      const privateKey = this.getPrivateKeyFromEnv(chainId, chain?.name || '');
+      if (!privateKey) {
+        throw new NotFoundException(
+          `Burn wallet not initialized for chain ${chainId}. ` +
+          `Private key not found in environment. ` +
+          `Expected: BURN_WALLET_PRIVATE_KEY_${chainId} or BURN_WALLET_PRIVATE_KEY_${chain?.name?.toUpperCase().replace(/\s+/g, '_') || ''}. ` +
+          `After setting the environment variable, call POST /api/staff/blockchain-config/burn-wallets/${burnWalletRecord.id}/reinitialize to initialize the wallet.`,
+        );
+      }
+
+      // Private key exists but initialization failed - suggest reinitialize
       throw new NotFoundException(
-        `Burn wallet not available for chain ${chainId}`,
+        `Burn wallet not initialized for chain ${chainId}. ` +
+        `The burn wallet exists in the database but failed to initialize. ` +
+        `Call POST /api/staff/blockchain-config/burn-wallets/${burnWalletRecord.id}/reinitialize to retry initialization. ` +
+        `Check server logs for initialization errors.`,
       );
     }
 
@@ -657,5 +803,135 @@ export class TokenBurnService implements OnModuleInit {
         isActive: !wasActive,
       },
     };
+  }
+
+  /**
+   * Reinitialize a specific burn wallet by wallet ID
+   * Useful if the private key environment variable was added after server startup
+   */
+  async reinitializeBurnWallet(walletId: string): Promise<{
+    success: boolean;
+    message: string;
+    chainId?: string;
+    address?: string;
+    error?: string;
+    expectedEnvVar?: string;
+  }> {
+    try {
+      const wallet = await this.prisma.burnWallet.findUnique({
+        where: { id: walletId },
+      });
+
+      if (!wallet) {
+        throw new NotFoundException('Burn wallet not found');
+      }
+
+      if (!wallet.isActive) {
+        throw new BadRequestException(
+          'Cannot reinitialize inactive burn wallet. Please activate it first.',
+        );
+      }
+
+      // Get chain config to determine expected env var name
+      const chain = this.chainConfigService.getChain(wallet.chainId);
+      if (!chain) {
+        throw new BadRequestException(
+          `Chain ${wallet.chainId} not found in configuration`,
+        );
+      }
+
+      // Check if private key exists before attempting initialization
+      const privateKey = this.getPrivateKeyFromEnv(wallet.chainId, chain.name);
+      const chainNameKey = chain.name
+        .toUpperCase()
+        .replace(/\s+/g, '_')
+        .replace(/[^A-Z0-9_]/g, '');
+
+      if (!privateKey) {
+        const expectedVars = [
+          `BURN_WALLET_PRIVATE_KEY_${wallet.chainId}`,
+          `BURN_WALLET_PRIVATE_KEY_${chainNameKey}`,
+        ];
+        throw new BadRequestException(
+          `Private key not found in environment variables. ` +
+          `Expected one of: ${expectedVars.join(' or ')}. ` +
+          `Please add the private key to your .env file and restart the server or call this endpoint again.`,
+        );
+      }
+
+      // Clear any existing initialization for this chain
+      this.removeBurnWallet(wallet.chainId);
+
+      // Try to initialize
+      this.logger.log(
+        `Attempting to reinitialize burn wallet for chain ${wallet.chainId} (${chain.name})...`,
+      );
+      await this.initializeSingleBurnWallet(wallet.chainId);
+
+      // Verify it was initialized
+      const isInitialized =
+        this.burnWallets.has(wallet.chainId) &&
+        this.sghsContracts.has(wallet.chainId);
+
+      if (!isInitialized) {
+        // Check if private key was found but initialization still failed
+        const errorMsg =
+          'Burn wallet initialization failed even though private key was found. ' +
+          'Check server logs for detailed error messages. ' +
+          'Possible causes: invalid private key format, RPC connection issues, or contract address misconfiguration.';
+        this.logger.error(
+          `Reinitialization failed for wallet ${walletId} on chain ${wallet.chainId}`,
+        );
+        throw new Error(errorMsg);
+      }
+
+      this.logger.log(
+        `✅ Successfully reinitialized burn wallet for chain ${wallet.chainId} (${chain.name})`,
+      );
+
+      return {
+        success: true,
+        message: `Burn wallet reinitialized successfully for chain ${wallet.chainId} (${chain.name})`,
+        chainId: wallet.chainId,
+        address: wallet.address,
+      };
+    } catch (error: unknown) {
+      this.logger.error(
+        `Failed to reinitialize burn wallet ${walletId}:`,
+        error,
+      );
+      
+      // Try to get chain info for error message
+      let expectedEnvVar: string | undefined;
+      try {
+        const wallet = await this.prisma.burnWallet.findUnique({
+          where: { id: walletId },
+          select: { chainId: true },
+        });
+        
+        if (wallet) {
+          const chain = this.chainConfigService.getChain(wallet.chainId);
+          if (chain) {
+            const chainNameKey = chain.name
+              .toUpperCase()
+              .replace(/\s+/g, '_')
+              .replace(/[^A-Z0-9_]/g, '');
+            expectedEnvVar = `BURN_WALLET_PRIVATE_KEY_${wallet.chainId} or BURN_WALLET_PRIVATE_KEY_${chainNameKey}`;
+          }
+        }
+      } catch (dbError) {
+        // Ignore database errors in error handler
+      }
+
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+      
+      return {
+        success: false,
+        message: 'Failed to reinitialize burn wallet',
+        error: errorMessage,
+        expectedEnvVar,
+      };
+    }
   }
 }

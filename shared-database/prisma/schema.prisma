@@ -129,11 +129,6 @@ model Staff {
 }
 
 model ApiKey {
-<<<<<<< HEAD
-  id                 String    @id @default(cuid())
-=======
-  id                 String    @id @default(uuid())
->>>>>>> 09e64a97 (chore: successful migration)
   publicKey          String    @unique
   secretKeyHash      String    @unique // Hashed for validation
   secretKeyEncrypted String // Encrypted for retrieval
@@ -286,11 +281,6 @@ enum DocumentStatus {
 }
 
 model PaymentAccount {
-<<<<<<< HEAD
-  id            String        @id @default(cuid())
-=======
-  id            String        @id @default(uuid())
->>>>>>> 09e64a97 (chore: successful migration)
   type          PaymentMethod // BANK_TRANSFER or MOBILE_MONEY
   provider      String // e.g., "MTN", "Vodafone", "Access Bank", etc.
   accountName   String
@@ -325,11 +315,6 @@ model NewStaffToken {
 }
 
 model StaffSession {
-<<<<<<< HEAD
-  id                String   @id @default(cuid())
-=======
-  id                String   @id @default(uuid())
->>>>>>> 09e64a97 (chore: successful migration)
   staffId           String
   staff             Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
   ipAddress         String
@@ -424,11 +409,6 @@ model SecurityPolicy {
 // ======================
 
 model User {
-<<<<<<< HEAD
-  id String @id @default(cuid())
-=======
-  id String @id @default(uuid())
->>>>>>> 09e64a97 (chore: successful migration)
 
   // AUTHENTICATION & CONTACT
   // ==========================================
@@ -442,62 +422,16 @@ model User {
   phoneVerified Boolean @default(false)
 
   // Account type determines the flow
-<<<<<<< HEAD
-  type AccountType @default(STANDARD) // STANDARD, BUSINESS, MERCHANT
-
-  // CACHED DATA FROM KYC (for performance)
-  // ======================================
-  firstName   String?
-  lastName    String?
-  middleName  String?
-  dateOfBirth DateTime?
-  nationality String?
-  gender      String?
-
-  // GHANA-SPECIFIC COMPLIANCE (cached)
-  // ============================================
-  ghanaCardNumber      String? @unique // Cached for quick lookup
-=======
-  type AccountType @default(STANDARD) // STANDARD/BUSINESS
-
-  // POLYMORPHIC KYC REFERENCE
-  // ======================================
-  currentKycId   String?        @unique
-  currentKycType KycEntityType? // INDIVIDUAL | BUSINESS
-
-  // CACHED DATA FROM KYC (for performance)
-  // ======================================
-  firstName   String?
-  lastName    String?
-  middleName  String?
-  dateOfBirth DateTime?
-  nationality String?
-  gender      String?
-
-  // GHANA-SPECIFIC COMPLIANCE (cached)
-  // ============================================
-  ghanaCardNumber      String? @unique
->>>>>>> 09e64a97 (chore: successful migration)
   ghanaCardVerified    Boolean @default(false)
   niaBiometricVerified Boolean @default(false)
 
   // For BUSINESS type: cached company name
-<<<<<<< HEAD
-  businessName String? // Cached from BusinessProfile
-=======
-  businessName String?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // KYC & ACCOUNT STATUS
   // ============================================
   kycStatus     KycStatus @default(PENDING)
   kycTier       KycTier   @default(TIER_1)
   kycVerifiedAt DateTime?
-<<<<<<< HEAD
-  kycExpiresAt  DateTime? // KYC needs periodic renewal
-=======
-  kycExpiresAt  DateTime?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // ACCOUNT STATE
   // ===========================================
@@ -509,21 +443,11 @@ model User {
   // SECURITY & MFA
   // ============================================
   passwordChangedAt DateTime?
-<<<<<<< HEAD
-  passwordHistory   String[]  @default([]) // Bcrypt hashes
-=======
-  passwordHistory   String[]  @default([])
->>>>>>> 09e64a97 (chore: successful migration)
 
   twoFactorEnabled     Boolean   @default(false)
   totpSecretEncrypted  String?
   totpSecretIV         String?
   totpSecretKeyVersion Int       @default(1)
-<<<<<<< HEAD
-  totpBackupCodes      Json? // [{code: hash, usedAt: DateTime?}]
-=======
-  totpBackupCodes      Json?
->>>>>>> 09e64a97 (chore: successful migration)
   mfaEnforcedAt        DateTime?
   lastMfaVerifiedAt    DateTime?
 
@@ -532,75 +456,30 @@ model User {
   lastFailedLoginAt  DateTime?
   accountLocked      Boolean   @default(false)
   accountLockedAt    DateTime?
-<<<<<<< HEAD
-  accountLockedUntil DateTime? // Auto-unlock time
-=======
-  accountLockedUntil DateTime?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Password reset
   passwordResetToken       String?   @unique
   passwordResetExpiry      DateTime?
   lastPasswordResetRequest DateTime?
-<<<<<<< HEAD
-  passwordResetCount       Int       @default(0) // Track abuse
-=======
-  passwordResetCount       Int       @default(0)
->>>>>>> 09e64a97 (chore: successful migration)
 
   // SESSION & DEVICE TRACKING
   // ============================================
   lastLogin           DateTime?
   lastIpAddress       String?
   lastUserAgent       String?
-<<<<<<< HEAD
-  lastLoginPlatform   String? // Android, iOS, Web
-=======
-  lastLoginPlatform   String?
->>>>>>> 09e64a97 (chore: successful migration)
   deviceFingerprint   String?
   lastLocationCountry String?
   lastLocationCity    String?
 
-<<<<<<< HEAD
-  // Session management
-  maxConcurrentSessions Int @default(3) // Limit active sessions
-
-  // TRANSACTION LIMITS (Ghana BoG Requirements)
-  // ============================================
-  limits TransactionLimits?
-
-  // USER PREFERENCES (not part of KYC)
-=======
-  maxConcurrentSessions Int @default(3)
-
-  // USER PREFERENCES
->>>>>>> 09e64a97 (chore: successful migration)
   // ============================================
   preferredLanguage String  @default("en")
   preferredCurrency String  @default("GHS")
   timezone          String? @default("Africa/Accra")
 
-<<<<<<< HEAD
-  // Notifications
-=======
->>>>>>> 09e64a97 (chore: successful migration)
   emailNotifications Boolean @default(true)
   smsNotifications   Boolean @default(true)
   pushNotifications  Boolean @default(true)
 
-<<<<<<< HEAD
-  // Consents
-  consentToMarketing      Boolean   @default(false)
-  termsAccepted           Boolean
-  termsAcceptedAt         DateTime?
-  termsVersion            String? // Track which version they accepted
-=======
-  consentToMarketing      Boolean   @default(false)
-  termsAccepted           Boolean
-  termsAcceptedAt         DateTime?
-  termsVersion            String?
->>>>>>> 09e64a97 (chore: successful migration)
   privacyPolicyAccepted   Boolean
   privacyPolicyAcceptedAt DateTime?
   privacyPolicyVersion    String?
@@ -608,31 +487,11 @@ model User {
   // ENGAGEMENT & GAMIFICATION
   // ============================================
   totalLogins            Int     @default(0)
-<<<<<<< HEAD
-  averageSessionDuration Int? // In seconds
-  lifetimeValue          Decimal @default(0) @db.Decimal(18, 2)
-  engagementScore        Float   @default(0)
-
-  referralCode       String?   @unique
-  referredBy         String? // User ID who referred this user
-=======
-  averageSessionDuration Int?
-  lifetimeValue          Decimal @default(0) @db.Decimal(18, 2)
-  engagementScore        Float   @default(0)
-
-  referralCode       String?   @unique
-  referredBy         String?
->>>>>>> 09e64a97 (chore: successful migration)
   referralRewardedAt DateTime?
   totalReferrals     Int       @default(0)
 
   // RISK & COMPLIANCE SCORING
   // ============================================
-<<<<<<< HEAD
-  riskScore          Int        @default(0) // 0-100, computed by AML engine
-=======
-  riskScore          Int        @default(0)
->>>>>>> 09e64a97 (chore: successful migration)
   riskRating         RiskRating @default(LOW)
   lastRiskAssessment DateTime?
   nextRiskReview     DateTime?
@@ -640,117 +499,24 @@ model User {
   isPoliticallyExposed Boolean @default(false)
   isPepRelative        Boolean @default(false)
 
-<<<<<<< HEAD
-  // AML flags
-=======
->>>>>>> 09e64a97 (chore: successful migration)
   sanctionsCheckStatus CheckStatus @default(CLEAR)
   lastSanctionsCheck   DateTime?
   watchlistMatch       Boolean     @default(false)
 
-<<<<<<< HEAD
-=======
-  // COMPLIANCE & RISK
-  // ============================================
-  complianceStatus ComplianceStatus @default(PENDING)
-
-  eddRequired    Boolean   @default(false)
-  eddCompletedAt DateTime?
-  eddNextReview  DateTime?
-
-  highRiskIndustry   Boolean @default(false)
-  cashIntensive      Boolean @default(false)
-  internationalTrade Boolean @default(false)
-
->>>>>>> 09e64a97 (chore: successful migration)
   // METADATA & AUDIT
   // ============================================
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
-<<<<<<< HEAD
-  createdBy          String // Admin/System user who created
-  updatedBy          String? // Last admin who updated
-=======
-  createdBy          String
-  updatedBy          String?
->>>>>>> 09e64a97 (chore: successful migration)
   deactivatedAt      DateTime?
   deactivatedBy      String?
   deactivationReason String?
 
-<<<<<<< HEAD
-  // Profile completeness
-  profileCompleteness Int @default(0) // 0-100 percentage
-
-  // RELATIONS
-  // ============================================
-  // Core - KYC (Individual KYC records only)
-  kycRecords      KycRecord[]
-  businessProfile BusinessProfile?
-
-  // KYC Tier Limits
-  kycTierLimit KycTierLimit? @relation(fields: [kycTier], references: [tier])
-
-  // Financial
-  wallets      Wallet[]
-  transactions TokenTransaction[]
-  fiatAccounts FiatAccount[]
-  // transactionLimits    TransactionLimit?  // Detailed limit tracking
-=======
-  profileCompleteness Int @default(0)
-
-  // RELATIONS
-  // ============================================
-  // Core - KYC (Individual KYC records only)
-  kycRecords      KycRecord[]
-  businessProfile BusinessProfile?
-
-  // KYC Tier Limits
-  kycTierLimit KycTierLimit? @relation(fields: [kycTier], references: [tier])
-
-  // Financial
-  fiatBalance         FiatBalance?
-  tokenBalance        TokenBalance?
-  wallets             Wallet[]
-  tokenTransactions   TokenTransaction[]
-  fiatAccounts        FiatAccount[]
-  depositTransactions DepositTransaction[]
-  redeemTransactions  RedeemTransaction[]
-  transactionLimits   TransactionLimits?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Security
   refreshTokens RefreshToken[]
   loginAttempts LoginAttempt[]
   sessions      Session[]
   mfaSessions   MfaSession[]
-<<<<<<< HEAD
-  // securityAlerts   SecurityAlert[]
-
-  // Compliance & Audit
-  auditLogs AuditLog[]
-
-  // Activity
-  recentActivities RecentActivity[]
-
-  // Referrals
-  referrer              User?                   @relation("Referrals", fields: [referredBy], references: [id])
-  referredUsers         User[]                  @relation("Referrals")
-  DepositTransaction    DepositTransaction[]
-  WithdrawalTransaction WithdrawalTransaction[]
-  FiatTransaction       FiatTransaction[]
-=======
-
-  // Compliance & Audit
-  auditLogs AuditLog[]
-
-  // Activity
-  recentActivities RecentActivity[]
-
-  // Referrals
-  referrer      User?  @relation("Referrals", fields: [referredBy], references: [id])
-  referredUsers User[] @relation("Referrals")
->>>>>>> 09e64a97 (chore: successful migration)
 
   @@index([email])
   @@index([phone])
@@ -763,10 +529,6 @@ model User {
   @@index([isPoliticallyExposed])
   @@index([createdAt])
   @@index([referralCode])
-<<<<<<< HEAD
-=======
-  @@index([currentKycType])
->>>>>>> 09e64a97 (chore: successful migration)
   @@map("users")
 }
 
@@ -775,27 +537,6 @@ model User {
 // ============================================
 
 enum KycTier {
-<<<<<<< HEAD
-  TIER_1 // Minimum KYC
-  TIER_2 // Standard KYC
-  TIER_3 // Enhanced KYC
-=======
-  TIER_1
-  TIER_2
-  TIER_3
-  TIER_4
-  TIER_5
-  TIER_6
-  TIER_7
-  TIER_8
-  TIER_9
-  TIER_10
-}
-
-enum KycEntityType {
-  INDIVIDUAL
-  BUSINESS
->>>>>>> 09e64a97 (chore: successful migration)
 }
 
 enum AccountType {
@@ -840,71 +581,33 @@ model BusinessProfile {
   // BUSINESS IDENTITY
   // ============================================
   businessName String
-<<<<<<< HEAD
-  tradingName  String? // DBA (Doing Business As)
-  legalName    String // Official registered 
-=======
-  tradingName  String?
-  legalName    String
->>>>>>> 09e64a97 (chore: successful migration)
 
   accountPicture Json?
 
   businessType        BusinessType
   businessCategory    BusinessCategory
   industry            String
-<<<<<<< HEAD
-  industryCode        String? // ISIC code
-=======
-  industryCode        String?
->>>>>>> 09e64a97 (chore: successful migration)
   businessDescription String
 
   // ============================================
   // GHANA BUSINESS REGISTRATION
   // ============================================
-<<<<<<< HEAD
-  registrationNumber    String           @unique // Companies Registry Number
-=======
-  registrationNumber    String           @unique
->>>>>>> 09e64a97 (chore: successful migration)
   registrationType      RegistrationType
   registrationDate      DateTime
   registrationCountry   String           @default("Ghana")
   registrationAuthority String           @default("Registrar General's Department")
 
   // Tax & Compliance
-<<<<<<< HEAD
-  tinNumber            String? @unique // Tax Identification Number
-  vatNumber            String? @unique // VAT Registration Number
-  socialSecurityNumber String? // SSNIT Number (for employers)
-=======
-  tinNumber            String? @unique
-  vatNumber            String? @unique
-  socialSecurityNumber String?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Business Licenses
   tradingLicenseNumber String?
   tradingLicenseExpiry DateTime?
-<<<<<<< HEAD
-  sectorLicenseNumber  String? // e.g., Bank of Ghana license
-=======
-  sectorLicenseNumber  String?
->>>>>>> 09e64a97 (chore: successful migration)
   sectorLicenseExpiry  DateTime?
 
   // ============================================
   // BUSINESS DETAILS
   // ============================================
   yearEstablished     Int
-<<<<<<< HEAD
-  numberOfEmployees   String? // Range: 1-10, 11-50, 51-200, etc.
-  annualRevenue       String? // Range
-=======
-  numberOfEmployees   String?
-  annualRevenue       String?
->>>>>>> 09e64a97 (chore: successful migration)
   annualRevenueAmount Decimal? @db.Decimal(18, 2)
 
   // Contact Information
@@ -916,23 +619,11 @@ model BusinessProfile {
   // ============================================
   // BUSINESS ADDRESS
   // ============================================
-<<<<<<< HEAD
-  // Registered Office Address
-=======
->>>>>>> 09e64a97 (chore: successful migration)
   registeredAddress    String
   registeredCity       String
   registeredRegion     String
   registeredPostalCode String?
   registeredCountry    String  @default("Ghana")
-<<<<<<< HEAD
-  registeredGPSAddress String? // Ghana Post GPS
-
-  // Operating Address (if different)
-=======
-  registeredGPSAddress String?
-
->>>>>>> 09e64a97 (chore: successful migration)
   operatingAddress    String?
   operatingCity       String?
   operatingRegion     String?
@@ -942,59 +633,10 @@ model BusinessProfile {
   // ============================================
   // BANKING INFORMATION
   // ============================================
-<<<<<<< HEAD
-  bankAccounts Json? // [{bank, accountNumber, accountName, branch}]
-  mobileMoney  Json? // [{provider, number, accountName}]
-=======
-  bankAccounts Json?
-  mobileMoney  Json?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // ============================================
   // DIRECTORS & BENEFICIAL OWNERS
   // ============================================
-<<<<<<< HEAD
-  // Stored as JSON, but each director must complete KYC
-  directors         Json // Array of director details
-  numberOfDirectors Int
-
-  beneficialOwners Json
-  numberOfUBOs     Int
-
-  // Add KYC status fields (cached from BusinessKycRecord)
-  currentKycId   String?
-  kycStatus      KycStatus @default(PENDING)
-  kycTier        KycTier   @default(TIER_1)
-  kycVerifiedAt  DateTime?
-  kycExpiresAt   DateTime?
-  kycSubmittedAt DateTime?
-
-  businessKyc BusinessKycRecord?
-
-  // Business KYC
-  businessKyc BusinessKycRecord? // One-to-one relationship
-
-  // Verification checklist
-=======
-  directors         Json
-  numberOfDirectors Int
-
-  beneficialOwners Json
-  numberOfUBOs     Int
-
-  shareholders Json?
-
-  // Add KYC status fields (cached from BusinessKycRecord)
-  currentKycId   String?
-  kycStatus      KycStatus @default(PENDING)
-  kycTier        KycTier   @default(TIER_1)
-  kycVerifiedAt  DateTime?
-  kycExpiresAt   DateTime?
-  kycSubmittedAt DateTime?
-
-  businessKyc BusinessKycRecord?
-
->>>>>>> 09e64a97 (chore: successful migration)
   registrationVerified     Boolean @default(false)
   directorKycComplete      Boolean @default(false)
   uboKycComplete           Boolean @default(false)
@@ -1002,41 +644,6 @@ model BusinessProfile {
   businessActivityVerified Boolean @default(false)
 
   // ============================================
-<<<<<<< HEAD
-  // COMPLIANCE & RISK
-  // ============================================
-  riskRating       RiskRating       @default(MEDIUM) // Businesses are higher risk
-  complianceStatus ComplianceStatus @default(PENDING)
-
-  // Enhanced Due Diligence
-  eddRequired    Boolean   @default(false)
-  eddCompletedAt DateTime?
-  eddNextReview  DateTime?
-
-  // AML Checks
-  sanctionsCheckStatus CheckStatus @default(PENDING)
-  lastSanctionsCheck   DateTime?
-  pepExposure          Boolean     @default(false) // Any director/UBO is PEP
-
-  // Business risk factors
-  highRiskIndustry   Boolean @default(false)
-  cashIntensive      Boolean @default(false)
-  internationalTrade Boolean @default(false)
-
-  // ============================================
-  // TRANSACTION LIMITS (Business Tier-Based)
-  // ============================================
-  dailyTransactionLimit   Decimal @db.Decimal(18, 2)
-  monthlyTransactionLimit Decimal @db.Decimal(18, 2)
-  singleTransactionLimit  Decimal @db.Decimal(18, 2)
-
-  dailySpent      Decimal  @default(0) @db.Decimal(18, 2)
-  monthlySpent    Decimal  @default(0) @db.Decimal(18, 2)
-  limitsLastReset DateTime @default(now())
-
-  // ============================================
-=======
->>>>>>> 09e64a97 (chore: successful migration)
   // STATUS & SETTINGS
   // ============================================
   status            AccountStatus @default(PENDING_ACTIVATION)
@@ -1044,14 +651,6 @@ model BusinessProfile {
   blacklistedReason String?
   blacklistedAt     DateTime?
 
-<<<<<<< HEAD
-  // Settings
-  requiresApproval   Boolean  @default(true) // Transactions need approval
-  approvalThreshold  Decimal? @db.Decimal(18, 2) // Amount requiring approval
-=======
-  requiresApproval   Boolean  @default(true)
-  approvalThreshold  Decimal? @db.Decimal(18, 2)
->>>>>>> 09e64a97 (chore: successful migration)
   multiSigEnabled    Boolean  @default(false)
   requiredSignatures Int      @default(1)
 
@@ -1060,53 +659,10 @@ model BusinessProfile {
   // ============================================
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
-<<<<<<< HEAD
-  createdBy  String // Admin who approved
-  verifiedBy String? // KYC reviewer
-=======
-  createdBy  String
-  verifiedBy String?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // ============================================
   // RELATIONS
   // ============================================
-<<<<<<< HEAD
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
-
-  // Team & Access
-  // members               BusinessMember[]      // Authorized users
-  // invitations           BusinessInvitation[]  // Pending invites
-
-  // KYC & Documents
-  // businessKyc           BusinessKycRecord?    // Business entity KYC
-  // directorKycs          DirectorKyc[]         // Each director's KYC
-  // uboKycs               UboKyc[]              // Each UBO's KYC
-  // documents             BusinessDocument[]
-
-  // Financial
-  fiatBalance       FiatBalance?
-  wallets           Wallet[]
-  tokenTransactions TokenTransaction[]
-  fiatAccounts      FiatAccount[]
-
-  // Audit
-  auditLogs       AuditLog[]
-  FiatAccount     FiatAccount[]
-  FiatTransaction FiatTransaction[]
-=======
-  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
-  kycTierLimit KycTierLimit? @relation(fields: [kycTier], references: [tier])
-
-  // Financial
-  fiatBalance       FiatBalance?
-  wallets           Wallet[]
-  tokenTransactions TokenTransaction[]
-  fiatAccounts      FiatAccount[]
-
-  // Audit
-  auditLogs AuditLog[]
->>>>>>> 09e64a97 (chore: successful migration)
 
   @@index([userId])
   @@index([registrationNumber])
@@ -1161,16 +717,6 @@ enum BusinessCategory {
   OTHER
 }
 
-<<<<<<< HEAD
-enum BusinessKycTier {
-  TIER_1 // Basic: GHS 10,000/day
-  TIER_2 // Standard: GHS 50,000/day
-  TIER_3 // Enhanced: GHS 200,000/day
-  TIER_4 // Enterprise: Custom limits
-}
-
-=======
->>>>>>> 09e64a97 (chore: successful migration)
 enum ComplianceStatus {
   PENDING
   COMPLIANT
@@ -1179,80 +725,6 @@ enum ComplianceStatus {
   SUSPENDED
 }
 
-<<<<<<< HEAD
-model TransactionLimits {
-  id     String @id @default(cuid())
-  userId String @unique
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // TRANSACTION LIMITS (separate from minting)
-  // ==========================================
-  singleTransactionLimit  Decimal @db.Decimal(18, 2)
-  dailyTransactionLimit   Decimal @db.Decimal(18, 2)
-  monthlyTransactionLimit Decimal @db.Decimal(18, 2)
-
-  // MINTING LIMITS (can be different)
-  // ==========================================
-  singleMintLimit  Decimal @db.Decimal(18, 2)
-  dailyMintLimit   Decimal @db.Decimal(18, 2)
-  monthlyMintLimit Decimal @db.Decimal(18, 2)
-
-  // WITHDRAWAL LIMITS
-  // ==========================================
-  singleWithdrawalLimit  Decimal @db.Decimal(18, 2)
-  dailyWithdrawalLimit   Decimal @db.Decimal(18, 2)
-  monthlyWithdrawalLimit Decimal @db.Decimal(18, 2)
-
-  // TRACKING
-  // ==========================================
-  // Transactions
-  dailyTransactionSpent   Decimal  @default(0) @db.Decimal(18, 2)
-  monthlyTransactionSpent Decimal  @default(0) @db.Decimal(18, 2)
-  transactionLastReset    DateTime @default(now())
-
-  // Mints
-  dailyMinted   Decimal  @default(0) @db.Decimal(18, 2)
-  monthlyMinted Decimal  @default(0) @db.Decimal(18, 2)
-  mintLastReset DateTime @default(now())
-
-  // Withdrawals
-  dailyWithdrawn      Decimal  @default(0) @db.Decimal(18, 2)
-  monthlyWithdrawn    Decimal  @default(0) @db.Decimal(18, 2)
-  withdrawalLastReset DateTime @default(now())
-
-  // CONFIGURATION
-  // ==========================================
-  limitsType     LimitsType @default(DEFAULT) // DEFAULT, CUSTOM, ENHANCED, RESTRICTED
-  basedOnKycTier Boolean    @default(true) // Follow tier defaults or custom
-
-  // Admin controls
-  customReason String? // Why custom limits were set
-  setBy        String? // Admin who set custom limits
-  setAt        DateTime?
-  expiresAt    DateTime? // For temporary limit increases
-
-  // Risk-based adjustments
-  riskAdjustment  RiskAdjustment @default(NONE)
-  adjustmentNotes String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("transaction_limits")
-}
-
-enum LimitsType {
-  DEFAULT // Standard tier-based limits
-  CUSTOM // Admin set custom limits
-  ENHANCED // Temporarily increased (e.g., for special needs)
-  RESTRICTED // Reduced due to risk/suspicious activity
-=======
-model SupportedBank {
-  id      Int      @id @default(autoincrement())
-  name    String // e.g. "Access Bank"
-  value   String   @unique // e.g. "access_bank"
-  addedAt DateTime @default(now())
->>>>>>> 09e64a97 (chore: successful migration)
 }
 
 enum RiskAdjustment {
@@ -1268,200 +740,6 @@ enum RiskAdjustment {
 
 // CRYPTO WALLET (Multi-chain support)
 model Wallet {
-<<<<<<< HEAD
-  id         String  @id @default(uuid())
-  userId     String  @unique // ONE wallet per user
-  blockchain String?
-
-  // ONE wallet address for all chains
-  address             String @unique
-  encryptedPrivateKey String @db.Text
-  encryptedMnemonic   String @db.Text
-
-  // Aggregated totals across ALL chains
-  totalBalance Decimal @default(0) @db.Decimal(30, 2) // Total sGHS across all chains
-
-  // Primary chain (user's preferred chain)
-  primaryChainId String?
-
-  // Wallet status
-  isActive Boolean @default(true)
-  isFrozen Boolean @default(false)
-
-  // Metadata
-  label       String? // e.g., "My Main Wallet"
-  description String?
-
-  // Timestamps
-  lastBalanceSync   DateTime?
-  lastTransactionAt DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  // Relations
-  user              User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  chainBalances     WalletChainBalance[] // Balance per chain
-  transactions      TokenTransaction[]
-  BusinessProfile   BusinessProfile?     @relation(fields: [businessProfileId], references: [id])
-  businessProfileId String?
-
-  address String @unique // User's existing wallet address
-
-  // Blockchain info
-  blockchain       String? // "Ethereum", "Arbitrum", "Polygon", etc.
-  preferredChainId String  @default("8453") // Default: Base
-  primaryChainId   String? // User's preferred chain for this wallet
-
-  isVerified         Boolean   @default(false) // Must verify ownership before use
-  verificationMethod String? // "SIGNATURE", "MICRO_TRANSACTION"
-  verifiedAt         DateTime?
-
-  verificationToken       String?   @unique // Token for signature verification
-  verificationTokenExpiry DateTime?
-  verificationAttempts    Int       @default(0)
-
-  isActive     Boolean   @default(true)
-  isDefault    Boolean   @default(false) // User's primary wallet
-  isFrozen     Boolean   @default(false) // Security freeze
-  frozenAt     DateTime?
-  frozenReason String?
-
-  // METADATA
-  label       String? // e.g., "My MetaMask Wallet", "Hardware Wallet"
-  description String?
-
-  // Security tracking
-  lastUsedAt        DateTime?
-  lastUsedIpAddress String?
-  lastUsedLocation  String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Timestamps for transactions
-  lastTransactionAt DateTime?
-
-  // RELATIONS
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  businessProfile BusinessProfile? @relation(fields: [businessProfileId], references: [id])
-
-  tokenTransactions  TokenTransaction[]
-  redeemTransactions RedeemTransaction[]
-
-  @@unique([userId, address]) // One user can't add same address twice
-  @@index([userId])
-  @@index([address])
-  @@index([isVerified])
-  @@index([isActive])
-  @@index([isDefault])
-  @@map("wallets")
-}
-
-model BurnWallet {
-  id        String @id @default(uuid())
-  chainId   String
-  chainName String
-  address   String @unique
-
-  // Note: Private keys are stored in environment variables, not in database
-  // Format: BURN_WALLET_PRIVATE_KEY_{CHAIN_ID} or BURN_WALLET_PRIVATE_KEY_{CHAIN_NAME}
-
-  isActive Boolean @default(true)
-  purpose  String // "Burn wallet for processing redemptions"
-
-  // Tracking
-  totalReceived Decimal   @default(0) @db.Decimal(30, 2)
-  totalBurned   Decimal   @default(0) @db.Decimal(30, 2)
-  lastUsedAt    DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@unique([walletId, chainId]) // One balance record per chain
-  @@index([walletId])
-  @@index([chainId])
-  @@map("wallet_chain_balances")
-=======
-  id                String  @id @default(uuid())
-  userId            String
-  businessProfileId String?
-
-  address String @unique // User's existing wallet address
-
-  // Blockchain info
-  blockchain       String? // "Ethereum", "Arbitrum", "Polygon", etc.
-  preferredChainId String  @default("8453") // Default: Base
-  primaryChainId   String? // User's preferred chain for this wallet
-
-  isVerified         Boolean   @default(false) // Must verify ownership before use
-  verificationMethod String? // "SIGNATURE", "MICRO_TRANSACTION"
-  verifiedAt         DateTime?
-
-  verificationToken       String?   @unique // Token for signature verification
-  verificationTokenExpiry DateTime?
-  verificationAttempts    Int       @default(0)
-
-  isActive     Boolean   @default(true)
-  isDefault    Boolean   @default(false) // User's primary wallet
-  isFrozen     Boolean   @default(false) // Security freeze
-  frozenAt     DateTime?
-  frozenReason String?
-
-  // METADATA
-  label       String? // e.g., "My MetaMask Wallet", "Hardware Wallet"
-  description String?
-
-  // Security tracking
-  lastUsedAt        DateTime?
-  lastUsedIpAddress String?
-  lastUsedLocation  String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Timestamps for transactions
-  lastTransactionAt DateTime?
-
-  // RELATIONS
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  businessProfile BusinessProfile? @relation(fields: [businessProfileId], references: [id])
-
-  tokenTransactions  TokenTransaction[]
-  redeemTransactions RedeemTransaction[]
-
-  @@unique([userId, address]) // One user can't add same address twice
-  @@index([userId])
-  @@index([address])
-  @@index([isVerified])
-  @@index([isActive])
-  @@index([isDefault])
-  @@map("wallets")
-}
-
-model BurnWallet {
-  id        String @id @default(uuid())
-  chainId   String
-  chainName String
-  address   String @unique
-
-  // Encrypted private key
-  encryptedPrivateKey String
-  keyVersion          Int    @default(1)
-
-  isActive Boolean @default(true)
-  purpose  String // "Burn wallet for processing redemptions"
-
-  // Tracking
-  totalReceived Decimal   @default(0) @db.Decimal(30, 2)
-  totalBurned   Decimal   @default(0) @db.Decimal(30, 2)
-  lastUsedAt    DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([address])
-  @@map("burn_wallets")
->>>>>>> 09e64a97 (chore: successful migration)
 }
 
 // -----------------------------
@@ -1478,25 +756,11 @@ model FiatAccount {
   provider      String // Bank name (e.g., "ABSA", "GCB") or MoMo provider (e.g., "MTN", "Vodafone")
 
   // Financial info
-<<<<<<< HEAD
-  currency String  @default("GHS")
-  balance  Decimal @default(0) @db.Decimal(18, 2)
-=======
-  currency String @default("GHS")
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Account status
   isDefault  Boolean @default(false) // User's default account for this type
   isActive   Boolean @default(true)
   isVerified Boolean @default(false) // KYC/verification status
-<<<<<<< HEAD
-  isFrozen   Boolean @default(false) // For security/compliance freeze
-=======
-
-  verificationToken       String?   @unique // Token for signature verification
-  verificationTokenExpiry DateTime?
-  verificationAttempts    Int       @default(0)
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Metadata
   label       String? // User-defined label (e.g., "Business Account")
@@ -1504,12 +768,6 @@ model FiatAccount {
   metadata    Json? // Additional provider-specific data
 
   // Verification
-<<<<<<< HEAD
-  verifiedAt         DateTime?
-  verificationMethod String? // e.g., "bank_statement", "micro_deposit"
-=======
-  verifiedAt DateTime?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Timestamps
   lastTransactionAt DateTime?
@@ -1517,22 +775,6 @@ model FiatAccount {
   updatedAt         DateTime  @updatedAt
 
   // Relations
-<<<<<<< HEAD
-  user                   User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions           TokenTransaction[]
-  depositTransactions    DepositTransaction[]
-  withdrawalTransactions WithdrawalTransaction[]
-  BusinessProfile        BusinessProfile?        @relation(fields: [businessProfileId], references: [id])
-  businessProfileId      String?
-  FiatTransaction        FiatTransaction[]
-=======
-  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  depositTransactions DepositTransaction[]
-  redeemTransactions  RedeemTransaction[]
-  BusinessProfile     BusinessProfile?     @relation(fields: [businessProfileId], references: [id])
-  businessProfileId   String?
-  tokenTransactions   TokenTransaction[]
->>>>>>> 09e64a97 (chore: successful migration)
 
   @@unique([userId, accountNumber, type]) // Prevent duplicate accounts
   @@index([userId])
@@ -1543,172 +785,10 @@ model FiatAccount {
   @@map("fiat_accounts")
 }
 
-<<<<<<< HEAD
-=======
-// ===========================================
-// FIAT BALANCE - Internal GHS Ledger
-// ===========================================
-// This tracks how much GHS the platform owes each user
-// Money users deposit and can hold before converting to sGHS
-
-model FiatBalance {
-  id                String  @id @default(uuid())
-  userId            String? @unique
-  businessProfileId String? @unique
-
-  // BALANCE TRACKING
-  // ==========================================
-  availableBalance Decimal @default(0) @db.Decimal(18, 2) // Can use immediately
-  pendingBalance   Decimal @default(0) @db.Decimal(18, 2) // Locked (processing)
-  reservedBalance  Decimal @default(0) @db.Decimal(18, 2) // Held for compliance/disputes
-
-  currency String @default("GHS")
-
-  // LIFETIME STATS (for reporting)
-  // ==========================================
-  lifetimeDeposits    Decimal @default(0) @db.Decimal(18, 2)
-  lifetimeRedemptions Decimal @default(0) @db.Decimal(18, 2)
-  lifetimeConverted   Decimal @default(0) @db.Decimal(18, 2)
-  lifetimeFees        Decimal @default(0) @db.Decimal(18, 2)
-
-  // AUDIT & RECONCILIATION
-  // ==========================================
-  lastTransactionId String?
-  lastTransactionAt DateTime?
-  balanceVersion    Int       @default(0) // Optimistic locking
-
-  lastReconciliation DateTime?
-  computedBalance    Decimal?  @db.Decimal(18, 2) // From ledger entries
-  balanceDiscrepancy Decimal?  @db.Decimal(18, 2) // If mismatch
-
-  // TIMESTAMPS
-  // ==========================================
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // RELATIONS
-  // ==========================================
-  user            User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  businessProfile BusinessProfile?  @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
-  ledgerEntries   FiatLedgerEntry[]
-
-  @@index([userId])
-  @@index([businessProfileId])
-  @@index([availableBalance])
-  @@index([lastTransactionAt])
-  @@map("fiat_balances")
-}
-
-// ===========================================
-// FIAT LEDGER ENTRY - Transaction Log
-// ===========================================
-// EVERY financial movement is recorded here
-// This is your IMMUTABLE audit trail
-
-model FiatLedgerEntry {
-  id String @id @default(uuid())
-
-  // ACCOUNT
-  // ==========================================
-  fiatBalanceId     String
-  userId            String
-  businessProfileId String?
-
-  // TRANSACTION TYPE
-  // ==========================================
-  type FiatLedgerType // DEPOSIT, REDEMPTION, MINT_SGHS, etc
-
-  // AMOUNT
-  // ==========================================
-  amount    Decimal @db.Decimal(18, 2)
-  currency  String  @default("GHS")
-  direction String // CREDIT or DEBIT
-
-  // BALANCE SNAPSHOTS (critical for audit)
-  // ==========================================
-  balanceBefore Decimal @db.Decimal(18, 2)
-  balanceAfter  Decimal @db.Decimal(18, 2)
-
-  // REFERENCE (what caused this entry)
-  // ==========================================
-  referenceType String // "DepositTransaction", "RedeemTransaction", etc
-  referenceId   String // ID of the related transaction
-
-  // METADATA
-  // ==========================================
-  description String
-  metadata    Json? // Additional context
-
-  // STATUS
-  // ==========================================
-  status FiatLedgerStatus @default(POSTED)
-
-  // REVERSAL (if this entry was cancelled)
-  // ==========================================
-  reversedAt      DateTime?
-  reversedBy      String? // Admin ID
-  reversalEntryId String?   @unique // Points to the reversal entry
-  reversalReason  String?
-
-  // AUDIT
-  // ==========================================
-  createdAt DateTime @default(now())
-  createdBy String? // System, Admin, or User ID
-
-  // RELATIONS
-  // ==========================================
-  fiatBalance FiatBalance @relation(fields: [fiatBalanceId], references: [id], onDelete: Cascade)
-
-  @@index([fiatBalanceId])
-  @@index([userId])
-  @@index([businessProfileId])
-  @@index([type])
-  @@index([status])
-  @@index([referenceType, referenceId])
-  @@index([createdAt(sort: Desc)])
-  @@index([direction])
-  @@map("fiat_ledger_entries")
-}
-
-enum FiatLedgerType {
-  DEPOSIT // Money coming in from bank/momo
-  REDEMPTION // Money going out to bank/momo
-  MINT_SGHS // Convert GHS → sGHS (deduct GHS)
-  BURN_SGHS // Convert sGHS → GHS (add GHS)
-  FEE // Platform fee charged
-  REFUND // Money returned to user
-  TRANSFER_IN // Received from another user (P2P GHS)
-  TRANSFER_OUT // Sent to another user (P2P GHS)
-  ADJUSTMENT // Manual correction by admin
-  REVERSAL // Cancellation of previous entry
-  INTEREST_EARNED // If you pay interest on balances
-  CHARGEBACK // Payment dispute/reversal
-  BONUS // Promotional credit
-  PENALTY // Compliance penalty
-}
-
-enum FiatLedgerStatus {
-  PENDING // Not yet finalized
-  POSTED // Confirmed and applied to balance
-  REVERSED // Cancelled/undone
-  FAILED // Transaction failed
-}
-
->>>>>>> 09e64a97 (chore: successful migration)
 // -----------------------------
 // TRANSACTION MODELS
 // -----------------------------
 model TokenTransaction {
-<<<<<<< HEAD
-  id       String  @id @default(uuid())
-  walletId String
-  userId   String?
-=======
-  id                String  @id @default(uuid())
-  walletId          String
-  userId            String?
-  businessProfileId String?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Transaction type and direction
   type      TransactionType
@@ -1760,20 +840,6 @@ model TokenTransaction {
   updatedAt   DateTime  @updatedAt
 
   // Relations
-<<<<<<< HEAD
-  wallet            Wallet           @relation(fields: [walletId], references: [id], onDelete: Cascade)
-  user              User?            @relation(fields: [userId], references: [id])
-  fiatAccount       FiatAccount?     @relation(fields: [fiatAccountId], references: [id])
-  fiatAccountId     String?
-  BusinessProfile   BusinessProfile? @relation(fields: [businessProfileId], references: [id])
-  businessProfileId String?
-=======
-  user            User?            @relation(fields: [userId], references: [id])
-  fiatAccount     FiatAccount?     @relation(fields: [fiatAccountId], references: [id])
-  fiatAccountId   String?
-  BusinessProfile BusinessProfile? @relation(fields: [businessProfileId], references: [id])
-  wallet          Wallet           @relation(fields: [walletId], references: [id])
->>>>>>> 09e64a97 (chore: successful migration)
 
   @@index([walletId])
   @@index([userId])
@@ -1787,150 +853,22 @@ model TokenTransaction {
   @@map("transactions")
 }
 
-<<<<<<< HEAD
-=======
-model TokenBalance {
-  id     String @id @default(uuid())
-  userId String @unique
-
-  // PLATFORM-TRACKED BALANCE (only mints/burns via platform)
-  platformMinted     Decimal @default(0) @db.Decimal(30, 2) // Total minted via platform
-  platformBurned     Decimal @default(0) @db.Decimal(30, 2) // Total burned via platform
-  netPlatformBalance Decimal @default(0) @db.Decimal(30, 2) // minted - burned
-
-  // BLOCKCHAIN-SYNCED BALANCE (actual on-chain balance)
-  actualBalance     Decimal   @default(0) @db.Decimal(30, 2) // From blockchain
-  lastSyncedAt      DateTime?
-  lastSyncedBalance Decimal?  @db.Decimal(30, 2)
-
-  // DISCREPANCY TRACKING
-  balanceDiscrepancy Decimal @default(0) @db.Decimal(30, 2) // actual - net
-  // If discrepancy > 0: User received sGHS externally
-  // If discrepancy < 0: User sent sGHS externally
-
-  // AUDIT
-  balanceVersion    Int       @default(0)
-  lastTransactionAt DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // RELATIONS
-  user          User               @relation(fields: [userId], references: [id])
-  ledgerEntries TokenLedgerEntry[]
-
-  @@index([userId])
-  @@map("token_balances")
-}
-
-model TokenLedgerEntry {
-  id String @id @default(uuid())
-
-  tokenBalanceId String
-  userId         String
-
-  // ONLY PLATFORM TRANSACTIONS
-  type TokenLedgerType // MINT, BURN only (no transfers)
-
-  amount    Decimal @db.Decimal(30, 2)
-  direction String // CREDIT or DEBIT
-
-  balanceBefore Decimal @db.Decimal(30, 2)
-  balanceAfter  Decimal @db.Decimal(30, 2)
-
-  referenceType String // "TokenTransaction", "RedeemTransaction"
-  referenceId   String
-
-  chainId     String
-  txHash      String?
-  blockNumber Int?
-
-  description String
-  metadata    Json?
-
-  status TokenLedgerStatus @default(POSTED)
-
-  createdAt DateTime @default(now())
-  createdBy String?
-
-  tokenBalance TokenBalance @relation(fields: [tokenBalanceId], references: [id])
-
-  @@index([tokenBalanceId])
-  @@index([userId])
-  @@index([type])
-  @@index([createdAt(sort: Desc)])
-  @@map("token_ledger_entries")
-}
-
-enum TokenLedgerType {
-  MINT // Platform minted sGHS for user
-  BURN // Platform burned sGHS for redemption
-}
-
-enum TokenLedgerStatus {
-  PENDING
-  POSTED
-  FAILED
-}
-
->>>>>>> 09e64a97 (chore: successful migration)
 // -----------------------------
 // DEPOSIT TRANSACTIONS (Fiat → Crypto)
 // -----------------------------
 model DepositTransaction {
-<<<<<<< HEAD
-  id            String  @id @default(uuid())
-  userId        String
-  fiatAccountId String
-
-  // Amount details
-  fiatAmount    Decimal  @db.Decimal(18, 2) // Amount in GHS
-  fiatCurrency  String   @default("GHS")
-  cryptoAmount  Decimal? @db.Decimal(30, 2) // sGHS amount to receive
-  exchangeRate  Decimal? @db.Decimal(18, 8)
-  processingFee Decimal  @default(0) @db.Decimal(18, 2)
-  totalAmount   Decimal  @db.Decimal(18, 2) // fiatAmount + fees
-=======
-  id            String @id @default(uuid())
-  userId        String
-  fiatAccountId String
-
-  // Amount details
-  fiatAmount   Decimal  @db.Decimal(18, 2) // Amount in GHS
-  fiatCurrency String   @default("GHS")
-  exchangeRate Decimal? @db.Decimal(18, 8)
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Payment details
   paymentMethod    PaymentMethod
   paymentReference String?       @unique // External payment reference
 
   // Status tracking
-<<<<<<< HEAD
-  status        DepositStatus @default(PENDING)
-  failureReason String?
-
-  // Blockchain details (after minting)
-  txHash      String? @unique
-  chainId     String?
-  blockNumber Int?
-
-=======
-  status        TransactionStatus @default(PENDING)
-  failureReason String?
-
->>>>>>> 09e64a97 (chore: successful migration)
   // Metadata
   metadata    Json?
   description String?
 
   // Timestamps
   initiatedAt DateTime  @default(now())
-<<<<<<< HEAD
-  paidAt      DateTime?
-  mintedAt    DateTime?
-=======
->>>>>>> 09e64a97 (chore: successful migration)
   completedAt DateTime?
   failedAt    DateTime?
   createdAt   DateTime  @default(now())
@@ -1949,84 +887,17 @@ model DepositTransaction {
 }
 
 // -----------------------------
-<<<<<<< HEAD
-// WITHDRAWAL TRANSACTIONS (Crypto → Fiat)
-// -----------------------------
-model RedeemTransaction {
-  id            String @id @default(uuid())
-  userId        String
-  walletId      String // User's wallet that sent sGHS
-  fiatAccountId String // Where to send GHS
-
-  // Amount details
-  cryptoAmount  Decimal  @db.Decimal(30, 2) // sGHS amount to burn
-  fiatAmount    Decimal  @db.Decimal(18, 2) // GHS amount to receive
-=======
-// REDEEM TRANSACTIONS (Crypto → Fiat)
-// -----------------------------
-model RedeemTransaction {
-  id            String @id @default(uuid())
-  userId        String
-  walletId      String // User's wallet that sent sGHS
-  fiatAccountId String // Where to send GHS
-
-  // Amount details
-  cryptoAmount  Decimal  @db.Decimal(30, 2) // sGHS amount received
-  fiatAmount    Decimal  @db.Decimal(18, 2) // GHS amount to send
->>>>>>> 09e64a97 (chore: successful migration)
   fiatCurrency  String   @default("GHS")
   exchangeRate  Decimal  @db.Decimal(18, 8)
   processingFee Decimal  @default(0) @db.Decimal(18, 2)
   gasFee        Decimal? @db.Decimal(18, 8)
   totalFee      Decimal  @db.Decimal(18, 2)
 
-<<<<<<< HEAD
-  // Withdrawal details
-  withdrawalMethod PaymentMethod
-
-  // Status tracking
-  status        RedeemStatus @default(PENDING) // ← Was WithdrawalStatus
-  failureReason String?
-
-  // Payout details
-  payoutReference String? @unique
-  payoutProvider  String? // Bank/MoMo provider handling payout
-=======
-  // Redeem details
-  redeemMethod PaymentMethod // ← Was withdrawalMethod
-
-  // User's send transaction (sGHS → Platform)
-  userTxHash        String?   @unique
-  userTxBlockNumber Int?
-  userTxConfirmedAt DateTime?
-
-  // Platform's burn transaction
-  burnTxHash      String? @unique
-  burnBlockNumber Int?
-  burnBlockHash   String?
-
-  // Blockchain
-  chainId String
-
-  // Status tracking
-  status        RedeemStatus @default(PENDING) // ← Was WithdrawalStatus
-  failureReason String?
-
-  // Payout details
-  payoutReference String?   @unique
-  payoutProvider  String?
-  payoutDate      DateTime?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Compliance
   requiresApproval Boolean   @default(false)
   approvedBy       String?
   approvedAt       DateTime?
-<<<<<<< HEAD
-=======
-  rejectedBy       String?
-  rejectedAt       DateTime?
->>>>>>> 09e64a97 (chore: successful migration)
 
   // Metadata
   metadata    Json?
@@ -2034,83 +905,15 @@ model RedeemTransaction {
 
   // Timestamps
   initiatedAt       DateTime  @default(now())
-<<<<<<< HEAD
-=======
-  receivedAt        DateTime?
->>>>>>> 09e64a97 (chore: successful migration)
   burnedAt          DateTime?
   payoutInitiatedAt DateTime?
   completedAt       DateTime?
   failedAt          DateTime?
-<<<<<<< HEAD
-=======
-  cancelledAt       DateTime?
->>>>>>> 09e64a97 (chore: successful migration)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
   // Relations
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-<<<<<<< HEAD
-  fiatAccount FiatAccount @relation(fields: [fiatAccountId], references: [id])
-
-  @@index([userId])
-  @@index([status])
-  @@index([createdAt(sort: Desc)])
-  @@index([payoutReference])
-  @@map("withdrawal_transactions")
-=======
-  wallet      Wallet      @relation(fields: [walletId], references: [id])
-  fiatAccount FiatAccount @relation(fields: [fiatAccountId], references: [id])
-
-  @@index([userId])
-  @@index([status])
-  @@index([createdAt(sort: Desc)])
-  @@index([userTxHash])
-  @@map("redeem_transactions") // ← Was withdrawal_transactions
-}
-
-model FeeStructure {
-  id      String @id @default(cuid())
-  version String @unique @default("v1")
-
-  // Fee rates
-  processingFeeRate Decimal @db.Decimal(5, 4) // e.g., 0.0100 for 1%
-  minimumFee        Decimal @db.Decimal(20, 2)
-  maximumFee        Decimal @db.Decimal(20, 2)
-
-  isActive Boolean @default(false)
-
-  effectiveFrom  DateTime  @default(now())
-  effectiveUntil DateTime?
-
-  createdBy String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  notes String? @db.Text
-
-  @@index([isActive])
-  @@index([effectiveFrom])
-  @@map("fee_structures")
-}
-
-enum RedeemStatus {
-  PENDING // Waiting for admin confirmation
-  AWAITING_SGHS // (Optional) If you want to track before sGHS arrives
-  SGHS_RECEIVED // sGHS received, pending confirmation
-  PENDING_APPROVAL // Requires admin approval
-  APPROVED // Approved, ready to burn
-  BURNING // Burning sGHS
-  BURNED // sGHS burned successfully
-  PAYOUT_INITIATED // Sending GHS to bank
-  COMPLETED // All done
-  FAILED // Failed
-  REJECTED // Admin rejected
-  CANCELLED // User cancelled
-
-  @@map("redeem_status")
->>>>>>> 09e64a97 (chore: successful migration)
 }
 
 // -----------------------------
@@ -2140,20 +943,6 @@ enum TransactionStatus {
   AWAITING_PAYMENT
 }
 
-<<<<<<< HEAD
-enum DepositStatus {
-  PENDING // User initiated
-  AWAITING_PAYMENT // Waiting for fiat payment
-  PAYMENT_RECEIVED // Fiat received, ready to mint
-  MINTING // Minting sGHS
-  COMPLETED // sGHS sent to wallet
-  FAILED // Failed
-  CANCELLED // Cancelled
-  EXPIRED // Payment deadline passed
-}
-
-=======
->>>>>>> 09e64a97 (chore: successful migration)
 enum WithdrawalStatus {
   PENDING // User initiated
   PENDING_APPROVAL // Requires admin approval (large amounts)
@@ -2167,55 +956,6 @@ enum WithdrawalStatus {
   CANCELLED // Cancelled by user
 }
 
-<<<<<<< HEAD
-// FIAT TRANSACTION
-model FiatTransaction {
-  id            String @id @default(uuid())
-  fiatAccountId String
-  userId        String
-
-  // Transaction details
-  type          TransactionType
-  amount        Decimal         @db.Decimal(18, 2)
-  currency      String          @default("GHS")
-  paymentMethod PaymentMethod?
-
-  // Balance tracking
-  balanceBefore Decimal @db.Decimal(18, 2)
-  balanceAfter  Decimal @db.Decimal(18, 2)
-
-  // Reference and description
-  reference   String
-  description String?
-
-  // Status
-  status TransactionStatus @default(PENDING)
-
-  // Metadata
-  metadata Json?
-
-  // Timestamps
-  createdAt   DateTime  @default(now())
-  completedAt DateTime?
-  failedAt    DateTime?
-  cancelledAt DateTime?
-
-  // Relations
-  fiatAccount       FiatAccount      @relation(fields: [fiatAccountId], references: [id], onDelete: Cascade)
-  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  BusinessProfile   BusinessProfile? @relation(fields: [businessProfileId], references: [id])
-  businessProfileId String?
-
-  @@index([fiatAccountId])
-  @@index([userId])
-  @@index([reference])
-  @@index([status])
-  @@index([type])
-  @@map("fiat_account_transactions")
-}
-
-=======
->>>>>>> 09e64a97 (chore: successful migration)
 enum PaymentMethod {
   BANK_TRANSFER
   MOBILE_MONEY
@@ -2285,12 +1025,6 @@ model KycRecord {
   reviewedBy  String?
 
   // Relations
-<<<<<<< HEAD
-  user          User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  activeForUser User? @relation("ActiveKyc")
-=======
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
->>>>>>> 09e64a97 (chore: successful migration)
 
   @@index([userId])
   @@index([overallStatus])
@@ -2444,111 +1178,6 @@ enum DocumentType {
   RESIDENCE_PERMIT
 }
 
-<<<<<<< HEAD
-// -----------------------------
-// RESERVE ACCOUNT MODEL
-// -----------------------------
-model ReserveAccount {
-  id            String   @id @default(cuid())
-  name          String
-  accountNumber String   @unique
-  bankName      String
-  balance       Decimal  @default(0)
-  currency      String   @default("GHS")
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-
-  // Minting limits
-  singleMint  Decimal @db.Decimal(20, 2)
-  dailyMint   Decimal @db.Decimal(20, 2)
-  monthlyMint Decimal @db.Decimal(20, 2)
-
-  // Redemption limits
-  singleRedemption  Decimal @db.Decimal(20, 2)
-  dailyRedemption   Decimal @db.Decimal(20, 2)
-  monthlyRedemption Decimal @db.Decimal(20, 2)
-
-  // Deposit limits
-  minimumDeposit Decimal @default(0) @db.Decimal(20, 2)
-
-  isActive         Boolean           @default(true)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  users            User[]
-  businessProfiles BusinessProfile[]
-
-  @@map("kyc_tier_limits")
-}
-
-// Add LoginAttempt Model (NEW)
-=======
-model KycTierLimit {
-  id   String  @id @default(uuid())
-  tier KycTier @unique
-
-  // Transaction limits
-  singleTransaction  Decimal @db.Decimal(20, 2)
-  dailyTransaction   Decimal @db.Decimal(20, 2)
-  monthlyTransaction Decimal @db.Decimal(20, 2)
-
-  // Minting limits
-  singleMint  Decimal @db.Decimal(20, 2)
-  dailyMint   Decimal @db.Decimal(20, 2)
-  monthlyMint Decimal @db.Decimal(20, 2)
-
-  // Redemption limits
-  singleRedemption  Decimal @db.Decimal(20, 2)
-  dailyRedemption   Decimal @db.Decimal(20, 2)
-  monthlyRedemption Decimal @db.Decimal(20, 2)
-
-  isActive         Boolean           @default(true)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  users            User[]
-  businessProfiles BusinessProfile[]
-
-  @@map("kyc_tier_limits")
-}
-
-model TransactionLimits {
-  id     String @id @default(uuid())
-  userId String @unique
-
-  // Mint tracking
-  dailyMinted   Decimal  @default(0) @db.Decimal(20, 2)
-  monthlyMinted Decimal  @default(0) @db.Decimal(20, 2)
-  yearlyMinted  Decimal? @default(0) @db.Decimal(20, 2)
-
-  // Redemption tracking
-  dailyRedeemed   Decimal  @default(0) @db.Decimal(20, 2)
-  monthlyRedeemed Decimal  @default(0) @db.Decimal(20, 2)
-  yearlyRedeemed  Decimal? @default(0) @db.Decimal(20, 2)
-
-  // Transaction tracking
-  dailyTransactionCount   Int @default(0)
-  monthlyTransactionCount Int @default(0)
-
-  // Reset timestamps
-  lastDailyReset   DateTime @default(now())
-  lastMonthlyReset DateTime @default(now())
-  lastYearlyReset  DateTime @default(now())
-
-  // Metadata
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([lastDailyReset])
-  @@index([lastMonthlyReset])
-  @@map("transaction_limits")
-}
-
-// Add LoginAttempt Model
->>>>>>> 09e64a97 (chore: successful migration)
 model LoginAttempt {
   id            String   @id @default(uuid())
   userId        String?
@@ -2571,11 +1200,6 @@ model LoginAttempt {
 
 // RECENT ACTIVITY
 model RecentActivity {
-<<<<<<< HEAD
-  id          String   @id @default(cuid())
-=======
-  id          String   @id @default(uuid())
->>>>>>> 09e64a97 (chore: successful migration)
   type        String
   description String
   timestamp   DateTime @default(now())
@@ -2706,11 +1330,6 @@ model MfaSession {
 
 enum TransactionType {
   DEPOSIT
-<<<<<<< HEAD
-  WITHDRAWAL
-=======
-  REDEMPTION
->>>>>>> 09e64a97 (chore: successful migration)
   TRANSFER
   MINT
   BURN

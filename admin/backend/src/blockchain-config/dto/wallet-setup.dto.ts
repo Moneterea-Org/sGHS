@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, Matches, IsNumberString } from 'class-validator';
+import { IsString, IsNotEmpty, Matches, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class SetupWalletsDto {
@@ -11,18 +11,7 @@ export class SetupWalletsDto {
   chainId: string;
 
   @ApiProperty({
-    description: 'Mint wallet address (can mint new tokens)',
-    example: '0x1234567890123456789012345678901234567890',
-  })
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/^0x[a-fA-F0-9]{40}$/, {
-    message: 'Invalid Ethereum address format',
-  })
-  mintWalletAddress: string;
-
-  @ApiProperty({
-    description: 'Burn wallet address (can only burn tokens)',
+    description: 'Burn wallet address (can only burn tokens). Must be configured as minter on-chain.',
     example: '0xabcdefabcdefabcdefabcdefabcdefabcdefabcd',
   })
   @IsString()
@@ -34,13 +23,17 @@ export class SetupWalletsDto {
 
   @ApiProperty({
     description:
-      'Mint allowance in sGHS (with 2 decimals). Example: "10000000" = 10,000,000 sGHS',
-    example: '10000000',
+      'Private key (optional - for validation only. Must be set in .env as BURN_WALLET_PRIVATE_KEY_{CHAIN_ID})',
+    example:
+      '0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
+    required: false,
   })
   @IsString()
-  @IsNotEmpty()
-  @IsNumberString({}, { message: 'Mint allowance must be a number' })
-  mintAllowance: string;
+  @IsOptional()
+  @Matches(/^(0x)?[a-fA-F0-9]{64}$/, {
+    message: 'Invalid private key format (must be 64 hex characters)',
+  })
+  privateKey?: string;
 }
 
 export class VerifyWalletsDto {
@@ -51,17 +44,6 @@ export class VerifyWalletsDto {
   @IsString()
   @IsNotEmpty()
   chainId: string;
-
-  @ApiProperty({
-    description: 'Mint wallet address to verify',
-    example: '0x1234567890123456789012345678901234567890',
-  })
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/^0x[a-fA-F0-9]{40}$/, {
-    message: 'Invalid Ethereum address format',
-  })
-  mintWalletAddress: string;
 
   @ApiProperty({
     description: 'Burn wallet address to verify',

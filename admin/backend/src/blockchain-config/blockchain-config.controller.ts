@@ -157,10 +157,10 @@ export class BlockchainConfigController {
 
   @Get('wallets/status')
   @Permissions(PERMISSIONS.READ_BURN_WALLETS)
-  @ApiOperation({ summary: 'Get wallet status for all chains' })
+  @ApiOperation({ summary: 'Get burn wallet status for all chains' })
   @ApiResponse({
     status: 200,
-    description: 'Wallet status for all chains retrieved',
+    description: 'Burn wallet status for all chains retrieved',
   })
   async getAllChainsWalletStatus() {
     return this.walletSetupService.getAllChainsWalletStatus();
@@ -168,14 +168,14 @@ export class BlockchainConfigController {
 
   @Get('wallets/status/:chainId')
   @Permissions(PERMISSIONS.READ_BURN_WALLETS)
-  @ApiOperation({ summary: 'Get wallet status for a specific chain' })
+  @ApiOperation({ summary: 'Get burn wallet status for a specific chain' })
   @ApiResponse({
     status: 200,
-    description: 'Wallet status for chain retrieved',
+    description: 'Burn wallet status for chain retrieved',
   })
   @ApiParam({
     name: 'chainId',
-    description: 'Chain ID to get wallet status for',
+    description: 'Chain ID to get burn wallet status for',
   })
   async getChainWalletStatus(@Param('chainId') chainId: string) {
     return this.walletSetupService.getChainWalletStatus(chainId);
@@ -183,26 +183,32 @@ export class BlockchainConfigController {
 
   @Post('wallets/setup')
   @Permissions(PERMISSIONS.BLOCKCHAIN_SETTINGS_UPDATE)
-  @ApiOperation({ summary: 'Setup mint and burn wallets for a chain' })
+  @ApiOperation({
+    summary: 'Setup burn wallet for a chain (on-chain + database)',
+  })
   @ApiResponse({
     status: 200,
-    description: 'Wallets configured successfully',
+    description: 'Burn wallet configured successfully',
   })
   @ApiResponse({
     status: 400,
     description: 'Invalid data or configuration error',
   })
   @ApiBody({ type: SetupWalletsDto })
-  async setupWallets(@Body() dto: SetupWalletsDto) {
-    return this.walletSetupService.setupWallets(dto);
+  async setupWallets(
+    @Body() dto: SetupWalletsDto,
+    @CurrentStaffId() staffId: string,
+    @Req() request: express.Request,
+  ) {
+    return this.walletSetupService.setupWallets(dto, staffId, request);
   }
 
   @Post('wallets/verify')
   @Permissions(PERMISSIONS.READ_BURN_WALLETS)
-  @ApiOperation({ summary: 'Verify wallet configuration for a chain' })
+  @ApiOperation({ summary: 'Verify burn wallet configuration for a chain' })
   @ApiResponse({
     status: 200,
-    description: 'Wallet configuration verified',
+    description: 'Burn wallet configuration verified',
   })
   @ApiResponse({
     status: 400,

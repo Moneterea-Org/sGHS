@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { CheckCircle, ArrowRight, History, Coins, Loader2, Copy } from "lucide-react";
+import { CheckCircle, ArrowRight, History, Coins, Loader2, Copy, Send, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -16,8 +17,11 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatCurrency } from "@/lib/utils";
 import { useRedemptionStatus } from "@/hooks/use-redeem";
+import api from "@/lib/axios";
 
 interface RedeemSuccessClientProps {
   redeemId: string;
@@ -26,9 +30,41 @@ interface RedeemSuccessClientProps {
 export function RedeemSuccessClient({ redeemId }: RedeemSuccessClientProps) {
   const [confirmData, setConfirmData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [txHash, setTxHash] = useState("");
+  const [showVerifySection, setShowVerifySection] = useState(false);
+  const queryClient = useQueryClient();
 
   // Poll for status updates
   const { data: statusData, isLoading: isStatusLoading } = useRedemptionStatus(redeemId, !!redeemId);
+
+  // Verify transaction mutation
+  const verifyMutation = useMutation({
+    mutationFn: async (hash: string) => {
+      const { data } = await api.post(
+        `/transactions/redeem/redemptions/${redeemId}/verify-transaction`,
+        { txHash: hash }
+      );
+      return data;
+    },
+    onSuccess: (data) => {
+      toast.success("Transaction hash submitted!", {
+        description: "The system will verify it shortly and update your status.",
+      });
+      setTxHash("");
+      setShowVerifySection(false);
+      // Invalidate to refresh status
+      queryClient.invalidateQueries({ queryKey: ["redemption-status", redeemId] });
+    },
+    onError: (error: any) => {
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to verify transaction";
+      toast.error("Verification failed", {
+        description: errorMessage,
+      });
+    },
+  });
 
   useEffect(() => {
     // Load initial confirm data from localStorage
@@ -48,6 +84,40 @@ export function RedeemSuccessClient({ redeemId }: RedeemSuccessClientProps) {
     toast.success("Copied to clipboard");
   };
 
+  const handleVerifySubmit = () => {
+    if (!txHash.trim()) {
+      toast.error("Please enter a transaction hash");
+      return;
+    }
+
+    if (!txHash.match(/^0x[a-fA-F0-9]{64}$/)) {
+      toast.error("Invalid transaction hash format", {
+        description: "Must be 64 hex characters starting with 0x",
+      });
+      return;
+    }
+
+    verifyMutation.mutate(txHash);
+  };
+
+  const getBlockExplorerUrl = (hash: string, chainId: string) => {
+    const explorers: Record<string, string> = {
+      "1": `https://etherscan.io/tx/${hash}`,
+      "11155111": `https://sepolia.etherscan.io/tx/${hash}`,
+      "8453": `https://basescan.org/tx/${hash}`,
+      "84532": `https://sepolia.basescan.org/tx/${hash}`,
+      "56": `https://bscscan.com/tx/${hash}`,
+      "97": `https://testnet.bscscan.com/tx/${hash}`,
+      "137": `https://polygonscan.com/tx/${hash}`,
+      "80001": `https://mumbai.polygonscan.com/tx/${hash}`,
+      "42161": `https://arbiscan.io/tx/${hash}`,
+      "421614": `https://sepolia.arbiscan.io/tx/${hash}`,
+      "10": `https://optimistic.etherscan.io/tx/${hash}`,
+      "11155420": `https://sepolia-optimism.etherscan.io/tx/${hash}`,
+    };
+    return explorers[chainId] || `https://etherscan.io/tx/${hash}`;
+  };
+
   if (isLoading || !confirmData) {
     return (
       <Card className="w-full max-w-2xl mx-auto border-none shadow-lg">
@@ -64,6 +134,9 @@ export function RedeemSuccessClient({ redeemId }: RedeemSuccessClientProps) {
   const { burnAddress, amountToSend, youWillReceive } = confirmData;
   const currentStatus = statusData || null;
   const displayAmounts = currentStatus?.amounts || null;
+
+  // Show verify section only when status is AWAITING_SGHS
+  const isAwaitingSghs = currentStatus?.status === "AWAITING_SGHS" || !currentStatus;
 
   return (
     <div className="w-full max-w-lg mx-auto space-y-1">
@@ -180,6 +253,83 @@ export function RedeemSuccessClient({ redeemId }: RedeemSuccessClientProps) {
                   )}
                 </AlertDescription>
               </Alert>
+            </>
+          )}
+
+          {/* Manual Verification Section - Only show when AWAITING_SGHS */}
+          {isAwaitingSghs && (
+            <>
+              <Separator />
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium">Already sent sGHS?</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowVerifySection(!showVerifySection)}
+                  >
+                    {showVerifySection ? "Hide" : "Verify Transaction"}
+                  </Button>
+                </div>
+
+                {showVerifySection && (
+                  <div className="space-y-3 p-3 rounded-lg bg-muted/50 border">
+                    <Alert>
+                      <AlertDescription className="text-xs">
+                        <p className="font-medium mb-1">Speed up verification!</p>
+                        <p>
+                          If you&apos;ve already sent sGHS to the burn wallet, paste your transaction
+                          hash below to verify it immediately instead of waiting for automatic detection.
+                        </p>
+                      </AlertDescription>
+                    </Alert>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="txHash" className="text-sm">
+                        Transaction Hash
+                      </Label>
+                      <Input
+                        id="txHash"
+                        placeholder="0x..."
+                        value={txHash}
+                        onChange={(e) => setTxHash(e.target.value)}
+                        disabled={verifyMutation.isPending}
+                        className="font-mono text-xs"
+                      />
+                      {txHash && txHash.match(/^0x[a-fA-F0-9]{64}$/) && burnAddress?.chainId && (
+                        <a
+                          href={getBlockExplorerUrl(txHash, burnAddress.chainId)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                        >
+                          View on Block Explorer
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+
+                    <Button
+                      onClick={handleVerifySubmit}
+                      disabled={verifyMutation.isPending || !txHash.trim()}
+                      className="w-full"
+                      size="sm"
+                    >
+                      {verifyMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                          Verifying...
+                        </>
+                      ) : (
+                        <>
+                          <Send className="mr-2 h-3.5 w-3.5" />
+                          Submit Transaction Hash
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                )}
+              </div>
             </>
           )}
         </CardContent>

@@ -10,7 +10,6 @@ import {
   FileEdit,
   UserCog,
   Settings,
-  Network,
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -119,19 +118,6 @@ export const sidebarItems: NavGroup[] = [
         url: "/platform/management/content",
         icon: FileEdit,
         comingSoon: false,
-      },
-      {
-        title: "Blockchain",
-        url: "/platform/management/blockchain",
-        icon: Network,
-        comingSoon: false,
-        subItems: [
-          {
-            title: "Wallet Setup",
-            url: "/platform/management/blockchain/wallet-setup",
-            newTab: false,
-          },
-        ],
       },
     ],
   },

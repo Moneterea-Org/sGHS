@@ -172,13 +172,15 @@ export function useLogin() {
 /**
  * Get current authenticated user
  * This is the primary source of truth for auth state
+ * Optimized with initialData support for SSR
  */
-export function useStaff() {
+export function useStaff(initialData?: UsersResponseDto | null) {
   return useQuery<UsersResponseDto>({
     queryKey: ["currentUser"],
     queryFn: authService.me,
+    initialData: initialData ?? undefined,
     staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
+    gcTime: 30 * 60 * 1000, // 30 minutes - keep in cache longer
     retry: false, // Don't retry on 401 - let interceptor handle it
     refetchOnWindowFocus: false, // Prevent refetch on tab switch
   });

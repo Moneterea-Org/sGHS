@@ -9,8 +9,8 @@ import { useUserStats } from "@/hooks/use-user-stats";
 import { useTransactionHistory } from "@/hooks/use-transaction-history";
 
 interface TransactionSummaryClientProps {
-  initialTransactions: TransactionHistoryWithFiatAccount | null;
-  initialStats: UserStats | null;
+  initialTransactions?: TransactionHistoryWithFiatAccount | null;
+  initialStats?: UserStats | null;
 }
 
 function getTransactionIcon(type: string) {
@@ -49,10 +49,15 @@ export function TransactionSummaryClient({
   initialStats,
 }: TransactionSummaryClientProps) {
   // Use React Query for real-time updates
-  const { data: statsData } = useUserStats(initialStats);
-  const { data: transactionsData } = useTransactionHistory(3, 0, initialTransactions);
+  // If no initialData provided, React Query will fetch on client-side
+  const { data: statsData, isLoading: isLoadingStats } = useUserStats(initialStats ?? null);
+  const { data: transactionsData, isLoading: isLoadingTransactions } = useTransactionHistory(
+    3, 
+    0, 
+    initialTransactions ?? null
+  );
 
-  const stats = statsData ?? initialStats;
+  const stats = statsData ?? initialStats ?? null;
   const transactions = transactionsData?.transactions ?? initialTransactions?.transactions ?? [];
 
   // Get latest 3 transactions
@@ -77,7 +82,7 @@ export function TransactionSummaryClient({
             className="h-auto gap-1 p-0 font-light text-muted-foreground hover:text-foreground" 
             asChild
           >
-            <Link href="/platform/stats/transaction-history">
+            <Link href="/platform/stats/transaction-history" prefetch={true}>
               View all
               <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>

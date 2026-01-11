@@ -10,7 +10,7 @@ const transactionHistoryQueryKeys = {
     [...transactionHistoryQueryKeys.lists(), limit, offset] as const,
 };
 
-// Get transaction history
+// Get transaction history (dynamic data - updates frequently)
 export function useTransactionHistory(
   limit?: number,
   offset?: number,
@@ -20,8 +20,10 @@ export function useTransactionHistory(
     queryKey: transactionHistoryQueryKeys.list(limit, offset),
     queryFn: () => transactionHistoryService.getTransactionHistory(limit, offset),
     initialData: initialData ?? undefined,
-    staleTime: 30 * 1000, // 30 seconds
-    refetchInterval: 60 * 1000, // Refetch every minute
+    staleTime: 1000 * 60 * 1, // 1 minute - dynamic data
+    gcTime: 1000 * 60 * 30, // 30 minutes - keep in cache
+    refetchInterval: 60 * 1000, // Refetch every minute for real-time updates
+    refetchOnWindowFocus: false, // Don't refetch on window focus
   });
 }
 

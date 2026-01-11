@@ -81,7 +81,11 @@ const NavItemExpanded = ({
               isActive={isActive(item.url)}
               tooltip={item.title}
             >
-              <Link href={item.url} target={item.newTab ? "_blank" : undefined}>
+              <Link 
+                href={item.url} 
+                target={item.newTab ? "_blank" : undefined}
+                prefetch={true}
+              >
                 {item.icon && <item.icon />}
                 <span>{item.title}</span>
                 {item.comingSoon && <IsComingSoon />}
@@ -102,6 +106,7 @@ const NavItemExpanded = ({
                     <Link
                       href={subItem.url}
                       target={subItem.newTab ? "_blank" : undefined}
+                      prefetch={true}
                     >
                       {subItem.icon && <subItem.icon />}
                       <span>{subItem.title}</span>
@@ -156,6 +161,7 @@ const NavItemCollapsed = ({
                 <Link
                   href={subItem.url}
                   target={subItem.newTab ? "_blank" : undefined}
+                  prefetch={true}
                 >
                   {subItem.icon && (
                     <subItem.icon className="[&>svg]:text-sidebar-foreground" />
@@ -210,7 +216,7 @@ function NavMainContent({ items }: NavMainProps) {
                 tooltip="Dashboard"
                 className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground min-w-8 duration-200 ease-linear"
               >
-                <Link href="/platform/dashboard">
+                <Link href="/platform/dashboard" prefetch={true}>
                   <LayoutDashboard />
                   <span>Dashboard</span>
                 </Link>
@@ -244,13 +250,14 @@ function NavMainContent({ items }: NavMainProps) {
                           tooltip={item.title}
                           isActive={isItemActive(item.url)}
                         >
-                          <Link
-                            href={item.url}
-                            target={item.newTab ? "_blank" : undefined}
-                          >
-                            {item.icon && <item.icon />}
-                            <span>{item.title}</span>
-                          </Link>
+                        <Link
+                          href={item.url}
+                          target={item.newTab ? "_blank" : undefined}
+                          prefetch={true}
+                        >
+                          {item.icon && <item.icon />}
+                          <span>{item.title}</span>
+                        </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     );
@@ -347,6 +354,7 @@ function NavMainStatic({ items }: NavMainProps) {
                         <Link
                           href={item.url}
                           target={item.newTab ? "_blank" : undefined}
+                          prefetch={true}
                         >
                           {item.icon && <item.icon />}
                           <span>{item.title}</span>
@@ -387,6 +395,7 @@ function NavMainStatic({ items }: NavMainProps) {
                               <Link
                                 href={subItem.url}
                                 target={subItem.newTab ? "_blank" : undefined}
+                                prefetch={true}
                               >
                                 {subItem.icon && <subItem.icon />}
                                 <span>{subItem.title}</span>

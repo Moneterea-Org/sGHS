@@ -33,6 +33,65 @@ export function ViewTransactionDialog({
   const completedAt = transaction.completedAt ? new Date(transaction.completedAt) : null;
   const isDeposit = transaction.type === "DEPOSIT";
 
+  // Format description for better readability
+  const formatDescription = (description: string) => {
+    if (!description) return null;
+
+    // Pattern: "Deposit from [Source Bank] [Account Number] to [Destination Bank]"
+    // First try with space between bank and account number
+    const depositPatternWithSpace = /^Deposit from\s+(.+?)\s+(\d+)\s+to\s+(.+)$/i;
+    const matchWithSpace = description.match(depositPatternWithSpace);
+
+    if (matchWithSpace) {
+      const [, sourceBank, accountNumber, destinationBank] = matchWithSpace;
+      return {
+        type: "deposit",
+        sourceBank: sourceBank.trim(),
+        accountNumber: accountNumber.trim(),
+        destinationBank: destinationBank.trim(),
+      };
+    }
+
+    // Pattern: "Deposit from [Source Bank][Account Number] to [Destination Bank]"
+    // Handles cases where account number is directly attached (no space)
+    // Look for a sequence of digits (at least 10 digits for account number) before "to"
+    const depositPatternNoSpace = /^Deposit from\s+(.+?)(\d{10,})\s+to\s+(.+)$/i;
+    const matchNoSpace = description.match(depositPatternNoSpace);
+
+    if (matchNoSpace) {
+      const [, sourceBank, accountNumber, destinationBank] = matchNoSpace;
+      return {
+        type: "deposit",
+        sourceBank: sourceBank.trim(),
+        accountNumber: accountNumber.trim(),
+        destinationBank: destinationBank.trim(),
+      };
+    }
+
+    // Pattern: "Withdrawal from [Source] to [Destination]"
+    const withdrawalPattern = /^Withdrawal from (.+?)\s+to\s+(.+)$/i;
+    const withdrawalMatch = description.match(withdrawalPattern);
+
+    if (withdrawalMatch) {
+      const [, source, destination] = withdrawalMatch;
+      return {
+        type: "withdrawal",
+        source: source.trim(),
+        destination: destination.trim(),
+      };
+    }
+
+    // If no pattern matches, return as-is
+    return {
+      type: "plain",
+      text: description,
+    };
+  };
+
+  const formattedDescription = transaction.description
+    ? formatDescription(transaction.description)
+    : null;
+
   const getStatusIcon = () => {
     switch (transaction.status) {
       case "COMPLETED":
@@ -123,13 +182,52 @@ export function ViewTransactionDialog({
           </div>
 
           {/* Description */}
-          {transaction.description && (
+          {formattedDescription && (
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-muted-foreground" />
                 <p className="text-sm font-medium">Description</p>
               </div>
-              <p className="text-sm bg-muted p-3 rounded">{transaction.description}</p>
+              <div className="bg-muted p-3 rounded space-y-2">
+                {formattedDescription.type === "deposit" && (
+                  <>
+                    <div className="space-y-1">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide">From</p>
+                      <p className="text-sm font-medium">{formattedDescription.sourceBank}</p>
+                      <p className="text-xs font-mono text-muted-foreground">
+                        Account: {formattedDescription.accountNumber}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 py-1">
+                      <ArrowDown className="h-3 w-3 text-muted-foreground" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide">To</p>
+                      <p className="text-sm font-medium">{formattedDescription.destinationBank}</p>
+                    </div>
+                  </>
+                )}
+                {formattedDescription.type === "withdrawal" && (
+                  <>
+                    <div className="space-y-1">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide">From</p>
+                      <p className="text-sm font-medium">{formattedDescription.source}</p>
+                    </div>
+                    <div className="flex items-center gap-2 py-1">
+                      <ArrowUp className="h-3 w-3 text-muted-foreground" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wide">To</p>
+                      <p className="text-sm font-medium">{formattedDescription.destination}</p>
+                    </div>
+                  </>
+                )}
+                {formattedDescription.type === "plain" && (
+                  <p className="text-sm whitespace-pre-wrap break-words">
+                    {formattedDescription.text}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

@@ -31,13 +31,14 @@ function transformDepositToTransaction(deposit: Deposit): TransactionWithFiatAcc
   };
 }
 
-// Map status from API to expected format (status is already in correct format, but keep for safety)
+// Map status from API to expected format (normalize to uppercase for consistency)
 function mapStatus(status: string): "PENDING" | "COMPLETED" | "FAILED" | "CANCELLED" {
-  if (status === "POSTED") return "COMPLETED";
-  if (status === "PENDING") return "PENDING";
-  if (status === "FAILED") return "FAILED";
-  if (status === "CANCELLED") return "CANCELLED";
-  if (status === "COMPLETED") return "COMPLETED";
+  const normalizedStatus = status?.toUpperCase() || "";
+  if (normalizedStatus === "POSTED") return "COMPLETED";
+  if (normalizedStatus === "PENDING") return "PENDING";
+  if (normalizedStatus === "FAILED") return "FAILED";
+  if (normalizedStatus === "CANCELLED") return "CANCELLED";
+  if (normalizedStatus === "COMPLETED") return "COMPLETED";
   return "COMPLETED"; // Default to completed for unknown statuses
 }
 

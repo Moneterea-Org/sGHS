@@ -9,6 +9,7 @@
     "sync:content": "node ../../scripts/sync-content.js",
     "prebuild": "npm run sync:content",
     "build": "next build",
+    "build:analyze": "ANALYZE=true next build",
     "start": "next start --port 40004",
     "test": "bun test",
     "test:watch": "bun test --watch",
@@ -72,6 +73,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
     "@eslint/js": "^9.16.0",
+    "@next/bundle-analyzer": "^15.5.9",
     "@tailwindcss/postcss": "^4.1.13",
     "@types/node": "^22.18.3",
     "@types/react": "^18.3.24",

@@ -41,6 +41,7 @@ function AccountSwitcherContent({
           <AvatarImage
             src={activeUser.avatar || undefined}
             alt={activeUser.name}
+            priority={true}
           />
           <AvatarFallback className="rounded-lg">
             {getInitials(activeUser.name)}
@@ -65,7 +66,11 @@ function AccountSwitcherContent({
           >
             <div className="flex w-full items-center justify-between gap-2 px-1 py-1.5">
               <Avatar className="size-9 rounded-lg">
-                <AvatarImage src={user.avatar || undefined} alt={user.name} />
+                <AvatarImage 
+                  src={user.avatar || undefined} 
+                  alt={user.name}
+                  priority={false}
+                />
                 <AvatarFallback className="rounded-lg">
                   {getInitials(user.name)}
                 </AvatarFallback>

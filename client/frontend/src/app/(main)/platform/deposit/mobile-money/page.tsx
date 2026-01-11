@@ -1,5 +1,4 @@
 import { TrendingUp } from "lucide-react";
-import { cookies } from "next/headers";
 
 import { Badge } from "@/components/ui/badge";
 import {
@@ -15,7 +14,7 @@ import { formatCurrency } from "@/lib/utils";
 import depositsData from "./_components/data.json";
 import { DepositFormWrapperClient } from "./_components/deposit-form-wrapper-client";
 import type { DepositsData, MobileMoneyPlatformAccount, PaymentAccount, FiatAccount } from "./_components/schema";
-import { getAuthUser, serverApi } from "@/middleware/auth-middleware";
+import { getAuthUser, serverFetch } from "@/middleware/auth-middleware";
 import { redirect } from "next/navigation";
 
 export default async function Page() {
@@ -34,50 +33,41 @@ export default async function Page() {
   let fiatAccounts: FiatAccount[] = [];
 
   try {
-    const cookieStore = await cookies();
-    const sessionId = cookieStore.get("_sghs_userId")?.value;
+    // Fetch platform payment accounts (static data - 5 minute cache)
+    const paymentData = await serverFetch<PaymentAccount[]>("/payment-accounts", {
+      next: { revalidate: 300 }, // Cache for 5 minutes
+    });
 
-    if (sessionId) {
-      // Fetch platform payment accounts
-      const paymentResponse = await serverApi.get("/payment-accounts", {
-        headers: {
-          Cookie: `_sghs_userId=${sessionId}`,
-        },
-      });
+    console.log("Payment accounts API response:", paymentData);
+    paymentAccounts = paymentData || [];
+    apiFetchSuccess = true;
 
-      console.log("Payment accounts API response:", paymentResponse.data);
-      paymentAccounts = paymentResponse.data || [];
-      apiFetchSuccess = true;
+    console.log("Fetched payment accounts:", paymentAccounts);
 
-      console.log("Fetched payment accounts:", paymentAccounts);
+    // Find the first mobile money account and map it to MobileMoneyPlatformAccount format
+    const mobileMoneyAccount = paymentAccounts.find(
+      (account) => account.type === "MOBILE_MONEY"
+    );
 
-      // Find the first mobile money account and map it to MobileMoneyPlatformAccount format
-      const mobileMoneyAccount = paymentAccounts.find(
-        (account) => account.type === "MOBILE_MONEY"
-      );
-
-      if (mobileMoneyAccount) {
-        defaultMobileMoneyAccount = {
-          providerName: mobileMoneyAccount.provider,
-          providerCode: mobileMoneyAccount.provider, // Use provider as providerCode
-          accountName: mobileMoneyAccount.accountName,
-          phoneNumber: mobileMoneyAccount.accountNumber, // Account number is phone number for mobile money
-          // isActive: mobileMoneyAccount.isActive,
-        };
-        console.log("Default mobile money account set:", defaultMobileMoneyAccount);
-      }
-
-      // Fetch user's fiat accounts
-      const fiatResponse = await serverApi.get("/fiat-accounts", {
-        headers: {
-          Cookie: `_sghs_userId=${sessionId}`,
-        },
-      });
-
-      console.log("Fiat accounts API response:", fiatResponse.data);
-      fiatAccounts = fiatResponse.data || [];
-      console.log("Fetched fiat accounts:", fiatAccounts);
+    if (mobileMoneyAccount) {
+      defaultMobileMoneyAccount = {
+        providerName: mobileMoneyAccount.provider,
+        providerCode: mobileMoneyAccount.provider, // Use provider as providerCode
+        accountName: mobileMoneyAccount.accountName,
+        phoneNumber: mobileMoneyAccount.accountNumber, // Account number is phone number for mobile money
+        // isActive: mobileMoneyAccount.isActive,
+      };
+      console.log("Default mobile money account set:", defaultMobileMoneyAccount);
     }
+
+    // Fetch user's fiat accounts (static data - 5 minute cache)
+    const fiatData = await serverFetch<FiatAccount[]>("/fiat-accounts", {
+      next: { revalidate: 300 }, // Cache for 5 minutes
+    });
+
+    console.log("Fiat accounts API response:", fiatData);
+    fiatAccounts = fiatData || [];
+    console.log("Fetched fiat accounts:", fiatAccounts);
   } catch (error) {
     console.error("Failed to fetch accounts:", error);
     apiFetchSuccess = false;

@@ -18,6 +18,9 @@ export function DataTable({ data }: { data: Transaction[] }) {
     data,
     columns,
     getRowId: (row) => row.id,
+    initialColumnVisibility: {
+      description: false, // Hide description column by default
+    },
   });
 
   return (

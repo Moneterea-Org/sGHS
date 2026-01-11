@@ -1,11 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { Building2, CheckCircle2, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
 import { formatCurrency } from "@/lib/utils";
+import { usePaymentAccounts } from "@/hooks/use-payment-accounts";
+import { useFiatAccounts } from "@/hooks/use-fiat-accounts";
+import { useLimits } from "@/hooks/use-limits";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import {
   Dialog,
@@ -29,26 +33,121 @@ import type {
 } from "./schema";
 
 interface DepositFormWrapperClientProps {
-  selectedMethod: DepositMethodType;
-  userInfo: UserInfo;
+  selectedMethod?: DepositMethodType;
+  userInfo?: UserInfo;
   defaultBankAccount?: PlatformAccount | null;
-  fiatAccounts: FiatAccount[];
-  paymentAccounts: PaymentAccount[];
+  fiatAccounts?: FiatAccount[];
+  paymentAccounts?: PaymentAccount[];
+  limitsData?: any;
 }
 
 export function DepositFormWrapperClient({
-  selectedMethod,
-  userInfo,
-  defaultBankAccount,
-  fiatAccounts,
-  paymentAccounts,
-}: DepositFormWrapperClientProps) {
+  selectedMethod: initialSelectedMethod,
+  userInfo: initialUserInfo,
+  defaultBankAccount: initialDefaultBankAccount,
+  fiatAccounts: initialFiatAccounts,
+  paymentAccounts: initialPaymentAccounts,
+  limitsData: initialLimitsData,
+}: DepositFormWrapperClientProps = {}) {
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [pendingFormData, setPendingFormData] = useState<DepositFormData | null>(null);
   const [selectedFiatAccountId, setSelectedFiatAccountId] = useState<string>("");
   const router = useRouter();
+
+  // Fetch data client-side using React Query hooks
+  const { data: paymentAccountsData, isLoading: isLoadingPaymentAccounts } = usePaymentAccounts(
+    initialPaymentAccounts ?? null
+  );
+  const { data: fiatAccountsData, isLoading: isLoadingFiatAccounts } = useFiatAccounts(
+    initialFiatAccounts ?? null
+  );
+  const { data: limitsData, isLoading: isLoadingLimits } = useLimits(initialLimitsData ?? null);
+
+  // Use fetched data or fallback to initial data
+  const paymentAccounts = paymentAccountsData ?? initialPaymentAccounts ?? [];
+  const fiatAccounts = fiatAccountsData ?? initialFiatAccounts ?? [];
+  const isLoadingData = isLoadingPaymentAccounts || isLoadingFiatAccounts || isLoadingLimits;
+
+  // Calculate userInfo from limits data
+  const userInfo: UserInfo = useMemo(() => {
+    if (initialUserInfo) return initialUserInfo;
+    
+    if (limitsData) {
+      return {
+        kycStatus: "verified", // TODO: Fetch from user profile if needed
+        dailyLimit: parseFloat(limitsData.dailyMintLimit || "0"),
+        remainingDailyLimit: parseFloat(limitsData.dailyMintRemaining?.toString() || "0"),
+        monthlyLimit: parseFloat(limitsData.monthlyMintLimit || "0"),
+        remainingMonthlyLimit: parseFloat(limitsData.monthlyMintRemaining?.toString() || "0"),
+        tier: "gold", // TODO: Fetch from user profile if needed
+        verificationLevel: "full", // TODO: Fetch from user profile if needed
+        minimumDeposit: parseFloat(limitsData.minimumDeposit?.toString() || "0"),
+      };
+    }
+    
+    // Default values if no data
+    return {
+      kycStatus: "verified",
+      dailyLimit: 0,
+      remainingDailyLimit: 0,
+      monthlyLimit: 0,
+      remainingMonthlyLimit: 0,
+      tier: "gold",
+      verificationLevel: "full",
+      minimumDeposit: 0,
+    };
+  }, [initialUserInfo, limitsData]);
+
+  // Create hardcoded bank transfer method
+  const selectedMethod: DepositMethodType = useMemo(() => {
+    if (initialSelectedMethod) return initialSelectedMethod;
+    
+    // Map payment accounts to platform accounts format
+    const platformAccounts: PlatformAccount[] = paymentAccounts
+      .filter((account) => account.type === "BANK_TRANSFER")
+      .map((account) => ({
+        bankName: account.provider,
+        bankCode: account.provider,
+        accountName: account.accountName,
+        accountNumber: account.accountNumber,
+        branchCode: "",
+        isActive: true,
+      }));
+
+    return {
+      id: "BANK_TRANSFER",
+      name: "Bank Transfer",
+      description: "Transfer to sGHS platform bank account",
+      icon: "Building2",
+      isActive: true,
+      minAmount: 1000,
+      maxAmount: 100000000000000,
+      fee: 0,
+      processingTime: "1-3 business days",
+      kycRequired: true,
+      platformAccounts: platformAccounts,
+    };
+  }, [initialSelectedMethod, paymentAccounts]);
+
+  // Find default bank account
+  const defaultBankAccount: PlatformAccount | null = useMemo(() => {
+    if (initialDefaultBankAccount) return initialDefaultBankAccount;
+    
+    const bankAccount = paymentAccounts.find((account) => account.type === "BANK_TRANSFER");
+    if (bankAccount) {
+      return {
+        bankName: bankAccount.provider,
+        bankCode: bankAccount.provider,
+        accountName: bankAccount.accountName,
+        accountNumber: bankAccount.accountNumber,
+        branchCode: "",
+        isActive: true,
+      };
+    }
+    return null;
+  }, [initialDefaultBankAccount, paymentAccounts]);
 
   useEffect(() => {
     setMounted(true);
@@ -60,6 +159,16 @@ export function DepositFormWrapperClient({
       setSelectedFiatAccountId(fiatAccounts[0].id);
     }
   }, [fiatAccounts]);
+
+  // Show loading state while data is being fetched
+  if (isLoadingData && !initialPaymentAccounts && !initialFiatAccounts && !initialLimitsData) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
 
   const handleDepositSubmit = async (formData: DepositFormData) => {
     console.log("handleDepositSubmit called with:", formData);

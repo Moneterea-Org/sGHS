@@ -23,12 +23,22 @@ function Avatar({
 
 function AvatarImage({
   className,
+  src,
+  alt,
+  priority,
   ...props
-}: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+}: React.ComponentProps<typeof AvatarPrimitive.Image> & {
+  priority?: boolean
+}) {
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
-      className={cn("aspect-square size-full", className)}
+      className={cn("aspect-square size-full object-cover", className)}
+      src={src}
+      alt={alt}
+      // Optimize loading: eager for above-fold, lazy for below-fold
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
       {...props}
     />
   )

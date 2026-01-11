@@ -41,7 +41,7 @@ export function DepositSuccessClient({ depositId }: DepositSuccessClientProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="bg-muted/50 p-4 rounded-lg border space-y-1 text-center">
+          {/* <div className="bg-muted/50 p-4 rounded-lg border space-y-1 text-center">
             <p className="text-sm text-muted-foreground">Transaction Reference</p>
             <div className="flex items-center justify-center gap-2">
               <code className="font-mono font-semibold text-lg">{depositId}</code>
@@ -54,7 +54,7 @@ export function DepositSuccessClient({ depositId }: DepositSuccessClientProps) {
                 <Copy className="h-3 w-3" />
               </Button>
             </div>
-          </div>
+          </div> */}
 
           <div className="space-y-3">
             <h4 className="text-sm font-medium text-muted-foreground text-center">
@@ -76,9 +76,9 @@ export function DepositSuccessClient({ depositId }: DepositSuccessClientProps) {
             </Button>
 
             <Button className="w-full" variant="ghost" asChild>
-              <Link href="/platform/stats/transaction-history">
+              <Link href="/platform/stats/deposits-history">
                 <History className="mr-2 h-4 w-4" />
-                View Transaction History
+                View Deposit History
               </Link>
             </Button>
           </div>

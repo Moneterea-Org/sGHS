@@ -1,19 +1,32 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Loader2, AlertCircle } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useTransactionHistory } from "@/hooks/use-transaction-history";
 import { TransactionHistoryResponse } from "@/types/transaction-history";
 
-import { DataTable } from "./data-table";
+// Dynamic import for data table (TanStack Table is heavy ~150KB)
+const DataTable = dynamic(() => import("./data-table").then((mod) => ({ default: mod.DataTable })), {
+  loading: () => (
+    <div className="flex items-center justify-center py-20">
+      <div className="flex flex-col items-center gap-2">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">Loading table...</p>
+      </div>
+    </div>
+  ),
+  ssr: false, // Data tables don't need SSR
+});
 
 interface TransactionHistoryClientProps {
-  initialData: TransactionHistoryResponse | null;
+  initialData?: TransactionHistoryResponse | null;
 }
 
-export function TransactionHistoryClient({ initialData }: TransactionHistoryClientProps) {
-  const { data, isLoading, isError, error } = useTransactionHistory(50, 0, initialData);
+export function TransactionHistoryClient({ initialData }: TransactionHistoryClientProps = {}) {
+  // Fetch data client-side - React Query handles caching
+  const { data, isLoading, isError, error } = useTransactionHistory(50, 0, initialData ?? null);
 
   // Use query data (which includes initialData if provided)
   const transactionData = data;

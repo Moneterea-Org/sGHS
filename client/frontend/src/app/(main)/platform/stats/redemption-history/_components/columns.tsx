@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,15 @@ import {
 import { EllipsisVertical, ArrowUp, Eye, Clock, CheckCircle, XCircle, Ban } from "lucide-react";
 import { Transaction } from "@/types/transaction-history";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
-import { ViewTransactionDialog } from "./view-transaction-dialog";
 import { format } from "date-fns";
+
+// Dynamic import for dialog component (reduces initial bundle size)
+const ViewTransactionDialog = dynamic(
+  () => import("./view-transaction-dialog").then((mod) => ({ default: mod.ViewTransactionDialog })),
+  {
+    ssr: false, // Dialogs don't need SSR
+  }
+);
 
 export const transactionColumns: ColumnDef<Transaction>[] = [
   {

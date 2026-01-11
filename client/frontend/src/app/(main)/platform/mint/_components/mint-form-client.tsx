@@ -2,31 +2,82 @@
 
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useMemo } from "react";
 
 import { useMint } from "@/hooks/use-mint";
+import { useBalances } from "@/hooks/use-balances";
+import { useLimits } from "@/hooks/use-limits";
 import type { UserBalances } from "@/services/balances.service";
 import { formatCurrency } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 
 import { MintForm } from "./mint-form";
 import { MintFormData } from "./schema";
 
 interface MintFormClientProps {
-  initialBalance: number;
+  initialBalance?: number;
   initialBalances?: UserBalances | null;
   dailyMintRemaining?: number;
   monthlyMintRemaining?: number;
   singleMintLimit?: number;
+  limitsData?: any;
 }
 
 export function MintFormClient({
-  initialBalance,
-  initialBalances,
-  dailyMintRemaining = 0,
-  monthlyMintRemaining = 0,
-  singleMintLimit = 0,
-}: MintFormClientProps) {
+  initialBalance: initialBalanceProp,
+  initialBalances: initialBalancesProp,
+  dailyMintRemaining: dailyMintRemainingProp,
+  monthlyMintRemaining: monthlyMintRemainingProp,
+  singleMintLimit: singleMintLimitProp,
+  limitsData: initialLimitsData,
+}: MintFormClientProps = {}) {
   const router = useRouter();
   const mintMutation = useMint();
+
+  // Fetch data client-side using React Query
+  const { data: balances, isLoading: isLoadingBalances } = useBalances(initialBalancesProp ?? undefined);
+  const { data: limitsData, isLoading: isLoadingLimits } = useLimits(initialLimitsData ?? null);
+
+  // Calculate values from fetched data
+  const availableBalance = useMemo(() => {
+    if (initialBalanceProp !== undefined) return initialBalanceProp;
+    return balances?.fiat?.available ?? 0;
+  }, [initialBalanceProp, balances]);
+
+  const dailyMintRemaining = useMemo(() => {
+    if (dailyMintRemainingProp !== undefined) return dailyMintRemainingProp;
+    if (limitsData?.dailyMintRemaining !== undefined && limitsData?.dailyMintRemaining !== null) {
+      return parseFloat(String(limitsData.dailyMintRemaining));
+    }
+    const dailyLimit = parseFloat(String(limitsData?.dailyMintLimit || "0"));
+    const dailyUsed = parseFloat(String(limitsData?.dailyMintUsed || limitsData?.dailyMinted || "0"));
+    return Math.max(0, dailyLimit - dailyUsed);
+  }, [dailyMintRemainingProp, limitsData]);
+
+  const monthlyMintRemaining = useMemo(() => {
+    if (monthlyMintRemainingProp !== undefined) return monthlyMintRemainingProp;
+    if (limitsData?.monthlyMintRemaining !== undefined && limitsData?.monthlyMintRemaining !== null) {
+      return parseFloat(String(limitsData.monthlyMintRemaining));
+    }
+    const monthlyLimit = parseFloat(String(limitsData?.monthlyMintLimit || "0"));
+    const monthlyUsed = parseFloat(String(limitsData?.monthlyMintUsed || limitsData?.monthlyMinted || "0"));
+    return Math.max(0, monthlyLimit - monthlyUsed);
+  }, [monthlyMintRemainingProp, limitsData]);
+
+  const singleMintLimit = useMemo(() => {
+    if (singleMintLimitProp !== undefined) return singleMintLimitProp;
+    return parseFloat(String(limitsData?.singleMintLimit || "0"));
+  }, [singleMintLimitProp, limitsData]);
+
+  // Show loading state while data is being fetched
+  if ((isLoadingBalances || isLoadingLimits) && !initialBalancesProp && !initialLimitsData) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
 
   const handleMint = async (data: MintFormData) => {
     // Validate limits before submission
@@ -99,8 +150,8 @@ export function MintFormClient({
 
   return (
     <MintForm
-      availableBalance={initialBalance}
-      initialBalances={initialBalances}
+      availableBalance={availableBalance}
+      initialBalances={balances ?? initialBalancesProp ?? null}
       onMint={handleMint}
       dailyMintRemaining={dailyMintRemaining}
       monthlyMintRemaining={monthlyMintRemaining}

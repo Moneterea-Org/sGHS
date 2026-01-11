@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
 
 import { cookies } from "next/headers";
 
@@ -23,7 +23,7 @@ import {
   type NavbarStyle,
 } from "@/types/preferences/layout";
 
-import { AccountSwitcher } from "./_components/sidebar/account-switcher";
+import { LayoutAuthWrapper } from "./_components/layout-auth-wrapper";
 import { LayoutControls } from "./_components/sidebar/layout-controls";
 import { SearchDialog } from "./_components/sidebar/search-dialog";
 import { SessionRefreshProvider } from "./_components/session-refresh-provider";
@@ -35,10 +35,14 @@ export default async function Layout({
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false"; // Default to true (open)
 
-  // Fetch authenticated user and preferences in parallel
-  const [user, sidebarVariant, sidebarCollapsible, contentLayout, navbarStyle] =
+  // Fetch critical auth user (required for page access)
+  // Optimized: reduced timeout, no retries for 500 errors
+  const user = await getAuthUser();
+
+  // Fetch preferences from cookies (no API calls - already optimized)
+  // These are non-critical and can be loaded in parallel
+  const [sidebarVariant, sidebarCollapsible, contentLayout, navbarStyle] =
     await Promise.all([
-      getAuthUser(),
       getPreference<SidebarVariant>(
         "sidebar_variant",
         SIDEBAR_VARIANT_VALUES,
@@ -56,23 +60,6 @@ export default async function Layout({
       ),
       getPreference<NavbarStyle>("navbar_style", NAVBAR_STYLE_VALUES, "sticky"),
     ]);
-
-  console.log("user", user);
-
-  // Transform user data to match AccountSwitcher format
-  const accountSwitcherUsers = user
-    ? [
-        {
-          id: user.id,
-          name: `${user.firstName} ${user.lastName}`.trim(),
-          email: user.email,
-          avatar: user.profileImage?.url || "",
-          role: user.type
-            ? user.type.charAt(0) + user.type.slice(1).toLowerCase()
-            : "user",
-        },
-      ]
-    : [];
 
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
@@ -112,9 +99,8 @@ export default async function Layout({
             <div className="flex items-center gap-2">
               <LayoutControls />
               <ThemeSwitcher />
-              {accountSwitcherUsers.length > 0 && (
-                <AccountSwitcher users={accountSwitcherUsers} />
-              )}
+              {/* User data loaded client-side with React Query for better caching */}
+              <LayoutAuthWrapper initialUser={user} />
             </div>
           </div>
         </header>

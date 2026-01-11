@@ -16,8 +16,13 @@ import {
 
 import "./globals.css";
 import { Providers } from "./providers";
+import { ResourceHints } from "./_components/resource-hints";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ 
+  subsets: ["latin"],
+  display: "swap", // Optimize font loading - show fallback font immediately
+  preload: true, // Preload font for faster rendering
+});
 
 export const metadata: Metadata = {
   title: APP_CONFIG.meta.title,
@@ -49,6 +54,7 @@ export default async function RootLayout({
         className={`${inter.className} min-h-screen antialiased`}
         suppressHydrationWarning
       >
+        <ResourceHints />
           <NextTopLoader
             color='var(--primary)'
             initialPosition={0.08}
@@ -59,6 +65,9 @@ export default async function RootLayout({
             easing="ease"
             speed={200}
             shadow="0 0 10px var(--primary),0 0 5px var(--primary)"
+            // Optimize for faster navigation
+            showAtBottom={false}
+            zIndex={1600}
           />
         <Providers>
           <PreferencesStoreProvider

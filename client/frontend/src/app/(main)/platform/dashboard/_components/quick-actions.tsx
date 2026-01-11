@@ -44,6 +44,7 @@ export function QuickActions() {
             <Link 
               key={action.title} 
               href={action.href}
+              prefetch={true}
               className="group"
               style={{ animationDelay: `${index * 50}ms` }}
             >

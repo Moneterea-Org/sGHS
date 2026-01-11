@@ -6,6 +6,7 @@ import axios from "axios";
 
 /**
  * Server-side axios instance (NO interceptors, NO withCredentials)
+ * @deprecated Use serverFetch instead for better caching support
  */
 export const serverApi = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
@@ -13,6 +14,89 @@ export const serverApi = axios.create({
     "Content-Type": "application/json",
   },
 });
+
+/**
+ * Server-side fetch helper with Next.js caching support
+ * Replaces serverApi (axios) for better performance through Next.js fetch caching
+ * 
+ * @param endpoint - API endpoint (e.g., "/users/balances")
+ * @param options - Fetch options including cache configuration
+ * @returns Promise with response data
+ */
+export async function serverFetch<T = any>(
+  endpoint: string,
+  options: {
+    method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
+    body?: any;
+    headers?: Record<string, string>;
+    cache?: RequestCache | { revalidate?: number };
+    next?: { revalidate?: number };
+  } = {}
+): Promise<T> {
+  const cookieStore = await cookies();
+  const sessionId = cookieStore.get("_sghs_userId")?.value;
+  
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!apiUrl) {
+    throw new Error("NEXT_PUBLIC_API_URL is not set");
+  }
+
+  const url = `${apiUrl}${endpoint}`;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...options.headers,
+  };
+
+  // Add session cookie if available
+  if (sessionId) {
+    headers.Cookie = `_sghs_userId=${sessionId}`;
+  }
+
+  // Handle cache configuration
+  let fetchOptions: RequestInit = {
+    method: options.method || "GET",
+    headers,
+    credentials: "include",
+  };
+
+  // Add body for non-GET requests
+  if (options.body && options.method !== "GET") {
+    fetchOptions.body = JSON.stringify(options.body);
+  }
+
+  // Handle cache configuration
+  // If cache is an object with revalidate, use Next.js fetch caching
+  if (typeof options.cache === "object" && options.cache.revalidate !== undefined) {
+    fetchOptions.next = { revalidate: options.cache.revalidate };
+  } else if (options.next?.revalidate !== undefined) {
+    fetchOptions.next = { revalidate: options.next.revalidate };
+  } else if (options.cache === "no-store") {
+    fetchOptions.cache = "no-store";
+  } else if (options.cache === "force-cache") {
+    fetchOptions.cache = "force-cache";
+  }
+
+  const response = await fetch(url, fetchOptions);
+
+  if (!response.ok) {
+    // Handle errors similar to axios
+    const errorText = await response.text();
+    let errorData: any;
+    try {
+      errorData = JSON.parse(errorText);
+    } catch {
+      errorData = { message: errorText || response.statusText };
+    }
+
+    const error: any = new Error(errorData.message || `HTTP ${response.status}`);
+    error.status = response.status;
+    error.statusText = response.statusText;
+    error.data = errorData;
+    throw error;
+  }
+
+  return response.json();
+}
 
 /**
  * Require authentication on server-side
@@ -33,8 +117,9 @@ export async function requireAuth() {
  * Get authenticated user on server-side
  * Returns null if not authenticated
  * 
- * Note: This function handles 500 errors gracefully as they may be transient
- * database issues during session extension. The client-side will handle retries.
+ * Uses Next.js fetch with caching for faster page loads.
+ * User data is cached for 30 seconds to reduce API calls.
+ * Client-side React Query will handle real-time updates.
  */
 export async function getAuthUser() {
   const cookieStore = await cookies();
@@ -44,120 +129,49 @@ export async function getAuthUser() {
     return null;
   }
 
-  // Retry logic for transient errors (500s, timeouts)
-  const MAX_RETRIES = 1; // Reduced retries since we're increasing timeout
-  const REQUEST_TIMEOUT = 15000; // 15 seconds - backend session validation can be slow
+  try {
+    // Use serverFetch with caching instead of axios
+    // Cache for 30 seconds - user data rarely changes, and client-side will handle updates
+    const user = await serverFetch<any>("/auth/me", {
+      next: { revalidate: 30 }, // Cache for 30 seconds
+    });
 
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    try {
-      // Session-based auth - manually send cookie header on server-side
-      // The backend SessionStrategy will validate and extend the session
-      const response = await serverApi.get("/auth/me", {
-        headers: {
-          Cookie: `_sghs_userId=${sessionId}`,
-        },
-        // Increased timeout - backend session validation + database queries can be slow
-        timeout: REQUEST_TIMEOUT,
-      });
-
-      return response.data;
-    } catch (error: any) {
-      // Check for timeout errors first (they may not have a response status)
-      const isTimeout = 
-        error.code === 'ECONNABORTED' || 
-        error.message?.includes('timeout') ||
-        error.message?.includes('exceeded');
-      
-      if (isTimeout) {
-        // Timeout errors - backend is slow, retry once
-        if (attempt < MAX_RETRIES) {
-          const delay = 1000; // 1 second delay before retry
-          console.warn(
-            `[getAuthUser] Request timeout on attempt ${attempt + 1}/${MAX_RETRIES + 1}. Backend may be slow. Retrying in ${delay}ms...`
-          );
-          await new Promise((resolve) => setTimeout(resolve, delay));
-          continue; // Retry
-        } else {
-          // Timeout after retries - backend is too slow or unresponsive
-          console.error(
-            "[getAuthUser] Request timeout after retries. Backend may be experiencing high load.",
-            { timeout: REQUEST_TIMEOUT, error: error.message }
-          );
-          // Return null to allow page to render - client-side will handle retries
-          return null;
+    return user;
+  } catch (error: any) {
+    // Handle different error types
+    const status = error.status;
+    
+    if (status === 401) {
+      // Unauthorized - session is invalid or expired
+      console.warn(
+        "[getAuthUser] Session invalid (401). User will need to re-authenticate."
+      );
+      return null;
+    } else if (status === 500) {
+      // Server error - let client-side handle retry (no server-side retry)
+      console.warn(
+        "[getAuthUser] Backend error (500). Client-side will handle retry.",
+        {
+          message: error.data?.message || error.message,
         }
-      }
-      
-      // Handle different error types appropriately
-      if (axios.isAxiosError(error)) {
-        const status = error.response?.status;
-        const statusText = error.response?.statusText;
-        
-        if (status === 401) {
-          // Unauthorized - session is invalid or expired
-          // No retry needed, session is definitively dead
-          console.warn(
-            "[getAuthUser] Session invalid (401). User will need to re-authenticate."
-          );
-          return null;
-        } else if (status === 500) {
-          // Server error - likely transient database issue during session extension
-          // Retry with exponential backoff
-          if (attempt < MAX_RETRIES) {
-            const delay = Math.pow(2, attempt) * 100; // 100ms, 200ms
-            console.warn(
-              `[getAuthUser] Backend error (500) on attempt ${attempt + 1}/${MAX_RETRIES + 1}. Retrying in ${delay}ms...`,
-              {
-                message: error.response?.data?.message || error.message,
-              }
-            );
-            await new Promise((resolve) => setTimeout(resolve, delay));
-            continue; // Retry
-          } else {
-            // Max retries reached
-            console.error(
-              "[getAuthUser] Backend error (500) - max retries reached. Returning null.",
-              {
-                message: error.response?.data?.message || error.message,
-                status,
-                statusText,
-              }
-            );
-            // Return null to allow page to render - client-side will handle retries
-            return null;
-          }
-        } else {
-          // Other errors (403, 404, etc.) - don't retry
-          console.error(
-            "[getAuthUser] Unexpected error fetching user:",
-            {
-              status,
-              statusText,
-              message: error.response?.data?.message || error.message,
-            }
-          );
-          return null;
+      );
+      return null;
+    } else if (status) {
+      // Other errors (403, 404, etc.) - don't retry
+      console.error(
+        "[getAuthUser] Error fetching user:",
+        {
+          status,
+          message: error.data?.message || error.message,
         }
-      }
-
-      // Other network errors (not timeouts - those are handled above)
-      if (attempt < MAX_RETRIES) {
-        const delay = Math.pow(2, attempt) * 100;
-        console.warn(
-          `[getAuthUser] Network error on attempt ${attempt + 1}/${MAX_RETRIES + 1}. Retrying in ${delay}ms...`,
-          error.message
-        );
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        continue; // Retry
-      } else {
-        console.error("[getAuthUser] Network or unknown error after retries:", error);
-        return null;
-      }
+      );
+      return null;
     }
-  }
 
-  // Should never reach here, but just in case
-  return null;
+    // Other network errors
+    console.error("[getAuthUser] Network error:", error.message);
+    return null;
+  }
 }
 
 /**

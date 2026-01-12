@@ -2,7 +2,13 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
 
-import { failedRedemptionsService, FailedRedemption, RefundRedemptionResponse } from "@/services/failed-redemptions.service";
+import {
+  failedRedemptionsService,
+  FailedRedemption,
+  RefundRedemptionResponse,
+  ConfirmFailedRedemptionDto,
+  ConfirmFailedRedemptionResponse
+} from "@/services/failed-redemptions.service";
 
 // Centralized query keys
 export const failedRedemptionsQueryKeys = {
@@ -71,6 +77,65 @@ export function useRefundFailedRedemption() {
     },
     onError: (error: AxiosError<{ message?: string }>) => {
       const message = error.response?.data?.message ?? "Failed to refund tokens";
+      toast.error(message);
+    },
+  });
+}
+
+// Confirm/retry failed redemption (burns sGHS)
+export function useConfirmFailedRedemption() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: ConfirmFailedRedemptionDto }) =>
+      failedRedemptionsService.confirm(id, dto),
+    // Optimistic update: immediately remove from failed list
+    onMutate: async (variables) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({
+        queryKey: failedRedemptionsQueryKeys.lists(),
+      });
+
+      // Snapshot previous value
+      const previousData = queryClient.getQueryData<FailedRedemption[]>(
+        failedRedemptionsQueryKeys.lists()
+      );
+
+      // Optimistically update cache - remove from failed list
+      queryClient.setQueriesData<FailedRedemption[]>(
+        { queryKey: failedRedemptionsQueryKeys.lists() },
+        (oldData) => {
+          if (!oldData) return oldData;
+          return oldData.filter((redemption) => redemption.id !== variables.id);
+        }
+      );
+
+      // Return context for rollback
+      return { previousData };
+    },
+    onSuccess: (response: ConfirmFailedRedemptionResponse, variables) => {
+      // Invalidate to ensure consistency
+      queryClient.invalidateQueries({
+        queryKey: failedRedemptionsQueryKeys.lists(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: failedRedemptionsQueryKeys.detail(variables.id),
+      });
+      toast.success(
+        response.message ||
+          "Failed redemption confirmed and sGHS burned successfully"
+      );
+    },
+    onError: (error: AxiosError<{ message?: string }>, variables, context) => {
+      // Rollback on error
+      if (context?.previousData) {
+        queryClient.setQueryData(
+          failedRedemptionsQueryKeys.lists(),
+          context.previousData
+        );
+      }
+      const message =
+        error.response?.data?.message ?? "Failed to confirm redemption";
       toast.error(message);
     },
   });

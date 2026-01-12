@@ -217,10 +217,13 @@ export class SimpleRedemptionMonitorService {
         `🔗 Creating provider for chain ${chainId} (${chain.name}) using RPC: ${rpcUrl}`,
       );
 
-      // Create provider and contract
+      // Create provider with static network to avoid automatic network detection
+      // This prevents "failed to detect network" spam when RPC is down/slow
       let provider = new ethers.JsonRpcProvider(rpcUrl, {
         name: chain.name,
         chainId: parseInt(chainId, 10),
+      }, {
+        staticNetwork: true, // Prevent automatic network detection
       });
       let contract = new ethers.Contract(
         sghsConfig.contractAddress,
@@ -253,6 +256,8 @@ export class SimpleRedemptionMonitorService {
             provider = new ethers.JsonRpcProvider(alternativeRpc, {
               name: chain.name,
               chainId: parseInt(chainId, 10),
+            }, {
+              staticNetwork: true, // Prevent automatic network detection
             });
             contract = new ethers.Contract(
               sghsConfig.contractAddress,
@@ -403,6 +408,8 @@ export class SimpleRedemptionMonitorService {
                 provider = new ethers.JsonRpcProvider(rpcUrl, {
                   name: chain.name,
                   chainId: parseInt(chainId, 10),
+                }, {
+                  staticNetwork: true, // Prevent automatic network detection
                 });
                 contract = new ethers.Contract(
                   sghsConfig.contractAddress,

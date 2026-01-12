@@ -7,11 +7,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { EllipsisVertical, User, Wallet, Eye, XCircle, AlertCircle } from "lucide-react";
+import { EllipsisVertical, User, Wallet, Eye, XCircle, AlertCircle, CheckCircle } from "lucide-react";
 import { FailedRedemption } from "@/services/failed-redemptions.service";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import { ViewFailedRedemptionDialog } from "./view-failed-redemption-dialog";
 import { RefundRedemptionDialog } from "./refund-redemption-dialog";
+import { ConfirmFailedRedemptionDialog } from "./confirm-failed-redemption-dialog";
 import { format } from "date-fns";
 
 export const failedRedemptionColumns: ColumnDef<FailedRedemption>[] = [
@@ -158,6 +159,8 @@ export const failedRedemptionColumns: ColumnDef<FailedRedemption>[] = [
       const redemption = row.original;
       const metadata = redemption.metadata || {};
       const tokensRefunded = metadata.tokensRefunded === true;
+      // Check if burn already happened (can't retry if burn succeeded)
+      const burnAlreadyHappened = !!redemption.burnTxHash;
 
       return (
         <div className="flex items-center gap-2">
@@ -167,10 +170,25 @@ export const failedRedemptionColumns: ColumnDef<FailedRedemption>[] = [
             </Button>
           </ViewFailedRedemptionDialog>
 
-          {!tokensRefunded && (
+          {/* Show Confirm button if burn didn't happen yet (user claims they sent tokens) */}
+          {!burnAlreadyHappened && (
+            <ConfirmFailedRedemptionDialog redemption={redemption}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-green-600 border-green-200 hover:bg-green-50 hover:text-green-700 dark:border-green-800 dark:text-green-400 dark:hover:bg-green-950"
+              >
+                <CheckCircle className="mr-1.5 h-3.5 w-3.5" />
+                Confirm
+              </Button>
+            </ConfirmFailedRedemptionDialog>
+          )}
+
+          {/* Show Refund button if tokens weren't refunded yet */}
+          {!tokensRefunded && !burnAlreadyHappened && (
             <RefundRedemptionDialog redemption={redemption}>
               <Button variant="default" size="sm">
-              Refund
+                Refund
               </Button>
             </RefundRedemptionDialog>
           )}
@@ -190,7 +208,17 @@ export const failedRedemptionColumns: ColumnDef<FailedRedemption>[] = [
                   </div>
                 </ViewFailedRedemptionDialog>
               </DropdownMenuItem>
-              {!tokensRefunded && (
+              {!burnAlreadyHappened && (
+                <DropdownMenuItem asChild>
+                  <ConfirmFailedRedemptionDialog redemption={redemption}>
+                    <div className="flex items-center gap-2 cursor-pointer">
+                      <CheckCircle className="h-4 w-4" />
+                      Confirm Transaction
+                    </div>
+                  </ConfirmFailedRedemptionDialog>
+                </DropdownMenuItem>
+              )}
+              {!tokensRefunded && !burnAlreadyHappened && (
                 <DropdownMenuItem asChild>
                   <RefundRedemptionDialog redemption={redemption}>
                     <div className="flex items-center gap-2 cursor-pointer">

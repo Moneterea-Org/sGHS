@@ -5,6 +5,7 @@ import {
   BadRequestException,
   OnModuleInit,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ethers } from 'ethers';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -44,10 +45,36 @@ export class TokenBurnService implements OnModuleInit {
     private readonly tokenConfigService: TokenConfigService,
     private readonly auditLogsService: AuditLogsService,
     private readonly eventEmitter: EventEmitter2,
-  ) { }
+    private readonly configService: ConfigService,
+  ) {}
 
   async onModuleInit() {
+    // Initial attempt
     await this.initializeBurnWallets();
+
+    // Retry after 5 seconds if initialization failed
+    // This handles cases where ChainConfigService isn't ready yet
+    setTimeout(async () => {
+      try {
+        // Check if any wallets failed to initialize
+        const burnWallets = await this.prisma.burnWallet.findMany({
+          where: { isActive: true },
+          select: { chainId: true, chainName: true },
+        });
+
+        for (const wallet of burnWallets) {
+          // Only reinitialize if not already initialized
+          if (!this.burnWallets.has(wallet.chainId)) {
+            this.logger.log(
+              `Retrying initialization for ${wallet.chainName} (${wallet.chainId})`,
+            );
+            await this.initializeSingleBurnWallet(wallet.chainId);
+          }
+        }
+      } catch (error) {
+        this.logger.error('Retry initialization failed:', error);
+      }
+    }, 5000);
   }
 
   /**
@@ -115,14 +142,19 @@ export class TokenBurnService implements OnModuleInit {
   async initializeSingleBurnWallet(chainId: string) {
     // Declare chain outside try block so it's accessible in catch block
     const chain = this.chainConfigService.getChain(chainId);
-    
+
     try {
       if (!chain) {
         this.logger.warn(`Chain ${chainId} not found`);
         return;
       }
 
-      const provider = new ethers.JsonRpcProvider(chain.rpcUrl);
+      const provider = new ethers.JsonRpcProvider(chain.rpcUrl, {
+        name: chain.name,
+        chainId: parseInt(chainId, 10),
+      }, {
+        staticNetwork: true, // Prevent automatic network detection spam
+      });
       this.providers.set(chainId, provider);
 
       // Get platform burn wallet
@@ -148,7 +180,7 @@ export class TokenBurnService implements OnModuleInit {
           .replace(/[^A-Z0-9_]/g, '');
         this.logger.error(
           `No private key found in environment for chain ${chainId} (${chain.name}). ` +
-          `Expected one of: BURN_WALLET_PRIVATE_KEY_${chainId} or BURN_WALLET_PRIVATE_KEY_${chainNameKey}`,
+            `Expected one of: BURN_WALLET_PRIVATE_KEY_${chainId} or BURN_WALLET_PRIVATE_KEY_${chainNameKey}`,
         );
         this.logger.error(
           `To fix: Add the private key to your .env file as: BURN_WALLET_PRIVATE_KEY_${chainId}=<your_private_key>`,
@@ -164,11 +196,14 @@ export class TokenBurnService implements OnModuleInit {
       try {
         wallet = new ethers.Wallet(privateKey, provider);
         // Verify the wallet address matches the database record
-        if (wallet.address.toLowerCase() !== burnWalletRecord.address.toLowerCase()) {
+        if (
+          wallet.address.toLowerCase() !==
+          burnWalletRecord.address.toLowerCase()
+        ) {
           this.logger.error(
             `❌ Private key address mismatch for chain ${chainId}. ` +
-            `Expected: ${burnWalletRecord.address}, Got: ${wallet.address}. ` +
-            `The private key in the environment variable does not match the burn wallet address in the database.`,
+              `Expected: ${burnWalletRecord.address}, Got: ${wallet.address}. ` +
+              `The private key in the environment variable does not match the burn wallet address in the database.`,
           );
           return;
         }
@@ -189,7 +224,7 @@ export class TokenBurnService implements OnModuleInit {
       if (!sghsConfig?.contractAddress) {
         this.logger.error(
           `❌ No sGHS contract address configured for chain ${chainId}. ` +
-          `Please configure the contract address via the blockchain settings API.`,
+            `Please configure the contract address via the blockchain settings API.`,
         );
         // Remove wallet since we can't complete initialization
         this.burnWallets.delete(chainId);
@@ -220,7 +255,7 @@ export class TokenBurnService implements OnModuleInit {
           if (!isMinter) {
             this.logger.warn(
               `⚠️ Burn wallet ${wallet.address} is NOT configured as a minter on chain ${chainId}. ` +
-              `Burns will fail. Please configure it using the master minter role.`,
+                `Burns will fail. Please configure it using the master minter role.`,
             );
           } else {
             this.logger.log(
@@ -250,7 +285,7 @@ export class TokenBurnService implements OnModuleInit {
         `❌ Failed to initialize burn wallet for chain ${chainId} (${chain?.name || 'unknown'}):`,
         error,
       );
-      
+
       // If we have a burn wallet record, provide helpful error message
       try {
         const burnWalletRecord = await this.prisma.burnWallet.findFirst({
@@ -259,7 +294,7 @@ export class TokenBurnService implements OnModuleInit {
             isActive: true,
           },
         });
-        
+
         if (burnWalletRecord) {
           this.logger.error(
             `To retry initialization, call: POST /api/staff/blockchain-config/burn-wallets/${burnWalletRecord.id}/reinitialize`,
@@ -267,6 +302,9 @@ export class TokenBurnService implements OnModuleInit {
         }
       } catch (dbError) {
         // Ignore database errors in error handler
+        this.logger.error(
+          `Failed to query burn wallet for retry instructions: ${dbError instanceof Error ? dbError.message : 'Unknown error'}`,
+        );
       }
     }
   }
@@ -396,18 +434,18 @@ export class TokenBurnService implements OnModuleInit {
       if (!privateKey) {
         throw new NotFoundException(
           `Burn wallet not initialized for chain ${chainId}. ` +
-          `Private key not found in environment. ` +
-          `Expected: BURN_WALLET_PRIVATE_KEY_${chainId} or BURN_WALLET_PRIVATE_KEY_${chain?.name?.toUpperCase().replace(/\s+/g, '_') || ''}. ` +
-          `After setting the environment variable, call POST /api/staff/blockchain-config/burn-wallets/${burnWalletRecord.id}/reinitialize to initialize the wallet.`,
+            `Private key not found in environment. ` +
+            `Expected: BURN_WALLET_PRIVATE_KEY_${chainId} or BURN_WALLET_PRIVATE_KEY_${chain?.name?.toUpperCase().replace(/\s+/g, '_') || ''}. ` +
+            `After setting the environment variable, call POST /api/staff/blockchain-config/burn-wallets/${burnWalletRecord.id}/reinitialize to initialize the wallet.`,
         );
       }
 
       // Private key exists but initialization failed - suggest reinitialize
       throw new NotFoundException(
         `Burn wallet not initialized for chain ${chainId}. ` +
-        `The burn wallet exists in the database but failed to initialize. ` +
-        `Call POST /api/staff/blockchain-config/burn-wallets/${burnWalletRecord.id}/reinitialize to retry initialization. ` +
-        `Check server logs for initialization errors.`,
+          `The burn wallet exists in the database but failed to initialize. ` +
+          `Call POST /api/staff/blockchain-config/burn-wallets/${burnWalletRecord.id}/reinitialize to retry initialization. ` +
+          `Check server logs for initialization errors.`,
       );
     }
 
@@ -424,9 +462,9 @@ export class TokenBurnService implements OnModuleInit {
       if (!isMinter) {
         throw new BadRequestException(
           `Burn wallet ${burnWallet.address} is not configured as a minter on chain ${chainId}. ` +
-          `The burn() function requires the caller to be a minter. ` +
-          `Please configure this wallet as a minter using the master minter role before attempting to burn. ` +
-          `Use: configureMinter(${burnWallet.address}, 0) - allowance can be 0 for burn-only wallets.`,
+            `The burn() function requires the caller to be a minter. ` +
+            `Please configure this wallet as a minter using the master minter role before attempting to burn. ` +
+            `Use: configureMinter(${burnWallet.address}, 0) - allowance can be 0 for burn-only wallets.`,
         );
       }
 
@@ -437,7 +475,7 @@ export class TokenBurnService implements OnModuleInit {
       if (isBlacklisted) {
         throw new BadRequestException(
           `Burn wallet ${burnWallet.address} is blacklisted on chain ${chainId}. ` +
-          `Cannot burn tokens from a blacklisted address. Please unblacklist the address first.`,
+            `Cannot burn tokens from a blacklisted address. Please unblacklist the address first.`,
         );
       }
 
@@ -526,7 +564,9 @@ export class TokenBurnService implements OnModuleInit {
     chainName: string,
   ): string | null {
     // Try chainId first (e.g., BURN_WALLET_PRIVATE_KEY_42161)
-    const keyByChainId = process.env[`BURN_WALLET_PRIVATE_KEY_${chainId}`];
+    const keyByChainId = this.configService.get<string>(
+      `BURN_WALLET_PRIVATE_KEY_${chainId}`,
+    );
     if (keyByChainId) {
       return keyByChainId;
     }
@@ -536,8 +576,9 @@ export class TokenBurnService implements OnModuleInit {
       .toUpperCase()
       .replace(/\s+/g, '_')
       .replace(/[^A-Z0-9_]/g, '');
-    const keyByChainName =
-      process.env[`BURN_WALLET_PRIVATE_KEY_${chainNameKey}`];
+    const keyByChainName = this.configService.get<string>(
+      `BURN_WALLET_PRIVATE_KEY_${chainNameKey}`,
+    );
     if (keyByChainName) {
       return keyByChainName;
     }
@@ -583,7 +624,7 @@ export class TokenBurnService implements OnModuleInit {
         } catch (error) {
           throw new BadRequestException(
             'Invalid private key format' +
-            (error instanceof Error ? `: ${error.message}` : ''),
+              (error instanceof Error ? `: ${error.message}` : ''),
           );
         }
 
@@ -625,13 +666,13 @@ export class TokenBurnService implements OnModuleInit {
       // Note: We don't store the private key in the database
       // It should be set in .env file as BURN_WALLET_PRIVATE_KEY_{CHAIN_ID}
       const envKeyName = `BURN_WALLET_PRIVATE_KEY_${data.chainId}`;
-      const envPrivateKey = process.env[envKeyName];
+      const envPrivateKey = this.configService.get<string>(envKeyName);
 
       if (!envPrivateKey) {
         throw new BadRequestException(
           `Private key not found in environment variable: ${envKeyName}. ` +
-          `Please add it to your .env file before adding the burn wallet. ` +
-          `Format: ${envKeyName}=0x...`,
+            `Please add it to your .env file before adding the burn wallet. ` +
+            `Format: ${envKeyName}=0x...`,
         );
       }
 
@@ -642,15 +683,15 @@ export class TokenBurnService implements OnModuleInit {
       } catch (error) {
         throw new BadRequestException(
           `Invalid private key format in environment variable ${envKeyName}. ` +
-          `Error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+            `Error: ${error instanceof Error ? error.message : 'Unknown error'}`,
         );
       }
 
       if (envWallet.address.toLowerCase() !== data.address.toLowerCase()) {
         throw new BadRequestException(
           `Private key in environment variable ${envKeyName} does not match the provided address. ` +
-          `Expected address: ${envWallet.address}, but got: ${data.address}. ` +
-          `Please verify the private key in your .env file matches the wallet address.`,
+            `Expected address: ${envWallet.address}, but got: ${data.address}. ` +
+            `Please verify the private key in your .env file matches the wallet address.`,
         );
       }
 
@@ -854,8 +895,8 @@ export class TokenBurnService implements OnModuleInit {
         ];
         throw new BadRequestException(
           `Private key not found in environment variables. ` +
-          `Expected one of: ${expectedVars.join(' or ')}. ` +
-          `Please add the private key to your .env file and restart the server or call this endpoint again.`,
+            `Expected one of: ${expectedVars.join(' or ')}. ` +
+            `Please add the private key to your .env file and restart the server or call this endpoint again.`,
         );
       }
 
@@ -900,7 +941,7 @@ export class TokenBurnService implements OnModuleInit {
         `Failed to reinitialize burn wallet ${walletId}:`,
         error,
       );
-      
+
       // Try to get chain info for error message
       let expectedEnvVar: string | undefined;
       try {
@@ -908,7 +949,7 @@ export class TokenBurnService implements OnModuleInit {
           where: { id: walletId },
           select: { chainId: true },
         });
-        
+
         if (wallet) {
           const chain = this.chainConfigService.getChain(wallet.chainId);
           if (chain) {
@@ -925,7 +966,7 @@ export class TokenBurnService implements OnModuleInit {
 
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';
-      
+
       return {
         success: false,
         message: 'Failed to reinitialize burn wallet',

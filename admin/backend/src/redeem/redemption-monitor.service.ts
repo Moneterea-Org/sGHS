@@ -323,6 +323,8 @@ export class RedemptionMonitorService {
       let provider = new ethers.JsonRpcProvider(rpcUrl, {
         name: chain.name,
         chainId: parseInt(chainId, 10),
+      }, {
+        staticNetwork: true, // Prevent automatic network detection spam
       });
 
       // Get contract - try from TokenBurnService first, otherwise create read-only instance
@@ -372,6 +374,8 @@ export class RedemptionMonitorService {
             provider = new ethers.JsonRpcProvider(alternativeRpc, {
               name: chain.name,
               chainId: parseInt(chainId, 10),
+            }, {
+              staticNetwork: true, // Prevent automatic network detection spam
             });
             // Update contract with new provider
             if (contract) {
@@ -837,7 +841,12 @@ export class RedemptionMonitorService {
       throw new Error(`Chain ${chainId} not found`);
     }
 
-    const provider = new ethers.JsonRpcProvider(chain.rpcUrl);
+    const provider = new ethers.JsonRpcProvider(chain.rpcUrl, {
+      name: chain.name,
+      chainId: parseInt(chainId, 10),
+    }, {
+      staticNetwork: true, // Prevent automatic network detection spam
+    });
 
     // Get contract - try from TokenBurnService first, otherwise create read-only instance
     let contract = this.tokenBurnService.getSGHSContract(chainId);
@@ -1187,7 +1196,12 @@ export class RedemptionMonitorService {
       throw new Error(`Chain ${chainId} not found`);
     }
 
-    const provider = new ethers.JsonRpcProvider(chain.rpcUrl);
+    const provider = new ethers.JsonRpcProvider(chain.rpcUrl, {
+      name: chain.name,
+      chainId: parseInt(chainId, 10),
+    }, {
+      staticNetwork: true, // Prevent automatic network detection spam
+    });
 
     // Get contract - try from TokenBurnService first, otherwise create read-only instance
     let contract = this.tokenBurnService.getSGHSContract(chainId);

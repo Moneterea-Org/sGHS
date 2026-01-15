@@ -37,7 +37,7 @@ function AccountSwitcherContent({
   };
 
   const handleAccountClick = () => {
-    router.push("/platform/account-settings");
+    router.push("/platform/account");
   };
 
   return (

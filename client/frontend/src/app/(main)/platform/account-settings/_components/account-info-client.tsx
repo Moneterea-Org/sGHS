@@ -22,7 +22,7 @@ interface AccountInfoClientProps {
 }
 
 export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
-  const { data: user, isLoading } = useUserAccount(initialUser);
+  const { data: user } = useUserAccount(initialUser);
 
   // Use query data if available, otherwise fall back to initial user
   const currentUser = user ?? initialUser;

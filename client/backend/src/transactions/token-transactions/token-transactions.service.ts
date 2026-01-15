@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
@@ -348,22 +349,83 @@ export class TokenTransactionService {
       // This is the only blockchain interaction point
       // If this fails, we rollback in Phase 5
 
+      // ==========================================
+      // PHASE 3: EXECUTION PHASE
+      // ==========================================
+      // Execute blockchain mint via TokenMintService
+      // This is the only blockchain interaction point
+      // If this fails, we rollback in Phase 5
+
+      let blockchainResult: {
+        transactionHash: string;
+        blockNumber: number;
+        blockHash: string;
+        gasUsed: bigint;
+        gasPrice: bigint;
+        gasFee: string;
+      };
+
       try {
-        const blockchainResult = await this.tokenMintService.mintSGHS(
+        blockchainResult = await this.tokenMintService.mintSGHS(
           userId,
           validationResult.wallet.address,
           amount,
           chainId,
         );
-
+        this.logger.log(
+          `✅ Blockchain mint successful: ${blockchainResult.transactionHash}`,
+        );
+      } catch (blockchainError) {
         // ==========================================
-        // PHASE 4: CONFIRMATION PHASE (ATOMIC)
+        // PHASE 5: ROLLBACK PHASE (ATOMIC)
         // ==========================================
-        // Update balances and transaction status atomically
-        // This happens only if blockchain mint succeeded
-        // Updates: TokenTransaction, TransactionLimits, TokenBalance, TokenLedgerEntry
+        // Refund funds if blockchain mint failed
+        // This ensures user's GHS balance is restored
+        // Creates reversal ledger entry for audit trail
 
-        const completedTransaction = await this.confirmMintSuccess(
+        this.logger.error(
+          `❌ Blockchain mint failed for user ${userId}, amount ${amount}:`,
+          blockchainError,
+        );
+
+        await this.rollbackFailedMint(
+          reservedFunds,
+          validationResult,
+          amount,
+          userId,
+          blockchainError,
+        );
+
+        // Audit log for failure
+        await this.logFailedMint(
+          userId,
+          amount,
+          reservedFunds,
+          chainId,
+          reference,
+          blockchainError,
+          auditInfo,
+        );
+
+        throw new BadRequestException(
+          blockchainError instanceof Error
+            ? blockchainError.message
+            : 'Failed to mint sGHS. Your GHS balance has been restored.',
+        );
+      }
+
+      // ==========================================
+      // PHASE 4: CONFIRMATION PHASE (ATOMIC)
+      // ==========================================
+      // Update balances and transaction status atomically
+      // This happens only if blockchain mint succeeded
+      // Updates: TokenTransaction, TransactionLimits, TokenBalance, TokenLedgerEntry
+      // IMPORTANT: If this fails, blockchain mint already succeeded, so we need
+      // to handle this as a database error, not a blockchain error
+
+      let completedTransaction;
+      try {
+        completedTransaction = await this.confirmMintSuccess(
           reservedFunds,
           blockchainResult,
           validationResult,
@@ -389,37 +451,47 @@ export class TokenTransactionService {
         }
 
         return completedTransaction;
-      } catch (blockchainError) {
-        // ==========================================
-        // PHASE 5: ROLLBACK PHASE (ATOMIC)
-        // ==========================================
-        // Refund funds if blockchain mint failed
-        // This ensures user's GHS balance is restored
-        // Creates reversal ledger entry for audit trail
+      } catch (dbError) {
+        // CRITICAL: Blockchain mint succeeded, but database confirmation failed
+        // This is a critical error - blockchain state and database state are out of sync
+        // We should NOT rollback the GHS (blockchain mint succeeded)
+        // Instead, we need to log this as a critical error and potentially have a recovery mechanism
 
-        await this.rollbackFailedMint(
-          reservedFunds,
-          validationResult,
-          amount,
-          userId,
-          blockchainError,
+        this.logger.error(
+          `🚨 CRITICAL: Blockchain mint succeeded (txHash: ${blockchainResult.transactionHash}) but database confirmation failed for user ${userId}, amount ${amount}. Blockchain and database states are out of sync!`,
+          dbError,
         );
 
-        // Audit log for failure
-        await this.logFailedMint(
-          userId,
-          amount,
-          reservedFunds,
-          chainId,
-          reference,
-          blockchainError,
-          auditInfo,
-        );
+        // Log this as a critical audit event
+        try {
+          await this.auditLogsService.createAuditLog({
+            userId,
+            action: AuditAction.SGHS_MINTED,
+            description: `CRITICAL: Blockchain mint succeeded but database confirmation failed. TxHash: ${blockchainResult.transactionHash}`,
+            resource: AuditResource.TRANSACTION,
+            resourceId: reservedFunds.tokenTransaction.id,
+            metadata: {
+              amount,
+              txHash: blockchainResult.transactionHash,
+              chainId,
+              blockNumber: blockchainResult.blockNumber,
+              reference,
+              error: dbError instanceof Error ? dbError.message : 'Unknown database error',
+              critical: true,
+            },
+            ipAddress: auditInfo.ipAddress,
+            userAgent: auditInfo.userAgent,
+            status: AuditStatus.FAILED,
+          });
+        } catch (auditError) {
+          this.logger.error('Failed to create critical audit log:', auditError);
+        }
 
-        throw new BadRequestException(
-          blockchainError instanceof Error
-            ? blockchainError.message
-            : 'Failed to mint sGHS. Your GHS balance has been restored.',
+        // Throw a different error type to indicate this is a database error, not blockchain
+        throw new InternalServerErrorException(
+          `Blockchain mint succeeded (txHash: ${blockchainResult.transactionHash}), but failed to update database. ` +
+            `This is a critical error. Your sGHS tokens were minted on-chain, but the transaction record may be incomplete. ` +
+            `Please contact support with transaction hash: ${blockchainResult.transactionHash}`,
         );
       }
     } catch (error) {
@@ -1002,15 +1074,22 @@ export class TokenTransactionService {
 
       if (!perChainBalance) {
         // Get tokenBalanceId for relation
+        // Note: tokenBalance was already created/updated above, so it should exist
         const updatedTokenBalance = await tx.tokenBalance.findUnique({
           where: { userId },
         });
+
+        if (!updatedTokenBalance) {
+          throw new Error(
+            `TokenBalance not found for user ${userId} after creation/update. This should not happen.`,
+          );
+        }
 
         perChainBalance = await tx.tokenBalancePerChain.create({
           data: {
             userId,
             chainId,
-            tokenBalanceId: updatedTokenBalance?.id,
+            tokenBalanceId: updatedTokenBalance.id,
             platformMinted: 0,
             platformBurned: 0,
             netPlatformBalance: 0,
@@ -1057,9 +1136,12 @@ export class TokenTransactionService {
           createdBy: userId,
         },
       });
+    }, {
+      timeout: 30000, // 30 second timeout for the transaction
     });
 
     // Get completed transaction with relations
+    // Use a fresh query outside the transaction to ensure we get the latest state
     const completedTransaction = await this.prisma.tokenTransaction.findUnique({
       where: { id: reservedFunds.tokenTransaction.id },
       include: {
@@ -1074,6 +1156,17 @@ export class TokenTransactionService {
         },
       },
     });
+
+    if (!completedTransaction) {
+      throw new Error(
+        `Transaction ${reservedFunds.tokenTransaction.id} not found after confirmation. ` +
+          `This should not happen - transaction was created but not found after update.`,
+      );
+    }
+
+    this.logger.log(
+      `✅ Mint confirmation completed successfully for transaction ${completedTransaction.id}`,
+    );
 
     return completedTransaction;
   }
@@ -1140,33 +1233,43 @@ export class TokenTransactionService {
       });
 
       // Update token transaction to FAILED
-      const existingMetadata = await tx.tokenTransaction.findUnique({
+      // Use findUnique to check if transaction exists
+      const existingTransaction = await tx.tokenTransaction.findUnique({
         where: { id: reservedFunds.tokenTransaction.id },
-        select: { metadata: true },
+        select: { metadata: true, status: true },
       });
 
-      const existingMeta =
-        existingMetadata?.metadata &&
-        typeof existingMetadata.metadata === 'object' &&
-        existingMetadata.metadata !== null
-          ? (existingMetadata.metadata as Record<string, unknown>)
-          : {};
+      if (!existingTransaction) {
+        this.logger.warn(
+          `Transaction ${reservedFunds.tokenTransaction.id} not found during rollback. It may have been deleted or never created.`,
+        );
+        // Continue with rollback even if transaction not found - the refund is more important
+      } else {
+        const existingMeta =
+          existingTransaction.metadata &&
+          typeof existingTransaction.metadata === 'object' &&
+          existingTransaction.metadata !== null
+            ? (existingTransaction.metadata as Record<string, unknown>)
+            : {};
 
-      const metadata: Record<string, unknown> = {
-        ...existingMeta,
-        error: errorMessage,
-        refunded: true,
-        refundedAt: new Date().toISOString(),
-      };
+        const metadata: Record<string, unknown> = {
+          ...existingMeta,
+          error: errorMessage,
+          refunded: true,
+          refundedAt: new Date().toISOString(),
+        };
 
-      await tx.tokenTransaction.update({
-        where: { id: reservedFunds.tokenTransaction.id },
-        data: {
-          status: 'FAILED',
-          failedAt: new Date(),
-          metadata: metadata as Prisma.InputJsonValue,
-        },
-      });
+        await tx.tokenTransaction.update({
+          where: { id: reservedFunds.tokenTransaction.id },
+          data: {
+            status: 'FAILED',
+            failedAt: new Date(),
+            metadata: metadata as Prisma.InputJsonValue,
+          },
+        });
+      }
+    }, {
+      timeout: 30000, // 30 second timeout for the transaction
     });
 
     this.logger.log(

@@ -913,6 +913,44 @@ export class AuthService {
   /**
    * Get current user
    */
+  /**
+   * Lightweight session validation for middleware
+   * Returns only essential user data needed for route guards
+   */
+  async validateSession(userId: string): Promise<{
+    id: string;
+    email: string;
+    emailVerified: boolean;
+    kycStatus: string;
+    accountType: string;
+    mfaEnabled: boolean;
+  }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        emailVerified: true,
+        kycStatus: true,
+        type: true,
+        twoFactorEnabled: true,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    return {
+      id: user.id,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      kycStatus: user.kycStatus,
+      accountType: user.type,
+      mfaEnabled: user.twoFactorEnabled,
+    };
+  }
+
   async getCurrentUser(userId: string): Promise<UsersResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

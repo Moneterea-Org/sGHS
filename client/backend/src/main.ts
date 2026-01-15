@@ -15,6 +15,7 @@ async function bootstrap() {
       'https://app.sghs.so',
       'https://admin-api.sghs.so',
       'http://localhost:40004',
+      'http://localhost:40005',
     ],
     credentials: true,
   });

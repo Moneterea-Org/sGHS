@@ -165,6 +165,28 @@ export class AuthController {
     return await this.authService.logoutAllSessions(userId, response);
   }
 
+  // Validate session (lightweight) // REQUIRES AUTH
+  // GET /auth/validate
+  @Get('validate')
+  @UseGuards(SessionAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Validate session and get minimal user data for middleware' })
+  @ApiResponse({
+    status: 200,
+    description: 'Session validated, returns minimal user data',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async validate(@Req() request: Request) {
+    if (!request.user) {
+      throw new UnauthorizedException('User not found');
+    }
+    const userId = request.user['sub'] as string;
+    if (!userId) {
+      throw new UnauthorizedException('Invalid user token');
+    }
+    return this.authService.validateSession(userId);
+  }
+
   // Get current authenticated user // REQUIRES AUTH
   // GET /auth/me
   @Get('me')

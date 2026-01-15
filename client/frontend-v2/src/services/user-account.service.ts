@@ -1,4 +1,4 @@
-import api from "@/lib/axios";
+import { apiClient } from "@/lib/api/client";
 import { UsersResponseDto } from "@/types/users";
 
 export const userAccountService = {
@@ -7,7 +7,7 @@ export const userAccountService = {
    * @returns Complete user account data
    */
   getAccount: async (): Promise<UsersResponseDto> => {
-    const { data } = await api.get<UsersResponseDto>("/users/account");
+    const { data } = await apiClient.get<UsersResponseDto>("/users/account");
     return data;
   },
 };

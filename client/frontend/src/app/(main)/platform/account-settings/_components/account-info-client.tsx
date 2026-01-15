@@ -30,8 +30,11 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
   const fullName = `${currentUser.firstName} ${currentUser.lastName}`.trim();
   const initials = getInitials(fullName);
 
+  // Get the correct avatar URL - handle profileImage field
+  const avatarUrl = currentUser.profileImage?.url ?? "";
+
   return (
-    <div className="container mx-auto max-w-5xl space-y-6">
+    <div className="container mx-auto max-w-5xl space-y-6 py-6">
       {/* Page Header */}
       <div className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">Account Info</h1>
@@ -53,7 +56,7 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
           <div className="flex items-center gap-4">
             <Avatar className="size-20 border-2 border-primary/20">
               <AvatarImage
-                src={currentUser.accountPicture?.secure_url || undefined}
+                src={avatarUrl || undefined}
                 alt={fullName}
               />
               <AvatarFallback className="text-lg">{initials}</AvatarFallback>

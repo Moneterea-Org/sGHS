@@ -53,7 +53,7 @@ export default async function Page() {
               </div>
             }
           >
-            <BalanceOverviewClient
+          <BalanceOverviewClient
               initialFiatBalance="0"
               initialSGHSBalance="0"
             />

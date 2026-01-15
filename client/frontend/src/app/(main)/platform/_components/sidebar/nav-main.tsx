@@ -250,14 +250,14 @@ function NavMainContent({ items }: NavMainProps) {
                           tooltip={item.title}
                           isActive={isItemActive(item.url)}
                         >
-                        <Link
-                          href={item.url}
-                          target={item.newTab ? "_blank" : undefined}
+                          <Link
+                            href={item.url}
+                            target={item.newTab ? "_blank" : undefined}
                           prefetch={true}
-                        >
-                          {item.icon && <item.icon />}
-                          <span>{item.title}</span>
-                        </Link>
+                          >
+                            {item.icon && <item.icon />}
+                            <span>{item.title}</span>
+                          </Link>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     );

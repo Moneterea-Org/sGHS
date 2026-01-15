@@ -51,17 +51,17 @@ export default async function MintPage() {
           <div className="lg:col-span-3 lg:sticky lg:top-24 lg:self-start lg:h-fit">
             <Suspense
               fallback={
-                <Card className="border-none shadow-lg">
-                  <CardHeader className="pb-4">
+            <Card className="border-none shadow-lg">
+              <CardHeader className="pb-4">
                     <Skeleton className="h-6 w-32" />
                     <Skeleton className="h-4 w-48 mt-2" />
-                  </CardHeader>
-                  <CardContent className="space-y-4">
+              </CardHeader>
+              <CardContent className="space-y-4">
                     <Skeleton className="h-20 w-full" />
                     <Skeleton className="h-20 w-full" />
                     <Skeleton className="h-8 w-full" />
-                  </CardContent>
-                </Card>
+              </CardContent>
+            </Card>
               }
             >
               <MintLimitsCard />

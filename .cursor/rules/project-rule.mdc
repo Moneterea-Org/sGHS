@@ -1,0 +1,532 @@
+---
+alwaysApply: true
+---
+
+# Stablecoin Platform - Optimal Next.js Structure
+
+## 📁 Project Structure
+
+```
+stablecoin-platform/
+├── .env.local                          # Environment variables
+├── .env.example                        # Example environment variables
+├── next.config.js                      # Next.js configuration
+├── middleware.ts                       # Auth & route protection middleware
+├── package.json
+├── tsconfig.json
+│
+└── src/
+    │
+    ├── app/                            # App Router (Next.js 14+)
+    │   ├── (auth)/                     # Auth route group (no dashboard layout)
+    │   │   ├── login/
+    │   │   │   └── page.tsx
+    │   │   ├── register/
+    │   │   │   └── page.tsx
+    │   │   ├── verify-email/
+    │   │   │   └── page.tsx
+    │   │   ├── forgot-password/
+    │   │   │   └── page.tsx
+    │   │   ├── mfa/
+    │   │   │   ├── setup/
+    │   │   │   │   └── page.tsx
+    │   │   │   └── verify/
+    │   │   │       └── page.tsx
+    │   │   └── layout.tsx              # Minimal auth layout
+    │   │
+    │   ├── (dashboard)/                # Dashboard route group
+    │   │   ├── layout.tsx              # Dashboard layout with sidebar
+    │   │   │
+    │   │   ├── overview/               # Dashboard home
+    │   │   │   └── page.tsx
+    │   │   │
+    │   │   ├── balances/               # Balances & Portfolio
+    │   │   │   ├── page.tsx            # Main balances view
+    │   │   │   └── loading.tsx         # Loading state
+    │   │   │
+    │   │   ├── deposit/                # Fiat Deposits
+    │   │   │   ├── page.tsx            # Deposit form
+    │   │   │   ├── success/
+    │   │   │   │   └── page.tsx
+    │   │   │   └── loading.tsx
+    │   │   │
+    │   │   ├── mint/                   # Token Minting
+    │   │   │   ├── page.tsx            # Mint form
+    │   │   │   ├── [mintId]/
+    │   │   │   │   └── page.tsx        # Mint status/details
+    │   │   │   └── loading.tsx
+    │   │   │
+    │   │   ├── redeem/                 # Token Redemption
+    │   │   │   ├── page.tsx            # Redeem initialization
+    │   │   │   ├── preview/
+    │   │   │   │   └── page.tsx        # Redemption preview
+    │   │   │   ├── confirm/
+    │   │   │   │   └── page.tsx        # Redemption confirmation
+    │   │   │   ├── [redemptionId]/
+    │   │   │   │   ├── page.tsx        # Redemption status
+    │   │   │   │   └── verify/
+    │   │   │   │       └── page.tsx    # Verify transaction
+    │   │   │   └── loading.tsx
+    │   │   │
+    │   │   ├── transactions/           # Transaction History
+    │   │   │   ├── page.tsx            # All transactions
+    │   │   │   ├── deposits/
+    │   │   │   │   └── page.tsx
+    │   │   │   ├── mints/
+    │   │   │   │   └── page.tsx
+    │   │   │   ├── redemptions/
+    │   │   │   │   └── page.tsx
+    │   │   │   └── loading.tsx
+    │   │   │
+    │   │   ├── wallets/                # Wallet Management
+    │   │   │   ├── page.tsx            # List wallets
+    │   │   │   ├── link/
+    │   │   │   │   └── page.tsx        # Link new wallet
+    │   │   │   ├── [walletId]/
+    │   │   │   │   ├── page.tsx        # Wallet details
+    │   │   │   │   └── verify/
+    │   │   │   │       └── page.tsx    # Verify wallet
+    │   │   │   └── loading.tsx
+    │   │   │
+    │   │   ├── accounts/               # Fiat Accounts
+    │   │   │   ├── page.tsx            # List accounts
+    │   │   │   ├── add/
+    │   │   │   │   └── page.tsx        # Add account
+    │   │   │   ├── [accountId]/
+    │   │   │   │   ├── page.tsx        # Account details
+    │   │   │   │   └── verify/
+    │   │   │   │       └── page.tsx    # Verify account
+    │   │   │   └── loading.tsx
+    │   │   │
+    │   │   ├── kyc/                    # KYC Verification
+    │   │   │   ├── page.tsx            # KYC status
+    │   │   │   ├── submit/
+    │   │   │   │   └── page.tsx        # KYC submission form
+    │   │   │   ├── resubmit/
+    │   │   │   │   └── page.tsx        # KYC resubmission
+    │   │   │   └── loading.tsx
+    │   │   │
+    │   │   ├── settings/               # User Settings
+    │   │   │   ├── page.tsx            # Settings home
+    │   │   │   ├── profile/
+    │   │   │   │   └── page.tsx
+    │   │   │   ├── security/
+    │   │   │   │   └── page.tsx        # MFA, password
+    │   │   │   ├── limits/
+    │   │   │   │   └── page.tsx        # Transaction limits
+    │   │   │   ├── notifications/
+    │   │   │   │   └── page.tsx
+    │   │   │   └── layout.tsx          # Settings nested layout
+    │   │   │
+    │   │   └── support/                # Help & Support
+    │   │       ├── page.tsx
+    │   │       └── loading.tsx
+    │   │
+    │   ├── (marketing)/                # Marketing/landing pages
+    │   │   ├── page.tsx                # Landing page
+    │   │   ├── about/
+    │   │   │   └── page.tsx
+    │   │   ├── features/
+    │   │   │   └── page.tsx
+    │   │   ├── pricing/
+    │   │   │   └── page.tsx
+    │   │   └── layout.tsx              # Marketing layout
+    │   │
+    │   ├── api/                        # API Routes (if needed for webhooks)
+    │   │   └── webhooks/
+    │   │       └── route.ts
+    │   │
+    │   ├── layout.tsx                  # Root layout
+    │   ├── error.tsx                   # Global error boundary
+    │   ├── not-found.tsx               # 404 page
+    │   └── loading.tsx                 # Global loading state
+    │
+    ├── components/                     # Shared components
+    │   ├── auth/
+    │   │   ├── login-form.tsx
+    │   │   ├── register-form.tsx
+    │   │   ├── mfa-setup.tsx
+    │   │   └── protected-route.tsx
+    │   │
+    │   ├── dashboard/
+    │   │   ├── sidebar/
+    │   │   │   ├── app-sidebar.tsx
+    │   │   │   ├── nav-main.tsx
+    │   │   │   ├── nav-user.tsx
+    │   │   │   └── wallet-switcher.tsx
+    │   │   ├── header.tsx
+    │   │   ├── balance-card.tsx
+    │   │   ├── stats-card.tsx
+    │   │   └── quick-actions.tsx
+    │   │
+    │   ├── transactions/
+    │   │   ├── transaction-table.tsx
+    │   │   ├── transaction-row.tsx
+    │   │   ├── transaction-filters.tsx
+    │   │   ├── status-badge.tsx
+    │   │   └── transaction-details-modal.tsx
+    │   │
+    │   ├── wallets/
+    │   │   ├── wallet-card.tsx
+    │   │   ├── wallet-list.tsx
+    │   │   ├── link-wallet-form.tsx
+    │   │   ├── verify-wallet-modal.tsx
+    │   │   └── chain-selector.tsx
+    │   │
+    │   ├── accounts/
+    │   │   ├── account-card.tsx
+    │   │   ├── account-list.tsx
+    │   │   ├── add-account-form.tsx
+    │   │   └── verify-account-modal.tsx
+    │   │
+    │   ├── forms/
+    │   │   ├── deposit-form.tsx
+    │   │   ├── mint-form.tsx
+    │   │   ├── redeem-form.tsx
+    │   │   └── kyc-form.tsx
+    │   │
+    │   ├── kyc/
+    │   │   ├── kyc-status.tsx
+    │   │   ├── individual-kyc-form.tsx
+    │   │   ├── business-kyc-form.tsx
+    │   │   └── document-upload.tsx
+    │   │
+    │   ├── charts/
+    │   │   ├── balance-chart.tsx
+    │   │   ├── transaction-chart.tsx
+    │   │   └── portfolio-chart.tsx
+    │   │
+    │   ├── ui/                         # shadcn/ui components
+    │   │   ├── button.tsx
+    │   │   ├── card.tsx
+    │   │   ├── dialog.tsx
+    │   │   ├── form.tsx
+    │   │   ├── input.tsx
+    │   │   ├── select.tsx
+    │   │   ├── table.tsx
+    │   │   ├── tabs.tsx
+    │   │   └── ... (all shadcn components)
+    │   │
+    │   └── layout/
+    │       ├── page-header.tsx
+    │       ├── page-container.tsx
+    │       ├── loading-spinner.tsx
+    │       └── error-message.tsx
+    │
+    ├── lib/                            # Utility libraries
+    │   ├── api/
+    │   │   ├── client.ts               # Axios instance with interceptors
+    │   │   ├── auth.ts                 # Auth API functions
+    │   │   ├── balances.ts             # Balance API functions
+    │   │   ├── transactions.ts         # Transaction API functions
+    │   │   ├── wallets.ts              # Wallet API functions
+    │   │   ├── accounts.ts             # Account API functions
+    │   │   ├── kyc.ts                  # KYC API functions
+    │   │   └── blockchain.ts           # Blockchain config API
+    │   │
+    │   ├── hooks/                      # Custom React hooks
+    │   │   ├── use-auth.ts             # Auth state & functions
+    │   │   ├── use-user.ts             # User data
+    │   │   ├── use-balances.ts         # Balance data
+    │   │   ├── use-transactions.ts     # Transaction data
+    │   │   ├── use-wallets.ts          # Wallet management
+    │   │   ├── use-accounts.ts         # Account management
+    │   │   ├── use-limits.ts           # Transaction limits
+    │   │   ├── use-kyc.ts              # KYC status
+    │   │   └── use-toast.ts            # Toast notifications
+    │   │
+    │   ├── stores/                     # State management (Zustand)
+    │   │   ├── auth-store.ts           # Auth state
+    │   │   ├── user-store.ts           # User state
+    │   │   ├── wallet-store.ts         # Wallet state
+    │   │   └── preferences-store.ts    # UI preferences
+    │   │
+    │   ├── utils/
+    │   │   ├── format.ts               # Formatting utilities
+    │   │   ├── validation.ts           # Form validation
+    │   │   ├── constants.ts            # App constants
+    │   │   ├── errors.ts               # Error handling
+    │   │   └── cn.ts                   # Class name utility
+    │   │
+    │   └── types/
+    │       ├── api.ts                  # API response types
+    │       ├── user.ts                 # User types
+    │       ├── transaction.ts          # Transaction types
+    │       ├── wallet.ts               # Wallet types
+    │       ├── account.ts              # Account types
+    │       └── blockchain.ts           # Blockchain types
+    │
+    ├── config/
+    │   ├── site.ts                     # Site configuration
+    │   ├── navigation.ts               # Navigation items
+    │   └── api.ts                      # API configuration
+    │
+    ├── middleware.ts                   # Next.js middleware
+    │
+    └── styles/
+        └── globals.css                 # Global styles + Tailwind
+```
+
+## 🔑 Key Architecture Decisions
+
+### 1. **Route Groups for Layout Management**
+- `(auth)` - Minimal layout for authentication pages
+- `(dashboard)` - Full dashboard layout with sidebar
+- `(marketing)` - Marketing site layout
+
+### 2. **Feature-Based Organization**
+Each major feature (deposit, mint, redeem, etc.) has its own folder with:
+- Main page
+- Sub-routes (success, preview, status)
+- Loading states
+- Related components
+
+### 3. **API Layer Structure**
+```typescript
+// lib/api/client.ts
+import axios from 'axios';
+
+export const apiClient = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_URL,
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Request interceptor
+apiClient.interceptors.request.use(
+  (config) => {
+    // Add any request modifications
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Response interceptor for auth refresh
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    if (error.response?.status === 401) {
+      try {
+        await apiClient.get('/auth/me');
+        return apiClient.request(error.config);
+      } catch {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+```
+
+### 4. **Custom Hooks Pattern**
+```typescript
+// lib/hooks/use-balances.ts
+import { useQuery } from '@tanstack/react-query';
+import { balancesApi } from '@/lib/api/balances';
+
+export function useBalances() {
+  return useQuery({
+    queryKey: ['balances'],
+    queryFn: balancesApi.getBalances,
+    staleTime: 30000, // 30 seconds
+    refetchInterval: 60000, // 1 minute
+  });
+}
+
+export function useTokenBalance() {
+  const { data } = useBalances();
+  return data?.token;
+}
+
+export function useFiatBalance() {
+  const { data } = useBalances();
+  return data?.fiat;
+}
+```
+
+### 5. **Middleware for Route Protection**
+```typescript
+// middleware.ts
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+const publicRoutes = ['/login', '/register', '/verify-email'];
+const authRoutes = ['/login', '/register'];
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const isPublicRoute = publicRoutes.includes(pathname);
+  const isAuthRoute = authRoutes.includes(pathname);
+  const hasSession = request.cookies.has('_sghs_userId');
+
+  // Redirect authenticated users away from auth pages
+  if (isAuthRoute && hasSession) {
+    return NextResponse.redirect(new URL('/overview', request.url));
+  }
+
+  // Redirect unauthenticated users to login
+  if (!isPublicRoute && !hasSession) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+};
+```
+
+## 🚀 Performance Optimizations
+
+### 1. **React Query Configuration**
+```typescript
+// app/providers.tsx
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60000, // 1 minute
+      cacheTime: 300000, // 5 minutes
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
+
+export function Providers({ children }) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+    </QueryClientProvider>
+  );
+}
+```
+
+### 2. **Server Components by Default**
+Use Server Components for:
+- Static content
+- Data fetching at build/request time
+- SEO-critical pages
+
+Use Client Components for:
+- Interactive UI
+- State management
+- Browser APIs
+
+### 3. **Streaming with Suspense**
+```typescript
+// app/(dashboard)/overview/page.tsx
+import { Suspense } from 'react';
+import { BalanceCard } from '@/components/dashboard/balance-card';
+import { TransactionList } from '@/components/transactions/transaction-list';
+import { LoadingSpinner } from '@/components/layout/loading-spinner';
+
+export default function OverviewPage() {
+  return (
+    <div className="space-y-6">
+      <Suspense fallback={<LoadingSpinner />}>
+        <BalanceCard />
+      </Suspense>
+      
+      <Suspense fallback={<LoadingSpinner />}>
+        <TransactionList />
+      </Suspense>
+    </div>
+  );
+}
+```
+
+### 4. **Optimistic Updates**
+```typescript
+// lib/hooks/use-wallet-actions.ts
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { walletsApi } from '@/lib/api/wallets';
+
+export function useSetDefaultWallet() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: walletsApi.setDefault,
+    onMutate: async (walletId) => {
+      // Cancel outgoing queries
+      await queryClient.cancelQueries({ queryKey: ['wallets'] });
+
+      // Snapshot previous value
+      const previous = queryClient.getQueryData(['wallets']);
+
+      // Optimistically update
+      queryClient.setQueryData(['wallets'], (old: any) => {
+        return old.map((w: any) => ({
+          ...w,
+          isDefault: w.id === walletId,
+        }));
+      });
+
+      return { previous };
+    },
+    onError: (err, variables, context) => {
+      // Rollback on error
+      queryClient.setQueryData(['wallets'], context?.previous);
+    },
+    onSettled: () => {
+      // Refetch after mutation
+      queryClient.invalidateQueries({ queryKey: ['wallets'] });
+    },
+  });
+}
+```
+
+## 📦 Package Dependencies
+
+```json
+{
+  "dependencies": {
+    "next": "^14.2.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "@tanstack/react-query": "^5.0.0",
+    "@tanstack/react-query-devtools": "^5.0.0",
+    "axios": "^1.6.0",
+    "zustand": "^4.5.0",
+    "react-hook-form": "^7.50.0",
+    "@hookform/resolvers": "^3.3.0",
+    "zod": "^3.22.0",
+    "date-fns": "^3.0.0",
+    "recharts": "^2.10.0",
+    "lucide-react": "^0.344.0",
+    "class-variance-authority": "^0.7.0",
+    "clsx": "^2.1.0",
+    "tailwind-merge": "^2.2.0",
+    "tailwindcss-animate": "^1.0.7",
+    "sonner": "^1.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0",
+    "@types/node": "^20.11.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "tailwindcss": "^3.4.0",
+    "postcss": "^8.4.0",
+    "autoprefixer": "^10.4.0",
+    "eslint": "^8.56.0",
+    "eslint-config-next": "^14.2.0"
+  }
+}
+```
+
+## 🎯 Best Practices
+
+1. **Code Splitting**: Use dynamic imports for heavy components
+2. **Error Boundaries**: Wrap route segments with error boundaries
+3. **Loading States**: Provide loading.tsx for each route
+4. **Type Safety**: Define strict TypeScript types for all API responses
+5. **Caching Strategy**: Use React Query for server state, Zustand for UI state
+6. **Security**: Never store sensitive data in localStorage
+7. **Accessibility**: Use semantic HTML and ARIA labels
+8. **Testing**: Write unit tests for utilities, integration tests for flows
+
+This structure provides a solid foundation for a production-ready stablecoin platform! 🚀

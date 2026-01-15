@@ -43,7 +43,7 @@ export function KYCPageClient({ user }: KYCPageClientProps) {
   const [kycStatus, setKycStatus] = useState<
     "not_started" | "in_progress" | "under_review" | "approved" | "rejected"
   >("not_started");
-  const [submittedData, setSubmittedData] = useState<KYCFormData | null>(null);
+  const [, setSubmittedData] = useState<KYCFormData | null>(null);
 
   // Update KYC status when user data is available
   useEffect(() => {

@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 
 export async function getValueFromCookie(
   key: string,
@@ -30,4 +31,16 @@ export async function getPreference<T extends string>(
   const cookie = cookieStore.get(key);
   const value = cookie ? cookie.value.trim() : undefined;
   return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
+/**
+ * Revalidate auth-related paths to clear cache after KYC submission
+ * This ensures middleware and getAuthUser() see updated KYC status
+ */
+export async function revalidateAuthPaths() {
+  // Revalidate all platform routes to ensure fresh auth data
+  revalidatePath("/platform", "layout");
+  revalidatePath("/platform/kyc", "page");
+  revalidatePath("/platform/kyc/verification", "page");
+  revalidatePath("/platform/dashboard", "page");
 }

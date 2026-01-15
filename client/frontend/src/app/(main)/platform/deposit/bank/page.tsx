@@ -56,11 +56,11 @@ export default async function Page() {
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Bank transfer deposits. You can deposit any amount starting from{" "}
-                  {formatCurrency(bankMethod.minAmount, {
-                    currency: "GHS",
-                  })}{" "}
-                  per transaction.
+                      Bank transfer deposits. You can deposit any amount starting from{" "}
+                      {formatCurrency(bankMethod.minAmount, {
+                        currency: "GHS",
+                      })}{" "}
+                      per transaction.
                 </p>
               </div>
 

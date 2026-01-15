@@ -53,6 +53,7 @@ import { KYCFormSchema, type KYCFormData } from "./schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/axios";
 import { UsersResponseDto } from "@/types/users";
+import { revalidateAuthPaths } from "@/server/server-actions";
 
 interface CleanKYCProps {
   user: UsersResponseDto | undefined;
@@ -262,19 +263,7 @@ export function MultistepKYCForm({
         formData.append("proofOfAddress", uploadedFiles.proofOfAddress);
         formData.append("certificateOfIncorporation", uploadedFiles.certificateOfIncorporation);
       }
-
-      // Log the complete payload being sent
-      console.log("===========================================");
-      console.log("KYC SUBMISSION PAYLOAD");
-      console.log("===========================================");
-      console.log("Account Type:", data.userType);
-      console.log("Form Data (Raw):", JSON.stringify(data, null, 2));
-      console.log("Uploaded Files:", Object.keys(uploadedFiles));
-      console.log("FormData entries:", Array.from(formData.entries()).map(([key, value]) => 
-        [key, value instanceof File ? `${value.name} (${value.size} bytes)` : value]
-      ));
-      console.log("===========================================");
-
+      
       // Send FormData with all files and form data to backend
       return api.post("/kyc/submit", formData, {
         headers: {
@@ -288,7 +277,19 @@ export function MultistepKYCForm({
       queryClient.invalidateQueries({ queryKey: ["currentUser"] });
       // Call parent onSubmit callback
       onSubmit(form.getValues());
-      // Redirect to verification page
+      
+      // Revalidate auth paths to clear server-side cache
+      // This ensures middleware and getAuthUser() see the updated KYC status
+      await revalidateAuthPaths();
+      
+      // Force Next.js to revalidate server components
+      router.refresh();
+      
+      // Small delay to ensure backend has processed the KYC submission
+      // Then redirect using router.push for better Next.js integration
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Use router.push instead of window.location.href for better cache handling
       router.push("/platform/kyc/verification");
     },
     onError: (error: any) => {

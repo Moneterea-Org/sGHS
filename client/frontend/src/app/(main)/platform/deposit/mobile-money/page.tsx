@@ -36,38 +36,38 @@ export default async function Page() {
     // Fetch platform payment accounts (static data - 5 minute cache)
     const paymentData = await serverFetch<PaymentAccount[]>("/payment-accounts", {
       next: { revalidate: 300 }, // Cache for 5 minutes
-    });
+      });
 
     console.log("Payment accounts API response:", paymentData);
     paymentAccounts = paymentData || [];
-    apiFetchSuccess = true;
+      apiFetchSuccess = true;
 
-    console.log("Fetched payment accounts:", paymentAccounts);
+      console.log("Fetched payment accounts:", paymentAccounts);
 
-    // Find the first mobile money account and map it to MobileMoneyPlatformAccount format
-    const mobileMoneyAccount = paymentAccounts.find(
-      (account) => account.type === "MOBILE_MONEY"
-    );
+      // Find the first mobile money account and map it to MobileMoneyPlatformAccount format
+      const mobileMoneyAccount = paymentAccounts.find(
+        (account) => account.type === "MOBILE_MONEY"
+      );
 
-    if (mobileMoneyAccount) {
-      defaultMobileMoneyAccount = {
-        providerName: mobileMoneyAccount.provider,
-        providerCode: mobileMoneyAccount.provider, // Use provider as providerCode
-        accountName: mobileMoneyAccount.accountName,
-        phoneNumber: mobileMoneyAccount.accountNumber, // Account number is phone number for mobile money
-        // isActive: mobileMoneyAccount.isActive,
-      };
-      console.log("Default mobile money account set:", defaultMobileMoneyAccount);
-    }
+      if (mobileMoneyAccount) {
+        defaultMobileMoneyAccount = {
+          providerName: mobileMoneyAccount.provider,
+          providerCode: mobileMoneyAccount.provider, // Use provider as providerCode
+          accountName: mobileMoneyAccount.accountName,
+          phoneNumber: mobileMoneyAccount.accountNumber, // Account number is phone number for mobile money
+          // isActive: mobileMoneyAccount.isActive,
+        };
+        console.log("Default mobile money account set:", defaultMobileMoneyAccount);
+      }
 
     // Fetch user's fiat accounts (static data - 5 minute cache)
     const fiatData = await serverFetch<FiatAccount[]>("/fiat-accounts", {
       next: { revalidate: 300 }, // Cache for 5 minutes
-    });
+      });
 
     console.log("Fiat accounts API response:", fiatData);
     fiatAccounts = fiatData || [];
-    console.log("Fetched fiat accounts:", fiatAccounts);
+      console.log("Fetched fiat accounts:", fiatAccounts);
   } catch (error) {
     console.error("Failed to fetch accounts:", error);
     apiFetchSuccess = false;

@@ -134,44 +134,44 @@ export async function getAuthUser() {
     // Cache for 30 seconds - user data rarely changes, and client-side will handle updates
     const user = await serverFetch<any>("/auth/me", {
       next: { revalidate: 30 }, // Cache for 30 seconds
-    });
+      });
 
     return user;
-  } catch (error: any) {
+    } catch (error: any) {
     // Handle different error types
     const status = error.status;
-    
-    if (status === 401) {
-      // Unauthorized - session is invalid or expired
-      console.warn(
-        "[getAuthUser] Session invalid (401). User will need to re-authenticate."
-      );
-      return null;
-    } else if (status === 500) {
+        
+        if (status === 401) {
+          // Unauthorized - session is invalid or expired
+          console.warn(
+            "[getAuthUser] Session invalid (401). User will need to re-authenticate."
+          );
+          return null;
+        } else if (status === 500) {
       // Server error - let client-side handle retry (no server-side retry)
-      console.warn(
+            console.warn(
         "[getAuthUser] Backend error (500). Client-side will handle retry.",
-        {
+              {
           message: error.data?.message || error.message,
-        }
-      );
-      return null;
+              }
+            );
+            return null;
     } else if (status) {
-      // Other errors (403, 404, etc.) - don't retry
-      console.error(
+          // Other errors (403, 404, etc.) - don't retry
+          console.error(
         "[getAuthUser] Error fetching user:",
-        {
-          status,
+            {
+              status,
           message: error.data?.message || error.message,
+            }
+          );
+          return null;
         }
-      );
-      return null;
-    }
 
     // Other network errors
     console.error("[getAuthUser] Network error:", error.message);
-    return null;
-  }
+        return null;
+      }
 }
 
 /**

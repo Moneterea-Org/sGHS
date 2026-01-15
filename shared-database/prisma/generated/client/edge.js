@@ -1476,7 +1476,7 @@ const config = {
       "value": "prisma-client-js"
     },
     "output": {
-      "value": "/home/dv/Github/sGHS/shared-database/prisma/generated/client",
+      "value": "/Users/sahatech/Documents/sGHS/shared-database/prisma/generated/client",
       "fromEnvVar": null
     },
     "config": {
@@ -1485,12 +1485,12 @@ const config = {
     "binaryTargets": [
       {
         "fromEnvVar": null,
-        "value": "debian-openssl-3.0.x",
+        "value": "darwin-arm64",
         "native": true
       }
     ],
     "previewFeatures": [],
-    "sourceFilePath": "/home/dv/Github/sGHS/shared-database/prisma/schema.prisma",
+    "sourceFilePath": "/Users/sahatech/Documents/sGHS/shared-database/prisma/schema.prisma",
     "isCustomOutput": true
   },
   "relativeEnvPaths": {

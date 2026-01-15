@@ -7,17 +7,17 @@ import * as dotenv from "dotenv";
 dotenv.config();
 
 const ALCHEMY_API_KEY = process.env.ALCHEMY_API_KEY;
-const DEPLOYER_PRIVATE_KEY_ONE = process.env.DEPLOYER_PRIVATE_KEY_ONE;
-const DEPLOYER_PRIVATE_KEY_TWO = process.env.DEPLOYER_PRIVATE_KEY_TWO;
+const DEPLOYER_PRIVATE_KEY = process.env.DEPLOYER_PRIVATE_KEY;
+const MASTER_MINTER_PRIVATE_KEY = process.env.MASTER_MINTER_PRIVATE_KEY;
 
-if (!DEPLOYER_PRIVATE_KEY_ONE) {
-  throw new Error("DEPLOYER_PRIVATE_KEY_ONE not set in .env");
+if (!DEPLOYER_PRIVATE_KEY) {
+  throw new Error("DEPLOYER_PRIVATE_KEY not set in .env");
 }
 
-if (!DEPLOYER_PRIVATE_KEY_TWO) {
-  throw new Error("DEPLOYER_PRIVATE_KEY_TWO not set in .env");
+if (!MASTER_MINTER_PRIVATE_KEY) {
+  throw new Error("MASTER_MINTER_PRIVATE_KEY not set in .env");
 }
-  
+
 const config: HardhatUserConfig = {
   solidity: {
     version: "0.6.12",
@@ -32,7 +32,7 @@ const config: HardhatUserConfig = {
     hardhat: {
       chainId: 1337,
     },
-    
+
     // ==========================================
     // ARBITRUM (L2)
     // ==========================================
@@ -40,82 +40,61 @@ const config: HardhatUserConfig = {
       url: ALCHEMY_API_KEY
         ? `https://arb-sepolia.g.alchemy.com/v2/${ALCHEMY_API_KEY}`
         : "https://sepolia-rollup.arbitrum.io/rpc",
-      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
+      accounts: [DEPLOYER_PRIVATE_KEY, MASTER_MINTER_PRIVATE_KEY],
       chainId: 421614,
       gasPrice: 100000000, // 0.1 gwei
     },
-    
+
     arbitrum: {
       url: ALCHEMY_API_KEY
         ? `https://arb-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`
         : "https://arb1.arbitrum.io/rpc",
-      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
+      accounts: [DEPLOYER_PRIVATE_KEY, MASTER_MINTER_PRIVATE_KEY],
       chainId: 42161,
     },
-    
+
     // ==========================================
     // BASE (L2)
     // ==========================================
     "base-sepolia": {
       url: ALCHEMY_API_KEY
         ? `https://base-sepolia.g.alchemy.com/v2/${ALCHEMY_API_KEY}`
-        : "https://sepolia.base.org", 
-      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
+        : "https://sepolia.base.org",
+      accounts: [DEPLOYER_PRIVATE_KEY, MASTER_MINTER_PRIVATE_KEY],
       chainId: 84532,
-      gasPrice: 1000000000, // 1 gwei
+      gas: "auto",
+      gasPrice: "auto",
     },
-    
+
     base: {
       url: ALCHEMY_API_KEY
         ? `https://base-mainnet.g.alchemy.com/v2/${ALCHEMY_API_KEY}`
         : "https://mainnet.base.org",
-      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
+      accounts: [DEPLOYER_PRIVATE_KEY, MASTER_MINTER_PRIVATE_KEY],
       chainId: 8453,
     },
-    
+
     // ==========================================
     // BSC (Binance Smart Chain)
     // Note: Alchemy doesn't support BSC, using public RPC
     // ==========================================
     "bsc-testnet": {
       url: "https://data-seed-prebsc-1-s1.binance.org:8545",
-      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
+      accounts: [DEPLOYER_PRIVATE_KEY, MASTER_MINTER_PRIVATE_KEY],
       chainId: 97,
     },
-    
+
     bsc: {
       url: "https://bsc-dataseed1.binance.org",
-      accounts: [DEPLOYER_PRIVATE_KEY_ONE, DEPLOYER_PRIVATE_KEY_TWO],
+      accounts: [DEPLOYER_PRIVATE_KEY, MASTER_MINTER_PRIVATE_KEY],
       chainId: 56,
     },
   },
-  
+
   etherscan: {
-    apiKey: {
-      // Arbitrum
-      arbitrumOne: process.env.ARBISCAN_API_KEY || "",
-      arbitrumSepolia: process.env.ARBISCAN_API_KEY || "",
-      
-      // Base
-      base: process.env.BASESCAN_API_KEY || "",
-      baseSepolia: process.env.BASESCAN_API_KEY || "",
-      
-      // BSC
-      bsc: process.env.BSCSCAN_API_KEY || "",
-      bscTestnet: process.env.BSCSCAN_API_KEY || "",
-    },
-    customChains: [
-      {
-        network: "base-sepolia",
-        chainId: 84532,
-        urls: {
-          apiURL: "https://api-sepolia.basescan.org/api",
-          browserURL: "https://sepolia.basescan.org",
-        },
-      },
-    ],
+    apiKey: process.env.BSCSCAN_API_KEY || "",
   },
-  
+
   paths: {
     sources: "./contracts",
     tests: "./test",

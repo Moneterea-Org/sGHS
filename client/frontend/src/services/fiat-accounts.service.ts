@@ -32,5 +32,11 @@ export const fiatAccountsService = {
     const accounts = await fiatAccountsService.getFiatAccounts();
     return accounts.find((acc) => acc.isDefault && acc.isActive) || accounts[0] || null;
   },
+
+  // Resend verification code
+  resendVerificationCode: async (accountId: string): Promise<{ message: string }> => {
+    const { data } = await api.post(`/fiat-accounts/${accountId}/resend-verification`);
+    return data;
+  },
 };
 

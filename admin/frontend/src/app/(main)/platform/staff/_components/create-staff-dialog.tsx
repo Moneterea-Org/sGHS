@@ -60,8 +60,8 @@ function InitiateStaffDialog({
   } = useAllRoles();
   const initiateStaffMutation = useInitiateStaff();
 
-  const customRoles = useMemo(() => {
-    return allRoles?.filter((role) => role.type === "Custom") ?? [];
+  const existingRoles = useMemo(() => {
+    return allRoles ?? [];
   }, [allRoles]);
 
   const resetState = useCallback(() => {
@@ -177,7 +177,7 @@ function InitiateStaffDialog({
                   if (errors.role)
                     setErrors((prev) => ({ ...prev, role: undefined }));
                 }}
-                disabled={isLoadingRoles || customRoles.length === 0}
+                disabled={isLoadingRoles || existingRoles.length === 0}
               >
                 <SelectTrigger id="role" className="w-full">
                   <SelectValue placeholder="Select role" />
@@ -191,8 +191,8 @@ function InitiateStaffDialog({
                     <SelectItem disabled value="error">
                       Error loading roles
                     </SelectItem>
-                  ) : customRoles.length > 0 ? (
-                    customRoles.map((role) => (
+                  ) : existingRoles.length > 0 ? (
+                    existingRoles.map((role) => (
                       <SelectItem key={role.id} value={role.id}>
                         {role.name}
                       </SelectItem>

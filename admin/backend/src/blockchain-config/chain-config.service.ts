@@ -82,6 +82,19 @@ export class ChainConfigService implements OnModuleInit {
         return;
       }
     } catch (error: unknown) {
+      // Handle database connection errors gracefully
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === 'P1001'
+      ) {
+        this.logger.warn(
+          'Cannot connect to database to load chain configurations. Service will start with empty chain data.',
+        );
+        return;
+      }
+
       // Handle case where table doesn't exist yet (migrations not run)
       if (
         error &&

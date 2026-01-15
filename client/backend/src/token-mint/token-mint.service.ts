@@ -92,12 +92,12 @@ export class tokenMintService implements OnModuleInit {
   private initializeBlockchainConnections(): void {
     try {
       const privateKey = this.configService.get<string>(
-        'PLATFORM_WALLET_PRIVATE_KEY',
+        'MASTER_MINTER_PRIVATE_KEY',
       );
 
       if (!privateKey) {
         this.logger.warn(
-          'PLATFORM_WALLET_PRIVATE_KEY not configured. Token minting functionality will be disabled.',
+          'MASTER_MINTER_PRIVATE_KEY not configured. Token minting functionality will be disabled.',
         );
         return;
       }
@@ -182,7 +182,7 @@ export class tokenMintService implements OnModuleInit {
   private ensureInitialized(): void {
     if (!this.isInitialized || !this.platformWallet) {
       throw new BadRequestException(
-        'Token minting service is not initialized. Please configure PLATFORM_WALLET_PRIVATE_KEY.',
+        'Token minting service is not initialized. Please configure MASTER_MINTER_PRIVATE_KEY.',
       );
     }
   }

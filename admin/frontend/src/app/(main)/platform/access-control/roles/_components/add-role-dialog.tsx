@@ -39,7 +39,7 @@ export function AddRoleDialog({ onRoleAdded }: AddRoleDialogProps) {
   const [formData, setFormData] = useState<AddRoleFormData>({
     name: "",
     description: "",
-    status: "pending",
+    status: "Pending",
     type: "Custom",
     permissions: [] as string[],
   });
@@ -83,7 +83,7 @@ export function AddRoleDialog({ onRoleAdded }: AddRoleDialogProps) {
       setFormData({
         name: "",
         description: "",
-        status: "pending",
+        status: "Pending",
         type: "Custom",
         permissions: [],
       });

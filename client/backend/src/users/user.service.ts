@@ -22,7 +22,7 @@ import { usersListItemDto, UsersResponseDto } from './dto/users.dto';
 import { UploadApiResponse } from 'cloudinary';
 import { UsersMapper } from './user.mapper';
 import { DocumentsService } from 'src/documents/documents.service';
-import { User } from '@prisma/client';
+import { User, TokenBalancePerChain } from '@prisma/client';
 import { LimitsService } from 'src/limits/limits.service';
 
 @Injectable()
@@ -826,17 +826,19 @@ export class UsersService {
     ]);
 
     // Try to fetch per-chain balances (gracefully handle if table doesn't exist yet)
-    let perChainBalances: any[] = [];
+    let perChainBalances: TokenBalancePerChain[] = [];
     try {
       perChainBalances = await this.prisma.tokenBalancePerChain.findMany({
         where: { userId },
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Table might not exist if migration hasn't been run
       // Log error but don't fail the entire request
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       console.warn(
         'Could not fetch per-chain balances (table may not exist):',
-        error?.message,
+        errorMessage,
       );
       perChainBalances = [];
     }

@@ -32,16 +32,14 @@ interface SettingsCard {
 const settingsCards: SettingsCard[] = [
   {
     id: "profile",
-    title: "Profile",
+    title: "Account Info",
     description:
-      "Manage your profile information and preferences.",
+      "View your account information and verification status.",
     icon: User,
     href: "/platform/account/profile",
-    badge: "Coming Soon",
-    badgeVariant: "default",
     count: 1,
     isComingSoon: false,
-    isDisabled: true,
+    isDisabled: false,
   },
   {
     id: "wallets",

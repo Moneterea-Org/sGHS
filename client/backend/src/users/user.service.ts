@@ -828,26 +828,32 @@ export class UsersService {
     // Try to fetch per-chain balances (gracefully handle if table doesn't exist yet)
     let perChainBalances: any[] = [];
     try {
-      perChainBalances = await this.prisma.tokenBalancePerChain.findMany({ 
-        where: { userId } 
+      perChainBalances = await this.prisma.tokenBalancePerChain.findMany({
+        where: { userId },
       });
     } catch (error: any) {
       // Table might not exist if migration hasn't been run
       // Log error but don't fail the entire request
-      console.warn('Could not fetch per-chain balances (table may not exist):', error?.message);
+      console.warn(
+        'Could not fetch per-chain balances (table may not exist):',
+        error?.message,
+      );
       perChainBalances = [];
     }
 
     // Create a map of chainId to chain name for quick lookup
     const chainMap = new Map(
-      chainConfigs.map((chain) => [chain.chainId, chain.name])
+      chainConfigs.map((chain) => [chain.chainId, chain.name]),
     );
 
     // Build per-chain balance array
     const perChain = perChainBalances.map((chainBalance) => ({
       chainId: chainBalance.chainId,
       chainName: chainMap.get(chainBalance.chainId) || chainBalance.chainId,
-      balance: chainBalance.actualBalance?.toNumber() || chainBalance.netPlatformBalance?.toNumber() || 0,
+      balance:
+        chainBalance.actualBalance?.toNumber() ||
+        chainBalance.netPlatformBalance?.toNumber() ||
+        0,
       platformTracked: {
         minted: chainBalance.platformMinted?.toNumber() || 0,
         burned: chainBalance.platformBurned?.toNumber() || 0,
@@ -903,5 +909,36 @@ export class UsersService {
     if (discrepancy > 0)
       return `Received ${discrepancy} sGHS from external source`;
     return `Sent ${Math.abs(discrepancy)} sGHS externally`;
+  }
+
+  /**
+   * Get the authenticated user's complete account data
+   * @param userId The ID of the user
+   * @returns The user account data as UsersResponseDto
+   */
+  async getUserAccount(userId: string): Promise<UsersResponseDto> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        fiatAccounts: {
+          where: { isActive: true },
+          select: {
+            id: true,
+            accountNumber: true,
+            accountName: true,
+            provider: true,
+            type: true,
+            currency: true,
+            isActive: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException(`User with id ${userId} not found`);
+    }
+
+    return UsersMapper.toResponseDto(user);
   }
 }

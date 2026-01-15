@@ -170,7 +170,9 @@ export class AuthController {
   @Get('validate')
   @UseGuards(SessionAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Validate session and get minimal user data for middleware' })
+  @ApiOperation({
+    summary: 'Validate session and get minimal user data for middleware',
+  })
   @ApiResponse({
     status: 200,
     description: 'Session validated, returns minimal user data',

@@ -255,6 +255,113 @@ export class FiatAccountService {
   }
 
   /**
+   * Resend verification code for unverified fiat account
+   */
+  async resendVerificationCode(
+    userId: string,
+    fiatAccountId: string,
+    request: Request,
+  ): Promise<{ message: string }> {
+    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
+
+    try {
+      // 1. Find account and validate ownership
+      const fiatAccount = await this.prisma.fiatAccount.findFirst({
+        where: { id: fiatAccountId, userId, isActive: true },
+      });
+
+      if (!fiatAccount) {
+        throw new NotFoundException('Fiat account not found');
+      }
+
+      if (fiatAccount.isVerified) {
+        throw new BadRequestException('Account is already verified');
+      }
+
+      // 2. Rate limiting check using verificationTokenExpiry (prevent spam)
+      if (fiatAccount.verificationTokenExpiry) {
+        const timeSinceLastToken =
+          Date.now() - fiatAccount.verificationTokenExpiry.getTime();
+        const ONE_MINUTE = 60 * 1000;
+        // If token was generated less than 1 minute ago and hasn't expired yet
+        if (
+          timeSinceLastToken < ONE_MINUTE &&
+          fiatAccount.verificationTokenExpiry > new Date()
+        ) {
+          const secondsRemaining = Math.ceil(
+            (ONE_MINUTE - timeSinceLastToken) / 1000,
+          );
+          throw new BadRequestException(
+            `Please wait ${secondsRemaining} seconds before requesting another code`,
+          );
+        }
+      }
+
+      // 3. Check verification attempts limit
+      if (fiatAccount.verificationAttempts >= 3) {
+        throw new BadRequestException(
+          'Maximum verification attempts reached. Please contact support or add a new account.',
+        );
+      }
+
+      // 4. Generate new verification token
+      const verificationToken = crypto.randomBytes(4).toString('hex');
+      const verificationTokenExpiry = new Date(Date.now() + 15 * 60 * 1000);
+
+      // 5. Update account
+      await this.prisma.fiatAccount.update({
+        where: { id: fiatAccountId },
+        data: {
+          verificationToken,
+          verificationTokenExpiry,
+        },
+      });
+
+      // 6. Send email
+      await this.mailService.sendFiatAccountLinkedEmail(
+        userId,
+        fiatAccount,
+        verificationToken,
+      );
+
+      // 7. Audit log
+      await this.auditLogsService.createAuditLog({
+        userId,
+        action: AuditAction.FIAT_ACCOUNT_UPDATED,
+        description: `Verification code resent for ${fiatAccount.type} account: ${fiatAccount.accountNumber}`,
+        resource: AuditResource.FIAT_ACCOUNT,
+        resourceId: fiatAccountId,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.SUCCESS,
+      });
+
+      this.logger.log(
+        `Verification code resent for fiat account ${fiatAccountId}`,
+      );
+
+      return { message: 'Verification code resent successfully' };
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+
+      await this.auditLogsService.createAuditLog({
+        userId,
+        action: AuditAction.FIAT_ACCOUNT_UPDATED,
+        description: `Failed to resend verification code: ${errorMessage}`,
+        resource: AuditResource.FIAT_ACCOUNT,
+        resourceId: fiatAccountId,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.FAILED,
+      });
+
+      this.logger.error('Failed to resend verification code:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Get all fiat accounts for a user
    */
   async getUserAccounts(userId: string, type?: FiatAccountType) {

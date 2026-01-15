@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Loader2, Mail, CheckCircle } from "lucide-react";
+import { Loader2, Mail, CheckCircle, RefreshCw } from "lucide-react";
 
 import {
   Dialog,
@@ -43,6 +43,7 @@ interface VerifyFiatAccountDialogProps {
   accountType: "BANK" | "MOMO";
   onVerify: (accountId: string, code: string) => Promise<void>;
   isVerifying: boolean;
+  onResend?: (accountId: string) => Promise<void>;
 }
 
 export function VerifyFiatAccountDialog({
@@ -52,8 +53,12 @@ export function VerifyFiatAccountDialog({
   accountType,
   onVerify,
   isVerifying,
+  onResend,
 }: VerifyFiatAccountDialogProps) {
   const [error, setError] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
+  const [resendCountdown, setResendCountdown] = useState(0);
+  const [resendSuccess, setResendSuccess] = useState(false);
 
   const form = useForm<VerifyFormData>({
     resolver: zodResolver(verifySchema),
@@ -80,9 +85,41 @@ export function VerifyFiatAccountDialog({
     if (!isVerifying) {
       form.reset();
       setError(null);
+      setResendSuccess(false);
       onOpenChange(false);
     }
   };
+
+  const handleResend = async () => {
+    if (!accountId || !onResend || resendCountdown > 0) return;
+
+    setIsResending(true);
+    setError(null);
+    setResendSuccess(false);
+
+    try {
+      await onResend(accountId);
+      setResendSuccess(true);
+      setResendCountdown(60); // 60 second countdown
+      setTimeout(() => setResendSuccess(false), 3000); // Clear success message after 3 seconds
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message || "Failed to resend code. Please try again."
+      );
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  // Countdown timer effect
+  useEffect(() => {
+    if (resendCountdown > 0) {
+      const timer = setTimeout(() => {
+        setResendCountdown(resendCountdown - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [resendCountdown]);
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -162,9 +199,43 @@ export function VerifyFiatAccountDialog({
               </Button>
             </div>
 
-            <div className="text-xs text-muted-foreground text-center pt-2">
-              Didn't receive the code? Check your spam folder or try adding the
-              account again.
+            {resendSuccess && (
+              <Alert className="bg-green-50 border-green-200">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <AlertDescription className="text-green-800">
+                  Verification code resent successfully! Check your email.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            <div className="text-center pt-2">
+              <div className="text-xs text-muted-foreground mb-2">
+                Didn't receive the code? Check your spam folder.
+              </div>
+              {onResend && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  onClick={handleResend}
+                  disabled={isResending || resendCountdown > 0 || isVerifying}
+                  className="text-xs"
+                >
+                  {isResending ? (
+                    <>
+                      <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                      Resending...
+                    </>
+                  ) : resendCountdown > 0 ? (
+                    `Resend code in ${resendCountdown}s`
+                  ) : (
+                    <>
+                      <RefreshCw className="mr-1 h-3 w-3" />
+                      Resend verification code
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
           </form>
         </Form>

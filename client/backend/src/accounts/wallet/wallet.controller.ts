@@ -87,6 +87,37 @@ export class WalletController {
     );
   }
 
+  @Post(':walletId/resend-verification')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Resend verification code',
+    description: 'Resend verification code to email for unverified wallet',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Verification code resent successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Wallet already verified or not found',
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Too many requests - please wait before requesting again',
+  })
+  @ApiParam({ name: 'walletId', description: 'Wallet ID' })
+  async resendVerificationCode(
+    @CurrentUserId() userId: string,
+    @Param('walletId') walletId: string,
+    @Req() request: express.Request,
+  ) {
+    return this.walletService.resendVerificationCode(
+      userId,
+      walletId,
+      request,
+    );
+  }
+
   // ==========================================
   // WALLET MANAGEMENT
   // ==========================================

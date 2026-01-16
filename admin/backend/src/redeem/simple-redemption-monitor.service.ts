@@ -37,7 +37,7 @@ export class SimpleRedemptionMonitorService {
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
     private readonly tokenBurnService: TokenBurnService,
-  ) {}
+  ) { }
 
   /**
    * Check recent redemptions (0-30 minutes old) - most likely to have transactions
@@ -186,7 +186,7 @@ export class SimpleRedemptionMonitorService {
       }
 
       // Get chain config
-      const chain = this.chainConfigService.getChain(chainId);
+      const chain = await this.chainConfigService.getChain(chainId);
       if (!chain) {
         this.logger.warn(`Chain ${chainId} not found`);
         this.PROCESSING.delete(redemptionId);
@@ -245,7 +245,7 @@ export class SimpleRedemptionMonitorService {
           `Failed to get current block number for chain ${chainId} using RPC ${rpcUrl}:`,
           error?.message || error,
         );
-        
+
         // For BSC testnet, try alternative RPC if available
         if (chainId === '97' && chain.rpcUrls && chain.rpcUrls.length > 1) {
           const alternativeRpc = chain.rpcUrls.find(url => url !== rpcUrl);
@@ -446,7 +446,7 @@ export class SimpleRedemptionMonitorService {
             `Error querying chunk ${chunksQueried} for redemption ${redemptionId} on chain ${chainId}:`,
             error,
           );
-          
+
           // For BSC, some errors might be recoverable (network issues, etc.)
           if (chainId === '97' && error?.code === 'NETWORK_ERROR') {
             this.logger.warn(
@@ -455,7 +455,7 @@ export class SimpleRedemptionMonitorService {
             this.PROCESSING.delete(redemptionId);
             return;
           }
-          
+
           throw error;
         }
       }

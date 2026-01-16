@@ -137,12 +137,28 @@ export function FiatAccountsPageClient({
     },
   });
 
+  // Resend verification code mutation
+  const resendVerificationMutation = useMutation({
+    mutationFn: async (accountId: string) => {
+      const response = await api.post(`/fiat-accounts/${accountId}/resend-verification`);
+      return response.data;
+    },
+    onError: (error: any) => {
+      // Error is handled in the dialog component
+      throw error;
+    },
+  });
+
   const handleAddAccount = async (data: CreateFiatAccountFormData) => {
     await createFiatAccountMutation.mutateAsync(data);
   };
 
   const handleVerifyAccount = async (accountId: string, code: string) => {
     await verifyFiatAccountMutation.mutateAsync({ accountId, code });
+  };
+
+  const handleResendVerification = async (accountId: string) => {
+    await resendVerificationMutation.mutateAsync(accountId);
   };
 
   const handleProviderChange = (provider: string, type: string) => {
@@ -291,6 +307,7 @@ export function FiatAccountsPageClient({
           accountType={pendingAccountType}
           onVerify={handleVerifyAccount}
           isVerifying={verifyFiatAccountMutation.isPending}
+          onResend={handleResendVerification}
         />
       </div>
     </div>

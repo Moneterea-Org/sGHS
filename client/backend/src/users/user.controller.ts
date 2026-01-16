@@ -42,6 +42,24 @@ export class UsersController {
     private readonly documentsService: DocumentsService,
   ) {}
 
+  // Get authenticated user's account // DEPENDS ON AUTH TOKEN
+  // GET /users/account
+  @Get('account')
+  @UseGuards(SessionAuthGuard)
+  @ApiOperation({ summary: "Get the authenticated user's account information" })
+  @ApiResponse({
+    status: 200,
+    description: 'User account retrieved successfully',
+    type: UsersResponseDto,
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async getUserAccount(
+    @CurrentUserId() userId: string,
+  ): Promise<UsersResponseDto> {
+    return await this.userService.getUserAccount(userId);
+  }
+
   // Update user profile image // DEPENDS ON AUTH TOKEN
   // PATCH /users/account-image
   @Patch('account-image')

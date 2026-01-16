@@ -48,7 +48,7 @@ export interface PermissionResponseDto {
 export interface AddRoleFormData {
   name: string;
   description: string;
-  status: "active" | "inactive" | "pending";
+  status: "Active" | "Inactive" | "Pending";
   type: "System" | "Custom";
   permissions: string[];
 }
@@ -63,7 +63,7 @@ export interface CreateRoleDto {
 export interface UpdateRoleDto {
   name?: string;
   description?: string;
-  status?: "active" | "pending" | "inactive";
+  status?: "Active" | "Pending" | "Inactive";
   updatedBy?: string; // Typically set from auth context
   updatedAt?: string; // Typically set from auth context
 }

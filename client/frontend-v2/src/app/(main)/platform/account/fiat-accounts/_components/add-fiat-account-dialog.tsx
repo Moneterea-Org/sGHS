@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -34,6 +34,7 @@ import {
 import { useCreateFiatAccount } from "@/hooks/use-create-fiat-account";
 import { useVerifyFiatAccount } from "@/hooks/use-verify-fiat-account";
 import { useSupportedBanks, useSupportedMoMoProviders } from "@/hooks/use-fiat-account-providers";
+import { useResendFiatAccountVerification } from "@/hooks/use-resend-fiat-account-verification";
 
 const createFiatAccountSchema = z.object({
   type: z.enum(["BANK", "MOMO"], {
@@ -59,12 +60,24 @@ interface AddFiatAccountDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const RESEND_COOLDOWN_SECONDS = 60;
+
 export function AddFiatAccountDialog({ open, onOpenChange }: AddFiatAccountDialogProps) {
   const [accountId, setAccountId] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const { data: banks, isLoading: banksLoading } = useSupportedBanks();
   const { data: momoProviders, isLoading: momoLoading } = useSupportedMoMoProviders();
   const createMutation = useCreateFiatAccount();
   const verifyMutation = useVerifyFiatAccount();
+  const resendMutation = useResendFiatAccountVerification();
+
+  // Countdown timer for resend cooldown
+  useEffect(() => {
+    if (resendCooldown > 0) {
+      const timer = setTimeout(() => setResendCooldown(resendCooldown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [resendCooldown]);
 
   const form = useForm<CreateFiatAccountFormData>({
     resolver: zodResolver(createFiatAccountSchema),
@@ -98,8 +111,20 @@ export function AddFiatAccountDialog({ open, onOpenChange }: AddFiatAccountDialo
     verifyForm.reset();
     createMutation.reset();
     verifyMutation.reset();
+    resendMutation.reset();
     setAccountId(null);
+    setResendCooldown(0);
     onOpenChange(false);
+  };
+
+  const handleResendCode = async () => {
+    if (!accountId || resendCooldown > 0) return;
+    try {
+      await resendMutation.mutateAsync(accountId);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    } catch {
+      // Error handled by mutation
+    }
   };
 
   const handleVerify = async (data: VerifyFormData) => {
@@ -184,6 +209,30 @@ export function AddFiatAccountDialog({ open, onOpenChange }: AddFiatAccountDialo
                   </FormItem>
                 )}
               />
+
+              {/* Resend Code Section */}
+              <div className="flex items-center justify-center">
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  onClick={handleResendCode}
+                  disabled={resendCooldown > 0 || resendMutation.isPending}
+                  className="text-muted-foreground"
+                >
+                  {resendMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 size-3 animate-spin" />
+                      Sending...
+                    </>
+                  ) : resendCooldown > 0 ? (
+                    `Resend code in ${resendCooldown}s`
+                  ) : (
+                    "Didn't receive the code? Resend"
+                  )}
+                </Button>
+              </div>
+
               <DialogFooter>
                 <Button
                   type="button"

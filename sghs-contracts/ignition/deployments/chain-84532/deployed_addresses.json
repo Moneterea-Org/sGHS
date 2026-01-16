@@ -1,6 +1,6 @@
 {
-  "StableGhanaCedisModule#SignatureChecker": "0xb5756e2477a3720D84eF0B76540d70df81AD5d4a",
-  "StableGhanaCedisModule#StableGhanaCedis_Implementation": "0xc25Bb04B279A33CcAEeB221c9aef31Ede1f921f2",
-  "StableGhanaCedisModule#FiatTokenProxy": "0x9Fbb878A16c178FE1841AE75251627Dd6055631D",
-  "StableGhanaCedisModule#StableGhanaCedis_Proxy": "0x9Fbb878A16c178FE1841AE75251627Dd6055631D"
+  "StableGhanaCedisModule#SignatureChecker": "0x52ce1C3e0E470712F7b5F74D4fDdA587b2a03aE9",
+  "StableGhanaCedisModule#StableGhanaCedis_Implementation": "0x35042CC8696b5185244c8Fd7bE2847a393E31A3F",
+  "StableGhanaCedisModule#FiatTokenProxy": "0x82B4d91A6C0998137fcCA296e6B10763De1Bee82",
+  "StableGhanaCedisModule#StableGhanaCedis_Proxy": "0x82B4d91A6C0998137fcCA296e6B10763De1Bee82"
 }

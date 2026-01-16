@@ -36,7 +36,7 @@ export class AdminRedeemController {
     private readonly redeemService: RedeemService,
     private readonly redemptionMonitorService: RedemptionMonitorService,
     private readonly simpleRedemptionMonitorService: SimpleRedemptionMonitorService,
-  ) {}
+  ) { }
 
   @Get('pending')
   @Permissions(PERMISSIONS.READ_REDEMPTIONS)
@@ -226,11 +226,7 @@ export class AdminRedeemController {
       return this.redemptionMonitorService.checkRedemptionManually(redeemId);
     } catch (error: any) {
       // Handle rate limit errors gracefully
-      const isRateLimit =
-        error?.code === 'BAD_DATA' ||
-        error?.code === -32005 ||
-        error?.message?.includes('rate limit') ||
-        error?.value?.[0]?.error?.code === -32005;
+      const isRateLimit = error?.message === 'Rate limit exceeded';
 
       if (isRateLimit) {
         return {
@@ -276,7 +272,7 @@ export class AdminRedeemController {
         message: result.error || 'Transaction not found on-chain yet',
         error: result.error,
       };
-    } catch (error: any) {
+    } catch (error) {
       return {
         success: false,
         found: false,

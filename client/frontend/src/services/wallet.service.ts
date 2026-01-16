@@ -181,5 +181,11 @@ export const walletService = {
     const { data } = await api.delete(`/wallet/${walletId}`);
     return data;
   },
+
+  // Resend verification code
+  resendVerificationCode: async (walletId: string): Promise<{ message: string }> => {
+    const { data } = await api.post(`/wallet/${walletId}/resend-verification`);
+    return data;
+  },
 };
 

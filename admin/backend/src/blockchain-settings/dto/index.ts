@@ -16,8 +16,8 @@ export class SmartContractAddressDto {
   @Matches(/^0x[a-fA-F0-9]{40}$/, { message: 'Invalid Ethereum address format' })
   contractAddress: string;
 
-  @IsObject()
-  abi: Record<string, unknown> | unknown[];
+  @IsArray()
+  abi: unknown[];
 
   @IsBoolean()
   isTestnet: boolean;

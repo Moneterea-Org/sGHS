@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import { BadgeCheck, Bell, CreditCard, LogOut, Loader2 } from "lucide-react";
 
@@ -27,11 +28,16 @@ function AccountSwitcherContent({
     readonly role: string;
   }>;
 }) {
+  const router = useRouter();
   const [activeUser, setActiveUser] = useState(users[0]);
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
   const handleLogout = () => {
     logout();
+  };
+
+  const handleAccountClick = () => {
+    router.push("/platform/account");
   };
 
   return (
@@ -84,9 +90,9 @@ function AccountSwitcherContent({
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem>
+          <DropdownMenuItem onClick={handleAccountClick}>
             <BadgeCheck />
-            Account
+            Account Info
           </DropdownMenuItem>
           <DropdownMenuItem>
             <Bell />

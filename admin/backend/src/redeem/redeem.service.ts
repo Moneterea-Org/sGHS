@@ -7,10 +7,7 @@ import {
 import { ethers } from 'ethers';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
-import {
-  AuditSeverity,
-  AuditStatus,
-} from 'src/auditlogs/constants/audit-severity';
+import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
 import { TokenConfigService } from 'src/blockchain-config/token-config.service';
@@ -18,7 +15,6 @@ import { TokenBurnService } from 'src/blockchain-config/token-burn.service';
 import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
 import { Request } from 'express';
 import { Decimal } from '@prisma/client/runtime/library';
-import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 
 @Injectable()
 export class RedeemService {
@@ -30,7 +26,7 @@ export class RedeemService {
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
     private readonly tokenBurnService: TokenBurnService,
-  ) { }
+  ) {}
 
   /**
    * NOTE: Blockchain monitoring is now handled by RedemptionMonitorService
@@ -218,8 +214,6 @@ export class RedeemService {
           });
         }
 
-        const perChainBalanceBefore = perChainBalance.netPlatformBalance.toNumber();
-
         // Update per-chain TokenBalancePerChain
         await tx.tokenBalancePerChain.update({
           where: {
@@ -398,8 +392,6 @@ export class RedeemService {
         });
       }
 
-      const perChainBalanceBefore = perChainBalance.netPlatformBalance.toNumber();
-
       // Deduct TokenBalancePerChain (per-chain)
       await tx.tokenBalancePerChain.update({
         where: {
@@ -468,7 +460,6 @@ export class RedeemService {
       });
     });
   }
-
 
   /**
    * Create fee structure (Admin only)
@@ -578,7 +569,6 @@ export class RedeemService {
     };
   }
 
-
   /**
    * ADMIN: Get all pending redemptions (PENDING status only)
    */
@@ -634,31 +624,31 @@ export class RedeemService {
         user: {
           id:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'id' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'id' in r.user
               ? (r.user as { id: string }).id
               : 'UNKNOWN',
           email:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'email' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'email' in r.user
               ? (r.user as { email: string }).email
               : 'Unknown',
           name:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'firstName' in r.user &&
-              'lastName' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'firstName' in r.user &&
+            'lastName' in r.user
               ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
               : 'Unknown User',
           kycStatus:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'kycStatus' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'kycStatus' in r.user
               ? (r.user as { kycStatus: string }).kycStatus
               : 'UNKNOWN',
         },
@@ -671,26 +661,26 @@ export class RedeemService {
         fromWallet: {
           address:
             r.wallet &&
-              typeof r.wallet === 'object' &&
-              !(r.wallet instanceof Error) &&
-              'address' in r.wallet
+            typeof r.wallet === 'object' &&
+            !(r.wallet instanceof Error) &&
+            'address' in r.wallet
               ? (r.wallet as { address: string }).address
               : 'Unknown', // type guard to ensure wallet is loaded
         },
 
         toAccount:
           r.fiatAccount &&
-            typeof r.fiatAccount === 'object' &&
-            !(r.fiatAccount instanceof Error) &&
-            'type' in r.fiatAccount
+          typeof r.fiatAccount === 'object' &&
+          !(r.fiatAccount instanceof Error) &&
+          'type' in r.fiatAccount
             ? {
-              type: (r.fiatAccount as { type: string }).type,
-              provider: (r.fiatAccount as { provider: string }).provider,
-              accountNumber: (r.fiatAccount as { accountNumber: string })
-                .accountNumber,
-              accountName: (r.fiatAccount as { accountName: string })
-                .accountName,
-            }
+                type: (r.fiatAccount as { type: string }).type,
+                provider: (r.fiatAccount as { provider: string }).provider,
+                accountNumber: (r.fiatAccount as { accountNumber: string })
+                  .accountNumber,
+                accountName: (r.fiatAccount as { accountName: string })
+                  .accountName,
+              }
             : null,
 
         chainId: r.chainId,
@@ -770,31 +760,31 @@ export class RedeemService {
         user: {
           id:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'id' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'id' in r.user
               ? (r.user as { id: string }).id
               : 'UNKNOWN',
           email:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'email' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'email' in r.user
               ? (r.user as { email: string }).email
               : 'Unknown',
           name:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'firstName' in r.user &&
-              'lastName' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'firstName' in r.user &&
+            'lastName' in r.user
               ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
               : 'Unknown User',
           kycStatus:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'kycStatus' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'kycStatus' in r.user
               ? (r.user as { kycStatus: string }).kycStatus
               : 'UNKNOWN',
         },
@@ -805,40 +795,42 @@ export class RedeemService {
         wallet: {
           address:
             r.wallet &&
-              typeof r.wallet === 'object' &&
-              !(r.wallet instanceof Error) &&
-              'address' in r.wallet
+            typeof r.wallet === 'object' &&
+            !(r.wallet instanceof Error) &&
+            'address' in r.wallet
               ? (r.wallet as { address: string }).address
               : 'Unknown',
         },
         fromWallet: {
           address:
             r.wallet &&
-              typeof r.wallet === 'object' &&
-              !(r.wallet instanceof Error) &&
-              'address' in r.wallet
+            typeof r.wallet === 'object' &&
+            !(r.wallet instanceof Error) &&
+            'address' in r.wallet
               ? (r.wallet as { address: string }).address
               : 'Unknown',
         },
         toAccount:
           r.fiatAccount &&
-            typeof r.fiatAccount === 'object' &&
-            !(r.fiatAccount instanceof Error) &&
-            'accountNumber' in r.fiatAccount &&
-            'accountName' in r.fiatAccount &&
-            'provider' in r.fiatAccount
+          typeof r.fiatAccount === 'object' &&
+          !(r.fiatAccount instanceof Error) &&
+          'accountNumber' in r.fiatAccount &&
+          'accountName' in r.fiatAccount &&
+          'provider' in r.fiatAccount
             ? {
-              type:
-                'type' in r.fiatAccount
-                  ? (r.fiatAccount as { type: string }).type
-                  : 'BANK',
-              provider: (r.fiatAccount as { provider: string }).provider,
-              accountNumber: (r.fiatAccount as {
-                accountNumber: string;
-              }).accountNumber,
-              accountName: (r.fiatAccount as { accountName: string })
-                .accountName,
-            }
+                type:
+                  'type' in r.fiatAccount
+                    ? (r.fiatAccount as { type: string }).type
+                    : 'BANK',
+                provider: (r.fiatAccount as { provider: string }).provider,
+                accountNumber: (
+                  r.fiatAccount as {
+                    accountNumber: string;
+                  }
+                ).accountNumber,
+                accountName: (r.fiatAccount as { accountName: string })
+                  .accountName,
+              }
             : null,
         status: r.status,
         chainId: r.chainId,
@@ -918,31 +910,31 @@ export class RedeemService {
         user: {
           id:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'id' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'id' in r.user
               ? (r.user as { id: string }).id
               : 'UNKNOWN',
           email:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'email' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'email' in r.user
               ? (r.user as { email: string }).email
               : 'Unknown',
           name:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'firstName' in r.user &&
-              'lastName' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'firstName' in r.user &&
+            'lastName' in r.user
               ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
               : 'Unknown User',
           kycStatus:
             r.user &&
-              typeof r.user === 'object' &&
-              !(r.user instanceof Error) &&
-              'kycStatus' in r.user
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'kycStatus' in r.user
               ? (r.user as { kycStatus: string }).kycStatus
               : 'UNKNOWN',
         },
@@ -955,32 +947,34 @@ export class RedeemService {
         fromWallet: {
           address:
             r.wallet &&
-              typeof r.wallet === 'object' &&
-              !(r.wallet instanceof Error) &&
-              'address' in r.wallet
+            typeof r.wallet === 'object' &&
+            !(r.wallet instanceof Error) &&
+            'address' in r.wallet
               ? (r.wallet as { address: string }).address
               : 'Unknown',
         },
 
         toAccount:
           r.fiatAccount &&
-            typeof r.fiatAccount === 'object' &&
-            !(r.fiatAccount instanceof Error) &&
-            'accountNumber' in r.fiatAccount &&
-            'accountName' in r.fiatAccount &&
-            'provider' in r.fiatAccount
+          typeof r.fiatAccount === 'object' &&
+          !(r.fiatAccount instanceof Error) &&
+          'accountNumber' in r.fiatAccount &&
+          'accountName' in r.fiatAccount &&
+          'provider' in r.fiatAccount
             ? {
-              type:
-                'type' in r.fiatAccount
-                  ? (r.fiatAccount as { type: string }).type
-                  : 'BANK',
-              provider: (r.fiatAccount as { provider: string }).provider,
-              accountNumber: (r.fiatAccount as {
-                accountNumber: string;
-              }).accountNumber,
-              accountName: (r.fiatAccount as { accountName: string })
-                .accountName,
-            }
+                type:
+                  'type' in r.fiatAccount
+                    ? (r.fiatAccount as { type: string }).type
+                    : 'BANK',
+                provider: (r.fiatAccount as { provider: string }).provider,
+                accountNumber: (
+                  r.fiatAccount as {
+                    accountNumber: string;
+                  }
+                ).accountNumber,
+                accountName: (r.fiatAccount as { accountName: string })
+                  .accountName,
+              }
             : null,
 
         status: r.status,
@@ -1348,27 +1342,30 @@ export class RedeemService {
         message: 'sGHS burned successfully. Ready to send GHS to user.',
         redeemId,
         burnTxHash: burnResult.transactionHash,
-        blockExplorer: this.getExplorerUrl(burnResult.transactionHash, redeem.chainId),
+        blockExplorer: this.getExplorerUrl(
+          burnResult.transactionHash,
+          redeem.chainId,
+        ),
         nextStep: 'Send GHS to user bank account and mark as completed',
         payoutDetails: {
           amount: redeem.fiatAmount.toNumber(),
           currency: redeem.fiatCurrency,
           account:
             redeem.fiatAccount &&
-              typeof redeem.fiatAccount === 'object' &&
-              !(redeem.fiatAccount instanceof Error) &&
-              'provider' in redeem.fiatAccount &&
-              'accountNumber' in redeem.fiatAccount &&
-              'accountName' in redeem.fiatAccount
+            typeof redeem.fiatAccount === 'object' &&
+            !(redeem.fiatAccount instanceof Error) &&
+            'provider' in redeem.fiatAccount &&
+            'accountNumber' in redeem.fiatAccount &&
+            'accountName' in redeem.fiatAccount
               ? {
-                provider: (redeem.fiatAccount as { provider: string })
-                  .provider,
-                accountNumber: (
-                  redeem.fiatAccount as { accountNumber: string }
-                ).accountNumber,
-                accountName: (redeem.fiatAccount as { accountName: string })
-                  .accountName,
-              }
+                  provider: (redeem.fiatAccount as { provider: string })
+                    .provider,
+                  accountNumber: (
+                    redeem.fiatAccount as { accountNumber: string }
+                  ).accountNumber,
+                  accountName: (redeem.fiatAccount as { accountName: string })
+                    .accountName,
+                }
               : null,
         },
       };
@@ -1477,8 +1474,7 @@ export class RedeemService {
             throw new NotFoundException('Token balance not found for user');
           }
 
-          const tokenBalanceBefore =
-            tokenBalance.netPlatformBalance.toNumber();
+          const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
 
           // Reverse aggregate TokenBalance
           await tx.tokenBalance.update({
@@ -1781,7 +1777,7 @@ export class RedeemService {
     }
 
     // Get chain info
-    const chain = this.chainConfigService.getChain(redemption.chainId);
+    const chain = await this.chainConfigService.getChain(redemption.chainId);
 
     // Get approval/rejection staff details if applicable
     let approver: {
@@ -1824,9 +1820,9 @@ export class RedeemService {
     // Calculate processing time
     const processingTime = redemption.completedAt
       ? this.calculateProcessingTime(
-        redemption.receivedAt,
-        redemption.completedAt,
-      )
+          redemption.receivedAt,
+          redemption.completedAt,
+        )
       : null;
 
     // Build response
@@ -1837,40 +1833,40 @@ export class RedeemService {
       // User information
       user: redemption.user
         ? {
-          id: redemption.user.id,
-          email: redemption.user.email,
-          name: `${redemption.user.firstName || ''} ${redemption.user.lastName || ''}`.trim(),
-          phone: redemption.user.phone,
-          kycStatus: redemption.user.kycStatus,
-          kycTier: redemption.user.kycTier,
-          accountStatus: redemption.user.status,
-          blacklisted: redemption.user.blacklisted,
-          memberSince: redemption.user.createdAt,
-        }
+            id: redemption.user.id,
+            email: redemption.user.email,
+            name: `${redemption.user.firstName || ''} ${redemption.user.lastName || ''}`.trim(),
+            phone: redemption.user.phone,
+            kycStatus: redemption.user.kycStatus,
+            kycTier: redemption.user.kycTier,
+            accountStatus: redemption.user.status,
+            blacklisted: redemption.user.blacklisted,
+            memberSince: redemption.user.createdAt,
+          }
         : null,
 
       // Wallet information
       wallet: redemption.wallet
         ? {
-          id: redemption.wallet.id,
-          address: redemption.wallet.address,
-          blockchain: redemption.wallet.blockchain,
-          isVerified: redemption.wallet.isVerified,
-          isDefault: redemption.wallet.isDefault,
-        }
+            id: redemption.wallet.id,
+            address: redemption.wallet.address,
+            blockchain: redemption.wallet.blockchain,
+            isVerified: redemption.wallet.isVerified,
+            isDefault: redemption.wallet.isDefault,
+          }
         : null,
 
       // Fiat account information
       fiatAccount: redemption.fiatAccount
         ? {
-          id: redemption.fiatAccount.id,
-          type: redemption.fiatAccount.type,
-          provider: redemption.fiatAccount.provider,
-          accountNumber: redemption.fiatAccount.accountNumber,
-          accountName: redemption.fiatAccount.accountName,
-          isDefault: redemption.fiatAccount.isDefault,
-          isVerified: redemption.fiatAccount.isVerified,
-        }
+            id: redemption.fiatAccount.id,
+            type: redemption.fiatAccount.type,
+            provider: redemption.fiatAccount.provider,
+            accountNumber: redemption.fiatAccount.accountNumber,
+            accountName: redemption.fiatAccount.accountName,
+            isDefault: redemption.fiatAccount.isDefault,
+            isVerified: redemption.fiatAccount.isVerified,
+          }
         : null,
 
       // Amount details
@@ -1924,18 +1920,18 @@ export class RedeemService {
         requiresApproval: redemption.requiresApproval,
         approvedBy: approver
           ? {
-            id: approver.id,
-            name: `${approver.firstName || ''} ${approver.lastName || ''}`.trim(),
-            email: approver.email,
-          }
+              id: approver.id,
+              name: `${approver.firstName || ''} ${approver.lastName || ''}`.trim(),
+              email: approver.email,
+            }
           : null,
         approvedAt: redemption.approvedAt,
         rejectedBy: rejecter
           ? {
-            id: rejecter.id,
-            name: `${rejecter.firstName || ''} ${rejecter.lastName || ''}`.trim(),
-            email: rejecter.email,
-          }
+              id: rejecter.id,
+              name: `${rejecter.firstName || ''} ${rejecter.lastName || ''}`.trim(),
+              email: rejecter.email,
+            }
           : null,
         rejectedAt: redemption.rejectedAt,
       },
@@ -1990,7 +1986,6 @@ export class RedeemService {
       return `${secs}s`;
     }
   }
-
 
   private getExplorerUrl(txHash: string, chainId: string): string {
     const explorers = {

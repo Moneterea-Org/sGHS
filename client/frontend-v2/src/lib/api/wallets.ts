@@ -142,6 +142,14 @@ export const walletsApi = {
   },
 
   /**
+   * Resend verification code for wallet
+   */
+  async resendVerification(walletId: string): Promise<{ message: string }> {
+    const response = await apiClient.post(`/wallet/${walletId}/resend-verification`);
+    return response.data;
+  },
+
+  /**
    * Set wallet as default
    */
   async setDefault(id: string): Promise<SetDefaultWalletResponse> {

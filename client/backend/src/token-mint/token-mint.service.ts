@@ -220,13 +220,6 @@ export class tokenMintService implements OnModuleInit {
         throw new BadRequestException('Amount must be greater than 0');
       }
 
-      // Check User Type
-      // if (user.type === 'BUSINESS') {
-      //   throw new BadRequestException(
-      //     'BUSINESS users should use their own minter wallet. This endpoint is for regular users only.',
-      //   );
-      // }
-
       this.logger.log(`✅ User validation passed for ${user.email}`);
 
       // Get Provider & Contract
@@ -257,21 +250,27 @@ export class tokenMintService implements OnModuleInit {
       );
 
       // Get Gas Price
+
+      // Get EIP-1559 Fee Data
+
       const feeData = await provider.getFeeData();
-      const gasPrice = feeData.gasPrice;
+      this.logger.warn('Fee data:', feeData);
 
-      if (!gasPrice) {
-        throw new BadRequestException('Unable to determine gas price');
+      let tx;
+      if (feeData.maxFeePerGas && feeData.maxPriorityFeePerGas) {
+        // EIP-1559
+        tx = await contractWithSigner.mint(toAddress, amountInSmallestUnit, {
+          maxFeePerGas: feeData.maxFeePerGas,
+          maxPriorityFeePerGas: feeData.maxPriorityFeePerGas,
+        });
+      } else if (feeData.gasPrice) {
+        // Legacy
+        tx = await contractWithSigner.mint(toAddress, amountInSmallestUnit, {
+          gasPrice: feeData.gasPrice,
+        });
+      } else {
+        throw new BadRequestException('Unable to determine gas fees');
       }
-
-      // Execute Mint
-      const tx = await contractWithSigner.mint(
-        toAddress,
-        amountInSmallestUnit,
-        {
-          gasPrice,
-        },
-      );
 
       this.logger.log(`📤 Mint transaction sent: ${tx.hash}`);
 

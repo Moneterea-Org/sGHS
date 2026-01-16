@@ -33,6 +33,8 @@ import {
 import { useLinkWallet } from "@/hooks/use-link-wallet";
 import { useVerifyWallet } from "@/hooks/use-verify-wallet";
 import { useActiveChains } from "@/hooks/use-active-chains";
+import { useResendWalletVerification } from "@/hooks/use-resend-wallet-verification";
+import { useState, useEffect } from "react";
 
 const linkWalletSchema = z.object({
   address: z.string()
@@ -54,10 +56,23 @@ interface AddWalletDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const RESEND_COOLDOWN_SECONDS = 60;
+
 export function AddWalletDialog({ open, onOpenChange }: AddWalletDialogProps) {
   const { data: chains, isLoading: chainsLoading } = useActiveChains();
   const linkMutation = useLinkWallet();
   const verifyMutation = useVerifyWallet();
+  const resendMutation = useResendWalletVerification();
+
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  // Countdown timer for resend cooldown
+  useEffect(() => {
+    if (resendCooldown > 0) {
+      const timer = setTimeout(() => setResendCooldown(resendCooldown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [resendCooldown]);
 
   const linkForm = useForm<LinkWalletFormData>({
     resolver: zodResolver(linkWalletSchema),
@@ -83,7 +98,19 @@ export function AddWalletDialog({ open, onOpenChange }: AddWalletDialogProps) {
     verifyForm.reset();
     linkMutation.reset();
     verifyMutation.reset();
+    resendMutation.reset();
+    setResendCooldown(0);
     onOpenChange(false);
+  };
+
+  const handleResendCode = async () => {
+    if (!walletId || resendCooldown > 0) return;
+    try {
+      await resendMutation.mutateAsync(walletId);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    } catch {
+      // Error handled by mutation
+    }
   };
 
   const onLinkSubmit = async (data: LinkWalletFormData) => {
@@ -158,6 +185,30 @@ export function AddWalletDialog({ open, onOpenChange }: AddWalletDialogProps) {
                   </FormItem>
                 )}
               />
+
+              {/* Resend Code Section */}
+              <div className="flex items-center justify-center">
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  onClick={handleResendCode}
+                  disabled={resendCooldown > 0 || resendMutation.isPending}
+                  className="text-muted-foreground"
+                >
+                  {resendMutation.isPending ? (
+                    <>
+                      <Loader2 className="mr-2 size-3 animate-spin" />
+                      Sending...
+                    </>
+                  ) : resendCooldown > 0 ? (
+                    `Resend code in ${resendCooldown}s`
+                  ) : (
+                    "Didn't receive the code? Resend"
+                  )}
+                </Button>
+              </div>
+
               <DialogFooter>
                 <Button
                   type="button"

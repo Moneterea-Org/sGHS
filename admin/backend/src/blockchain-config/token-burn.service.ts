@@ -54,26 +54,28 @@ export class TokenBurnService implements OnModuleInit {
 
     // Retry after 5 seconds if initialization failed
     // This handles cases where ChainConfigService isn't ready yet
-    setTimeout(async () => {
-      try {
-        // Check if any wallets failed to initialize
-        const burnWallets = await this.prisma.burnWallet.findMany({
-          where: { isActive: true },
-          select: { chainId: true, chainName: true },
-        });
+    setTimeout(() => {
+      void (async () => {
+        try {
+          // Check if any wallets failed to initialize
+          const burnWallets = await this.prisma.burnWallet.findMany({
+            where: { isActive: true },
+            select: { chainId: true, chainName: true },
+          });
 
-        for (const wallet of burnWallets) {
-          // Only reinitialize if not already initialized
-          if (!this.burnWallets.has(wallet.chainId)) {
-            this.logger.log(
-              `Retrying initialization for ${wallet.chainName} (${wallet.chainId})`,
-            );
-            await this.initializeSingleBurnWallet(wallet.chainId);
+          for (const wallet of burnWallets) {
+            // Only reinitialize if not already initialized
+            if (!this.burnWallets.has(wallet.chainId)) {
+              this.logger.log(
+                `Retrying initialization for ${wallet.chainName} (${wallet.chainId})`,
+              );
+              await this.initializeSingleBurnWallet(wallet.chainId);
+            }
           }
+        } catch (error) {
+          this.logger.error('Retry initialization failed:', error);
         }
-      } catch (error) {
-        this.logger.error('Retry initialization failed:', error);
-      }
+      })();
     }, 5000);
   }
 
@@ -141,7 +143,7 @@ export class TokenBurnService implements OnModuleInit {
    */
   async initializeSingleBurnWallet(chainId: string) {
     // Declare chain outside try block so it's accessible in catch block
-    const chain = this.chainConfigService.getChain(chainId);
+    const chain = await this.chainConfigService.getChain(chainId);
 
     try {
       if (!chain) {
@@ -149,12 +151,16 @@ export class TokenBurnService implements OnModuleInit {
         return;
       }
 
-      const provider = new ethers.JsonRpcProvider(chain.rpcUrl, {
-        name: chain.name,
-        chainId: parseInt(chainId, 10),
-      }, {
-        staticNetwork: true, // Prevent automatic network detection spam
-      });
+      const provider = new ethers.JsonRpcProvider(
+        chain.rpcUrl,
+        {
+          name: chain.name,
+          chainId: parseInt(chainId, 10),
+        },
+        {
+          staticNetwork: true, // Prevent automatic network detection spam
+        },
+      );
       this.providers.set(chainId, provider);
 
       // Get platform burn wallet
@@ -201,7 +207,7 @@ export class TokenBurnService implements OnModuleInit {
           burnWalletRecord.address.toLowerCase()
         ) {
           this.logger.error(
-            `❌ Private key address mismatch for chain ${chainId}. ` +
+            `Private key address mismatch for chain ${chainId}. ` +
               `Expected: ${burnWalletRecord.address}, Got: ${wallet.address}. ` +
               `The private key in the environment variable does not match the burn wallet address in the database.`,
           );
@@ -429,7 +435,7 @@ export class TokenBurnService implements OnModuleInit {
       }
 
       // Burn wallet exists in DB but not initialized - likely missing env var
-      const chain = this.chainConfigService.getChain(chainId);
+      const chain = await this.chainConfigService.getChain(chainId);
       const privateKey = this.getPrivateKeyFromEnv(chainId, chain?.name || '');
       if (!privateKey) {
         throw new NotFoundException(
@@ -598,7 +604,7 @@ export class TokenBurnService implements OnModuleInit {
 
     try {
       // 1. Validate chain
-      const chain = this.chainConfigService.getChain(data.chainId);
+      const chain = await this.chainConfigService.getChain(data.chainId);
       if (!chain) {
         throw new BadRequestException(`Invalid chain ID: ${data.chainId}`);
       }
@@ -874,7 +880,7 @@ export class TokenBurnService implements OnModuleInit {
       }
 
       // Get chain config to determine expected env var name
-      const chain = this.chainConfigService.getChain(wallet.chainId);
+      const chain = await this.chainConfigService.getChain(wallet.chainId);
       if (!chain) {
         throw new BadRequestException(
           `Chain ${wallet.chainId} not found in configuration`,
@@ -951,7 +957,7 @@ export class TokenBurnService implements OnModuleInit {
         });
 
         if (wallet) {
-          const chain = this.chainConfigService.getChain(wallet.chainId);
+          const chain = await this.chainConfigService.getChain(wallet.chainId);
           if (chain) {
             const chainNameKey = chain.name
               .toUpperCase()

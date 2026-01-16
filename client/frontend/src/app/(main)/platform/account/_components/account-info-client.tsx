@@ -1,8 +1,20 @@
 "use client";
 
-import { User, Mail, Phone, Calendar, MapPin, Building2, Shield, CheckCircle2, XCircle } from "lucide-react";
 import { format } from "date-fns";
+import {
+  User,
+  Mail,
+  Phone,
+  Calendar,
+  MapPin,
+  Building2,
+  Shield,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -10,11 +22,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { getInitials } from "@/lib/utils";
 import { useUserAccount } from "@/hooks/use-user-account";
+import { getInitials } from "@/lib/utils";
 import { UsersResponseDto } from "@/types/users";
 
 interface AccountInfoClientProps {
@@ -32,6 +42,9 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
 
   // Get the correct avatar URL - handle profileImage field
   const avatarUrl = currentUser.profileImage?.url ?? "";
+  const normalizedKycStatus = currentUser.kycStatus
+    ? String(currentUser.kycStatus).toUpperCase()
+    : undefined;
 
   return (
     <div className="container mx-auto max-w-5xl space-y-6 py-6">
@@ -55,10 +68,7 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
           {/* Avatar and Basic Info */}
           <div className="flex items-center gap-4">
             <Avatar className="size-20 border-2 border-primary/20">
-              <AvatarImage
-                src={avatarUrl || undefined}
-                alt={fullName}
-              />
+              <AvatarImage src={avatarUrl || undefined} alt={fullName} />
               <AvatarFallback className="text-lg">{initials}</AvatarFallback>
             </Avatar>
             <div className="flex-1 space-y-1">
@@ -68,7 +78,11 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
                 {currentUser.email}
               </p>
               <div className="flex items-center gap-2">
-                <Badge variant={currentUser.status === "ACTIVE" ? "default" : "secondary"}>
+                <Badge
+                  variant={
+                    currentUser.status === "ACTIVE" ? "default" : "secondary"
+                  }
+                >
                   {currentUser.status}
                 </Badge>
                 <Badge variant="outline" className="capitalize">
@@ -89,7 +103,9 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
                 Full Name
               </p>
               <p className="text-base">
-                {currentUser.firstName} {currentUser.middleName && `${currentUser.middleName} `}{currentUser.lastName}
+                {currentUser.firstName}{" "}
+                {currentUser.middleName && `${currentUser.middleName} `}
+                {currentUser.lastName}
               </p>
             </div>
 
@@ -142,7 +158,9 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
                 <p className="text-sm font-medium text-muted-foreground">
                   Preferred Language
                 </p>
-                <p className="text-base uppercase">{currentUser.preferredLanguage}</p>
+                <p className="text-base uppercase">
+                  {currentUser.preferredLanguage}
+                </p>
               </div>
             )}
           </div>
@@ -150,69 +168,75 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
       </Card>
 
       {/* Address Information Card */}
-      {(currentUser.addressLine1 || currentUser.city || currentUser.country) && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <MapPin className="size-5" />
-              Address Information
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2">
-              {currentUser.addressLine1 && (
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Address Line 1
-                  </p>
-                  <p className="text-base">{currentUser.addressLine1}</p>
-                </div>
-              )}
+      {(currentUser.addressLine1 ||
+        currentUser.city ||
+        currentUser.country) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MapPin className="size-5" />
+                Address Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {currentUser.addressLine1 && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Address Line 1
+                    </p>
+                    <p className="text-base">{currentUser.addressLine1}</p>
+                  </div>
+                )}
 
-              {currentUser.addressLine2 && (
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Address Line 2
-                  </p>
-                  <p className="text-base">{currentUser.addressLine2}</p>
-                </div>
-              )}
+                {currentUser.addressLine2 && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Address Line 2
+                    </p>
+                    <p className="text-base">{currentUser.addressLine2}</p>
+                  </div>
+                )}
 
-              {currentUser.city && (
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground">City</p>
-                  <p className="text-base">{currentUser.city}</p>
-                </div>
-              )}
+                {currentUser.city && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      City
+                    </p>
+                    <p className="text-base">{currentUser.city}</p>
+                  </div>
+                )}
 
-              {currentUser.state && (
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground">State</p>
-                  <p className="text-base">{currentUser.state}</p>
-                </div>
-              )}
+                {currentUser.state && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      State
+                    </p>
+                    <p className="text-base">{currentUser.state}</p>
+                  </div>
+                )}
 
-              {currentUser.postalCode && (
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Postal Code
-                  </p>
-                  <p className="text-base">{currentUser.postalCode}</p>
-                </div>
-              )}
+                {currentUser.postalCode && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Postal Code
+                    </p>
+                    <p className="text-base">{currentUser.postalCode}</p>
+                  </div>
+                )}
 
-              {currentUser.country && (
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    Country
-                  </p>
-                  <p className="text-base">{currentUser.country}</p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+                {currentUser.country && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Country
+                    </p>
+                    <p className="text-base">{currentUser.country}</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
       {/* KYC and Security Status Card */}
       <Card>
@@ -230,7 +254,8 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
                 KYC Status
               </p>
               <div className="flex items-center gap-2">
-                {currentUser.kycStatus === "APPROVED" ? (
+                {normalizedKycStatus === "APPROVED" ||
+                  normalizedKycStatus === "VERIFIED" ? (
                   <>
                     <CheckCircle2 className="size-4 text-green-600" />
                     <span className="text-base font-medium text-green-600">
@@ -248,7 +273,8 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
               </div>
               {currentUser.kycVerifiedAt && (
                 <p className="text-xs text-muted-foreground">
-                  Verified on {format(new Date(currentUser.kycVerifiedAt), "MMM d, yyyy")}
+                  Verified on{" "}
+                  {format(new Date(currentUser.kycVerifiedAt), "MMM d, yyyy")}
                 </p>
               )}
             </div>
@@ -291,7 +317,11 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
                 </div>
                 {currentUser.securityInfo?.accountLockedAt && (
                   <p className="text-xs text-muted-foreground">
-                    Locked on {format(new Date(currentUser.securityInfo.accountLockedAt), "MMM d, yyyy")}
+                    Locked on{" "}
+                    {format(
+                      new Date(currentUser.securityInfo.accountLockedAt),
+                      "MMM d, yyyy",
+                    )}
                   </p>
                 )}
               </div>
@@ -309,7 +339,9 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
           <CardContent className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1">
-                <p className="text-sm font-medium text-muted-foreground">Name</p>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Name
+                </p>
                 <p className="text-base">{currentUser.emergencyContact.name}</p>
               </div>
 
@@ -318,7 +350,9 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
                   <p className="text-sm font-medium text-muted-foreground">
                     Relationship
                   </p>
-                  <p className="text-base">{currentUser.emergencyContact.relationship}</p>
+                  <p className="text-base">
+                    {currentUser.emergencyContact.relationship}
+                  </p>
                 </div>
               )}
 
@@ -327,7 +361,9 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
                   <p className="text-sm font-medium text-muted-foreground">
                     Phone Number
                   </p>
-                  <p className="text-base">{currentUser.emergencyContact.phone}</p>
+                  <p className="text-base">
+                    {currentUser.emergencyContact.phone}
+                  </p>
                 </div>
               )}
             </div>
@@ -381,7 +417,10 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
               </p>
               <p className="text-base">
                 {currentUser.lastLogin
-                  ? format(new Date(currentUser.lastLogin), "MMM d, yyyy 'at' h:mm a")
+                  ? format(
+                    new Date(currentUser.lastLogin),
+                    "MMM d, yyyy 'at' h:mm a",
+                  )
                   : "Never"}
               </p>
             </div>

@@ -25,6 +25,7 @@ export class BlockchainSettingsController {
   @Get()
   @Permissions(PERMISSIONS.BLOCKCHAIN_SETTINGS_READ as string)
   async getSettings() {
+    console.log('Fetching blockchain settings 🚀');
     return this.blockchainSettingsService.getSettings();
   }
 

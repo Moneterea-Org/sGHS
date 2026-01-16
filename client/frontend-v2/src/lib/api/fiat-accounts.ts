@@ -90,6 +90,14 @@ export const fiatAccountsApi = {
   },
 
   /**
+   * Resend verification code for fiat account
+   */
+  async resendVerification(fiatAccountId: string): Promise<{ message: string }> {
+    const response = await apiClient.post(`/fiat-accounts/${fiatAccountId}/resend-verification`);
+    return response.data;
+  },
+
+  /**
    * Set account as default
    */
   async setDefault(id: string): Promise<{ message: string }> {

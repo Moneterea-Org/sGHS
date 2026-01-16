@@ -8,7 +8,7 @@ export const roleSchema = z.object({
   permissions: z.array(z.string()), // Array of permission IDs
   isSystemRole: z.boolean(),
   userCount: z.number(),
-  status: z.enum(["active", "inactive", "pending"]),
+  status: z.enum(["Active", "Inactive", "Pending"]),
   createdAt: z.string(),
   updatedAt: z.string(),
   createdBy: z.string(),

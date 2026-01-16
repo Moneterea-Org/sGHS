@@ -15,7 +15,7 @@ export class TokenConfigService implements OnModuleInit {
   private readonly logger = new Logger(TokenConfigService.name);
   private readonly sghsConfig: Map<string, string> = new Map();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async onModuleInit() {
     await this.initializeSGHSContracts();
@@ -36,7 +36,19 @@ export class TokenConfigService implements OnModuleInit {
           `Loaded ${sghsContracts.length} sGHS contract addresses from database`,
         );
       }
-    } catch {
+    } catch (error: unknown) {
+      // Handle database connection errors gracefully
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === 'P1001'
+      ) {
+        this.logger.warn(
+          'Cannot connect to database to load smart contracts. Service will start without contract data.',
+        );
+        return;
+      }
       this.logger.warn('Could not load smart contracts from database');
     }
   }

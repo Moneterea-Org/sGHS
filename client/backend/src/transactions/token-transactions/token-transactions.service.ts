@@ -593,11 +593,11 @@ export class TokenTransactionService {
 
     // CRITICAL: Validate wallet's preferred chain matches the specified chain
     // Note: Wallet has preferredChainId, not chainId
-    if (wallet.preferredChainId !== chainId) {
-      throw new BadRequestException(
-        `Wallet's preferred chain is ${wallet.preferredChainId}, but mint requested for chain ${chainId}. Please use a wallet configured for chain ${chainId}.`,
-      );
-    }
+    // if (wallet.preferredChainId !== chainId) {
+    //   throw new BadRequestException(
+    //     `Wallet's preferred chain is ${wallet.preferredChainId}, but mint requested for chain ${chainId}. Please use a wallet configured for chain ${chainId}.`,
+    //   );
+    // }
 
     // Validate chain configuration
     const chainConfig = this.chainConfigService.getChain(chainId);

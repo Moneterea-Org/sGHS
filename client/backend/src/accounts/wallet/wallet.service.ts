@@ -86,7 +86,10 @@ export class WalletService {
 
       // Check if wallet address already exists in the system
       const existingWallet = await this.prisma.wallet.findUnique({
-        where: { address },
+        where: {
+          address: address.toLowerCase(),
+          preferredChainId: data.preferredChainId,
+        },
         include: { user: true },
       });
 
@@ -351,6 +354,111 @@ export class WalletService {
       });
 
       this.logger.error('Failed to verify wallet:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Resend verification code for unverified wallet
+   */
+  async resendVerificationCode(
+    userId: string,
+    walletId: string,
+    request: Request,
+  ): Promise<{ message: string }> {
+    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
+
+    try {
+      // 1. Find wallet and validate ownership
+      const wallet = await this.prisma.wallet.findFirst({
+        where: { id: walletId, userId, isActive: true },
+      });
+
+      if (!wallet) {
+        throw new NotFoundException('Wallet not found');
+      }
+
+      if (wallet.isVerified) {
+        throw new BadRequestException('Wallet is already verified');
+      }
+
+      // 2. Rate limiting check using verificationTokenExpiry (prevent spam)
+      if (wallet.verificationTokenExpiry) {
+        const timeSinceLastToken =
+          Date.now() - wallet.verificationTokenExpiry.getTime();
+        const ONE_MINUTE = 60 * 1000;
+        // If token was generated less than 1 minute ago and hasn't expired yet
+        if (
+          timeSinceLastToken < ONE_MINUTE &&
+          wallet.verificationTokenExpiry > new Date()
+        ) {
+          const secondsRemaining = Math.ceil(
+            (ONE_MINUTE - timeSinceLastToken) / 1000,
+          );
+          throw new BadRequestException(
+            `Please wait ${secondsRemaining} seconds before requesting another code`,
+          );
+        }
+      }
+
+      // 3. Check verification attempts limit
+      if (wallet.verificationAttempts >= 3) {
+        throw new BadRequestException(
+          'Maximum verification attempts reached. Please contact support or add a new wallet.',
+        );
+      }
+
+      // 4. Generate new verification token
+      const verificationToken = crypto.randomBytes(4).toString('hex');
+      const verificationTokenExpiry = new Date(Date.now() + 15 * 60 * 1000);
+
+      // 5. Update wallet
+      await this.prisma.wallet.update({
+        where: { id: walletId },
+        data: {
+          verificationToken,
+          verificationTokenExpiry,
+        },
+      });
+
+      // 6. Send email
+      await this.mailService.sendWalletLinkedEmail(
+        userId,
+        wallet,
+        verificationToken,
+      );
+
+      // 7. Audit log
+      await this.auditLogsService.createAuditLog({
+        userId,
+        action: AuditAction.WALLET_UPDATED,
+        description: `Verification code resent for wallet: ${wallet.address}`,
+        resource: AuditResource.WALLET,
+        resourceId: walletId,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.SUCCESS,
+      });
+
+      this.logger.log(`Verification code resent for wallet ${walletId}`);
+
+      return { message: 'Verification code resent successfully' };
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+
+      await this.auditLogsService.createAuditLog({
+        userId,
+        action: AuditAction.WALLET_UPDATED,
+        description: `Failed to resend verification code: ${errorMessage}`,
+        resource: AuditResource.WALLET,
+        resourceId: walletId,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.FAILED,
+      });
+
+      this.logger.error('Failed to resend verification code:', error);
       throw error;
     }
   }

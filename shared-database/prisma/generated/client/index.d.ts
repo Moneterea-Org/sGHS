@@ -66847,14 +66847,13 @@ export namespace Prisma {
 
   export type WalletWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    address?: string
     verificationToken?: string
-    userId_address?: WalletUserIdAddressCompoundUniqueInput
     AND?: WalletWhereInput | WalletWhereInput[]
     OR?: WalletWhereInput[]
     NOT?: WalletWhereInput | WalletWhereInput[]
     userId?: StringFilter<"Wallet"> | string
     businessProfileId?: StringNullableFilter<"Wallet"> | string | null
+    address?: StringFilter<"Wallet"> | string
     blockchain?: StringNullableFilter<"Wallet"> | string | null
     preferredChainId?: StringFilter<"Wallet"> | string
     primaryChainId?: StringNullableFilter<"Wallet"> | string | null
@@ -66880,7 +66879,7 @@ export namespace Prisma {
     businessProfile?: XOR<BusinessProfileNullableScalarRelationFilter, BusinessProfileWhereInput> | null
     tokenTransactions?: TokenTransactionListRelationFilter
     redeemTransactions?: RedeemTransactionListRelationFilter
-  }, "id" | "address" | "verificationToken" | "userId_address">
+  }, "id" | "verificationToken">
 
   export type WalletOrderByWithAggregationInput = {
     id?: SortOrder
@@ -66981,12 +66980,12 @@ export namespace Prisma {
 
   export type BurnWalletWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    address?: string
     AND?: BurnWalletWhereInput | BurnWalletWhereInput[]
     OR?: BurnWalletWhereInput[]
     NOT?: BurnWalletWhereInput | BurnWalletWhereInput[]
     chainId?: StringFilter<"BurnWallet"> | string
     chainName?: StringFilter<"BurnWallet"> | string
+    address?: StringFilter<"BurnWallet"> | string
     isActive?: BoolFilter<"BurnWallet"> | boolean
     purpose?: StringFilter<"BurnWallet"> | string
     totalReceived?: DecimalFilter<"BurnWallet"> | Decimal | DecimalJsLike | number | string
@@ -66994,7 +66993,7 @@ export namespace Prisma {
     lastUsedAt?: DateTimeNullableFilter<"BurnWallet"> | Date | string | null
     createdAt?: DateTimeFilter<"BurnWallet"> | Date | string
     updatedAt?: DateTimeFilter<"BurnWallet"> | Date | string
-  }, "id" | "address">
+  }, "id">
 
   export type BurnWalletOrderByWithAggregationInput = {
     id?: SortOrder
@@ -70159,12 +70158,12 @@ export namespace Prisma {
 
   export type SmartContractWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    contractAddress?: string
     AND?: SmartContractWhereInput | SmartContractWhereInput[]
     OR?: SmartContractWhereInput[]
     NOT?: SmartContractWhereInput | SmartContractWhereInput[]
     chainId?: StringFilter<"SmartContract"> | string
     chainName?: StringFilter<"SmartContract"> | string
+    contractAddress?: StringFilter<"SmartContract"> | string
     abi?: JsonFilter<"SmartContract">
     isTestnet?: BoolFilter<"SmartContract"> | boolean
     isActive?: BoolFilter<"SmartContract"> | boolean
@@ -70174,7 +70173,7 @@ export namespace Prisma {
     updatedBy?: StringNullableFilter<"SmartContract"> | string | null
     creator?: XOR<StaffScalarRelationFilter, StaffWhereInput>
     updater?: XOR<StaffNullableScalarRelationFilter, StaffWhereInput> | null
-  }, "id" | "contractAddress">
+  }, "id">
 
   export type SmartContractOrderByWithAggregationInput = {
     id?: SortOrder
@@ -79764,11 +79763,6 @@ export namespace Prisma {
 
   export type SupportedBankSumOrderByAggregateInput = {
     id?: SortOrder
-  }
-
-  export type WalletUserIdAddressCompoundUniqueInput = {
-    userId: string
-    address: string
   }
 
   export type WalletCountOrderByAggregateInput = {

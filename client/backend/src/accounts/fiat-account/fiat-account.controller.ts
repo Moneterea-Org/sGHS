@@ -122,6 +122,38 @@ export class FiatAccountController {
     );
   }
 
+  @Post(':fiatAccountId/resend-verification')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Resend verification code',
+    description:
+      'Resend verification code to email for unverified fiat account',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Verification code resent successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Account already verified or not found',
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Too many requests - please wait before requesting again',
+  })
+  @ApiParam({ name: 'fiatAccountId', description: 'Fiat Account ID' })
+  async resendVerificationCode(
+    @CurrentUserId() userId: string,
+    @Param('fiatAccountId') fiatAccountId: string,
+    @Req() request: Request,
+  ) {
+    return this.fiatAccountService.resendVerificationCode(
+      userId,
+      fiatAccountId,
+      request,
+    );
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get account details' })
   async getAccount(@Param('id') id: string, @CurrentUserId() userId: string) {

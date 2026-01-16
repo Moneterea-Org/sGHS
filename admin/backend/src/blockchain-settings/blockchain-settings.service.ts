@@ -7,6 +7,7 @@ import {
   SmartContractAddressDto,
   ChainConfigDto,
 } from './dto';
+import { Prisma } from '@prisma/client/client.js';
 
 export interface SmartContractAddress {
   id?: string;
@@ -64,11 +65,13 @@ export class BlockchainSettingsService {
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
-  ) {}
+  ) { }
 
   async getSettings(): Promise<BlockchainSettingsResponse> {
     try {
       let settings = await this.prisma.blockchainSettings.findFirst();
+
+      console.log('Blockchain Settings:', settings);
 
       if (!settings) {
         const superAdmin = await this.prisma.staff.findFirst({
@@ -92,9 +95,9 @@ export class BlockchainSettingsService {
         });
       }
 
-      const smartContracts = await this.prisma.smartContract.findMany({
-        orderBy: { chainId: 'asc' },
-      });
+      const smartContracts = await this.prisma.smartContract.findMany();
+
+      console.log('Smart Contracts:', smartContracts);
 
       const chains = await this.prisma.chainConfiguration.findMany({
         orderBy: { chainId: 'asc' },
@@ -191,7 +194,6 @@ export class BlockchainSettingsService {
       });
     }
 
-    await this.chainConfigService.refreshFromDatabase();
     await this.tokenConfigService.refreshFromDatabase();
 
     this.logger.log('Blockchain settings updated and cache refreshed');
@@ -224,7 +226,7 @@ export class BlockchainSettingsService {
             chainId: contract.chainId,
             chainName: contract.chainName,
             contractAddress: contract.contractAddress,
-            abi: contract.abi as any,
+            abi: contract.abi as Prisma.InputJsonValue,
             isTestnet: contract.isTestnet,
             isActive: contract.isActive,
             updatedBy: staffId,
@@ -236,7 +238,7 @@ export class BlockchainSettingsService {
             chainId: contract.chainId,
             chainName: contract.chainName,
             contractAddress: contract.contractAddress,
-            abi: contract.abi as any,
+            abi: contract.abi as Prisma.InputJsonValue,
             isTestnet: contract.isTestnet,
             isActive: contract.isActive,
             createdBy: staffId,

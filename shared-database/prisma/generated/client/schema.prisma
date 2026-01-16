@@ -899,7 +899,7 @@ model Wallet {
   userId            String
   businessProfileId String?
 
-  address String @unique // User's existing wallet address
+  address String // User's existing wallet address
 
   // Blockchain info
   blockchain       String? // "Ethereum", "Arbitrum", "Polygon", etc.
@@ -942,7 +942,6 @@ model Wallet {
   tokenTransactions  TokenTransaction[]
   redeemTransactions RedeemTransaction[]
 
-  @@unique([userId, address]) // One user can't add same address twice
   @@index([userId])
   @@index([address])
   @@index([isVerified])
@@ -955,7 +954,7 @@ model BurnWallet {
   id        String @id @default(uuid())
   chainId   String
   chainName String
-  address   String @unique
+  address   String
 
   // Note: Private keys are stored in environment variables, not in database
   // Format: BURN_WALLET_PRIVATE_KEY_{CHAIN_ID} or BURN_WALLET_PRIVATE_KEY_{CHAIN_NAME}
@@ -2165,7 +2164,7 @@ model SmartContract {
   id              String   @id @default(cuid())
   chainId         String
   chainName       String
-  contractAddress String   @unique
+  contractAddress String
   abi             Json
   isTestnet       Boolean  @default(false)
   isActive        Boolean  @default(true)

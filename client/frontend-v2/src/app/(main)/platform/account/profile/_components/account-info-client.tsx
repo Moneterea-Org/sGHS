@@ -1,7 +1,8 @@
 "use client";
 
-import { User, Mail, Phone, Calendar, MapPin, Building2, Shield, CheckCircle2, XCircle } from "lucide-react";
+import { User, Mail, Phone, Calendar, MapPin, Building2, Shield, CheckCircle2, XCircle, Camera, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { useRef, useState } from "react";
 
 import {
   Card,
@@ -13,9 +14,14 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/utils";
 import { useUserAccount } from "@/hooks/use-user-account";
 import { UsersResponseDto } from "@/types/users";
+import { userAccountService } from "@/services/user-account.service";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import { userAccountQueryKeys } from "@/hooks/use-user-account";
 
 interface AccountInfoClientProps {
   initialUser: UsersResponseDto;
@@ -23,6 +29,9 @@ interface AccountInfoClientProps {
 
 export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
   const { data: user } = useUserAccount(initialUser);
+  const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Use query data if available, otherwise fall back to initial user
   const currentUser = user ?? initialUser;
@@ -32,6 +41,56 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
 
   // Get the correct avatar URL - handle profileImage field
   const avatarUrl = currentUser.profileImage?.url ?? "";
+  const normalizedKycStatus = currentUser.kycStatus
+    ? String(currentUser.kycStatus).toUpperCase()
+    : undefined;
+
+  const handleImageClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Invalid file type", {
+        description: "Please select an image file",
+      });
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File too large", {
+        description: "Please select an image under 5MB",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const result = await userAccountService.updateAccountImage(file);
+
+      toast.success("Success", {
+        description: "Profile image updated successfully",
+      });
+
+      // Invalidate and refetch user account data
+      await queryClient.invalidateQueries({ queryKey: userAccountQueryKeys.account() });
+    } catch (error: any) {
+      toast.error("Upload failed", {
+        description: error.message || "Failed to update profile image",
+      });
+    } finally {
+      setIsUploading(false);
+      // Reset file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
 
   return (
     <div className="container mx-auto max-w-5xl space-y-6 py-6">
@@ -54,13 +113,38 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
         <CardContent className="space-y-6">
           {/* Avatar and Basic Info */}
           <div className="flex items-center gap-4">
-            <Avatar className="size-20 border-2 border-primary/20">
-              <AvatarImage
-                src={avatarUrl || undefined}
-                alt={fullName}
+            <div className="relative">
+              <Avatar className="size-20 border-2 border-primary/20">
+                <AvatarImage
+                  src={avatarUrl || undefined}
+                  alt={fullName}
+                />
+                <AvatarFallback className="text-lg">{initials}</AvatarFallback>
+              </Avatar>
+              {/* Upload Button */}
+              <Button
+                size="icon"
+                variant="secondary"
+                className="absolute -bottom-1 -right-1 size-8 rounded-full shadow-md"
+                onClick={handleImageClick}
+                disabled={isUploading}
+              >
+                {isUploading ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Camera className="size-4" />
+                )}
+              </Button>
+              {/* Hidden File Input */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleImageUpload}
+                aria-label="Upload profile image"
               />
-              <AvatarFallback className="text-lg">{initials}</AvatarFallback>
-            </Avatar>
+            </div>
             <div className="flex-1 space-y-1">
               <h2 className="text-2xl font-semibold">{fullName}</h2>
               <p className="text-sm text-muted-foreground flex items-center gap-2">
@@ -230,7 +314,7 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
                 KYC Status
               </p>
               <div className="flex items-center gap-2">
-                {currentUser.kycStatus === "APPROVED" ? (
+                {normalizedKycStatus === "APPROVED" || normalizedKycStatus === "VERIFIED" ? (
                   <>
                     <CheckCircle2 className="size-4 text-green-600" />
                     <span className="text-base font-medium text-green-600">

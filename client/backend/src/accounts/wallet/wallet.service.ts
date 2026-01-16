@@ -86,7 +86,10 @@ export class WalletService {
 
       // Check if wallet address already exists in the system
       const existingWallet = await this.prisma.wallet.findUnique({
-        where: { address },
+        where: {
+          address: address.toLowerCase(),
+          preferredChainId: data.preferredChainId,
+        },
         include: { user: true },
       });
 

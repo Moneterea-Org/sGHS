@@ -9,13 +9,13 @@ import axios, { AxiosInstance } from 'axios';
 
 /**
  * Alchemy-Enhanced Redemption Monitor Service
- * 
+ *
  * Uses Alchemy's Enhanced APIs for fast, reliable event queries
  * - No filter expiration issues
  * - Much faster than direct RPC queries
  * - Better rate limits
  * - Historical data support
- * 
+ *
  * Alternative: Can also use Alchemy Webhooks for real-time notifications
  */
 @Injectable()
@@ -30,18 +30,18 @@ export class AlchemyRedemptionMonitorService {
   // Note: Alchemy Enhanced APIs only support Ethereum-compatible chains
   // BSC (Binance Smart Chain) is NOT supported - will fall back to RedemptionMonitorService
   private readonly ALCHEMY_NETWORKS: Record<string, string> = {
-    '8453': 'base-mainnet',      // Base Mainnet
-    '84532': 'base-sepolia',     // Base Sepolia
+    '8453': 'base-mainnet', // Base Mainnet
+    '84532': 'base-sepolia', // Base Sepolia
     // '56': 'bsc-mainnet',      // BSC Mainnet - NOT SUPPORTED by Alchemy
     // '97': 'bsc-testnet',      // BSC Testnet - NOT SUPPORTED by Alchemy
-    '1': 'eth-mainnet',          // Ethereum Mainnet
-    '11155111': 'eth-sepolia',   // Sepolia
-    '137': 'polygon-mainnet',    // Polygon
-    '80001': 'polygon-mumbai',   // Mumbai
-    '42161': 'arb-mainnet',       // Arbitrum
-    '421614': 'arb-sepolia',     // Arbitrum Sepolia
-    '10': 'opt-mainnet',         // Optimism
-    '11155420': 'opt-sepolia',   // Optimism Sepolia
+    '1': 'eth-mainnet', // Ethereum Mainnet
+    '11155111': 'eth-sepolia', // Sepolia
+    '137': 'polygon-mainnet', // Polygon
+    '80001': 'polygon-mumbai', // Mumbai
+    '42161': 'arb-mainnet', // Arbitrum
+    '421614': 'arb-sepolia', // Arbitrum Sepolia
+    '10': 'opt-mainnet', // Optimism
+    '11155420': 'opt-sepolia', // Optimism Sepolia
   };
 
   constructor(
@@ -51,9 +51,13 @@ export class AlchemyRedemptionMonitorService {
     private readonly tokenBurnService: TokenBurnService,
   ) {
     const apiKey = this.configService.get('ALCHEMY_API_KEY') || '';
-    
+
     // Check if API key is valid (not empty and not a placeholder)
-    if (!apiKey || apiKey.includes('your-alchemy-api-key') || apiKey.length < 10) {
+    if (
+      !apiKey ||
+      apiKey.includes('your-alchemy-api-key') ||
+      apiKey.length < 10
+    ) {
       this.logger.warn(
         'ALCHEMY_API_KEY not configured or invalid. Alchemy monitoring will be disabled. Please set a valid Alchemy API key in your environment variables.',
       );
@@ -154,10 +158,7 @@ export class AlchemyRedemptionMonitorService {
   /**
    * Check redemptions for a specific chain using Alchemy Enhanced APIs
    */
-  private async checkRedemptionsForChain(
-    chainId: string,
-    redemptions: any[],
-  ) {
+  private async checkRedemptionsForChain(chainId: string, redemptions: any[]) {
     const alchemyNetwork = this.ALCHEMY_NETWORKS[chainId];
     if (!alchemyNetwork) {
       // Silently skip - will be handled by RedemptionMonitorService (RPC-based)
@@ -180,8 +181,18 @@ export class AlchemyRedemptionMonitorService {
       // Get last checked block for this chain (or use current block - 1000)
       const lastCheckedBlock = this.BLOCK_TRACKER.get(chainId) || 0;
 
+      // Define a type for transfer objects
+      type Transfer = {
+        blockNum?: string;
+        from?: string;
+        to?: string;
+        value?: number;
+        hash?: string;
+        [key: string]: any;
+      };
+
       // Use Alchemy's getAssetTransfers API (much faster than queryFilter)
-      const transfers = await this.getAssetTransfers(
+      const transfers: Transfer[] = await this.getAssetTransfers(
         alchemyNetwork,
         burnWalletAddressLower,
         lastCheckedBlock,
@@ -203,7 +214,7 @@ export class AlchemyRedemptionMonitorService {
       // Update last checked block
       if (transfers.length > 0) {
         const latestBlock = Math.max(
-          ...transfers.map((t) => parseInt(t.blockNum || '0', 16)),
+          ...transfers.map((t: Transfer) => parseInt(t.blockNum ?? '0', 16)),
         );
         this.BLOCK_TRACKER.set(chainId, latestBlock);
       }
@@ -487,10 +498,7 @@ export class AlchemyRedemptionMonitorService {
         );
       });
     } catch (error) {
-      this.logger.error(
-        `Error updating redemption ${redemptionId}:`,
-        error,
-      );
+      this.logger.error(`Error updating redemption ${redemptionId}:`, error);
       throw error;
     }
   }
@@ -528,7 +536,8 @@ export class AlchemyRedemptionMonitorService {
       throw new Error(`Alchemy network not configured for chain ${chainId}`);
     }
 
-    const burnWalletAddress = await this.tokenBurnService.getBurnWalletAddress(chainId);
+    const burnWalletAddress =
+      await this.tokenBurnService.getBurnWalletAddress(chainId);
     if (!burnWalletAddress) {
       throw new Error(
         `No active burn wallet found for chain ${chainId}. Please configure a burn wallet for this chain.`,
@@ -582,4 +591,3 @@ export class AlchemyRedemptionMonitorService {
     return { found: false };
   }
 }
-

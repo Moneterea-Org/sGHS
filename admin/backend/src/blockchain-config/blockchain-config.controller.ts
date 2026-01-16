@@ -43,8 +43,8 @@ export class BlockchainConfigController {
   @Permissions(PERMISSIONS.READ_BURN_WALLETS)
   @ApiOperation({ summary: 'Get all active chains' })
   @ApiResponse({ status: 200, description: 'Active chains retrieved' })
-  getActiveChains() {
-    const chains = this.chainConfigService.getActiveChains();
+  async getActiveChains() {
+    const chains = await this.chainConfigService.getActiveChains();
     return chains.map((chain) => ({
       chainId: chain.chainId,
       chainName: chain.name,

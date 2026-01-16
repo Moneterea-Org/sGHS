@@ -2165,7 +2165,7 @@ model SmartContract {
   id              String   @id @default(cuid())
   chainId         String
   chainName       String
-  contractAddress String   @unique
+  contractAddress String
   abi             Json
   isTestnet       Boolean  @default(false)
   isActive        Boolean  @default(true)

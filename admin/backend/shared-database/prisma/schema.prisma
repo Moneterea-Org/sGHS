@@ -1269,7 +1269,7 @@ model SmartContract {
   id              String   @id @default(cuid())
   chainId         String
   chainName       String
-  contractAddress String   @unique
+  contractAddress String
   isTestnet       Boolean  @default(false)
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())

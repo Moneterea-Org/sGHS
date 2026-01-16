@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleUser, CreditCard, EllipsisVertical, LogOut, MessageSquareDot } from "lucide-react";
+import { CircleUser, CreditCard, EllipsisVertical, LogOut, MessageSquareDot, User } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -99,6 +99,12 @@ export function NavUser() {
                 <a href="/platform/account/notifications">
                   <MessageSquareDot />
                   Notifications
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <a href="/platform/account/profile">
+                  <User />
+                  Profile
                 </a>
               </DropdownMenuItem>
             </DropdownMenuGroup>

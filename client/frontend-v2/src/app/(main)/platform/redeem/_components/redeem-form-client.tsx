@@ -39,6 +39,7 @@ import { useBalances } from "@/hooks/use-balances";
 import { useActiveChains } from "@/hooks/use-active-chains";
 import { useWallets } from "@/hooks/use-wallets";
 import { useFiatAccounts } from "@/hooks/use-fiat-accounts";
+import { useBurnAddresses } from "@/hooks/use-burn-addresses";
 import { useInitializeRedeem, useConfirmRedeem } from "@/hooks/use-redeem";
 import { formatCurrency } from "@/lib/utils";
 import { createRedeemFormSchema, type RedeemFormData } from "./schema";
@@ -46,8 +47,10 @@ import type { BalancesResponse } from "@/lib/api/balances";
 import type { Chain } from "@/lib/api/wallets";
 import type { Wallet } from "@/lib/api/wallets";
 import type { FiatAccount } from "@/lib/api/fiat-accounts";
+import type { BurnAddress } from "@/lib/api/blockchain-config";
 import { ScrollableWalletSelector } from "@/components/ui/scroll-selector";
 import { ScrollableFiatAccountSelector } from "@/components/ui/scroll-fiat-account-selector";
+import { Copy, CheckCircle2 as CheckIcon } from "lucide-react";
 
 const STEPS = [
   {
@@ -87,6 +90,7 @@ interface RedeemFormClientProps {
   initialChains: Chain[];
   initialWallets: Wallet[];
   initialFiatAccounts: FiatAccount[];
+  initialBurnAddresses: BurnAddress[];
   initialDataUpdatedAt: number;
 }
 
@@ -95,15 +99,18 @@ export function RedeemFormClient({
   initialChains,
   initialWallets,
   initialFiatAccounts,
+  initialBurnAddresses,
   initialDataUpdatedAt,
 }: RedeemFormClientProps) {
   const [currentStep, setCurrentStep] = useState(1);
   const [previewData, setPreviewData] = useState<any>(null);
+  const [copiedAddress, setCopiedAddress] = useState(false);
 
   const { data: balances } = useBalances(initialBalances, initialDataUpdatedAt);
   const { data: chains } = useActiveChains(initialChains);
   const { data: wallets } = useWallets(initialWallets, initialDataUpdatedAt);
   const { data: fiatAccounts } = useFiatAccounts(undefined, initialFiatAccounts, initialDataUpdatedAt);
+  const { data: burnAddresses } = useBurnAddresses(initialBurnAddresses, initialDataUpdatedAt);
   const initializeMutation = useInitializeRedeem();
   const confirmMutation = useConfirmRedeem();
 
@@ -136,11 +143,23 @@ export function RedeemFormClient({
     return getAvailableBalance(watchedChainId);
   }, [watchedChainId, balances]);
 
-  // Filter wallets by selected chain
+  // Filter wallets by selected chain and only show verified wallets
   const filteredWallets = useMemo(() => {
     if (!watchedChainId) return [];
-    return wallets?.filter((wallet) => wallet.preferredChainId === watchedChainId) ?? [];
+    return wallets?.filter(
+      (wallet) => wallet.preferredChainId === watchedChainId && wallet.isVerified
+    ) ?? [];
   }, [watchedChainId, wallets]);
+
+  // Reset wallet if it doesn't match the selected chain
+  useEffect(() => {
+    if (watchedChainId && watchedWalletId) {
+      const selectedWallet = wallets?.find((w) => w.id === watchedWalletId);
+      if (selectedWallet && selectedWallet.preferredChainId !== watchedChainId) {
+        form.setValue("walletId", "");
+      }
+    }
+  }, [watchedChainId, watchedWalletId, wallets, form]);
 
   // Filter chains that have balances
   const chainsWithBalances = useMemo(() => {
@@ -170,6 +189,17 @@ export function RedeemFormClient({
         }
         return await form.trigger("cryptoAmount");
       case 3:
+        // Validate wallet belongs to selected chain
+        if (watchedWalletId && watchedChainId) {
+          const selectedWallet = wallets?.find((w) => w.id === watchedWalletId);
+          if (selectedWallet && selectedWallet.preferredChainId !== watchedChainId) {
+            form.setError("walletId", {
+              type: "manual",
+              message: "Selected wallet does not match the selected chain",
+            });
+            return false;
+          }
+        }
         return await form.trigger("walletId");
       case 4:
         return await form.trigger("fiatAccountId");
@@ -251,6 +281,20 @@ export function RedeemFormClient({
 
   // Get selected chain, wallet, and fiat account
   const selectedChain = chains?.find((c) => c.chainId === watchedChainId);
+  
+  // Get burn address for selected chain
+  const selectedBurnAddress = useMemo(() => {
+    if (!watchedChainId || !burnAddresses) return null;
+    return burnAddresses.find((addr) => addr.chainId === watchedChainId) || null;
+  }, [watchedChainId, burnAddresses]);
+
+  const handleCopyAddress = async () => {
+    if (selectedBurnAddress?.address) {
+      await navigator.clipboard.writeText(selectedBurnAddress.address);
+      setCopiedAddress(true);
+      setTimeout(() => setCopiedAddress(false), 2000);
+    }
+  };
 
   if (chainsWithBalances.length === 0) {
     return (
@@ -332,7 +376,7 @@ export function RedeemFormClient({
         </div>
 
         {/* Form Content */}
-        <CardContent className="p-6">
+        <CardContent className={currentStep === 5 ? "p-6 pt-2" : "p-6"}>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               {/* Step 1: Select Blockchain Network */}
@@ -808,74 +852,107 @@ export function RedeemFormClient({
 
               {/* Step 5: Review & Confirm */}
               {currentStep === 5 && previewData && (
-                <div className="space-y-6">
+                <div className="space-y-3">
                   <div>
-                    <h3 className="text-lg font-semibold mb-2">Review & Confirm</h3>
-                    <p className="text-sm text-muted-foreground mb-6">
-                      Please review your redemption details before confirming
-                    </p>
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                      {/* Left Column: Amount */}
-                      <Card>
+                    {selectedBurnAddress && (
+                      <Card className="border-2 border-primary/50 bg-primary/5">
                         <CardHeader>
-                          <CardTitle className="text-base">Amount</CardTitle>
+                          <CardTitle className="text-base flex items-center gap-2">
+                            <Network className="size-5 text-primary" />
+                            Send sGHS to Burn Address {selectedBurnAddress.chainName}
+                          </CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-3">
-                          <div className="flex justify-between">
-                            <span className="text-sm text-muted-foreground">Redeeming</span>
-                            <span className="text-sm font-semibold">
-                              {formatCurrency(previewData.preview.cryptoAmount, { currency: "sGHS" })}
-                            </span>
-                          </div>
-                          <Separator />
-                          <div className="flex justify-between">
-                            <span className="text-sm text-muted-foreground">You'll Receive</span>
-                            <span className="text-lg font-bold">
-                              {formatCurrency(previewData.preview.fiatAmount, { currency: "GHS" })}
-                            </span>
-                          </div>
-                          <Separator />
-                          <div className="flex justify-between">
-                            <span className="text-sm text-muted-foreground">Processing Fee (1%)</span>
-                            <span className="text-sm font-medium text-destructive">
-                              -{formatCurrency(previewData.preview.processingFee, { currency: "GHS" })}
-                            </span>
-                          </div>
-                          <Separator />
-                          <div className="flex justify-between">
-                            <span className="text-sm text-muted-foreground">Exchange Rate</span>
-                            <span className="text-sm font-medium">
-                              1 sGHS = {previewData.preview.exchangeRate} GHS
-                            </span>
+                        <CardContent>
+                          <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-6">
+                            {/* Left Column: Burn Address Details */}
+                            <div className="space-y-4">
+                              <div className="rounded-lg border-2 border-primary/30 bg-background p-4">
+                                <div className="flex items-center justify-between gap-4">
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-xs font-medium text-muted-foreground mb-1">
+                                      Burn Address
+                                    </p>
+                                    <p className="font-mono text-sm break-all text-foreground">
+                                      {selectedBurnAddress.address}
+                                    </p>
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleCopyAddress}
+                                    className="flex-shrink-0"
+                                  >
+                                    {copiedAddress ? (
+                                      <>
+                                        <CheckIcon className="size-4 mr-2" />
+                                        Copied!
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="size-4 mr-2" />
+                                        Copy
+                                      </>
+                                    )}
+                                  </Button>
+                                </div>
+                              </div>
+                              {selectedBurnAddress.instructions && selectedBurnAddress.instructions.length > 0 && (
+                                <div className="space-y-2">
+                                  <p className="text-xs font-semibold text-muted-foreground">Instructions:</p>
+                                  <ul className="space-y-1.5">
+                                    {selectedBurnAddress.instructions.map((instruction, idx) => (
+                                      <li key={idx} className="text-xs text-muted-foreground flex items-start gap-2">
+                                        <span className="text-primary mt-0.5">•</span>
+                                        <span>{instruction}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Right Column: Amount Card */}
+                            <div className="lg:w-[320px]">
+                              <Card className="bg-background">
+                                <CardHeader>
+                                  <CardTitle className="text-base">Amount</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-3">
+                                  <div className="flex justify-between">
+                                    <span className="text-sm text-muted-foreground">Redeeming</span>
+                                    <span className="text-sm font-semibold">
+                                      {formatCurrency(previewData.preview.cryptoAmount, { currency: "sGHS" })}
+                                    </span>
+                                  </div>
+                                  <Separator />
+                                  <div className="flex justify-between">
+                                    <span className="text-sm text-muted-foreground">You'll Receive</span>
+                                    <span className="text-lg font-bold">
+                                      {formatCurrency(previewData.preview.fiatAmount, { currency: "GHS" })}
+                                    </span>
+                                  </div>
+                                  <Separator />
+                                  <div className="flex justify-between">
+                                    <span className="text-sm text-muted-foreground">Processing Fee (1%)</span>
+                                    <span className="text-sm font-medium text-destructive">
+                                      -{formatCurrency(previewData.preview.processingFee, { currency: "GHS" })}
+                                    </span>
+                                  </div>
+                                  <Separator />
+                                  <div className="flex justify-between">
+                                    <span className="text-sm text-muted-foreground">Exchange Rate</span>
+                                    <span className="text-sm font-medium">
+                                      1 sGHS = {previewData.preview.exchangeRate} GHS
+                                    </span>
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            </div>
                           </div>
                         </CardContent>
                       </Card>
-
-                      {/* Right Column: Instructions & Timeline */}
-                      <div className="space-y-4">
-                        <Card>
-                          <CardHeader>
-                            <CardTitle className="text-base">What Happens Next?</CardTitle>
-                          </CardHeader>
-                          <CardContent className="space-y-3">
-                            <div className="space-y-2 text-sm">
-                              <div className="flex items-start gap-2">
-                                <span className="font-semibold text-primary">1.</span>
-                                <p className="text-muted-foreground">
-                                  After confirming, {formatCurrency(previewData.preview.cryptoAmount, { currency: "sGHS" })} sGHS tokens will be burned and {formatCurrency(previewData.preview.fiatAmount, { currency: "GHS" })} will be credited to your account.
-                                </p>
-                              </div>
-                              <div className="flex items-start gap-2">
-                                <span className="font-semibold text-primary">2.</span>
-                                <p className="text-muted-foreground">
-                                  The transaction will take 1-24 hours to complete.
-                                </p>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -891,6 +968,10 @@ export function RedeemFormClient({
                   <ArrowLeft className="mr-2 size-4" />
                   Back
                 </Button>
+                
+                {currentStep === 5 && (
+                  <h3 className="text-lg font-semibold">Review & Confirm</h3>
+                )}
 
                 {currentStep < STEPS.length ? (
                   <Button

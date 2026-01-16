@@ -174,5 +174,15 @@ export const redeemsApi = {
     const response = await apiClient.get<RedemptionsResponse>("/transactions/redeem/redemptions", { params });
     return response.data.redemptions;
   },
+
+  /**
+   * Verify redemption transaction hash
+   */
+  async verifyTransaction(redemptionId: string, txHash: string): Promise<{ message: string; verified: boolean }> {
+    const response = await apiClient.post(`/transactions/redeem/redemptions/${redemptionId}/verify-transaction`, {
+      txHash,
+    });
+    return response.data;
+  },
 };
 

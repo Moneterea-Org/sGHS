@@ -65,7 +65,7 @@ export class BlockchainSettingsService {
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
-  ) { }
+  ) {}
 
   async getSettings(): Promise<BlockchainSettingsResponse> {
     try {

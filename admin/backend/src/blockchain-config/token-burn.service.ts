@@ -215,11 +215,11 @@ export class TokenBurnService implements OnModuleInit {
         }
         this.burnWallets.set(chainId, wallet);
         this.logger.log(
-          `✅ Wallet created for chain ${chainId}: ${wallet.address}`,
+          `Wallet created for chain ${chainId}: ${wallet.address}`,
         );
       } catch (error) {
         this.logger.error(
-          `❌ Failed to create wallet from private key for chain ${chainId}:`,
+          `Failed to create wallet from private key for chain ${chainId}:`,
           error instanceof Error ? error.message : error,
         );
         throw error; // Re-throw to be caught by outer try-catch
@@ -229,7 +229,7 @@ export class TokenBurnService implements OnModuleInit {
       const sghsConfig = this.tokenConfigService.getSGHSConfig(chainId);
       if (!sghsConfig?.contractAddress) {
         this.logger.error(
-          `❌ No sGHS contract address configured for chain ${chainId}. ` +
+          `No sGHS contract address configured for chain ${chainId}. ` +
             `Please configure the contract address via the blockchain settings API.`,
         );
         // Remove wallet since we can't complete initialization
@@ -252,7 +252,7 @@ export class TokenBurnService implements OnModuleInit {
         );
         this.sghsContracts.set(chainId, contract);
         this.logger.log(
-          `✅ Contract instance created for chain ${chainId} at ${sghsConfig.contractAddress}`,
+          `Contract instance created for chain ${chainId} at ${sghsConfig.contractAddress}`,
         );
 
         // Verify burn wallet is configured as minter
@@ -260,12 +260,12 @@ export class TokenBurnService implements OnModuleInit {
           const isMinter = (await contract.isMinter(wallet.address)) as boolean;
           if (!isMinter) {
             this.logger.warn(
-              `⚠️ Burn wallet ${wallet.address} is NOT configured as a minter on chain ${chainId}. ` +
+              `Burn wallet ${wallet.address} is NOT configured as a minter on chain ${chainId}. ` +
                 `Burns will fail. Please configure it using the master minter role.`,
             );
           } else {
             this.logger.log(
-              `✅ Burn wallet ${wallet.address} is configured as minter on ${chain.name}`,
+              `Burn wallet ${wallet.address} is configured as minter on ${chain.name}`,
             );
           }
         } catch (error) {
@@ -275,7 +275,7 @@ export class TokenBurnService implements OnModuleInit {
         }
       } catch (error) {
         this.logger.error(
-          `❌ Failed to create contract instance for chain ${chainId}:`,
+          `Failed to create contract instance for chain ${chainId}:`,
           error instanceof Error ? error.message : error,
         );
         // Remove wallet since we can't complete initialization
@@ -284,11 +284,11 @@ export class TokenBurnService implements OnModuleInit {
       }
 
       this.logger.log(
-        `✅ Burn wallet initialized: ${chain.name} (${chainId}) - ${wallet.address}`,
+        `Burn wallet initialized: ${chain.name} (${chainId}) - ${wallet.address}`,
       );
     } catch (error) {
       this.logger.error(
-        `❌ Failed to initialize burn wallet for chain ${chainId} (${chain?.name || 'unknown'}):`,
+        `Failed to initialize burn wallet for chain ${chainId} (${chain?.name || 'unknown'}):`,
         error,
       );
 
@@ -463,7 +463,7 @@ export class TokenBurnService implements OnModuleInit {
     this.logger.log(`Burning ${amount} sGHS on chain ${chainId}...`);
 
     try {
-      // ✅ Validate burn wallet is configured as minter
+      // Validate burn wallet is configured as minter
       const isMinter = (await contract.isMinter(burnWallet.address)) as boolean;
       if (!isMinter) {
         throw new BadRequestException(
@@ -474,7 +474,7 @@ export class TokenBurnService implements OnModuleInit {
         );
       }
 
-      // ✅ Validate burn wallet is not blacklisted
+      // Validate burn wallet is not blacklisted
       const isBlacklisted = (await contract.isBlacklisted(
         burnWallet.address,
       )) as boolean;
@@ -505,7 +505,7 @@ export class TokenBurnService implements OnModuleInit {
         : 0;
 
       this.logger.log(
-        `✅ Burn successful! Block: ${receipt.blockNumber}, Gas: ${gasFee}`,
+        `Burn successful! Block: ${receipt.blockNumber}, Gas: ${gasFee}`,
       );
 
       // Update burn wallet stats
@@ -734,7 +734,7 @@ export class TokenBurnService implements OnModuleInit {
       });
 
       this.logger.log(
-        `✅ Burn wallet added for ${chain.name}: ${burnWallet.address} by staff ${staffId}`,
+        `Burn wallet added for ${chain.name}: ${burnWallet.address} by staff ${staffId}`,
       );
 
       // 10. Initialize this wallet
@@ -933,7 +933,7 @@ export class TokenBurnService implements OnModuleInit {
       }
 
       this.logger.log(
-        `✅ Successfully reinitialized burn wallet for chain ${wallet.chainId} (${chain.name})`,
+        `Successfully reinitialized burn wallet for chain ${wallet.chainId} (${chain.name})`,
       );
 
       return {
@@ -968,6 +968,9 @@ export class TokenBurnService implements OnModuleInit {
         }
       } catch (dbError) {
         // Ignore database errors in error handler
+        console.error(
+          `Failed to query burn wallet for expected env var: ${dbError instanceof Error ? dbError.message : 'Unknown error'}`,
+        );
       }
 
       const errorMessage =

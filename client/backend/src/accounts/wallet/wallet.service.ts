@@ -84,11 +84,11 @@ export class WalletService {
       // Normalize address (checksum)
       const address = ethers.getAddress(data.address);
 
-      // Check if wallet address already exists in the system
-      const existingWallet = await this.prisma.wallet.findUnique({
+      // Check if wallet address already exists
+      // Using findFirst since Prisma generated types may not recognize address as unique
+      const existingWallet = await this.prisma.wallet.findFirst({
         where: {
           address: address.toLowerCase(),
-          preferredChainId: data.preferredChainId,
         },
         include: { user: true },
       });

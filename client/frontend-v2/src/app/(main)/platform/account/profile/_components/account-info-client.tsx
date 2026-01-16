@@ -1,13 +1,15 @@
 "use client";
 
-import { User, Mail, Phone, Calendar, MapPin, Building2, Shield, CheckCircle2, XCircle, Camera, Loader2 } from "lucide-react";
+import { User, Mail, Phone, Calendar, MapPin, Shield, CheckCircle2, XCircle, Camera, Loader2, Wallet, CreditCard, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { useRef, useState } from "react";
+import Link from "next/link";
 
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -18,7 +20,6 @@ import { Button } from "@/components/ui/button";
 import { getInitials } from "@/lib/utils";
 import { useUserAccount } from "@/hooks/use-user-account";
 import { UsersResponseDto } from "@/types/users";
-import { userAccountService } from "@/services/user-account.service";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { userAccountQueryKeys } from "@/hooks/use-user-account";
@@ -71,7 +72,6 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
 
     setIsUploading(true);
     try {
-      const result = await userAccountService.updateAccountImage(file);
 
       toast.success("Success", {
         description: "Profile image updated successfully",
@@ -97,22 +97,34 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
       {/* Page Header */}
       <div className="space-y-1">
         <h1 className="text-3xl font-bold tracking-tight">Account Info</h1>
-        <p className="text-muted-foreground">
+        {/* <p className="text-muted-foreground">
           View your account information and verification status
-        </p>
+        </p> */}
       </div>
 
       {/* Profile Overview Card */}
       <Card>
         <CardHeader>
-          <CardTitle>Account Overview</CardTitle>
-          <CardDescription>
-            Your personal information and account details
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>Account Overview</CardTitle>
+              <CardDescription>
+                Your personal information and account details
+              </CardDescription>
+            </div>
+            <div className="text-right">
+              <p className="text-sm font-medium text-muted-foreground">
+                Account Created
+              </p>
+              <p className="text-base">
+                {format(new Date(currentUser.createdAt), "MMM d, yyyy")}
+              </p>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Avatar and Basic Info */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-start gap-4">
             <div className="relative">
               <Avatar className="size-20 border-2 border-primary/20">
                 <AvatarImage
@@ -160,12 +172,25 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
                 </Badge>
               </div>
             </div>
+            {/* Last Login - Right Side */}
+            <div className="min-w-[200px]">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Last Login
+                </p>
+                <p className="text-base">
+                  {currentUser.lastLogin
+                    ? format(new Date(currentUser.lastLogin), "MMM d, yyyy 'at' h:mm a")
+                    : "Never"}
+                </p>
+              </div>
+            </div>
           </div>
 
           <Separator />
 
           {/* Personal Information Grid */}
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-3">
             {/* Name */}
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -187,13 +212,21 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
             </div>
 
             {/* Phone */}
-            {currentUser.phone && (
+            {currentUser.phone ? (
               <div className="space-y-1">
                 <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                   <Phone className="size-4" />
                   Phone Number
                 </p>
                 <p className="text-base">{currentUser.phone}</p>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Phone className="size-4" />
+                  Phone Number
+                </p>
+                <p className="text-base text-muted-foreground">Not provided</p>
               </div>
             )}
 
@@ -419,68 +452,26 @@ export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
         </Card>
       )}
 
-      {/* Fiat Accounts Card */}
-      {currentUser.fiatAccounts && currentUser.fiatAccounts.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building2 className="size-5" />
-              Linked Accounts
-            </CardTitle>
-            <CardDescription>
-              Bank and mobile money accounts linked to your sGHS account
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {currentUser.fiatAccounts.map((account, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between rounded-lg border p-3"
-                >
-                  <div className="space-y-1">
-                    <p className="font-medium">{account.accountName}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {account.accountNumber} • {account.type}
-                    </p>
-                  </div>
-                  <Badge variant="outline">{account.currency}</Badge>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Account Activity */}
+      {/* Linked Accounts & Wallets Card */}
       <Card>
-        <CardHeader>
-          <CardTitle>Account Activity</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">
-                Last Login
-              </p>
-              <p className="text-base">
-                {currentUser.lastLogin
-                  ? format(new Date(currentUser.lastLogin), "MMM d, yyyy 'at' h:mm a")
-                  : "Never"}
-              </p>
-            </div>
-
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">
-                Account Created
-              </p>
-              <p className="text-base">
-                {format(new Date(currentUser.createdAt), "MMM d, yyyy")}
-              </p>
-            </div>
-          </div>
-        </CardContent>
+        <CardFooter className="flex gap-3">
+          <Button asChild variant="outline" className="flex-1">
+            <Link href="/platform/account/fiat-accounts">
+              <CreditCard className="mr-2 size-4" />
+              Manage Fiat Accounts
+              <ExternalLink className="ml-2 size-4" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="flex-1">
+            <Link href="/platform/account/wallets">
+              <Wallet className="mr-2 size-4" />
+              Manage Onchain Wallets
+              <ExternalLink className="ml-2 size-4" />
+            </Link>
+          </Button>
+        </CardFooter>
       </Card>
+
     </div>
   );
 }

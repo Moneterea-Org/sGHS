@@ -26,7 +26,14 @@ export function useConfirmRedeem() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["balances"] });
       toast.success("Redemption confirmed successfully");
-      router.push("/platform/redeem/success");
+      // Store burn address in sessionStorage for the success page
+      if (data.burnAddress) {
+        sessionStorage.setItem(
+          `redeem_${data.redemptionId}_burnAddress`,
+          JSON.stringify(data.burnAddress)
+        );
+      }
+      router.push(`/platform/redeem/success?redemptionId=${data.redemptionId}`);
     },
     onError: (error: unknown) => {
       const apiError = ErrorHandler.parseApiError(error);

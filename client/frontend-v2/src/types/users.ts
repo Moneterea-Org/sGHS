@@ -1,4 +1,8 @@
-import { UploadApiResponse } from "cloudinary";
+type CloudinaryUploadResponse = {
+  secure_url?: string;
+  url?: string;
+  [key: string]: unknown;
+};
 
 export interface UsersResponseDto {
   // Basic Information
@@ -28,7 +32,7 @@ export interface UsersResponseDto {
   postalCode?: string;
   kycStatus?: string;
   kycVerifiedAt?: string;
-  accountPicture?: UploadApiResponse | null;
+  accountPicture?: CloudinaryUploadResponse | null;
 
   // Emergency Contact
   emergencyContact?: {

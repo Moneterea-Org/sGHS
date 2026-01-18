@@ -17,6 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getInitials } from "@/lib/utils";
 import { useUserAccount } from "@/hooks/use-user-account";
 import { UsersResponseDto } from "@/types/users";
@@ -25,17 +26,85 @@ import { useQueryClient } from "@tanstack/react-query";
 import { userAccountQueryKeys } from "@/hooks/use-user-account";
 
 interface AccountInfoClientProps {
-  initialUser: UsersResponseDto;
+  initialUser?: UsersResponseDto;
 }
 
 export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
-  const { data: user } = useUserAccount(initialUser);
+  const { data: user, isLoading, error } = useUserAccount(initialUser);
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
 
   // Use query data if available, otherwise fall back to initial user
   const currentUser = user ?? initialUser;
+
+  if (!currentUser) {
+    if (isLoading) {
+      return (
+        <div className="container mx-auto max-w-5xl space-y-6 py-6">
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-40" />
+            <Skeleton className="h-4 w-72" />
+          </div>
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div className="space-y-2">
+                  <Skeleton className="h-5 w-40" />
+                  <Skeleton className="h-4 w-56" />
+                </div>
+                <div className="space-y-2 text-right">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-5 w-28" />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-start gap-4">
+                <Skeleton className="size-20 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-6 w-52" />
+                  <Skeleton className="h-4 w-44" />
+                  <Skeleton className="h-4 w-32" />
+                </div>
+                <div className="min-w-[200px] space-y-2">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-5 w-32" />
+                </div>
+              </div>
+              <Separator />
+              <div className="grid gap-6 md:grid-cols-3">
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-5 w-44" />
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+
+    return (
+      <div className="container mx-auto max-w-5xl py-6">
+        <Card>
+          <CardContent className="py-6 text-center text-sm text-muted-foreground">
+            {error ? "Failed to load account information." : "Account information is unavailable."}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const fullName = `${currentUser.firstName} ${currentUser.lastName}`.trim();
   const initials = getInitials(fullName);

@@ -94,7 +94,7 @@ function RedeemSuccessContent() {
   if (!redemptionId) {
     return (
       <Card className="w-full max-w-md text-center">
-        <CardHeader>
+        <CardHeader className="flex flex-col items-center justify-center space-y-4 pt-8">
           <CardTitle className="text-2xl">Redemption Initiated Successfully!</CardTitle>
           <CardDescription>
             Your redemption request has been received and is being processed.
@@ -110,14 +110,6 @@ function RedeemSuccessContent() {
             </ul>
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-3 pt-6">
-          <Button asChild className="w-full">
-            <Link href="/platform/overview">Go to Dashboard</Link>
-          </Button>
-          <Button asChild variant="outline" className="w-full">
-            <Link href="/platform/redeem">Redeem More Tokens</Link>
-          </Button>
-        </CardFooter>
       </Card>
     );
   }
@@ -268,7 +260,7 @@ function RedeemSuccessContent() {
       </CardContent>
       <CardFooter className="flex flex-col gap-3 pt-6">
         <Button asChild className="w-full">
-          <Link href="/platform/overview">Go to Dashboard</Link>
+          <Link href="/platform/dashboard">Go to Dashboard</Link>
         </Button>
         <Button asChild variant="outline" className="w-full">
           <Link href="/platform/redeem">Redeem More Tokens</Link>

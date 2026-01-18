@@ -10,5 +10,6 @@ import { LimitsModule } from 'src/limits/limits.module';
   imports: [PrismaModule, AuditLogsModule, LimitsModule],
   providers: [FiatTransactionService, AuditLogsService],
   controllers: [ClientFiatTransactionController],
+  exports: [FiatTransactionService],
 })
 export class FiatTransactionsModule {}

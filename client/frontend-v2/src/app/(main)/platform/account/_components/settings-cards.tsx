@@ -10,7 +10,15 @@ import {
   Bell,
   Shield,
 } from "lucide-react";
+import { useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { userAccountQueryKeys } from "@/hooks/use-user-account";
+import { walletsQueryKeys } from "@/hooks/use-wallets";
+import { fiatAccountsQueryKeys } from "@/hooks/use-fiat-accounts";
+import { userAccountService } from "@/services/user-account.service";
+import { walletsApi } from "@/lib/api/wallets";
+import { fiatAccountsApi } from "@/lib/api/fiat-accounts";
 import Link from "next/link";
 
 interface SettingsCard {
@@ -45,7 +53,7 @@ const settingsCards: SettingsCard[] = [
     id: "wallets",
     title: "Wallet",
     description:
-      "Manage your wallet settings and preferences.",
+      "Manage your wallet settings and preferences for your sGHS tokens.",
     icon: Wallet,
     href: "/platform/account/wallets",
     count: 1,
@@ -56,7 +64,7 @@ const settingsCards: SettingsCard[] = [
     id: "Fiat Accounts",
     title: "Fiat Accounts",
     description:
-      "Manage your fiat accounts and preferences.",
+      "Manage your fiat accounts and preferences for your GHS tokens.",
     icon: Wallet,
     href: "/platform/account/fiat-accounts",
     count: 1,
@@ -70,6 +78,51 @@ interface AccountSettingsCardsProps {
 export function AccountSettingsCards({
   className
 }: AccountSettingsCardsProps) {
+  const queryClient = useQueryClient();
+
+  const prefetchAccountInfo = useCallback(() => {
+    void queryClient.prefetchQuery({
+      queryKey: userAccountQueryKeys.account(),
+      queryFn: () => userAccountService.getAccount(),
+    });
+  }, [queryClient]);
+
+  const prefetchWallets = useCallback(() => {
+    void queryClient.prefetchQuery({
+      queryKey: walletsQueryKeys.lists(),
+      queryFn: () => walletsApi.getAll(),
+    });
+  }, [queryClient]);
+
+  const prefetchFiatAccounts = useCallback(() => {
+    void queryClient.prefetchQuery({
+      queryKey: fiatAccountsQueryKeys.list(),
+      queryFn: () => fiatAccountsApi.getAll(),
+    });
+  }, [queryClient]);
+
+  const getPrefetchHandlers = useCallback(
+    (href: string) => {
+      const handler =
+        href === "/platform/account/profile"
+          ? prefetchAccountInfo
+          : href === "/platform/account/wallets"
+            ? prefetchWallets
+            : href === "/platform/account/fiat-accounts"
+              ? prefetchFiatAccounts
+              : undefined;
+
+      if (!handler) return {};
+
+      return {
+        onMouseEnter: handler,
+        onFocus: handler,
+        onTouchStart: handler,
+      };
+    },
+    [prefetchAccountInfo, prefetchWallets, prefetchFiatAccounts]
+  );
+
   return <div className={cn("grid gap-4 md:grid-cols-2 lg:grid-cols-3", className)}>
       {settingsCards.map(card => {
       const isDisabled = card.isDisabled;
@@ -141,7 +194,7 @@ export function AccountSettingsCards({
 
       // Render as Link only if clickable
       if (isClickable) {
-        return <Link key={card.id} href={card.href}>
+        return <Link key={card.id} href={card.href} {...getPrefetchHandlers(card.href)}>
               {cardElement}
             </Link>;
       }

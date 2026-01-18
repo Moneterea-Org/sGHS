@@ -21,5 +21,6 @@ import { LimitsModule } from 'src/limits/limits.module';
     SessionAuthGuard,
   ],
   controllers: [UsersController],
+  exports: [UsersService],
 })
 export class UsersModule {}

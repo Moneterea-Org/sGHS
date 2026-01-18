@@ -40,7 +40,9 @@ export function useConfirmRedeem() {
       const userMessage = ErrorHandler.getUserMessage(apiError);
       toast.error(userMessage);
       ErrorHandler.logError(apiError, { action: "confirm_redeem" });
+      if (apiError.statusCode === 0 || apiError.statusCode >= 500) {
+        router.push("/platform/redeem/failed");
+      }
     },
   });
 }
-

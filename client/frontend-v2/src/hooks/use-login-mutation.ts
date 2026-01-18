@@ -37,7 +37,7 @@ export function useLoginMutation() {
         });
         // Small delay to ensure button stays disabled during redirect
         await new Promise((resolve) => setTimeout(resolve, 100));
-        router.push("/platform/dashboard");
+        router.push("/platform/post-login");
       }
     },
     onError: (error: unknown) => {
@@ -48,4 +48,3 @@ export function useLoginMutation() {
     },
   });
 }
-

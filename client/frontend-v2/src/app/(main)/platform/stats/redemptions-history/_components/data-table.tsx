@@ -6,6 +6,7 @@ import { useDataTableInstance } from "@/hooks/use-data-table-instance";
 import { DataTable as DataTableNew } from "@/components/data-table/data-table";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { DataTableViewOptions } from "@/components/data-table/data-table-view-options";
+import { Skeleton } from "@/components/ui/skeleton";
 import { redemptionColumns } from "./columns";
 import type { Redemption } from "@/lib/api/redeems";
 
@@ -13,7 +14,7 @@ export function RedemptionsDataTable({
   initialData,
   initialDataUpdatedAt,
 }: {
-  initialData: Redemption[];
+  initialData?: Redemption[];
   initialDataUpdatedAt?: number;
 }) {
   const { data, error, isLoading } = useRedemptions(undefined, initialData, initialDataUpdatedAt);
@@ -24,6 +25,29 @@ export function RedemptionsDataTable({
     columns: redemptionColumns,
     getRowId: (row) => row.id,
   });
+
+  if (isLoading && currentData.length === 0) {
+    return (
+      <div className="flex w-full flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-72" />
+          </div>
+          <Skeleton className="h-9 w-28" />
+        </div>
+        <div className="overflow-hidden rounded-lg border">
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (error && currentData.length === 0) {
     return (
@@ -49,4 +73,3 @@ export function RedemptionsDataTable({
     </div>
   );
 }
-

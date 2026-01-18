@@ -37,7 +37,7 @@ export function useAuth() {
     const initAuth = async () => {
       try {
         setLoading(true);
-        const currentUser = await authApi.getCurrentUser();
+        const currentUser = await authApi.validateSession();
         setUser(currentUser);
       } catch (error) {
         // If session check fails, clear auth
@@ -122,7 +122,7 @@ export function useAuth() {
         });
 
         // Get updated user info
-        const currentUser = await authApi.getCurrentUser();
+        const currentUser = await authApi.validateSession();
         setUser(currentUser);
         setMfaTempToken(null);
 
@@ -176,7 +176,7 @@ export function useAuth() {
    */
   const refreshUser = useCallback(async () => {
     try {
-      const currentUser = await authApi.getCurrentUser();
+      const currentUser = await authApi.validateSession();
       setUser(currentUser);
       return currentUser;
     } catch (error) {

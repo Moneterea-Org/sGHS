@@ -920,6 +920,7 @@ export class AuthService {
   async validateSession(userId: string): Promise<{
     id: string;
     email: string;
+    fullName: string | null;
     emailVerified: boolean;
     kycStatus: string;
     accountType: string;
@@ -930,6 +931,9 @@ export class AuthService {
       select: {
         id: true,
         email: true,
+        firstName: true,
+        lastName: true,
+        businessName: true,
         emailVerified: true,
         kycStatus: true,
         type: true,
@@ -941,9 +945,15 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
+    const fullName = [user.firstName, user.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
     return {
       id: user.id,
       email: user.email,
+      fullName: fullName || user.businessName || null,
       emailVerified: user.emailVerified,
       kycStatus: user.kycStatus,
       accountType: user.type,

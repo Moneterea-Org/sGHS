@@ -28,6 +28,16 @@ export interface VerifyMfaResponse {
   fullToken: string;
 }
 
+export interface ValidateSessionResponse {
+  id: string;
+  email: string;
+  fullName?: string;
+  emailVerified: boolean;
+  kycStatus: "NOT_SUBMITTED" | "PENDING" | "UNDER_REVIEW" | "APPROVED" | "REJECTED" | "FAILED";
+  accountType: "STANDARD" | "BUSINESS";
+  mfaEnabled: boolean;
+}
+
 export interface BusinessProfile {
   id: string;
   businessName: string;
@@ -148,6 +158,18 @@ export const authApi = {
   async getCurrentUser(): Promise<User> {
     const response = await apiClient.get("/auth/me");
     return response.data;
+  },
+
+  /**
+   * Validate session and fetch minimal user data
+   */
+  async validateSession(): Promise<ValidateSessionResponse> {
+    const response = await apiClient.get<ValidateSessionResponse>("/auth/validate");
+    const data = response.data;
+    return {
+      ...data,
+      fullName: data.fullName ?? undefined,
+    };
   },
 
   /**

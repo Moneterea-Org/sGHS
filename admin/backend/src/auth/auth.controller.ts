@@ -269,4 +269,26 @@ export class AuthController {
     }
     return this.authService.getCurrentUser(userId);
   }
+
+  // Validate session // REQUIRES AUTH
+  // GET /auth/validate
+  @Get('validate')
+  @UseGuards(SessionAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Validate session and return minimal staff data' })
+  @ApiResponse({
+    status: 200,
+    description: 'Session validated, returns minimal staff data',
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async validate(@Req() request: Request) {
+    if (!request.user) {
+      throw new UnauthorizedException('User not found');
+    }
+    const userId = request.user['sub'] as string;
+    if (!userId) {
+      throw new UnauthorizedException('Invalid user token');
+    }
+    return this.authService.validateSession(userId);
+  }
 }

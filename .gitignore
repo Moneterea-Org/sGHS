@@ -13,6 +13,7 @@
 /admin/frontend/.next/
 /admin/frontend/build
 /admin/frontend/out/
+/admin/frontend-v2
 
 # Admin Backend
 /admin/backend/node_modules

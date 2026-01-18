@@ -1079,6 +1079,51 @@ export class AuthService {
   }
 
   /**
+   * Lightweight session validation for middleware.
+   */
+  async validateSession(staffId: string): Promise<{
+    id: string;
+    email: string;
+    fullName: string | null;
+    role: string;
+    roleType: string;
+  }> {
+    const staff = await this.prisma.staff.findUnique({
+      where: { id: staffId },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        role: {
+          select: {
+            name: true,
+            type: true,
+          },
+        },
+      },
+    });
+
+    if (!staff || !staff.role) {
+      throw new UnauthorizedException('User not found or role unassigned');
+    }
+
+    const fullName = [staff.firstName, staff.middleName, staff.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
+    return {
+      id: staff.id,
+      email: staff.email,
+      fullName: fullName || null,
+      role: staff.role.name,
+      roleType: staff.role.type,
+    };
+  }
+
+  /**
    * Get current user
    * RBAC: Fetches role and permissions for response.
    */

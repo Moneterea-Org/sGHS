@@ -1,27 +1,35 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { CircleCheck, EllipsisVertical, Loader } from "lucide-react";
-import { toast } from "sonner";
-import type { z } from "zod";
+import { format } from "date-fns";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { cn } from "@/lib/utils";
+import type { PermissionSummary } from "@/lib/api/permissions";
+import { PermissionActionsCell } from "./permission-actions-cell";
 
-import { DataTableColumnHeader } from "../../../../../../components/data-table/data-table-column-header";
-import type { sectionSchema } from "./schema";
-import { TableCellViewer } from "./table-cell-viewer";
+const statusStyles: Record<string, string> = {
+  active: "border-emerald-500/40 text-emerald-600 bg-emerald-500/10",
+  inactive: "border-muted-foreground/30 text-muted-foreground",
+  deprecated: "border-amber-500/40 text-amber-600 bg-amber-500/10",
+};
 
-export const dashboardColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
+const riskStyles: Record<string, string> = {
+  low: "border-emerald-500/40 text-emerald-600 bg-emerald-500/10",
+  medium: "border-amber-500/40 text-amber-600 bg-amber-500/10",
+  high: "border-rose-500/40 text-rose-600 bg-rose-500/10",
+};
+
+const formatDate = (value?: string) => {
+  if (!value) return "-";
+  try {
+    return format(new Date(value), "MMM d, yyyy");
+  } catch {
+    return "-";
+  }
+};
+
+export const permissionColumns: ColumnDef<PermissionSummary>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -46,144 +54,96 @@ export const dashboardColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
     enableHiding: false,
   },
   {
-    accessorKey: "header",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Header" />,
+    id: "name",
+    accessorFn: (row) =>
+      `${row.name} ${row.value ?? ""} ${row.category ?? ""} ${row.resource ?? ""} ${row.action ?? ""}`.trim(),
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Permission" />,
     cell: ({ row }) => {
-      return <TableCellViewer item={row.original} />;
+      return (
+        <div className="flex flex-col">
+          <span className="text-sm font-medium">{row.original.name}</span>
+          <span className="text-xs text-muted-foreground">{row.original.value}</span>
+        </div>
+      );
     },
-    enableSorting: false,
   },
   {
-    accessorKey: "type",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Section Type" />,
+    accessorKey: "category",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Category" />,
     cell: ({ row }) => (
       <div className="w-32">
-        <Badge variant="outline" className="px-1.5 text-muted-foreground">
-          {row.original.type}
+        <Badge variant="outline" className="px-1.5 text-muted-foreground capitalize">
+          {row.original.category}
         </Badge>
       </div>
     ),
     enableSorting: false,
   },
   {
+    id: "scope",
+    accessorFn: (row) => `${row.resource}.${row.action}`,
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Scope" />,
+    cell: ({ row }) => (
+      <span className="text-muted-foreground text-sm">
+        {row.original.resource}.{row.original.action}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "riskLevel",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Risk" />,
+    cell: ({ row }) => (
+      <Badge
+        variant="outline"
+        className={cn(
+          "px-2 text-xs font-medium capitalize",
+          riskStyles[row.original.riskLevel?.toLowerCase()] ?? "border-muted-foreground/30 text-muted-foreground",
+        )}
+      >
+        {row.original.riskLevel?.toLowerCase() ?? "unknown"}
+      </Badge>
+    ),
+  },
+  {
     accessorKey: "status",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
     cell: ({ row }) => (
-      <Badge variant="outline" className="px-1.5 text-muted-foreground">
-        {row.original.status === "Done" ? (
-          <CircleCheck className="fill-green-500 stroke-border dark:fill-green-400" />
-        ) : (
-          <Loader />
+      <Badge
+        variant="outline"
+        className={cn(
+          "px-2 text-xs font-medium capitalize",
+          statusStyles[row.original.status?.toLowerCase()] ?? "border-muted-foreground/30 text-muted-foreground",
         )}
-        {row.original.status}
+      >
+        {row.original.status?.toLowerCase() ?? "unknown"}
       </Badge>
     ),
-    enableSorting: false,
   },
   {
-    accessorKey: "target",
-    header: ({ column }) => <DataTableColumnHeader className="w-full text-right" column={column} title="Target" />,
+    accessorKey: "assignedRoleCount",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Roles" />,
     cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          });
-        }}
-      >
-        <Label htmlFor={`${row.original.id}-target`} className="sr-only">
-          Target
-        </Label>
-        <Input
-          className="h-8 w-16 border-transparent bg-transparent text-right shadow-none hover:bg-input/30 focus-visible:border focus-visible:bg-background dark:bg-transparent dark:focus-visible:bg-input/30 dark:hover:bg-input/30"
-          defaultValue={row.original.target}
-          id={`${row.original.id}-target`}
-        />
-      </form>
+      <span className="text-sm font-medium">{row.original.assignedRoleCount}</span>
     ),
-    enableSorting: false,
   },
   {
-    accessorKey: "limit",
-    header: ({ column }) => <DataTableColumnHeader className="w-full text-right" column={column} title="Limit" />,
-    cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          });
-        }}
-      >
-        <Label htmlFor={`${row.original.id}-limit`} className="sr-only">
-          Limit
-        </Label>
-        <Input
-          className="h-8 w-16 border-transparent bg-transparent text-right shadow-none hover:bg-input/30 focus-visible:border focus-visible:bg-background dark:bg-transparent dark:focus-visible:bg-input/30 dark:hover:bg-input/30"
-          defaultValue={row.original.limit}
-          id={`${row.original.id}-limit`}
-        />
-      </form>
-    ),
-    enableSorting: false,
-  },
-  {
-    accessorKey: "reviewer",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Reviewer" />,
+    accessorKey: "usageCount",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Usage" />,
     cell: ({ row }) => {
-      const isAssigned = row.original.reviewer !== "Assign reviewer";
-
-      if (isAssigned) {
-        return row.original.reviewer;
-      }
-
       return (
-        <>
-          <Label htmlFor={`${row.original.id}-reviewer`} className="sr-only">
-            Reviewer
-          </Label>
-          <Select>
-            <SelectTrigger
-              className="w-38 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate"
-              size="sm"
-              id={`${row.original.id}-reviewer`}
-            >
-              <SelectValue placeholder="Assign reviewer" />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="Eddie Lake">Eddie Lake</SelectItem>
-              <SelectItem value="Jamik Tashpulatov">Jamik Tashpulatov</SelectItem>
-            </SelectContent>
-          </Select>
-        </>
+        <div className="flex flex-col">
+          <span className="text-sm font-medium">
+            {row.original.usageCount?.toLocaleString() ?? "0"}
+          </span>
+          <span className="text-xs text-muted-foreground">{formatDate(row.original.lastUsed)}</span>
+        </div>
       );
     },
-    enableSorting: false,
   },
   {
     id: "actions",
-    cell: () => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="flex size-8 text-muted-foreground data-[state=open]:bg-muted" size="icon">
-            <EllipsisVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem>Edit</DropdownMenuItem>
-          <DropdownMenuItem>Make a copy</DropdownMenuItem>
-          <DropdownMenuItem>Favorite</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
+    cell: ({ row }) => <PermissionActionsCell permission={row.original} />,
     enableSorting: false,
+    enableHiding: false,
   },
 ];

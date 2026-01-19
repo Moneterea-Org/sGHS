@@ -1,4 +1,5 @@
 "use client";
+"use no memo";
 
 import * as React from "react";
 import { Search, ShieldCheck } from "lucide-react";
@@ -55,20 +56,29 @@ function RolesTableSkeleton() {
   );
 }
 
-export function RolesDataTable({ data, isLoading, error }: RolesDataTableProps) {
-  // Ensure data is always a new array reference to force table updates
-  const tableData = React.useMemo(() => [...data], [data]);
+export function RolesDataTable({ data: initialData, isLoading, error }: RolesDataTableProps) {
+  // Use useState to create a stable data reference, matching the working dashboard pattern
+  const [data, setData] = React.useState(() => initialData);
+  const prevDataRef = React.useRef(initialData);
+  
+  // Update data when initialData actually changes (different IDs)
+  React.useEffect(() => {
+    const prevIds = prevDataRef.current.map(d => d.id).sort().join(',');
+    const newIds = initialData.map(d => d.id).sort().join(',');
+    
+    if (prevIds !== newIds) {
+      setData(initialData);
+      prevDataRef.current = initialData;
+    }
+  }, [initialData]);
   
   const table = useDataTableInstance({
-    data: tableData,
+    data,
     columns: roleColumns,
     getRowId: (row) => row.id,
   });
 
   const nameColumn = table.getColumn("name");
-  
-  // Force table update when data changes by using data IDs as key
-  const dataKey = data.map((r) => r.id).join(",");
 
   if (isLoading && data.length === 0) {
     return <RolesTableSkeleton />;
@@ -140,7 +150,7 @@ export function RolesDataTable({ data, isLoading, error }: RolesDataTableProps) 
           />
         </div>
       </div>
-      <div className="overflow-hidden rounded-lg border" key={dataKey}>
+      <div className="overflow-hidden rounded-lg border">
         <DataTable table={table} columns={roleColumns} />
       </div>
       <DataTablePagination table={table} />

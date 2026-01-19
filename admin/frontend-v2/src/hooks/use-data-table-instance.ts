@@ -22,6 +22,7 @@ type UseDataTableInstanceProps<TData, TValue> = {
   defaultPageIndex?: number;
   defaultPageSize?: number;
   getRowId?: (row: TData, index: number) => string;
+  autoResetPageIndex?: boolean;
 };
 
 export function useDataTableInstance<TData, TValue>({
@@ -31,6 +32,7 @@ export function useDataTableInstance<TData, TValue>({
   defaultPageIndex,
   defaultPageSize,
   getRowId,
+  autoResetPageIndex = true,
 }: UseDataTableInstanceProps<TData, TValue>) {
   const [rowSelection, setRowSelection] = React.useState({});
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
@@ -52,7 +54,11 @@ export function useDataTableInstance<TData, TValue>({
       pagination,
     },
     enableRowSelection,
-    getRowId: getRowId ?? ((row) => (row as any).id.toString()),
+    autoResetPageIndex,
+    getRowId: getRowId ?? ((row: TData) => {
+      const rowWithId = row as TData & { id: string | number };
+      return String(rowWithId.id);
+    }),
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,

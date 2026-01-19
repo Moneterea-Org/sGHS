@@ -19,6 +19,14 @@ export interface mfaRequiredResponse {
   email: string;
 }
 
+export interface ValidatedStaff {
+  id: string;
+  email: string;
+  fullName: string | null;
+  role: string;
+  roleType: string;
+}
+
 export interface VerifyTokenResponse {
   message?: string;
   email: string;

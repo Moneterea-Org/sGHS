@@ -203,15 +203,24 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const refreshToken: string | undefined = request.cookies?.[
-      'refreshToken'
+    const sessionId: string | undefined = request.cookies?.[
+      '_sghs_staffId'
     ] as string | undefined;
 
-    if (refreshToken) {
-      await this.authService.logout(refreshToken, request, response);
+    if (sessionId) {
+      await this.authService.logout(sessionId, request, response);
+    } else {
+      const isProduction = process.env.NODE_ENV === 'production';
+      response.clearCookie('_sghs_staffId', {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? 'none' : 'lax',
+        domain: isProduction ? '.sghs.so' : undefined,
+        path: '/',
+      });
     }
 
-    // Clear both cookies
+    // Clear legacy cookies if present
     response.clearCookie('accessToken');
     response.clearCookie('refreshToken');
 

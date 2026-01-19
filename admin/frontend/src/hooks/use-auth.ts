@@ -103,10 +103,12 @@ export function useStaffLogin() {
     mutationFn: (credentials: LoginCredentials) =>
       authService.login(credentials),
     onSuccess: (data) => {
-      if (data) {
-        // Cache staff data immediately
-        queryClient.setQueryData(["currentUser"], data);
-      }
+      if (!data) return;
+      if ("status" in data && data.status === "MFA_REQUIRED") return;
+      queryClient.prefetchQuery({
+        queryKey: ["currentUser"],
+        queryFn: authService.me,
+      });
     },
     onError: (error: AxiosError<ApiErrorResponse>) => {
       const message = error.response?.data?.message ?? "Invalid credentials";

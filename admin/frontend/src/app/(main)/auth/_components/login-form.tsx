@@ -169,7 +169,6 @@ export default function LoginForm() {
         password: values.password,
       });
 
-      console.log(data)
       if (
         "status" in data &&
         data.status === "MFA_REQUIRED" &&
@@ -181,9 +180,12 @@ export default function LoginForm() {
           email: values.email,
         });
       } else {
-        // Handle successful login - use replace to avoid back button issues
-        router.replace("/platform/dashboard");
         toast.success(getContentByPath("auth.messages.loginSuccess"));
+        // Give the session cookie a moment to settle before navigating.
+        setTimeout(() => {
+          // Handle successful login - use replace to avoid back button issues
+          router.replace("/platform/dashboard");
+        }, 100);
       }
     } catch (err) {
       console.error(err);

@@ -6,5 +6,6 @@ import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 @Module({
   providers: [DocumentsService, AuditLogsService],
   controllers: [DocumentsController],
+  exports: [DocumentsService],
 })
 export class DocumentsModule {}

@@ -10,11 +10,14 @@ import {
   UpdateStaffDto,
   StaffResponseDto,
   StaffListItemDto,
+  StaffDocumentDto,
+  UploadStaffDocumentDto,
 } from './dto/staff.dto';
 import { StaffMapper } from './staff.mapper';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { MailService } from 'src/mail/mail.service';
+import { DocumentsService } from 'src/documents/documents.service';
 import * as bcrypt from 'bcrypt';
 import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
 import { Request } from 'express';
@@ -34,6 +37,7 @@ export class StaffService {
     private jwtService: JwtService,
     private mailService: MailService,
     private auditLogsService: AuditLogsService,
+    private documentsService: DocumentsService,
   ) {}
 
   /**
@@ -102,6 +106,100 @@ export class StaffService {
     }
 
     return StaffMapper.toResponseDto(staff);
+  }
+
+  /**
+   * Retrieves staff documents for a staff member.
+   * @param staffId The ID of the staff member.
+   * @returns Array of StaffDocumentDto.
+   */
+  async getDocuments(staffId: string): Promise<StaffDocumentDto[]> {
+    const staff = await this.prisma.staff.findUnique({
+      where: { id: staffId },
+      select: { id: true },
+    });
+
+    if (!staff) {
+      throw new NotFoundException(`Staff member with id ${staffId} not found`);
+    }
+
+    const documents = await this.prisma.staffDocument.findMany({
+      where: { staffId },
+      orderBy: { uploadDate: 'desc' },
+    });
+
+    return documents.map((doc) => ({
+      id: doc.id,
+      staffId: doc.staffId,
+      name: doc.name,
+      type: doc.type,
+      status: doc.status,
+      uploadDate: doc.uploadDate.toISOString(),
+      expiryDate: doc.expiryDate?.toISOString(),
+      fileSize: doc.fileSize,
+      fileType: doc.fileType,
+      fileUrl: doc.fileUrl ?? undefined,
+      createdAt: doc.createdAt.toISOString(),
+      updatedAt: doc.updatedAt.toISOString(),
+    }));
+  }
+
+  /**
+   * Uploads a staff document and creates a staff document record.
+   * @param staffId The ID of the staff member.
+   * @param file Uploaded document file.
+   * @param dto Document metadata.
+   */
+  async uploadDocument(
+    staffId: string,
+    file: Express.Multer.File,
+    dto: UploadStaffDocumentDto,
+  ): Promise<StaffDocumentDto> {
+    if (!file) {
+      throw new BadRequestException('No document provided');
+    }
+
+    const staff = await this.prisma.staff.findUnique({
+      where: { id: staffId },
+      select: { id: true },
+    });
+
+    if (!staff) {
+      throw new NotFoundException(`Staff member with id ${staffId} not found`);
+    }
+
+    const fileUrl = await this.documentsService.uploadImageDocument(file);
+
+    const fileSizeMb = Math.max(file.size / (1024 * 1024), 0.01);
+    const formattedSize = `${fileSizeMb.toFixed(2)} MB`;
+
+    const document = await this.prisma.staffDocument.create({
+      data: {
+        staffId,
+        name: dto.name ?? file.originalname,
+        type: dto.type,
+        status: dto.status,
+        expiryDate: dto.expiryDate ? new Date(dto.expiryDate) : undefined,
+        fileSize: formattedSize,
+        fileType: file.mimetype,
+        fileUrl,
+      },
+    });
+
+    return {
+      id: document.id,
+      staffId: document.staffId,
+      name: document.name,
+      type: document.type,
+      status: document.status,
+      uploadDate: document.uploadDate.toISOString(),
+      expiryDate: document.expiryDate?.toISOString(),
+      fileSize: document.fileSize,
+      fileType: document.fileType,
+      fileUrl: document.fileUrl ?? undefined,
+      createdAt: document.createdAt.toISOString(),
+      updatedAt: document.updatedAt.toISOString(),
+    };
   }
 
   /**

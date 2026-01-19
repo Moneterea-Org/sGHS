@@ -135,6 +135,19 @@ export class AlchemyRedemptionMonitorService {
         ),
       );
     } catch (error: unknown) {
+      // Handle database connection errors gracefully
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === 'P1001'
+      ) {
+        this.logger.warn(
+          'Cannot connect to database. Database may be paused or unreachable. Will retry in next cycle.',
+        );
+        return;
+      }
+
       // Handle case where table doesn't exist yet (migrations not run)
       if (
         error &&

@@ -1,20 +1,11 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { EllipsisVertical } from "lucide-react";
-
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 import { DataTableColumnHeader } from "../../../../../../components/data-table/data-table-column-header";
 import { cn } from "@/lib/utils";
 import type { RoleSummary } from "@/lib/api/roles";
+import { RoleActionsCell } from "./role-actions-cell";
 
 const statusStyles: Record<string, string> = {
   active: "border-emerald-500/40 text-emerald-600 bg-emerald-500/10",
@@ -85,24 +76,8 @@ export const roleColumns: ColumnDef<RoleSummary>[] = [
   },
   {
     id: "actions",
-    cell: () => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="flex size-8 text-muted-foreground data-[state=open]:bg-muted" size="icon">
-            <EllipsisVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem disabled>Edit</DropdownMenuItem>
-          <DropdownMenuItem disabled>Duplicate</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" disabled>
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Action" />,
+    cell: ({ row }) => <RoleActionsCell role={row.original} />,
     enableSorting: false,
   },
 ];

@@ -45,7 +45,7 @@ export function useLoginMutation() {
             ? new URLSearchParams(window.location.search).get("callbackUrl")
             : null;
         const destination =
-          callbackUrl && callbackUrl.startsWith("/") ? callbackUrl : "/dashboard/default";
+          callbackUrl && callbackUrl.startsWith("/") ? callbackUrl : "/platform/dashboard";
 
         window.location.replace(destination);
       }

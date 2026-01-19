@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Search, ShieldCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import type { RoleSummary } from "@/lib/api/roles";
 import { DataTable } from "../../../../../../components/data-table/data-table";
 import { DataTablePagination } from "../../../../../../components/data-table/data-table-pagination";
 import { DataTableViewOptions } from "../../../../../../components/data-table/data-table-view-options";
+import { RoleFormDialog } from "./role-form-dialog";
 import { roleColumns } from "./columns";
 
 interface RolesDataTableProps {
@@ -54,13 +56,19 @@ function RolesTableSkeleton() {
 }
 
 export function RolesDataTable({ data, isLoading, error }: RolesDataTableProps) {
+  // Ensure data is always a new array reference to force table updates
+  const tableData = React.useMemo(() => [...data], [data]);
+  
   const table = useDataTableInstance({
-    data,
+    data: tableData,
     columns: roleColumns,
     getRowId: (row) => row.id,
   });
 
   const nameColumn = table.getColumn("name");
+  
+  // Force table update when data changes by using data IDs as key
+  const dataKey = data.map((r) => r.id).join(",");
 
   if (isLoading && data.length === 0) {
     return <RolesTableSkeleton />;
@@ -91,9 +99,14 @@ export function RolesDataTable({ data, isLoading, error }: RolesDataTableProps) 
           <EmptyDescription>Create a role to manage access and permissions.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button variant="outline" disabled>
-            Create role
-          </Button>
+          <RoleFormDialog
+            mode="create"
+            trigger={
+              <Button variant="outline">
+                Create role
+              </Button>
+            }
+          />
         </EmptyContent>
       </Empty>
     );
@@ -117,12 +130,17 @@ export function RolesDataTable({ data, isLoading, error }: RolesDataTableProps) 
             />
           </div>
           <DataTableViewOptions table={table} />
-          <Button variant="outline" size="sm" disabled>
-            Create role
-          </Button>
+          <RoleFormDialog
+            mode="create"
+            trigger={
+              <Button variant="outline" size="sm">
+                Create role
+              </Button>
+            }
+          />
         </div>
       </div>
-      <div className="overflow-hidden rounded-lg border">
+      <div className="overflow-hidden rounded-lg border" key={dataKey}>
         <DataTable table={table} columns={roleColumns} />
       </div>
       <DataTablePagination table={table} />

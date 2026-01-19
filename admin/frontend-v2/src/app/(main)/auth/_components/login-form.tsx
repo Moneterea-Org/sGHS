@@ -35,7 +35,7 @@ export function LoginForm() {
   });
 
   useEffect(() => {
-    router.prefetch("/dashboard/default");
+    router.prefetch("/platform/dashboard");
   }, [router]);
 
   const onSubmit = (data: z.infer<typeof FormSchema>) => {

@@ -11,6 +11,9 @@
 # Admin Frontend
 /admin/frontend/node_modules
 /admin/frontend/.next/
+/admin/frontend-v2/.next/
+/admin/frontend-v2/build
+/admin/frontend-v2/out/
 /admin/frontend/build
 /admin/frontend/out/
 /admin/frontend-backup

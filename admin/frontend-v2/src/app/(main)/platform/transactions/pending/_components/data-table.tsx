@@ -1,5 +1,7 @@
 "use client";
+"use no memo";
 
+import * as React from "react";
 import { Search, Wallet } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -51,7 +53,22 @@ function PendingDepositsTableSkeleton() {
   );
 }
 
-export function PendingDepositsDataTable({ data, isLoading, error }: PendingDepositsDataTableProps) {
+export function PendingDepositsDataTable({ data: initialData, isLoading, error }: PendingDepositsDataTableProps) {
+  // Stable data reference so the table & pagination react correctly to cache updates
+  const [data, setData] = React.useState(() => initialData);
+  const prevDataRef = React.useRef(initialData);
+
+  // Update local data only when the incoming IDs actually change
+  React.useEffect(() => {
+    const prevIds = prevDataRef.current.map((d) => d.id).sort().join(",");
+    const newIds = initialData.map((d) => d.id).sort().join(",");
+
+    if (prevIds !== newIds) {
+      setData(initialData);
+      prevDataRef.current = initialData;
+    }
+  }, [initialData]);
+
   const table = useDataTableInstance({
     data,
     columns: pendingDepositColumns,

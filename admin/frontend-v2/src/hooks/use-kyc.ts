@@ -60,7 +60,7 @@ export function useApproveKyc(kycId: string) {
 
         return {
           ...current,
-          overallStatus: "VERIFIED",
+          overallStatus: "VERIFIED" as KycStatus,
           overallProgress: 100,
           verificationSteps: {
             ...current.verificationSteps,

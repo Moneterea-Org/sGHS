@@ -1,27 +1,27 @@
+"use client";
+
+import Link from "next/link";
+
 import type { ColumnDef } from "@tanstack/react-table";
-import { CircleCheck, EllipsisVertical, Loader } from "lucide-react";
-import { toast } from "sonner";
-import type { z } from "zod";
+import { format } from "date-fns";
+import { Building2, Mail, User, XCircle } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
-import type { sectionSchema } from "./schema";
-import { TableCellViewer } from "./table-cell-viewer";
+import type { FailedKycRecord } from "@/lib/api/kyc";
 
-export const dashboardColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
+const formatDate = (value?: string | null) => {
+  if (!value) return "-";
+  try {
+    return format(new Date(value), "MMM d, yyyy 'at' h:mm a");
+  } catch {
+    return "-";
+  }
+};
+
+export const failedKycColumns: ColumnDef<FailedKycRecord>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -46,143 +46,77 @@ export const dashboardColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
     enableHiding: false,
   },
   {
-    accessorKey: "header",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Header" />,
-    cell: ({ row }) => {
-      return <TableCellViewer item={row.original} />;
-    },
-    enableSorting: false,
-  },
-  {
-    accessorKey: "type",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Section Type" />,
+    id: "applicant",
+    accessorFn: (row) => `${row.name ?? ""} ${row.email ?? ""}`.trim(),
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Applicant" />,
     cell: ({ row }) => (
-      <div className="w-32">
-        <Badge variant="outline" className="px-1.5 text-muted-foreground">
-          {row.original.type}
-        </Badge>
+      <div className="flex items-center gap-3">
+        <div className="text-muted-foreground">
+          {row.original.type === "BUSINESS" ? <Building2 className="size-4" /> : <User className="size-4" />}
+        </div>
+        <div className="flex flex-col">
+          <span className="text-sm font-medium">{row.original.name || "Unknown"}</span>
+          <span className="text-xs text-muted-foreground">
+            {row.original.type === "BUSINESS" ? "Business" : "Individual"}
+          </span>
+        </div>
       </div>
     ),
-    enableSorting: false,
+  },
+  {
+    accessorKey: "email",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Email" />,
+    cell: ({ row }) => (
+      <div className="flex items-center gap-2 text-sm">
+        <Mail className="size-4 text-muted-foreground" />
+        <span>{row.original.email || "-"}</span>
+      </div>
+    ),
   },
   {
     accessorKey: "status",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
-    cell: ({ row }) => (
-      <Badge variant="outline" className="px-1.5 text-muted-foreground">
-        {row.original.status === "Done" ? (
-          <CircleCheck className="fill-green-500 stroke-border dark:fill-green-400" />
-        ) : (
-          <Loader />
-        )}
-        {row.original.status}
+    cell: () => (
+      <Badge variant="outline" className="px-2 text-xs font-medium border-rose-500/40 text-rose-600 bg-rose-500/10">
+        <XCircle className="mr-1 size-3" />
+        Rejected
       </Badge>
     ),
-    enableSorting: false,
   },
   {
-    accessorKey: "target",
-    header: ({ column }) => <DataTableColumnHeader className="w-full text-right" column={column} title="Target" />,
+    accessorKey: "rejectionReason",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Reason" />,
     cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          });
-        }}
-      >
-        <Label htmlFor={`${row.original.id}-target`} className="sr-only">
-          Target
-        </Label>
-        <Input
-          className="h-8 w-16 border-transparent bg-transparent text-right shadow-none hover:bg-input/30 focus-visible:border focus-visible:bg-background dark:bg-transparent dark:focus-visible:bg-input/30 dark:hover:bg-input/30"
-          defaultValue={row.original.target}
-          id={`${row.original.id}-target`}
-        />
-      </form>
+      <span className="text-sm text-muted-foreground line-clamp-1">
+        {row.original.rejectionReason || "-"}
+      </span>
     ),
-    enableSorting: false,
   },
   {
-    accessorKey: "limit",
-    header: ({ column }) => <DataTableColumnHeader className="w-full text-right" column={column} title="Limit" />,
+    accessorKey: "reviewedAt",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Reviewed" />,
     cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          });
-        }}
-      >
-        <Label htmlFor={`${row.original.id}-limit`} className="sr-only">
-          Limit
-        </Label>
-        <Input
-          className="h-8 w-16 border-transparent bg-transparent text-right shadow-none hover:bg-input/30 focus-visible:border focus-visible:bg-background dark:bg-transparent dark:focus-visible:bg-input/30 dark:hover:bg-input/30"
-          defaultValue={row.original.limit}
-          id={`${row.original.id}-limit`}
-        />
-      </form>
+      <span className="text-muted-foreground text-sm">{formatDate(row.original.reviewedAt)}</span>
     ),
-    enableSorting: false,
   },
   {
-    accessorKey: "reviewer",
+    accessorKey: "reviewedBy",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Reviewer" />,
-    cell: ({ row }) => {
-      const isAssigned = row.original.reviewer !== "Assign reviewer";
-
-      if (isAssigned) {
-        return row.original.reviewer;
-      }
-
-      return (
-        <>
-          <Label htmlFor={`${row.original.id}-reviewer`} className="sr-only">
-            Reviewer
-          </Label>
-          <Select>
-            <SelectTrigger
-              className="w-38 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate"
-              size="sm"
-              id={`${row.original.id}-reviewer`}
-            >
-              <SelectValue placeholder="Assign reviewer" />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="Eddie Lake">Eddie Lake</SelectItem>
-              <SelectItem value="Jamik Tashpulatov">Jamik Tashpulatov</SelectItem>
-            </SelectContent>
-          </Select>
-        </>
-      );
-    },
-    enableSorting: false,
+    cell: ({ row }) => (
+      <span className="text-sm text-muted-foreground">
+        {row.original.reviewedBy || "-"}
+      </span>
+    ),
   },
   {
     id: "actions",
-    cell: () => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="flex size-8 text-muted-foreground data-[state=open]:bg-muted" size="icon">
-            <EllipsisVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem>Edit</DropdownMenuItem>
-          <DropdownMenuItem>Make a copy</DropdownMenuItem>
-          <DropdownMenuItem>Favorite</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Actions" />,
+    cell: ({ row }) => (
+      <Button variant="outline" size="sm" className="h-8" asChild>
+        <Link href={`/platform/kyc/pending/details/${row.original.id}?type=${row.original.type}`}>
+          View
+        </Link>
+      </Button>
     ),
     enableSorting: false,
   },

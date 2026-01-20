@@ -33,6 +33,9 @@ export interface PendingKycRecord {
   businessType?: string | null;
 }
 
+export type ApprovedKycRecord = PendingKycRecord;
+export type FailedKycRecord = PendingKycRecord;
+
 export interface PendingKycListResponse {
   data: PendingKycRecord[];
   pagination: {
@@ -149,6 +152,14 @@ const sortBySubmittedAt = (records: PendingKycRecord[]) => {
   return [...records].sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime());
 };
 
+const sortByReviewedAt = (records: PendingKycRecord[]) => {
+  return [...records].sort((a, b) => {
+    const aValue = a.reviewedAt ? new Date(a.reviewedAt).getTime() : 0;
+    const bValue = b.reviewedAt ? new Date(b.reviewedAt).getTime() : 0;
+    return bValue - aValue;
+  });
+};
+
 export const kycApi = {
   async getPendingKyc(params?: { page?: number; limit?: number }) {
     const [standardResponse, businessResponse] = await Promise.all([
@@ -156,12 +167,32 @@ export const kycApi = {
         .get<PendingKycListResponse>("/staff/kyc/standard/pending", {
           params: { page: params?.page ?? 1, limit: params?.limit ?? 100 },
         })
-        .catch(() => ({ data: { data: [] } as PendingKycListResponse })),
+        .catch(() => ({
+          data: {
+            data: [],
+            pagination: {
+              page: params?.page ?? 1,
+              limit: params?.limit ?? 100,
+              total: 0,
+              totalPages: 0,
+            },
+          } as PendingKycListResponse,
+        })),
       apiClient
         .get<PendingKycListResponse>("/staff/kyc/business/pending", {
           params: { page: params?.page ?? 1, limit: params?.limit ?? 100 },
         })
-        .catch(() => ({ data: { data: [] } as PendingKycListResponse })),
+        .catch(() => ({
+          data: {
+            data: [],
+            pagination: {
+              page: params?.page ?? 1,
+              limit: params?.limit ?? 100,
+              total: 0,
+              totalPages: 0,
+            },
+          } as PendingKycListResponse,
+        })),
     ]);
 
     const standard = (standardResponse.data?.data ?? []).map((record) => ({
@@ -174,6 +205,96 @@ export const kycApi = {
     }));
 
     return sortBySubmittedAt([...standard, ...business]);
+  },
+  async getApprovedKyc(params?: { page?: number; limit?: number }) {
+    const [standardResponse, businessResponse] = await Promise.all([
+      apiClient
+        .get<PendingKycListResponse>("/staff/kyc/standard/approved", {
+          params: { page: params?.page ?? 1, limit: params?.limit ?? 100 },
+        })
+        .catch(() => ({
+          data: {
+            data: [],
+            pagination: {
+              page: params?.page ?? 1,
+              limit: params?.limit ?? 100,
+              total: 0,
+              totalPages: 0,
+            },
+          } as PendingKycListResponse,
+        })),
+      apiClient
+        .get<PendingKycListResponse>("/staff/kyc/business/approved", {
+          params: { page: params?.page ?? 1, limit: params?.limit ?? 100 },
+        })
+        .catch(() => ({
+          data: {
+            data: [],
+            pagination: {
+              page: params?.page ?? 1,
+              limit: params?.limit ?? 100,
+              total: 0,
+              totalPages: 0,
+            },
+          } as PendingKycListResponse,
+        })),
+    ]);
+
+    const standard = (standardResponse.data?.data ?? []).map((record) => ({
+      ...record,
+      type: record.type ?? "INDIVIDUAL",
+    }));
+    const business = (businessResponse.data?.data ?? []).map((record) => ({
+      ...record,
+      type: record.type ?? "BUSINESS",
+    }));
+
+    return sortByReviewedAt([...standard, ...business]);
+  },
+  async getFailedKyc(params?: { page?: number; limit?: number }) {
+    const [standardResponse, businessResponse] = await Promise.all([
+      apiClient
+        .get<PendingKycListResponse>("/staff/kyc/standard/rejected", {
+          params: { page: params?.page ?? 1, limit: params?.limit ?? 100 },
+        })
+        .catch(() => ({
+          data: {
+            data: [],
+            pagination: {
+              page: params?.page ?? 1,
+              limit: params?.limit ?? 100,
+              total: 0,
+              totalPages: 0,
+            },
+          } as PendingKycListResponse,
+        })),
+      apiClient
+        .get<PendingKycListResponse>("/staff/kyc/business/rejected", {
+          params: { page: params?.page ?? 1, limit: params?.limit ?? 100 },
+        })
+        .catch(() => ({
+          data: {
+            data: [],
+            pagination: {
+              page: params?.page ?? 1,
+              limit: params?.limit ?? 100,
+              total: 0,
+              totalPages: 0,
+            },
+          } as PendingKycListResponse,
+        })),
+    ]);
+
+    const standard = (standardResponse.data?.data ?? []).map((record) => ({
+      ...record,
+      type: record.type ?? "INDIVIDUAL",
+    }));
+    const business = (businessResponse.data?.data ?? []).map((record) => ({
+      ...record,
+      type: record.type ?? "BUSINESS",
+    }));
+
+    return sortByReviewedAt([...standard, ...business]);
   },
   async getKycDetailsById(kycId: string, type?: KycRecordType): Promise<KycDetails> {
     const fetchDetails = async <T>(url: string) => {

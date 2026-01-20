@@ -1,81 +1,75 @@
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { Clock, ShieldCheck, UserCheck, Users } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
-export function SectionCards() {
+interface ApprovedKycStats {
+  total: number;
+  individualCount: number;
+  businessCount: number;
+  averageDays: number;
+}
+
+export function SectionCards({ stats }: { stats: ApprovedKycStats }) {
   return (
     <div className="grid @5xl/main:grid-cols-4 @xl/main:grid-cols-2 grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card">
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>Total Revenue</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">$1,250.00</CardTitle>
+          <CardDescription>Total Approved</CardDescription>
+          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
+            {stats.total}
+          </CardTitle>
           <CardAction>
-            <Badge variant="outline">
-              <TrendingUp />
-              +12.5%
-            </Badge>
+            <ShieldCheck className="text-muted-foreground size-4" />
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Trending up this month <TrendingUp className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Visitors for the last 6 months</div>
+          <div className="line-clamp-1 flex gap-2 font-medium">Verified KYC submissions</div>
+          <div className="text-muted-foreground">Completed reviews.</div>
         </CardFooter>
       </Card>
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>New Customers</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">1,234</CardTitle>
+          <CardDescription>Individuals</CardDescription>
+          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
+            {stats.individualCount}
+          </CardTitle>
           <CardAction>
-            <Badge variant="outline">
-              <TrendingDown />
-              -20%
-            </Badge>
+            <UserCheck className="text-muted-foreground size-4" />
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Down 20% this period <TrendingDown className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Acquisition needs attention</div>
+          <div className="line-clamp-1 flex gap-2 font-medium">Standard approvals</div>
+          <div className="text-muted-foreground">Individual KYC completed.</div>
         </CardFooter>
       </Card>
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>Active Accounts</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">45,678</CardTitle>
+          <CardDescription>Businesses</CardDescription>
+          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
+            {stats.businessCount}
+          </CardTitle>
           <CardAction>
-            <Badge variant="outline">
-              <TrendingUp />
-              +12.5%
-            </Badge>
+            <Users className="text-muted-foreground size-4" />
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Strong user retention <TrendingUp className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Engagement exceed targets</div>
+          <div className="line-clamp-1 flex gap-2 font-medium">Business verifications</div>
+          <div className="text-muted-foreground">Corporate KYC approved.</div>
         </CardFooter>
       </Card>
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>Growth Rate</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">4.5%</CardTitle>
+          <CardDescription>Avg. Review Time</CardDescription>
+          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
+            {stats.averageDays ? `${stats.averageDays} days` : "-"}
+          </CardTitle>
           <CardAction>
-            <Badge variant="outline">
-              <TrendingUp />
-              +4.5%
-            </Badge>
+            <Clock className="text-muted-foreground size-4" />
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Steady performance increase <TrendingUp className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Meets growth projections</div>
+          <div className="line-clamp-1 flex gap-2 font-medium">Average turnaround</div>
+          <div className="text-muted-foreground">Time from submission to approval.</div>
         </CardFooter>
       </Card>
     </div>

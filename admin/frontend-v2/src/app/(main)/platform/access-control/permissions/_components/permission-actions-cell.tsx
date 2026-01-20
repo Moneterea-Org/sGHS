@@ -66,14 +66,14 @@ export function PermissionActionsCell({ permission }: { permission: PermissionSu
               <CheckCircle />
               Activate
             </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!isActive || isPending || isDeprecated}
-              variant="destructive"
+              <DropdownMenuItem
+                disabled={!isActive || isPending || isDeprecated}
+                variant="destructive"
               onClick={() => setDeactivateConfirmOpen(true)}
-            >
-              <PauseCircle />
-              Deactivate
-            </DropdownMenuItem>
+              >
+                <PauseCircle />
+                Deactivate
+              </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 

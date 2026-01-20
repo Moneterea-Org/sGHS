@@ -15,7 +15,7 @@ export function useActivatePermission(permissionId: string) {
     onSuccess: (updated) => {
       queryClient.setQueryData<PermissionSummary[]>(permissionsQueryKeys.list(), (old) =>
         old?.map((permission) => (permission.id === permissionId ? updated : permission)) ?? []
-      );
+        );
       toast.success("Permission activated");
       queryClient.invalidateQueries({ queryKey: permissionsQueryKeys.list() });
     },
@@ -36,7 +36,7 @@ export function useDeactivatePermission(permissionId: string) {
     onSuccess: (updated) => {
       queryClient.setQueryData<PermissionSummary[]>(permissionsQueryKeys.list(), (old) =>
         old?.map((permission) => (permission.id === permissionId ? updated : permission)) ?? []
-      );
+        );
       toast.success("Permission deactivated");
       queryClient.invalidateQueries({ queryKey: permissionsQueryKeys.list() });
     },

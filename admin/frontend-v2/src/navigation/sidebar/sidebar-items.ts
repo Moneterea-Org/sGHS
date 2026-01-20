@@ -92,7 +92,7 @@ export const sidebarItems: NavGroup[] = [
         subItems: [
           {
             title: "Pending",
-            url: "/platform/payments/pending-deposits",
+            url: "/platform/transactions/pending",
             newTab: false,
           },
         ],
@@ -164,34 +164,34 @@ export const sidebarItems: NavGroup[] = [
     items: [
       {
         title: "Clients",
-        url: "/platform/frontend/clients",
+        url: "/platform/clients",
         icon: Users,
         comingSoon: false,
       },
       {
         title: "KYC/AML",
-        url: "/platform/frontend/kyc-aml",
+        url: "/platform/kyc",
         icon: UserCheck,
         comingSoon: false,
         subItems: [
           {
             title: "Overview",
-            url: "/platform/frontend/kyc-aml/overview",
+            url: "/platform/kyc/overview",
             newTab: false,
           },
           {
             title: "Pending",
-            url: "/platform/frontend/kyc-aml/pending-verifications",
+            url: "/platform/kyc/pending",
             newTab: false,
           },
           {
             title: "Approved",
-            url: "/platform/frontend/kyc-aml/approved-verifications",
+            url: "/platform/kyc/approved",
             newTab: false,
           },
           {
             title: "Failed",
-            url: "/platform/frontend/kyc-aml/failed-verifications",
+            url: "/platform/kyc/failed",
             newTab: false,
           },
         ],

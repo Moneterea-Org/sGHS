@@ -1,81 +1,86 @@
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { Clock, CreditCard, Users, Wallet } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatCurrency } from "@/lib/utils";
 
-export function SectionCards() {
+interface PendingDepositStats {
+  total: number;
+  totalAmount: number;
+  currency?: string;
+  uniqueUsers: number;
+  averageAmount: number;
+}
+
+export function SectionCards({ stats }: { stats: PendingDepositStats }) {
+  const currency = stats.currency ?? "USD";
   return (
     <div className="grid @5xl/main:grid-cols-4 @xl/main:grid-cols-2 grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card">
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>Total Revenue</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">$1,250.00</CardTitle>
+          <CardDescription>Pending Deposits</CardDescription>
+          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
+            {stats.total}
+          </CardTitle>
           <CardAction>
-            <Badge variant="outline">
-              <TrendingUp />
-              +12.5%
-            </Badge>
+            <Clock className="text-muted-foreground size-4" />
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            Trending up this month <TrendingUp className="size-4" />
+            Awaiting manual confirmation
           </div>
-          <div className="text-muted-foreground">Visitors for the last 6 months</div>
+          <div className="text-muted-foreground">Track deposits needing review.</div>
         </CardFooter>
       </Card>
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>New Customers</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">1,234</CardTitle>
+          <CardDescription>Total Amount</CardDescription>
+          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
+            {formatCurrency(stats.totalAmount, { currency })}
+          </CardTitle>
           <CardAction>
-            <Badge variant="outline">
-              <TrendingDown />
-              -20%
-            </Badge>
+            <Wallet className="text-emerald-600 size-4" />
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            Down 20% this period <TrendingDown className="size-4" />
+            Total pending value
           </div>
-          <div className="text-muted-foreground">Acquisition needs attention</div>
+          <div className="text-muted-foreground">Across all pending deposit requests.</div>
         </CardFooter>
       </Card>
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>Active Accounts</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">45,678</CardTitle>
+          <CardDescription>Unique Users</CardDescription>
+          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
+            {stats.uniqueUsers}
+          </CardTitle>
           <CardAction>
-            <Badge variant="outline">
-              <TrendingUp />
-              +12.5%
-            </Badge>
+            <Users className="text-muted-foreground size-4" />
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            Strong user retention <TrendingUp className="size-4" />
+            Distinct depositors
           </div>
-          <div className="text-muted-foreground">Engagement exceed targets</div>
+          <div className="text-muted-foreground">Users with pending deposits.</div>
         </CardFooter>
       </Card>
       <Card className="@container/card">
         <CardHeader>
-          <CardDescription>Growth Rate</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">4.5%</CardTitle>
+          <CardDescription>Average Amount</CardDescription>
+          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
+            {formatCurrency(stats.averageAmount, { currency })}
+          </CardTitle>
           <CardAction>
-            <Badge variant="outline">
-              <TrendingUp />
-              +4.5%
-            </Badge>
+            <CreditCard className="text-muted-foreground size-4" />
           </CardAction>
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">
-            Steady performance increase <TrendingUp className="size-4" />
+            Typical pending deposit size
           </div>
-          <div className="text-muted-foreground">Meets growth projections</div>
+          <div className="text-muted-foreground">Helps prioritize review queues.</div>
         </CardFooter>
       </Card>
     </div>

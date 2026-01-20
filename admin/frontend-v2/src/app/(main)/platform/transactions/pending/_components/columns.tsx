@@ -1,27 +1,31 @@
+"use client";
+
 import type { ColumnDef } from "@tanstack/react-table";
-import { CircleCheck, EllipsisVertical, Loader } from "lucide-react";
-import { toast } from "sonner";
-import type { z } from "zod";
+import { format } from "date-fns";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
+import { formatCurrency } from "@/lib/utils";
+import type { PendingDeposit } from "@/lib/api/fiat-transactions";
 
-import { DataTableColumnHeader } from "../../../../../components/data-table/data-table-column-header";
-import type { sectionSchema } from "./schema";
-import { TableCellViewer } from "./table-cell-viewer";
+import { PendingDepositActionsCell } from "./pending-deposit-actions-cell";
+const statusStyles: Record<string, string> = {
+  pending: "border-amber-500/40 text-amber-600 bg-amber-500/10",
+  approved: "border-emerald-500/40 text-emerald-600 bg-emerald-500/10",
+  rejected: "border-rose-500/40 text-rose-600 bg-rose-500/10",
+};
 
-export const dashboardColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
+const formatDate = (value?: string) => {
+  if (!value) return "-";
+  try {
+    return format(new Date(value), "MMM d, yyyy 'at' h:mm a");
+  } catch {
+    return "-";
+  }
+};
+
+export const pendingDepositColumns: ColumnDef<PendingDeposit>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -46,144 +50,81 @@ export const dashboardColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
     enableHiding: false,
   },
   {
-    accessorKey: "header",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Header" />,
-    cell: ({ row }) => {
-      return <TableCellViewer item={row.original} />;
-    },
-    enableSorting: false,
-  },
-  {
-    accessorKey: "type",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Section Type" />,
+    id: "user",
+    accessorFn: (row) =>
+      `${row.user?.name ?? ""} ${row.user?.email ?? ""} ${row.paymentReference ?? ""}`.trim(),
+    header: ({ column }) => <DataTableColumnHeader column={column} title="User" />,
     cell: ({ row }) => (
-      <div className="w-32">
-        <Badge variant="outline" className="px-1.5 text-muted-foreground">
-          {row.original.type}
-        </Badge>
+      <div className="flex flex-col">
+        <span className="text-sm font-medium">{row.original.user?.name ?? "Unknown"}</span>
+        <span className="text-xs text-muted-foreground">{row.original.user?.email ?? "-"}</span>
       </div>
     ),
-    enableSorting: false,
+  },
+  {
+    accessorKey: "amount",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Amount" />,
+    cell: ({ row }) => (
+      <span className="text-sm font-medium">
+        {formatCurrency(row.original.amount, { currency: row.original.currency })}
+      </span>
+    ),
+  },
+  {
+    accessorKey: "paymentMethod",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Method" />,
+    cell: ({ row }) => (
+      <Badge variant="outline" className="px-2 text-xs font-medium capitalize">
+        {row.original.paymentMethod?.replace(/_/g, " ") ?? "Manual"}
+      </Badge>
+    ),
+  },
+  {
+    accessorKey: "paymentReference",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Reference" />,
+    cell: ({ row }) => (
+      <span className="text-muted-foreground text-sm">
+        {row.original.paymentReference ?? "-"}
+      </span>
+    ),
+  },
+  {
+    id: "account",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Account" />,
+    cell: ({ row }) => (
+      <div className="flex flex-col">
+        <span className="text-sm font-medium">
+          {row.original.fiatAccount?.provider ?? "Manual"}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {row.original.fiatAccount?.accountNumber ?? "-"}
+        </span>
+      </div>
+    ),
   },
   {
     accessorKey: "status",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
     cell: ({ row }) => (
-      <Badge variant="outline" className="px-1.5 text-muted-foreground">
-        {row.original.status === "Done" ? (
-          <CircleCheck className="fill-green-500 stroke-border dark:fill-green-400" />
-        ) : (
-          <Loader />
-        )}
-        {row.original.status}
+      <Badge
+        variant="outline"
+        className={`px-2 text-xs font-medium capitalize ${statusStyles[row.original.status?.toLowerCase()] ?? "border-muted-foreground/30 text-muted-foreground"}`}
+      >
+        {row.original.status?.toLowerCase() ?? "pending"}
       </Badge>
     ),
-    enableSorting: false,
   },
   {
-    accessorKey: "target",
-    header: ({ column }) => <DataTableColumnHeader className="w-full text-right" column={column} title="Target" />,
+    accessorKey: "createdAt",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Created" />,
     cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          });
-        }}
-      >
-        <Label htmlFor={`${row.original.id}-target`} className="sr-only">
-          Target
-        </Label>
-        <Input
-          className="h-8 w-16 border-transparent bg-transparent text-right shadow-none hover:bg-input/30 focus-visible:border focus-visible:bg-background dark:bg-transparent dark:focus-visible:bg-input/30 dark:hover:bg-input/30"
-          defaultValue={row.original.target}
-          id={`${row.original.id}-target`}
-        />
-      </form>
+      <span className="text-muted-foreground text-sm">{formatDate(row.original.createdAt)}</span>
     ),
-    enableSorting: false,
-  },
-  {
-    accessorKey: "limit",
-    header: ({ column }) => <DataTableColumnHeader className="w-full text-right" column={column} title="Limit" />,
-    cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          });
-        }}
-      >
-        <Label htmlFor={`${row.original.id}-limit`} className="sr-only">
-          Limit
-        </Label>
-        <Input
-          className="h-8 w-16 border-transparent bg-transparent text-right shadow-none hover:bg-input/30 focus-visible:border focus-visible:bg-background dark:bg-transparent dark:focus-visible:bg-input/30 dark:hover:bg-input/30"
-          defaultValue={row.original.limit}
-          id={`${row.original.id}-limit`}
-        />
-      </form>
-    ),
-    enableSorting: false,
-  },
-  {
-    accessorKey: "reviewer",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Reviewer" />,
-    cell: ({ row }) => {
-      const isAssigned = row.original.reviewer !== "Assign reviewer";
-
-      if (isAssigned) {
-        return row.original.reviewer;
-      }
-
-      return (
-        <>
-          <Label htmlFor={`${row.original.id}-reviewer`} className="sr-only">
-            Reviewer
-          </Label>
-          <Select>
-            <SelectTrigger
-              className="w-38 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate"
-              size="sm"
-              id={`${row.original.id}-reviewer`}
-            >
-              <SelectValue placeholder="Assign reviewer" />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectItem value="Eddie Lake">Eddie Lake</SelectItem>
-              <SelectItem value="Jamik Tashpulatov">Jamik Tashpulatov</SelectItem>
-            </SelectContent>
-          </Select>
-        </>
-      );
-    },
-    enableSorting: false,
   },
   {
     id: "actions",
-    cell: () => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="flex size-8 text-muted-foreground data-[state=open]:bg-muted" size="icon">
-            <EllipsisVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem>Edit</DropdownMenuItem>
-          <DropdownMenuItem>Make a copy</DropdownMenuItem>
-          <DropdownMenuItem>Favorite</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Actions" />,
+    cell: ({ row }) => <PendingDepositActionsCell deposit={row.original} />,
     enableSorting: false,
   },
 ];

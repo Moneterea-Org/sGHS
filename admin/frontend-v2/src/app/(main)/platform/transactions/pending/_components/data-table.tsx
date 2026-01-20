@@ -1,80 +1,121 @@
 "use client";
-"use no memo";
 
-import * as React from "react";
+import { Search, Wallet } from "lucide-react";
 
-import { Plus } from "lucide-react";
-import type { z } from "zod";
-
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useDataTableInstance } from "@/hooks/use-data-table-instance";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import type { PendingDeposit } from "@/lib/api/fiat-transactions";
 
-import { DataTable as DataTableNew } from "../../../../../components/data-table/data-table";
-import { DataTablePagination } from "../../../../../components/data-table/data-table-pagination";
-import { DataTableViewOptions } from "../../../../../components/data-table/data-table-view-options";
-import { withDndColumn } from "../../../../../components/data-table/table-utils";
-import { dashboardColumns } from "./columns";
-import type { sectionSchema } from "./schema";
+import { DataTable } from "@/components/data-table/data-table";
+import { DataTablePagination } from "@/components/data-table/data-table-pagination";
+import { DataTableViewOptions } from "@/components/data-table/data-table-view-options";
+import { pendingDepositColumns } from "./columns";
 
-export function DataTable({ data: initialData }: { data: z.infer<typeof sectionSchema>[] }) {
-  const [data, setData] = React.useState(() => initialData);
-  const columns = withDndColumn(dashboardColumns);
-  const table = useDataTableInstance({ data, columns, getRowId: (row) => row.id.toString() });
+interface PendingDepositsDataTableProps {
+  data: PendingDeposit[];
+  isLoading: boolean;
+  error?: Error | null;
+}
 
+function PendingDepositsTableSkeleton() {
   return (
-    <Tabs defaultValue="outline" className="w-full flex-col justify-start gap-6">
-      <div className="flex items-center justify-between">
-        <Label htmlFor="view-selector" className="sr-only">
-          View
-        </Label>
-        <Select defaultValue="outline">
-          <SelectTrigger className="flex @4xl/main:hidden w-fit" size="sm" id="view-selector">
-            <SelectValue placeholder="Select a view" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="outline">Outline</SelectItem>
-            <SelectItem value="past-performance">Past Performance</SelectItem>
-            <SelectItem value="key-personnel">Key Personnel</SelectItem>
-            <SelectItem value="focus-documents">Focus Documents</SelectItem>
-          </SelectContent>
-        </Select>
-        <TabsList className="@4xl/main:flex hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:bg-muted-foreground/30 **:data-[slot=badge]:px-1">
-          <TabsTrigger value="outline">Outline</TabsTrigger>
-          <TabsTrigger value="past-performance">
-            Past Performance <Badge variant="secondary">3</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="key-personnel">
-            Key Personnel <Badge variant="secondary">2</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="focus-documents">Focus Documents</TabsTrigger>
-        </TabsList>
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-4 w-64" />
+        </div>
         <div className="flex items-center gap-2">
-          <DataTableViewOptions table={table} />
-          <Button variant="outline" size="sm">
-            <Plus />
-            <span className="hidden lg:inline">Add Section</span>
-          </Button>
+          <Skeleton className="h-9 w-48" />
+          <Skeleton className="h-9 w-24" />
         </div>
       </div>
-      <TabsContent value="outline" className="relative flex flex-col gap-4 overflow-auto">
-        <div className="overflow-hidden rounded-lg border">
-          <DataTableNew dndEnabled table={table} columns={columns} onReorder={setData} />
+      <div className="overflow-hidden rounded-lg border">
+        <div className="space-y-2 p-4">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-full" />
         </div>
-        <DataTablePagination table={table} />
-      </TabsContent>
-      <TabsContent value="past-performance" className="flex flex-col">
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed" />
-      </TabsContent>
-      <TabsContent value="key-personnel" className="flex flex-col">
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed" />
-      </TabsContent>
-      <TabsContent value="focus-documents" className="flex flex-col">
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed" />
-      </TabsContent>
-    </Tabs>
+      </div>
+    </div>
+  );
+}
+
+export function PendingDepositsDataTable({ data, isLoading, error }: PendingDepositsDataTableProps) {
+  const table = useDataTableInstance({
+    data,
+    columns: pendingDepositColumns,
+    getRowId: (row) => row.id,
+  });
+
+  const userColumn = table.getColumn("user");
+
+  if (isLoading && data.length === 0) {
+    return <PendingDepositsTableSkeleton />;
+  }
+
+  if (error && data.length === 0) {
+    return (
+      <Empty className="min-h-[320px]">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Wallet />
+          </EmptyMedia>
+          <EmptyTitle>Unable to load pending deposits</EmptyTitle>
+          <EmptyDescription>We ran into an error while fetching pending deposits. Try again.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
+  if (data.length === 0) {
+    return (
+      <Empty className="min-h-[320px]">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Wallet />
+          </EmptyMedia>
+          <EmptyTitle>No pending deposits</EmptyTitle>
+          <EmptyDescription>All pending deposits have been cleared.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold">Pending Deposits</h2>
+          <p className="text-muted-foreground text-sm">Review incoming fiat deposits awaiting approval.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="relative w-full sm:w-56">
+            <Search className="text-muted-foreground pointer-events-none absolute left-2 top-2.5 size-4" />
+            <Input
+              placeholder="Search deposits..."
+              className="pl-8"
+              value={(userColumn?.getFilterValue() as string) ?? ""}
+              onChange={(event) => userColumn?.setFilterValue(event.target.value)}
+            />
+          </div>
+          <DataTableViewOptions table={table} />
+        </div>
+      </div>
+      <div className="overflow-hidden rounded-lg border">
+        <DataTable table={table} columns={pendingDepositColumns} />
+      </div>
+      <DataTablePagination table={table} />
+    </div>
   );
 }

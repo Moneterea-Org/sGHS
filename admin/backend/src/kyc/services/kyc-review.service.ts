@@ -269,6 +269,28 @@ export class KycReviewService {
     return this.getKycDetailsForAdmin(kycRecordId);
   }
 
+  async getKycDetailsByIdAny(kycRecordId: string) {
+    const standard = await this.prisma.kycRecord.findUnique({
+      where: { id: kycRecordId },
+    });
+
+    if (standard) {
+      const details = await this.getKycDetailsForAdmin(kycRecordId);
+      return { type: 'INDIVIDUAL', ...details };
+    }
+
+    const business = await this.prisma.businessKycRecord.findUnique({
+      where: { id: kycRecordId },
+    });
+
+    if (business) {
+      const details = await this.getBusinessKycDetails(kycRecordId);
+      return { type: 'BUSINESS', ...details };
+    }
+
+    throw new NotFoundException('KYC record not found');
+  }
+
   /**
    * Get detailed KYC information for admin review
    */
@@ -967,7 +989,61 @@ export class KycReviewService {
       reviewedAt: record.reviewedAt,
       reviewedBy: record.reviewedBy,
       rejectionReason: record.rejectionReason,
-      // Add other business-specific fields as needed
+      representative: {
+        name: record.representativeName,
+        position: record.representativePosition,
+        idType: record.representativeIdType,
+        idNumber: record.representativeIdNumber,
+      },
+      documents: {
+        certificateOfIncorporationUrl: record.certificateOfIncorporationUrl,
+        taxCertificateUrl: record.taxCertificateUrl,
+        articlesOfAssociationUrl: record.articlesOfAssociationUrl,
+        tradingLicenseUrl: record.tradingLicenseUrl,
+        sectorLicenseUrl: record.sectorLicenseUrl,
+        proofOfBusinessAddressUrl: record.proofOfBusinessAddressUrl,
+        utilityBillUrl: record.utilityBillUrl,
+        bankStatementUrl: record.bankStatementUrl,
+        boardResolutionUrl: record.boardResolutionUrl,
+        representativeIdFrontUrl: record.representativeIdFrontUrl,
+        representativeIdBackUrl: record.representativeIdBackUrl,
+        representativeProofOfAuthorityUrl: record.representativeProofOfAuthorityUrl,
+      },
+      verificationSteps: {
+        businessRegistration: {
+          status: record.businessRegistrationStatus,
+          completedAt: record.businessRegistrationCompletedAt,
+        },
+        companyDocuments: {
+          status: record.companyDocumentsStatus,
+          completedAt: record.companyDocumentsCompletedAt,
+        },
+        directorsKyc: {
+          status: record.directorsKycStatus,
+          completedAt: record.directorsKycCompletedAt,
+        },
+        uboVerification: {
+          status: record.uboVerificationStatus,
+          completedAt: record.uboVerificationCompletedAt,
+        },
+        businessAddress: {
+          status: record.businessAddressStatus,
+          completedAt: record.businessAddressCompletedAt,
+        },
+        sanctionsScreening: {
+          status: record.sanctionsScreeningStatus,
+          completedAt: record.sanctionsScreeningCompletedAt,
+        },
+        businessActivity: {
+          status: record.businessActivityStatus,
+          completedAt: record.businessActivityCompletedAt,
+        },
+        riskAssessment: {
+          status: record.riskAssessmentStatus,
+          completedAt: record.riskAssessmentCompletedAt,
+          riskScore: record.riskScore,
+        },
+      },
     };
   }
 
@@ -1009,8 +1085,8 @@ export class KycReviewService {
       data: updateData as Prisma.BusinessKycRecordUpdateInput,
     });
 
-    // Recalculate progress (would need a similar method for business)
-    // For now, we'll just update the step
+    // Recalculate progress to keep overallProgress in sync.
+    const progress = await this.recalculateBusinessProgress(businessKycId);
 
     // Audit log
     if (request) {
@@ -1024,6 +1100,7 @@ export class KycReviewService {
           step,
           status,
           notes,
+          progress,
         },
         ipAddress: request?.ip || '',
         userAgent: request.headers['user-agent'],
@@ -1033,6 +1110,7 @@ export class KycReviewService {
 
     return {
       message: `Business KYC step ${step} updated to ${status}`,
+      progress,
     };
   }
 
@@ -1368,6 +1446,34 @@ export class KycReviewService {
 
     await this.prisma.kycRecord.update({
       where: { id: kycRecordId },
+      data: { overallProgress: completed },
+    });
+
+    return completed;
+  }
+
+  private async recalculateBusinessProgress(
+    businessKycId: string,
+  ): Promise<number> {
+    const record = await this.prisma.businessKycRecord.findUnique({
+      where: { id: businessKycId },
+    });
+
+    if (!record) return 0;
+
+    const completed = [
+      record.businessRegistrationStatus,
+      record.companyDocumentsStatus,
+      record.directorsKycStatus,
+      record.uboVerificationStatus,
+      record.businessAddressStatus,
+      record.sanctionsScreeningStatus,
+      record.businessActivityStatus,
+      record.riskAssessmentStatus,
+    ].filter((status) => status === VerificationStepStatus.COMPLETED).length;
+
+    await this.prisma.businessKycRecord.update({
+      where: { id: businessKycId },
       data: { overallProgress: completed },
     });
 

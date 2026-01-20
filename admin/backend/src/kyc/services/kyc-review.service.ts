@@ -906,8 +906,6 @@ export class KycReviewService {
       this.prisma.kycRecord.findMany({
         where: {
           overallStatus: KycStatus.VERIFIED,
-          reviewedAt: { not: null },
-          submittedAt: { not: null },
         },
         select: {
           submittedAt: true,
@@ -917,8 +915,6 @@ export class KycReviewService {
       this.prisma.businessKycRecord.findMany({
         where: {
           overallStatus: KycStatus.VERIFIED,
-          reviewedAt: { not: null },
-          submittedAt: { not: null },
         },
         select: {
           submittedAt: true,
@@ -933,10 +929,12 @@ export class KycReviewService {
     };
 
     const calculateMetrics = (
-      records: Array<{ submittedAt: Date; reviewedAt: Date | null }>,
+      records: Array<{ submittedAt: Date | null; reviewedAt: Date | null }>,
     ) => {
+      // Filter out records with null values and calculate processing days
       const processingDays = records
-        .map((r) => calculateProcessingDays(r.submittedAt, r.reviewedAt!))
+        .filter((r) => r.submittedAt !== null && r.reviewedAt !== null)
+        .map((r) => calculateProcessingDays(r.submittedAt!, r.reviewedAt!))
         .filter((days) => days >= 0)
         .sort((a, b) => a - b);
 

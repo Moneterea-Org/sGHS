@@ -128,42 +128,6 @@ export const sidebarItems: NavGroup[] = [
     ],
   },
   {
-    id: 2,
-    label: "Management",
-    items: [
-      {
-        title: "Deposit",
-        url: "/platform/management/deposit",
-        icon: Banknote,
-        comingSoon: false,
-      },
-      {
-        title: "Mint",
-        url: "/platform/management/mint",
-        icon: Gem,
-        comingSoon: false,
-      },
-      {
-        title: "Redeem",
-        url: "/platform/management/redeem",
-        icon: Wallet,
-        comingSoon: false,
-      },
-      {
-        title: "Tier",
-        url: "/platform/management/tier",
-        icon: UserCog,
-        comingSoon: false,
-      },
-      {
-        title: "Content",
-        url: "/platform/management/content",
-        icon: FileEdit,
-        comingSoon: false,
-      },
-    ],
-  },
-  {
     id: 4,
     label: "Frontend",
     items: [
@@ -174,7 +138,7 @@ export const sidebarItems: NavGroup[] = [
         comingSoon: false,
       },
       {
-        title: "KYC/AML",
+        title: "KYC",
         url: "/platform/kyc",
         icon: UserCheck,
         comingSoon: false,
@@ -205,12 +169,13 @@ export const sidebarItems: NavGroup[] = [
   },
   {
     id: 5,
-    label: "Settings",
+    label: "Configuration",
     items: [
       {
-        title: "General",
+        title: "Platform Settings",
         url: "/platform/settings",
         icon: Settings,
+        comingSoon: false,
       },
     ],
   },

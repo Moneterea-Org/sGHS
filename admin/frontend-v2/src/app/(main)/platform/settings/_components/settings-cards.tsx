@@ -49,7 +49,7 @@ const settingsCards: SettingsCard[] = [
     description:
       "Configure email provider settings, templates, sender addresses, and communication preferences. Backend integration pending.",
     icon: Mail,
-    href: "/platform/settings/email",
+    href: "/platform/settings/communication",
     badgeVariant: "default",
     count: 5,
     isComingSoon: false,

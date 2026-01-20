@@ -95,6 +95,11 @@ export const sidebarItems: NavGroup[] = [
             url: "/platform/transactions/pending",
             newTab: false,
           },
+          {
+            title: "Completed",
+            url: "/platform/transactions/completed",
+            newTab: false,
+          },
         ],
       },
       {

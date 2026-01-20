@@ -103,6 +103,79 @@ export class AdminFiatTransactionService {
   }
 
   /**
+   * [ADMIN] Get all completed deposits
+   */
+  async getCompletedDeposits(options?: {
+    limit?: number;
+    offset?: number;
+    userId?: string;
+  }) {
+    const where: Prisma.DepositTransactionWhereInput = {
+      status: 'COMPLETED',
+    };
+
+    if (options?.userId) {
+      where.userId = options.userId;
+    }
+
+    const [deposits, total] = await Promise.all([
+      this.prisma.depositTransaction.findMany({
+        where,
+        orderBy: { completedAt: 'desc' },
+        take: options?.limit || 50,
+        skip: options?.offset || 0,
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              phone: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              accountName: true,
+              accountNumber: true,
+              provider: true,
+              type: true,
+            },
+          },
+        },
+      }),
+      this.prisma.depositTransaction.count({ where }),
+    ]);
+
+    return {
+      deposits: deposits.map((d) => ({
+        id: d.id,
+        user: {
+          id: d.user.id,
+          email: d.user.email,
+          name: `${d.user.firstName || ''} ${d.user.lastName || ''}`.trim(),
+          phone: d.user.phone,
+        },
+        amount: d.fiatAmount.toNumber(),
+        currency: d.fiatCurrency,
+        paymentMethod: d.paymentMethod,
+        paymentReference: d.paymentReference,
+        fiatAccount: d.fiatAccount,
+        status: d.status,
+        createdAt: d.createdAt,
+        completedAt: d.completedAt,
+        metadata: d.metadata,
+      })),
+      pagination: {
+        total,
+        limit: options?.limit || 50,
+        offset: options?.offset || 0,
+        hasMore: (options?.offset || 0) + (options?.limit || 50) < total,
+      },
+    };
+  }
+
+  /**
    * Confirm manual deposit
    * This credits the user's GHS balance
    */

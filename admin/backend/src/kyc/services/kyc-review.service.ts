@@ -853,6 +853,132 @@ export class KycReviewService {
   }
 
   /**
+   * Get risk rating distribution across all verified KYC records
+   */
+  async getRiskRatingDistribution() {
+    const [standardRecords, businessRecords] = await Promise.all([
+      this.prisma.kycRecord.findMany({
+        where: { overallStatus: KycStatus.VERIFIED },
+        select: { riskScore: true },
+      }),
+      this.prisma.businessKycRecord.findMany({
+        where: { overallStatus: KycStatus.VERIFIED },
+        select: { riskScore: true },
+      }),
+    ]);
+
+    const allRiskScores = [
+      ...standardRecords.map((r) => r.riskScore),
+      ...businessRecords.map((r) => r.riskScore),
+    ].filter((score): score is string => score !== null && score !== undefined);
+
+    // Normalize risk scores to standard categories
+    const normalizeRiskScore = (score: string | null): string => {
+      if (!score) return 'low';
+      const normalized = score.toLowerCase().trim();
+      if (normalized.includes('low')) return 'low';
+      if (normalized.includes('medium')) return 'medium';
+      if (normalized.includes('high')) return 'high';
+      if (normalized.includes('prohibited') || normalized.includes('very_high')) return 'prohibited';
+      return 'low'; // Default to low if unknown
+    };
+
+    const distribution = {
+      low: 0,
+      medium: 0,
+      high: 0,
+      prohibited: 0,
+    };
+
+    allRiskScores.forEach((score) => {
+      const category = normalizeRiskScore(score);
+      distribution[category as keyof typeof distribution]++;
+    });
+
+    return distribution;
+  }
+
+  /**
+   * Get processing time metrics for KYC verification
+   */
+  async getProcessingTimeMetrics() {
+    const [standardRecords, businessRecords] = await Promise.all([
+      this.prisma.kycRecord.findMany({
+        where: {
+          overallStatus: KycStatus.VERIFIED,
+          reviewedAt: { not: null },
+          submittedAt: { not: null },
+        },
+        select: {
+          submittedAt: true,
+          reviewedAt: true,
+        },
+      }),
+      this.prisma.businessKycRecord.findMany({
+        where: {
+          overallStatus: KycStatus.VERIFIED,
+          reviewedAt: { not: null },
+          submittedAt: { not: null },
+        },
+        select: {
+          submittedAt: true,
+          reviewedAt: true,
+        },
+      }),
+    ]);
+
+    const calculateProcessingDays = (submittedAt: Date, reviewedAt: Date): number => {
+      const diff = reviewedAt.getTime() - submittedAt.getTime();
+      return Math.floor(diff / (1000 * 60 * 60 * 24));
+    };
+
+    const calculateMetrics = (
+      records: Array<{ submittedAt: Date; reviewedAt: Date | null }>,
+    ) => {
+      const processingDays = records
+        .map((r) => calculateProcessingDays(r.submittedAt, r.reviewedAt!))
+        .filter((days) => days >= 0)
+        .sort((a, b) => a - b);
+
+      if (processingDays.length === 0) {
+        return {
+          average: 0,
+          median: 0,
+          fastest: 0,
+          slowest: 0,
+        };
+      }
+
+      const sum = processingDays.reduce((acc, days) => acc + days, 0);
+      const average = Math.round(sum / processingDays.length);
+      const median =
+        processingDays.length % 2 === 0
+          ? Math.round(
+              (processingDays[processingDays.length / 2 - 1] +
+                processingDays[processingDays.length / 2]) /
+                2,
+            )
+          : processingDays[Math.floor(processingDays.length / 2)];
+      const fastest = processingDays[0];
+      const slowest = processingDays[processingDays.length - 1];
+
+      return { average, median, fastest, slowest };
+    };
+
+    const individualMetrics = calculateMetrics(standardRecords);
+    const businessMetrics = calculateMetrics(businessRecords);
+
+    const allRecords = [...standardRecords, ...businessRecords];
+    const overallMetrics = calculateMetrics(allRecords);
+
+    return {
+      overallAverage: overallMetrics.average,
+      individual: individualMetrics,
+      business: businessMetrics,
+    };
+  }
+
+  /**
    * Get approved business KYC submissions
    */
   async getApprovedBusinessKyc(page: number = 1, limit: number = 10) {

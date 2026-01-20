@@ -36,6 +36,44 @@ export interface PendingKycRecord {
 export type ApprovedKycRecord = PendingKycRecord;
 export type FailedKycRecord = PendingKycRecord;
 
+export interface KycStats {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+}
+
+export interface RiskRatingDistribution {
+  low: number;
+  medium: number;
+  high: number;
+  prohibited: number;
+}
+
+export interface ProcessingTimeMetrics {
+  overallAverage: number;
+  individual: {
+    average: number;
+    median: number;
+    fastest: number;
+    slowest: number;
+  };
+  business: {
+    average: number;
+    median: number;
+    fastest: number;
+    slowest: number;
+  };
+}
+
+export interface KycStatsResponse {
+  standard: KycStats;
+  business: KycStats;
+  combined: KycStats;
+  riskRatings?: RiskRatingDistribution;
+  processingTimes?: ProcessingTimeMetrics;
+}
+
 export interface PendingKycListResponse {
   data: PendingKycRecord[];
   pagination: {
@@ -161,6 +199,10 @@ const sortByReviewedAt = (records: PendingKycRecord[]) => {
 };
 
 export const kycApi = {
+  async getKycStats(): Promise<KycStatsResponse> {
+    const response = await apiClient.get<KycStatsResponse>("/staff/kyc/stats");
+    return response.data;
+  },
   async getPendingKyc(params?: { page?: number; limit?: number }) {
     const [standardResponse, businessResponse] = await Promise.all([
       apiClient

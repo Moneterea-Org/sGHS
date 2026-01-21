@@ -12,6 +12,12 @@ import {
   Poppins,
   Roboto,
 } from "next/font/google";
+import localFont from 'next/font/local'
+
+const satoshi = localFont({
+  src: './Satoshi-Bold.woff2',
+  variable: "--font-satoshi",
+})
 
 const inter = Inter({
   subsets: ["latin"],
@@ -78,6 +84,10 @@ const greatVibes = Great_Vibes({
 });
 
 export const fontRegistry = {
+  satoshi: {
+    label: "Satoshi",
+    font: satoshi,
+  },
   inter: {
     label: "Inter",
     font: inter,

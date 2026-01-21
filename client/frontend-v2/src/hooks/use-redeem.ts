@@ -25,7 +25,7 @@ export function useConfirmRedeem() {
     mutationFn: (data: ConfirmRedeemRequest) => redeemsApi.confirm(data),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["balances"] });
-      toast.success("Redemption confirmed successfully");
+      toast.success("Redemption initiated successfully");
       // Store burn address in sessionStorage for the success page
       if (data.burnAddress) {
         sessionStorage.setItem(

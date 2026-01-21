@@ -1,10 +1,9 @@
 "use client";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Settings, Palette, FileText, UserCog } from "lucide-react";
+import { Mail, Settings, Palette, FileText } from "lucide-react";
 
 import { ProvidersTab } from "./providers-tab";
-import { AssignmentTab } from "./assignment-tab";
 import { BrandingTab } from "./branding-tab";
 import { EmailTemplatesTab } from "./email-templates-tab";
 import { PreferencesTab } from "./preferences-tab";
@@ -25,10 +24,6 @@ export function CommunicationSettingsPageClient() {
             <Mail className="size-4" />
             <span>Providers</span>
           </TabsTrigger>
-          <TabsTrigger value="assignment" className="flex items-center gap-2 whitespace-nowrap">
-            <UserCog className="size-4" />
-            <span>Assignment</span>
-          </TabsTrigger>
           <TabsTrigger value="branding" className="flex items-center gap-2 whitespace-nowrap">
             <Palette className="size-4" />
             <span>Branding</span>
@@ -45,10 +40,6 @@ export function CommunicationSettingsPageClient() {
 
         <TabsContent value="providers" className="mt-6">
           <ProvidersTab />
-        </TabsContent>
-
-        <TabsContent value="assignment" className="mt-6">
-          <AssignmentTab />
         </TabsContent>
 
         <TabsContent value="branding" className="mt-6">

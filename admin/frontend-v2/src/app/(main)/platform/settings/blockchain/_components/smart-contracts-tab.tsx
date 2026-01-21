@@ -20,6 +20,11 @@ interface SmartContractsTabProps {
   initialData?: BlockchainSettingsResponse;
 }
 
+// Form state type that allows ABI to be a string (for textarea input)
+type SmartContractFormState = Omit<Partial<SmartContractAddress>, "abi"> & {
+  abi?: unknown[] | Record<string, unknown> | string;
+};
+
 export function SmartContractsTab({ initialData }: SmartContractsTabProps) {
   const { data: settings, isLoading, error } = useBlockchainSettings(initialData);
   const updateSettings = useUpdateBlockchainSettings();
@@ -28,11 +33,11 @@ export function SmartContractsTab({ initialData }: SmartContractsTabProps) {
   const [expandedABI, setExpandedABI] = useState<Set<string>>(new Set());
   const [editingContracts, setEditingContracts] = useState<Map<string, Partial<SmartContractAddress>>>(new Map());
   const [showAddForm, setShowAddForm] = useState(false);
-  const [newContract, setNewContract] = useState<Partial<SmartContractAddress>>({
+  const [newContract, setNewContract] = useState<SmartContractFormState>({
     chainId: "",
     chainName: "",
     contractAddress: "",
-    abi: [],
+    abi: "",
     isTestnet: false,
     isActive: true,
   });
@@ -143,7 +148,7 @@ export function SmartContractsTab({ initialData }: SmartContractsTabProps) {
             chainId: "",
             chainName: "",
             contractAddress: "",
-            abi: [],
+            abi: "",
             isTestnet: false,
             isActive: true,
           });

@@ -485,10 +485,41 @@ export class TokenBurnService implements OnModuleInit {
         );
       }
 
+      // Get proper gas fees with buffer to handle base fee fluctuations
+      const provider = this.providers.get(chainId);
+      if (!provider) {
+        throw new BadRequestException(
+          `Provider not initialized for chain ${chainId}`,
+        );
+      }
+      const feeData = await provider.getFeeData();
+
+      let gasOptions:
+        | { maxFeePerGas: bigint; maxPriorityFeePerGas: bigint }
+        | { gasPrice: bigint };
+      if (
+        feeData.maxFeePerGas !== null &&
+        feeData.maxPriorityFeePerGas !== null
+      ) {
+        // EIP-1559 - add 20% buffer to maxFeePerGas
+        gasOptions = {
+          maxFeePerGas: (feeData.maxFeePerGas * 120n) / 100n,
+          maxPriorityFeePerGas: feeData.maxPriorityFeePerGas,
+        };
+      } else if (feeData.gasPrice) {
+        // Legacy - add 20% buffer
+        gasOptions = {
+          gasPrice: (feeData.gasPrice * 120n) / 100n,
+        };
+      } else {
+        throw new BadRequestException('Unable to determine gas fees');
+      }
+
       // Call burn() instead of transfer() - as transfer to zero address still keeps record of tokens
       // And doesn't reduce total supply
       const burnTx = (await contract.burn(
         amountInSmallestUnit,
+        gasOptions,
       )) as ethers.TransactionResponse;
 
       this.logger.log(`Burn transaction sent: ${burnTx.hash}`);

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CheckCircle2, Loader2, ExternalLink, Copy, Radio } from "lucide-react";
+import { CheckCircle2, Loader2, Copy, Radio } from "lucide-react";
 import type { BurnAddress } from "@/lib/api/redeems";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +34,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useVerifyRedemption } from "@/hooks/use-verify-redemption";
+import { useRedemptionStatus } from "@/hooks/use-redemption-status";
 
 const verifyTransactionSchema = z.object({
   txHash: z
@@ -51,6 +52,7 @@ function RedeemSuccessContent() {
   const [burnAddress, setBurnAddress] = useState<BurnAddress | null>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const verifyMutation = useVerifyRedemption(redemptionId || "");
+  const { data: redemptionStatus } = useRedemptionStatus(redemptionId || undefined);
 
   // Load burn address from sessionStorage
   useEffect(() => {
@@ -94,7 +96,7 @@ function RedeemSuccessContent() {
   if (!redemptionId) {
     return (
       <Card className="w-full max-w-md text-center">
-        <CardHeader>
+        <CardHeader className="flex flex-col items-center justify-center space-y-4 pt-8">
           <CardTitle className="text-2xl">Redemption Initiated Successfully!</CardTitle>
           <CardDescription>
             Your redemption request has been received and is being processed.
@@ -110,14 +112,6 @@ function RedeemSuccessContent() {
             </ul>
           </div>
         </CardContent>
-        <CardFooter className="flex flex-col gap-3 pt-6">
-          <Button asChild className="w-full">
-            <Link href="/platform/overview">Go to Dashboard</Link>
-          </Button>
-          <Button asChild variant="outline" className="w-full">
-            <Link href="/platform/redeem">Redeem More Tokens</Link>
-          </Button>
-        </CardFooter>
       </Card>
     );
   }
@@ -184,6 +178,25 @@ function RedeemSuccessContent() {
             <li>You&apos;ll receive a notification once the redemption is completed</li>
           </ul>
         </div>
+
+        {redemptionId && redemptionStatus && (
+          <Alert>
+            <CheckCircle2 className="size-4" />
+            <AlertDescription className="flex flex-col text-left gap-1">
+              <span>
+                Status:{" "}
+                <span className="font-medium">
+                  {redemptionStatus.status === "PENDING" ? "Pending (on-chain confirmed)" : redemptionStatus.status}
+                </span>
+              </span>
+              {redemptionStatus.status === "PENDING" && (
+                <span className="text-xs text-muted-foreground">
+                  We&apos;ve confirmed your transaction on-chain and are finalizing the redemption.
+                </span>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
 
         {/* Verify Transaction Section */}
         <div className="space-y-4 pt-4 border-t">
@@ -268,7 +281,7 @@ function RedeemSuccessContent() {
       </CardContent>
       <CardFooter className="flex flex-col gap-3 pt-6">
         <Button asChild className="w-full">
-          <Link href="/platform/overview">Go to Dashboard</Link>
+          <Link href="/platform/dashboard">Go to Dashboard</Link>
         </Button>
         <Button asChild variant="outline" className="w-full">
           <Link href="/platform/redeem">Redeem More Tokens</Link>

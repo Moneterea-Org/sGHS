@@ -17,6 +17,7 @@ import { RedeemModule } from './transactions/redeem/redeem.module';
 import { WalletModule } from './accounts/wallet/wallet.module';
 import { TokenTransactionModule } from './transactions/token-transactions/token-transactions.module';
 import { BlockchainConfigModule } from './blockchain-config/blockchain-config.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { BlockchainConfigModule } from './blockchain-config/blockchain-config.mo
     PaymentAccountsModule,
     LimitsModule,
     RedeemModule,
+    DashboardModule,
   ],
   controllers: [FiatAccountController],
 })

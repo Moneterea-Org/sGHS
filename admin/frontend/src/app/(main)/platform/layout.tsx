@@ -4,7 +4,6 @@ import { cookies } from "next/headers";
 
 import { requireAuth } from "@/middleware/auth-middleware";
 import { getPreference } from "@/server/server-actions";
-import { authServerService } from "@/services/auth.server";
 import {
   SIDEBAR_VARIANT_VALUES,
   SIDEBAR_COLLAPSIBLE_VALUES,
@@ -26,16 +25,6 @@ export default async function Layout({
 
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false"; // Default to true (open)
-
-  // Fetch current staff data server-side (non-blocking - can fail gracefully)
-  // This will be used as initialData for React Query on client-side
-  let initialStaff = null;
-  try {
-    initialStaff = await authServerService.getCurrentStaff();
-  } catch (error) {
-    // Silently fail - client-side will handle fetching
-    // This prevents blocking the entire page if auth service is slow
-  }
 
   // Read preferences from cookies directly (no API call - fast)
   // These are already stored in cookies, just read them
@@ -61,7 +50,7 @@ export default async function Layout({
 
   return (
     <LayoutAuthWrapper
-      initialStaff={initialStaff}
+      initialStaff={null}
       defaultOpen={defaultOpen}
       sidebarVariant={sidebarVariant}
       sidebarCollapsible={sidebarCollapsible}

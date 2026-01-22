@@ -334,6 +334,51 @@ export class LimitsService {
   }
 
   /**
+   * Get all tier limits from database (optimized single query)
+   */
+  async getAllTierLimits() {
+    const allTiers: KycTier[] = [
+      'TIER_1',
+      'TIER_2',
+      'TIER_3',
+      'TIER_4',
+      'TIER_5',
+      'TIER_6',
+      'TIER_7',
+      'TIER_8',
+      'TIER_9',
+      'TIER_10',
+    ];
+
+    // Single database query to fetch all active tier limits
+    const limits = await this.prisma.kycTierLimit.findMany({
+      where: {
+        tier: { in: allTiers },
+        isActive: true,
+      },
+    });
+
+    // Create a map for quick lookup
+    const limitsMap = new Map(limits.map((l) => [l.tier, l]));
+
+    // Return all tiers, using database values or defaults
+    return allTiers.map((tier) => {
+      const limit = limitsMap.get(tier);
+      return {
+        id: limit?.id || '',
+        tier: limit?.tier || tier,
+        minimumDeposit: Number(limit?.minimumDeposit) || 0,
+        singleMint: Number(limit?.singleMint) || 0,
+        dailyMint: Number(limit?.dailyMint) || 0,
+        monthlyMint: Number(limit?.monthlyMint) || 0,
+        singleRedemption: Number(limit?.singleRedemption) || 0,
+        dailyRedemption: Number(limit?.dailyRedemption) || 0,
+        monthlyRedemption: Number(limit?.monthlyRedemption) || 0,
+      };
+    });
+  }
+
+  /**
    * Get active tier limits from database
    */
   async getTierLimits(tier: KycTier) {

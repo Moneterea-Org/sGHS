@@ -12,7 +12,17 @@ export class LimitsAdminController {
   constructor(private readonly limitsService: LimitsService) {}
 
   /**
-   * Get tier limits configuration
+   * Get all tier limits configuration (optimized bulk endpoint)
+   * Note: This route must come before 'tiers/:tier' to avoid route conflicts
+   */
+  @Get('tiers')
+  @Permissions(PERMISSIONS.VIEW_TIER_LIMITS)
+  async getAllTierLimits() {
+    return this.limitsService.getAllTierLimits();
+  }
+
+  /**
+   * Get tier limits configuration for a specific tier
    */
   @Get('tiers/:tier')
   @Permissions(PERMISSIONS.VIEW_TIER_LIMITS)

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowDown, RefreshCw, ArrowLeftRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -52,4 +54,3 @@ export function QuickActions() {
     </div>
   );
 }
-

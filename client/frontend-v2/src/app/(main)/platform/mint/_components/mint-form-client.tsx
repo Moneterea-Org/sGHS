@@ -27,6 +27,7 @@ import { Separator } from "@/components/ui/separator";
 import { useBalances } from "@/hooks/use-balances";
 import { useActiveChains } from "@/hooks/use-active-chains";
 import { useWallets } from "@/hooks/use-wallets";
+import { useDefaultFiatAccount } from "@/hooks/use-fiat-accounts";
 import { useMint } from "@/hooks/use-mint";
 import { formatCurrency } from "@/lib/utils";
 import { generateIdempotencyKey } from "@/lib/utils/idempotency";
@@ -65,11 +66,11 @@ const STEPS = [
 ];
 
 interface MintFormClientProps {
-  initialBalances: BalancesResponse | null;
-  initialChains: Chain[];
-  initialWallets: Wallet[];
-  defaultFiatAccount: FiatAccount | null;
-  initialDataUpdatedAt: number;
+  initialBalances?: BalancesResponse | null;
+  initialChains?: Chain[];
+  initialWallets?: Wallet[];
+  defaultFiatAccount?: FiatAccount | null;
+  initialDataUpdatedAt?: number;
 }
 
 export function MintFormClient({
@@ -80,10 +81,22 @@ export function MintFormClient({
   initialDataUpdatedAt,
 }: MintFormClientProps) {
   const [currentStep, setCurrentStep] = useState(1);
-  const { data: balances } = useBalances(initialBalances, initialDataUpdatedAt);
-  const { data: chains } = useActiveChains(initialChains);
-  const { data: wallets } = useWallets(initialWallets, initialDataUpdatedAt);
+  const { data: balances, isLoading: balancesLoading } = useBalances(initialBalances, initialDataUpdatedAt);
+  const { data: chains, isLoading: chainsLoading } = useActiveChains(initialChains);
+  const { data: wallets, isLoading: walletsLoading } = useWallets(initialWallets, initialDataUpdatedAt);
+  const {
+    data: defaultFiatAccountData,
+    isLoading: defaultFiatAccountLoading,
+  } = useDefaultFiatAccount("BANK", defaultFiatAccount, initialDataUpdatedAt);
   const mintMutation = useMint();
+
+  const resolvedDefaultFiatAccount = defaultFiatAccountData ?? defaultFiatAccount ?? null;
+
+  const isBootstrapping =
+    (balancesLoading && !balances) ||
+    (chainsLoading && !chains) ||
+    (walletsLoading && !wallets) ||
+    (defaultFiatAccountLoading && defaultFiatAccount === undefined && defaultFiatAccountData === undefined);
 
   const availableBalance = balances?.fiat?.available || 0;
 
@@ -167,7 +180,7 @@ export function MintFormClient({
   };
 
   const onSubmit = async (data: MintFormData) => {
-    if (!defaultFiatAccount) {
+    if (!resolvedDefaultFiatAccount) {
       toast.error("Please set a default fiat account");
       return;
     }
@@ -179,47 +192,72 @@ export function MintFormClient({
       amount: data.amount,
       chainId: data.chainId,
       walletId: data.walletId,
-      fiatAccountId: defaultFiatAccount.id,
+      fiatAccountId: resolvedDefaultFiatAccount.id,
       idempotencyKey,
     });
 
     console.log("result", result);
   };
 
-  // If no wallets, show message
-  if (activeWallets.length === 0) {
-    return (
-      <div className="w-full max-w-2xl mx-auto">
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl">Mint sGHS Tokens</CardTitle>
-            <CardDescription>
-              Convert your GHS balance to sGHS tokens on the blockchain
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="text-center py-12">
-              <WalletIcon className="size-16 mx-auto mb-4 text-muted-foreground" />
-              <h3 className="text-lg font-semibold mb-2">No Wallet Linked</h3>
-              <p className="text-muted-foreground mb-6">
-                To mint sGHS tokens, you need to link a blockchain wallet to your account.
-              </p>
-              <Button asChild>
-                <Link href="/platform/account/wallets">
-                  Link Wallet
-                  <ExternalLink className="ml-2 size-4" />
-                </Link>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const showNoWallet = !isBootstrapping && activeWallets.length === 0;
 
   return (
     <div className="w-full max-w-4xl mx-auto">
-      <Card>
+      {isBootstrapping && (
+        <Card>
+          <CardHeader className="text-center border-b pb-6">
+            <CardTitle className="text-3xl font-bold">
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                Loading mint form
+              </span>
+            </CardTitle>
+            <CardDescription className="text-base mt-2">
+              Fetching balances, chains, and wallets
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-2">
+              <Separator />
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="h-10 rounded-md bg-muted/40" />
+                <div className="h-10 rounded-md bg-muted/40" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {showNoWallet && (
+        <div className="w-full max-w-2xl mx-auto">
+          <Card>
+            <CardHeader className="text-center">
+              <CardTitle className="text-2xl">Mint sGHS Tokens</CardTitle>
+              <CardDescription>
+                Convert your GHS balance to sGHS tokens on the blockchain
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="text-center py-12">
+                <WalletIcon className="size-16 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-lg font-semibold mb-2">No Wallet Linked</h3>
+                <p className="text-muted-foreground mb-6">
+                  To mint sGHS tokens, you need to link a blockchain wallet to your account.
+                </p>
+                <Button asChild>
+                  <Link href="/platform/account/wallets">
+                    Link Wallet
+                    <ExternalLink className="ml-2 size-4" />
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      <div className={isBootstrapping || showNoWallet ? "hidden" : ""}>
+        <Card>
         <CardHeader className="text-center border-b pb-6">
           <CardTitle className="text-3xl font-bold">Mint sGHS Tokens</CardTitle>
           <CardDescription className="text-base mt-2">
@@ -627,7 +665,7 @@ export function MintFormClient({
           </Form>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }
-

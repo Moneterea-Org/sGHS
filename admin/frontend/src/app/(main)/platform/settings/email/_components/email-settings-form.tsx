@@ -219,7 +219,7 @@ export function EmailSettingsForm({
       providerAssignment: settings.providerAssignment,
       templates: {
         frontendUrl: settings.branding.frontendUrl,
-        emailSignature: settings.branding.emailSignature,
+        emailSignature: settings.branding.emailSignature ?? "",
         companyName: settings.branding.companyName,
         companyLogo: settings.branding.companyLogo ?? "",
         primaryColor: settings.branding.primaryColor,
@@ -1098,6 +1098,7 @@ export function EmailSettingsForm({
                           placeholder="Best regards,&#10;The sGHS Team"
                           rows={4}
                           {...field}
+                          value={field.value ?? ""}
                           disabled={updateMutation.isPending}
                         />
                       </FormControl>
@@ -1242,11 +1243,11 @@ export function EmailSettingsForm({
                               <div>
                                 <FormLabel>Template Type (Optional)</FormLabel>
                                 <Select
-                                  value={backendTemplate.templateType || ""}
+                                  value={backendTemplate.templateType || "none"}
                                   onValueChange={async (value) => {
                                     await updateTemplateMutation.mutateAsync({
                                       id: backendTemplate.id,
-                                      dto: { templateType: value || undefined },
+                                      dto: { templateType: value === "none" ? undefined : value },
                                     });
                                   }}
                                   disabled={
@@ -1258,7 +1259,7 @@ export function EmailSettingsForm({
                                     <SelectValue placeholder="Select template type (optional)" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="">None (Custom Template)</SelectItem>
+                                    <SelectItem value="none">None (Custom Template)</SelectItem>
                                     <SelectItem value="SIGNUP">SIGNUP</SelectItem>
                                     <SelectItem value="WELCOME">WELCOME</SelectItem>
                                     <SelectItem value="EMAIL_VERIFICATION">EMAIL_VERIFICATION</SelectItem>
@@ -1377,7 +1378,7 @@ export function EmailSettingsForm({
                                   </div>
                                 ) : (
                                   <Textarea
-                                    value={backendTemplate.content}
+                                    value={backendTemplate.content ?? ""}
                                     onChange={async (e) => {
                                       await updateTemplateMutation.mutateAsync({
                                         id: backendTemplate.id,
@@ -1430,12 +1431,12 @@ export function EmailSettingsForm({
                   </div>
                   <div>
                     <FormLabel>Template Type (Optional)</FormLabel>
-                    <Select>
-                      <SelectTrigger className="mt-2">
+                    <Select defaultValue="none">
+                      <SelectTrigger className="mt-2" id="new-template-type">
                         <SelectValue placeholder="Select template type (optional)" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="">None (Custom Template)</SelectItem>
+                        <SelectItem value="none">None (Custom Template)</SelectItem>
                         <SelectItem value="SIGNUP">SIGNUP</SelectItem>
                         <SelectItem value="WELCOME">WELCOME</SelectItem>
                         <SelectItem value="EMAIL_VERIFICATION">EMAIL_VERIFICATION</SelectItem>
@@ -1534,7 +1535,7 @@ export function EmailSettingsForm({
                         content: contentInput.value,
                         description: descriptionInput?.value || undefined,
                         isEnabled: true,
-                        templateType: typeInput?.value || undefined,
+                        templateType: typeInput?.value === "none" ? undefined : typeInput?.value || undefined,
                       };
 
                       try {
@@ -1544,7 +1545,7 @@ export function EmailSettingsForm({
                         subjectInput.value = "";
                         contentInput.value = "";
                         if (descriptionInput) descriptionInput.value = "";
-                        if (typeInput) typeInput.value = "";
+                        if (typeInput) typeInput.value = "none";
                         toast.success("Template created successfully");
                       } catch (error) {
                         console.error("Failed to create template:", error);

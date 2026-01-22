@@ -5,6 +5,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { MailModule } from '../mail/mail.module';
+import { DocumentsModule } from '../documents/documents.module';
 import { StaffService } from 'src/staff/staff.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { MFAService } from 'src/mfaservice/mfaservice.service';
@@ -24,6 +25,7 @@ import { SessionStrategy } from 'src/sucurity-guards/strategies/SessionStrategy'
       }),
     }),
     MailModule,
+    DocumentsModule,
   ],
   controllers: [AuthController],
   providers: [

@@ -9,6 +9,7 @@ import {
   IsDecimal,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { DocumentStatus, DocumentType } from '@prisma/client';
 
 export class ResetPasswordDto {
   @ApiProperty()
@@ -437,6 +438,64 @@ export class StaffResponseDto {
 
   @ApiProperty({ example: 'system' })
   createdBy: string;
+}
+
+export class StaffDocumentDto {
+  @ApiProperty({ example: 'doc-001' })
+  id: string;
+
+  @ApiProperty({ example: 'staff-001' })
+  staffId: string;
+
+  @ApiProperty({ example: 'Employment Contract' })
+  name: string;
+
+  @ApiProperty({ example: 'contract' })
+  type: string;
+
+  @ApiProperty({ example: 'active' })
+  status: string;
+
+  @ApiProperty({ example: '2024-01-15T10:00:00Z' })
+  uploadDate: string;
+
+  @ApiProperty({ example: '2026-01-15T10:00:00Z', required: false })
+  expiryDate?: string;
+
+  @ApiProperty({ example: '2.3 MB' })
+  fileSize: string;
+
+  @ApiProperty({ example: 'PDF' })
+  fileType: string;
+
+  @ApiProperty({ example: 'https://storage.example.com/documents/abc123.pdf', required: false })
+  fileUrl?: string;
+
+  @ApiProperty({ example: '2024-01-15T10:00:00Z' })
+  createdAt: string;
+
+  @ApiProperty({ example: '2024-01-16T10:00:00Z' })
+  updatedAt: string;
+}
+
+export class UploadStaffDocumentDto {
+  @ApiProperty({ required: false, example: 'Employment Contract' })
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @ApiProperty({ enum: DocumentType, example: DocumentType.PASSPORT })
+  @IsEnum(DocumentType, { message: 'Invalid document type' })
+  type: DocumentType;
+
+  @ApiProperty({ enum: DocumentStatus, example: DocumentStatus.PENDING })
+  @IsEnum(DocumentStatus, { message: 'Invalid document status' })
+  status: DocumentStatus;
+
+  @ApiProperty({ required: false, example: '2026-01-15T10:00:00Z' })
+  @IsOptional()
+  @IsString()
+  expiryDate?: string;
 }
 
 export class ApiKeyPairDto {

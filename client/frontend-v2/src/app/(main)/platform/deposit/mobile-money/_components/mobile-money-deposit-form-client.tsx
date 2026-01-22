@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { usePaymentAccounts } from "@/hooks/use-payment-accounts";
+import { useDefaultFiatAccount } from "@/hooks/use-fiat-accounts";
 import { useInitiateDeposit } from "@/hooks/use-initiate-deposit";
 import { mobileMoneyDepositSchema, type MobileMoneyDepositFormData } from "./schema";
 import type { PaymentAccount } from "@/lib/api/payment-accounts";
@@ -31,24 +32,37 @@ import type { FiatAccount } from "@/lib/api/fiat-accounts";
 import { toast } from "sonner";
 
 interface MobileMoneyDepositFormClientProps {
-  platformAccount: PaymentAccount | null;
-  defaultFiatAccount: FiatAccount | null;
-  initialPaymentAccounts: PaymentAccount[];
+  platformAccount?: PaymentAccount | null;
+  defaultFiatAccount?: FiatAccount | null;
+  initialPaymentAccounts?: PaymentAccount[];
+  initialDataUpdatedAt?: number;
 }
 
 export function MobileMoneyDepositFormClient({
   platformAccount: initialPlatformAccount,
   defaultFiatAccount,
   initialPaymentAccounts,
+  initialDataUpdatedAt,
 }: MobileMoneyDepositFormClientProps) {
-  const { data: paymentAccounts } = usePaymentAccounts(
+  const { data: paymentAccounts, isLoading: paymentAccountsLoading } = usePaymentAccounts(
     "MOBILE_MONEY",
-    initialPaymentAccounts
+    initialPaymentAccounts,
+    initialDataUpdatedAt
   );
+  const {
+    data: defaultFiatAccountData,
+    isLoading: defaultFiatAccountLoading,
+  } = useDefaultFiatAccount("MOMO", defaultFiatAccount, initialDataUpdatedAt);
 
   const platformAccount = useMemo(() => {
-    return paymentAccounts?.[0] || initialPlatformAccount;
+    return paymentAccounts?.[0] || initialPlatformAccount || null;
   }, [paymentAccounts, initialPlatformAccount]);
+
+  const resolvedDefaultFiatAccount = defaultFiatAccountData ?? defaultFiatAccount ?? null;
+
+  const isBootstrapping =
+    (paymentAccountsLoading && !paymentAccounts && initialPaymentAccounts === undefined) ||
+    (defaultFiatAccountLoading && defaultFiatAccount === undefined && defaultFiatAccountData === undefined);
 
   const depositMutation = useInitiateDeposit();
 
@@ -81,19 +95,45 @@ export function MobileMoneyDepositFormClient({
       return;
     }
 
-    if (!defaultFiatAccount) {
+    if (!resolvedDefaultFiatAccount) {
       toast.error("Please set a default mobile money account in your fiat accounts");
       return;
     }
 
     depositMutation.mutate({
       fiatAmount: parseFloat(data.amount),
-      fiatAccountId: defaultFiatAccount.id,
+      fiatAccountId: resolvedDefaultFiatAccount.id,
       paymentMethod: "MOBILE_MONEY",
       paymentAccountId: platformAccount.id,
       referenceNumber: data.referenceNumber.trim() || undefined,
     });
   };
+
+  if (isBootstrapping) {
+    return (
+      <div className="flex flex-col items-center gap-6">
+        <div className="w-full max-w-5xl space-y-2 text-center">
+          <h1 className="text-2xl font-bold">Add Funds via Mobile Money</h1>
+          <p className="text-muted-foreground">
+            Transfer Ghana Cedis to your sGHS wallet through our secure mobile money account
+          </p>
+        </div>
+        <Card className="w-full max-w-5xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Loader2 className="size-4 animate-spin text-muted-foreground" />
+              Loading mobile money details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="h-10 rounded-md bg-muted/40" />
+            <div className="h-10 rounded-md bg-muted/40" />
+            <div className="h-10 rounded-md bg-muted/40" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (!platformAccount) {
     return (
@@ -318,7 +358,7 @@ export function MobileMoneyDepositFormClient({
                     )}
                   </Button>
 
-                  {!defaultFiatAccount && (
+                  {!resolvedDefaultFiatAccount && (
                     <p className="text-xs text-destructive">
                       Please set a default mobile money account in your fiat accounts to proceed.
                     </p>
@@ -332,4 +372,3 @@ export function MobileMoneyDepositFormClient({
     </div>
   );
 }
-

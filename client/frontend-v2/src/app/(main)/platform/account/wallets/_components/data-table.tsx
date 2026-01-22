@@ -10,6 +10,7 @@ import { useWallets } from "@/hooks/use-wallets";
 import { DataTable as DataTableNew } from "@/components/data-table/data-table";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { DataTableViewOptions } from "@/components/data-table/data-table-view-options";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AddWalletDialog } from "./add-wallet-dialog";
 import { walletColumns } from "./columns";
 import type { Wallet } from "@/lib/api/wallets";
@@ -18,7 +19,7 @@ export function WalletsDataTable({
   initialData,
   initialDataUpdatedAt,
 }: {
-  initialData: Wallet[];
+  initialData?: Wallet[];
   initialDataUpdatedAt?: number;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -31,6 +32,31 @@ export function WalletsDataTable({
     columns: walletColumns,
     getRowId: (row) => row.id,
   });
+
+  if (isLoading && currentData.length === 0) {
+    return (
+      <div className="flex w-full flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-4 w-56" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-8 w-28" />
+          </div>
+        </div>
+        <div className="overflow-hidden rounded-lg border">
+          <div className="space-y-2 p-4">
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (error && currentData.length === 0) {
     return (
@@ -63,4 +89,3 @@ export function WalletsDataTable({
     </div>
   );
 }
-

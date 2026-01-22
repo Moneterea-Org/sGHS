@@ -22,7 +22,9 @@ export function useMint() {
       const userMessage = ErrorHandler.getUserMessage(apiError);
       toast.error(userMessage);
       ErrorHandler.logError(apiError, { action: "mint_tokens" });
+      if (apiError.statusCode === 0 || apiError.statusCode >= 500) {
+        router.push("/platform/mint/failed");
+      }
     },
   });
 }
-

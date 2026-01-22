@@ -126,6 +126,24 @@ export class AdminFiatTransactionController {
     );
   }
 
+  @Get('deposits/completed')
+  @Permissions(PERMISSIONS.READ_PENDING_DEPOSITS)
+  @ApiOperation({ summary: '[ADMIN] Get all completed deposits' })
+  @ApiResponse({ status: 200, description: 'Completed deposits retrieved' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  @ApiQuery({ name: 'userId', required: false, type: String })
+  async getCompletedDeposits(
+    @Req() request: Request & { user: { sub: string } },
+    @Query() query: PendingTransactionsQueryDto,
+  ) {
+    return this.adminFiatService.getCompletedDeposits({
+      limit: query.limit ? Number(query.limit) : undefined,
+      offset: query.offset ? Number(query.offset) : undefined,
+      userId: query.userId,
+    });
+  }
+
   // ==========================================
   // USER BALANCE & HISTORY
   // ==========================================

@@ -1,0 +1,182 @@
+import {
+  Users,
+  Lock,
+  type LucideIcon,
+  FileText,
+  UserCheck,
+  Banknote,
+  Gem,
+  Wallet,
+  FileEdit,
+  UserCog,
+  Settings,
+} from "lucide-react";
+
+export interface NavSubItem {
+  title: string;
+  url: string;
+  icon?: LucideIcon;
+  comingSoon?: boolean;
+  newTab?: boolean;
+  isNew?: boolean;
+}
+
+export interface NavMainItem {
+  title: string;
+  url: string;
+  icon?: LucideIcon;
+  subItems?: NavSubItem[];
+  comingSoon?: boolean;
+  newTab?: boolean;
+  isNew?: boolean;
+}
+
+export interface NavGroup {
+  id: number;
+  label?: string;
+  items: NavMainItem[];
+}
+
+export const sidebarItems: NavGroup[] = [
+  {
+    id: 1,
+    label: "Platform",
+    items: [
+      {
+        title: "Staff",
+        url: "/platform/staff",
+        icon: Users,
+        comingSoon: false,
+      },
+      {
+        title: "Access Control",
+        url: "/platform/access-control",
+        icon: Lock,
+        comingSoon: false,
+        subItems: [
+          {
+            title: "Roles",
+            url: "/platform/access-control/roles",
+            newTab: false,
+          },
+          {
+            title: "Permissions",
+            url: "/platform/access-control/permissions",
+            newTab: false,
+          },
+        ],
+      },
+      // {
+      //   title: "Calendar",
+      //   url: "/platform/calendar",
+      //   icon: Calendar,
+      //   comingSoon: false,
+      // },
+      {
+        title: "Audit Logs",
+        url: "/platform/audit-logs",
+        icon: FileText,
+        comingSoon: false,
+      },
+    ],
+  },
+  {
+    id: 3,
+    label: "Transactions",
+    items: [
+      {
+        title: "Payments",
+        url: "/platform/payments",
+        icon: Banknote,
+        comingSoon: false,
+        subItems: [
+          {
+            title: "Pending",
+            url: "/platform/transactions/pending",
+            newTab: false,
+          },
+          {
+            title: "Completed",
+            url: "/platform/transactions/completed",
+            newTab: false,
+          },
+        ],
+      },
+      {
+        title: "Redemptions",
+        url: "/platform/redemptions",
+        icon: Wallet,
+        comingSoon: false,
+        subItems: [
+          {
+            title: "Initiated",
+            url: "/platform/redemptions/initiated",
+            newTab: false,
+          },
+          {
+            title: "Pending",
+            url: "/platform/redemptions/pending",
+            newTab: false,
+          },
+          {
+            title: "Failed",
+            url: "/platform/redemptions/failed",
+            newTab: false,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 4,
+    label: "Frontend",
+    items: [
+      {
+        title: "Clients",
+        url: "/platform/clients",
+        icon: Users,
+        comingSoon: false,
+      },
+      {
+        title: "KYC",
+        url: "/platform/kyc",
+        icon: UserCheck,
+        comingSoon: false,
+        subItems: [
+          {
+            title: "Overview",
+            url: "/platform/kyc/overview",
+            newTab: false,
+          },
+          {
+            title: "Pending",
+            url: "/platform/kyc/pending",
+            newTab: false,
+          },
+          {
+            title: "Approved",
+            url: "/platform/kyc/approved",
+            newTab: false,
+          },
+          {
+            title: "Failed",
+            url: "/platform/kyc/failed",
+            newTab: false,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 5,
+    label: "Configuration",
+    items: [
+      {
+        title: "Platform Settings",
+        url: "/platform/settings",
+        icon: Settings,
+        comingSoon: false,
+      },
+    ],
+  },
+];

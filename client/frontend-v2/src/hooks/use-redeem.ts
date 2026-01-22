@@ -25,7 +25,7 @@ export function useConfirmRedeem() {
     mutationFn: (data: ConfirmRedeemRequest) => redeemsApi.confirm(data),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["balances"] });
-      toast.success("Redemption confirmed successfully");
+      toast.success("Redemption initiated successfully");
       // Store burn address in sessionStorage for the success page
       if (data.burnAddress) {
         sessionStorage.setItem(
@@ -40,7 +40,9 @@ export function useConfirmRedeem() {
       const userMessage = ErrorHandler.getUserMessage(apiError);
       toast.error(userMessage);
       ErrorHandler.logError(apiError, { action: "confirm_redeem" });
+      if (apiError.statusCode === 0 || apiError.statusCode >= 500) {
+        router.push("/platform/redeem/failed");
+      }
     },
   });
 }
-

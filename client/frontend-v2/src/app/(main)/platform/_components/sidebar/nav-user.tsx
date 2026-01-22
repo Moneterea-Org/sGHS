@@ -15,13 +15,11 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
-import { useCurrentUser } from "@/hooks/use-current-user";
 import { getInitials } from "@/lib/utils";
 
 export function NavUser() {
   const { isMobile } = useSidebar();
-  const { data: user, isLoading } = useCurrentUser();
-  const { logout } = useAuth();
+  const { user, isLoading, logout } = useAuth();
 
   // Map API User type to component expected format
   const displayName = user?.fullName || (user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() : "") || user?.email || "";

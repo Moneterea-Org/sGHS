@@ -41,3 +41,18 @@ export function useFiatAccount(id: string, initialData?: FiatAccount) {
   });
 }
 
+export function useDefaultFiatAccount(
+  type: FiatAccountType,
+  initialData?: FiatAccount | null,
+  initialDataUpdatedAt?: number
+) {
+  return useQuery({
+    queryKey: fiatAccountsQueryKeys.default(type),
+    queryFn: () => fiatAccountsApi.getDefault(type),
+    initialData: initialData ?? undefined,
+    initialDataUpdatedAt,
+    staleTime: 30 * 1000,
+    refetchInterval: 60 * 1000,
+    refetchOnMount: true,
+  });
+}

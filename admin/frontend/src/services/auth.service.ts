@@ -6,6 +6,7 @@ import {
   AuthStaff,
   SetupResponse,
   mfaRequiredResponse,
+  ValidatedStaff,
 } from "@/types/auth";
 import { newStaffData, Staff } from "@/types/staff";
 
@@ -61,6 +62,14 @@ export const authService = {
   },
 
   /**
+   * Validate current session and return minimal staff data
+   */
+  validate: async (): Promise<ValidatedStaff> => {
+    const { data } = await api.get<ValidatedStaff>("/auth/validate");
+    return data;
+  },
+
+  /**
    * Logout (clears cookies on server)
    */
   logout: async (): Promise<void> => {
@@ -79,7 +88,7 @@ export const authService = {
    */
   isAuthenticated: async (): Promise<boolean> => {
     try {
-      await authService.me();
+      await authService.validate();
       return true;
     } catch {
       return false;

@@ -114,7 +114,7 @@ export function useInactivityWarning(
     try {
       const apiBaseUrl =
         process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
-      const response = await fetch(`${apiBaseUrl}/auth/me`, {
+      const response = await fetch(`${apiBaseUrl}/auth/validate`, {
         method: "GET",
         credentials: "include",
       });
@@ -264,7 +264,7 @@ export function useInactivityWarning(
       // The backend will automatically extend the session on any request
       const apiBaseUrl =
         process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
-      const response = await fetch(`${apiBaseUrl}/auth/me`, {
+      const response = await fetch(`${apiBaseUrl}/auth/validate`, {
         method: "GET",
         credentials: "include",
       });

@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Post,
   Body,
   Param,
   UseGuards,
@@ -25,6 +26,8 @@ import {
   ChangePasswordDto,
   ResetPasswordDto,
   StaffListItemDto,
+  StaffDocumentDto,
+  UploadStaffDocumentDto,
 } from './dto/staff.dto';
 import { DocumentsService } from 'src/documents/documents.service';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -112,6 +115,39 @@ export class StaffController {
       profileImageUrl,
       req,
     );
+  }
+
+  // Update staff member profile image by admin
+  // PATCH /staff/:staffId/profile-image
+  @Patch(':staffId/profile-image')
+  @Permissions(PERMISSIONS.STAFF_UPDATE)
+  @UseInterceptors(FileInterceptor('profileImage'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Update staff profile image by staff ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Profile image successfully updated',
+    type: StaffResponseDto,
+  })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid file' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - insufficient permissions',
+  })
+  async updateProfileImageByAdmin(
+    @Param('staffId') staffId: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Req() req: Request & { user?: { sub: string } },
+  ): Promise<StaffResponseDto> {
+    if (!req.user || !req.user.sub) {
+      throw new BadRequestException('User authentication required.');
+    }
+
+    const profileImageUrl =
+      await this.documentsService.uploadImageDocument(file);
+
+    return this.staffService.updateProfilePicture(staffId, profileImageUrl, req);
   }
 
   // Change staff member password // DEPENDS ON AUTH TOKEN
@@ -274,5 +310,58 @@ export class StaffController {
   @ApiResponse({ status: 404, description: 'Staff member not found' })
   async findOne(@Param('staffId') staffId: string): Promise<StaffResponseDto> {
     return this.staffService.findOne(staffId);
+  }
+
+  // Get staff documents by ID // staff.read_one
+  // GET /staff/:staffId/documents
+  @Get(':staffId/documents')
+  @Permissions(PERMISSIONS.STAFF_READ_ONE)
+  @ApiOperation({ summary: 'Get staff documents by staff ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Staff documents',
+    type: [StaffDocumentDto],
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - insufficient permissions',
+  })
+  @ApiResponse({ status: 404, description: 'Staff member not found' })
+  async getDocuments(
+    @Param('staffId') staffId: string,
+  ): Promise<StaffDocumentDto[]> {
+    return this.staffService.getDocuments(staffId);
+  }
+
+  // Upload staff documents by ID
+  // POST /staff/:staffId/documents
+  @Post(':staffId/documents')
+  @Permissions(PERMISSIONS.STAFF_UPDATE)
+  @UseInterceptors(FileInterceptor('document'))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Upload staff document by staff ID' })
+  @ApiResponse({
+    status: 201,
+    description: 'Staff document uploaded',
+    type: StaffDocumentDto,
+  })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid file' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({
+    status: 403,
+    description: 'Forbidden - insufficient permissions',
+  })
+  async uploadDocument(
+    @Param('staffId') staffId: string,
+    @UploadedFile() file: Express.Multer.File,
+    @Body() dto: UploadStaffDocumentDto,
+    @Req() req: Request & { user?: { sub: string } },
+  ): Promise<StaffDocumentDto> {
+    if (!req.user || !req.user.sub) {
+      throw new BadRequestException('User authentication required.');
+    }
+
+    return this.staffService.uploadDocument(staffId, file, dto);
   }
 }

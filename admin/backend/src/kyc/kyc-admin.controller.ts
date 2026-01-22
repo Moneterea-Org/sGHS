@@ -46,9 +46,11 @@ export class KycAdminController {
     description: 'KYC statistics retrieved successfully',
   })
   async getKycStats() {
-    const [standardStats, businessStats] = await Promise.all([
+    const [standardStats, businessStats, riskRatings, processingTimes] = await Promise.all([
       this.kycReviewService.getStandardKycStats(),
       this.kycReviewService.getBusinessKycStats(),
+      this.kycReviewService.getRiskRatingDistribution(),
+      this.kycReviewService.getProcessingTimeMetrics(),
     ]);
 
     return {
@@ -60,6 +62,8 @@ export class KycAdminController {
         approved: standardStats.approved + businessStats.approved,
         rejected: standardStats.rejected + businessStats.rejected,
       },
+      riskRatings,
+      processingTimes,
     };
   }
 
@@ -481,5 +485,17 @@ export class KycAdminController {
       body.status as StepStatus,
       staffId,
     );
+  }
+
+  @Get('record/:id')
+  @Permissions(PERMISSIONS.READ_KYC)
+  @ApiOperation({ summary: 'Get KYC details by record ID (auto-detect type)' })
+  @ApiResponse({
+    status: 200,
+    description: 'KYC details retrieved successfully',
+  })
+  @ApiParam({ name: 'id', description: 'KYC Record ID' })
+  async getKycDetailsByRecordId(@Param('id') kycRecordId: string) {
+    return this.kycReviewService.getKycDetailsByIdAny(kycRecordId);
   }
 }

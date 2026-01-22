@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Metadata } from "next";
-
+import NextTopLoader from "nextjs-toploader";
 import { Toaster } from "@/components/ui/sonner";
 import { APP_CONFIG } from "@/config/app-config";
 import { fontVars } from "@/lib/fonts/registry";
@@ -37,6 +37,20 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <ThemeBootScript />
       </head>
       <body className={`${fontVars} min-h-screen antialiased`}>
+      <NextTopLoader
+            color='var(--primary)'
+            initialPosition={0.08}
+            crawlSpeed={200}
+            height={3}
+            crawl={true}
+            showSpinner={false}
+            easing="ease"
+            speed={200}
+            shadow="0 0 10px var(--primary),0 0 5px var(--primary)"
+            // Optimize for faster navigation
+            showAtBottom={false}
+            zIndex={1600}
+          />
         <Providers>
           <PreferencesStoreProvider
             themeMode={theme_mode}

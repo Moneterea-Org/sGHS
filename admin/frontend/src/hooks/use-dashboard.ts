@@ -18,6 +18,6 @@ export function useDashboard(initialData?: DashboardData) {
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
     staleTime: 30 * 1000, // 30 seconds
     refetchInterval: 60 * 1000, // Refetch every minute
+    refetchOnWindowFocus: false,
   });
 }
-

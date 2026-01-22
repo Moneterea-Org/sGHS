@@ -269,6 +269,28 @@ export class KycReviewService {
     return this.getKycDetailsForAdmin(kycRecordId);
   }
 
+  async getKycDetailsByIdAny(kycRecordId: string) {
+    const standard = await this.prisma.kycRecord.findUnique({
+      where: { id: kycRecordId },
+    });
+
+    if (standard) {
+      const details = await this.getKycDetailsForAdmin(kycRecordId);
+      return { type: 'INDIVIDUAL', ...details };
+    }
+
+    const business = await this.prisma.businessKycRecord.findUnique({
+      where: { id: kycRecordId },
+    });
+
+    if (business) {
+      const details = await this.getBusinessKycDetails(kycRecordId);
+      return { type: 'BUSINESS', ...details };
+    }
+
+    throw new NotFoundException('KYC record not found');
+  }
+
   /**
    * Get detailed KYC information for admin review
    */
@@ -831,6 +853,130 @@ export class KycReviewService {
   }
 
   /**
+   * Get risk rating distribution across all verified KYC records
+   */
+  async getRiskRatingDistribution() {
+    const [standardRecords, businessRecords] = await Promise.all([
+      this.prisma.kycRecord.findMany({
+        where: { overallStatus: KycStatus.VERIFIED },
+        select: { riskScore: true },
+      }),
+      this.prisma.businessKycRecord.findMany({
+        where: { overallStatus: KycStatus.VERIFIED },
+        select: { riskScore: true },
+      }),
+    ]);
+
+    const allRiskScores = [
+      ...standardRecords.map((r) => r.riskScore),
+      ...businessRecords.map((r) => r.riskScore),
+    ].filter((score): score is string => score !== null && score !== undefined);
+
+    // Normalize risk scores to standard categories
+    const normalizeRiskScore = (score: string | null): string => {
+      if (!score) return 'low';
+      const normalized = score.toLowerCase().trim();
+      if (normalized.includes('low')) return 'low';
+      if (normalized.includes('medium')) return 'medium';
+      if (normalized.includes('high')) return 'high';
+      if (normalized.includes('prohibited') || normalized.includes('very_high')) return 'prohibited';
+      return 'low'; // Default to low if unknown
+    };
+
+    const distribution = {
+      low: 0,
+      medium: 0,
+      high: 0,
+      prohibited: 0,
+    };
+
+    allRiskScores.forEach((score) => {
+      const category = normalizeRiskScore(score);
+      distribution[category as keyof typeof distribution]++;
+    });
+
+    return distribution;
+  }
+
+  /**
+   * Get processing time metrics for KYC verification
+   */
+  async getProcessingTimeMetrics() {
+    const [standardRecords, businessRecords] = await Promise.all([
+      this.prisma.kycRecord.findMany({
+        where: {
+          overallStatus: KycStatus.VERIFIED,
+        },
+        select: {
+          submittedAt: true,
+          reviewedAt: true,
+        },
+      }),
+      this.prisma.businessKycRecord.findMany({
+        where: {
+          overallStatus: KycStatus.VERIFIED,
+        },
+        select: {
+          submittedAt: true,
+          reviewedAt: true,
+        },
+      }),
+    ]);
+
+    const calculateProcessingDays = (submittedAt: Date, reviewedAt: Date): number => {
+      const diff = reviewedAt.getTime() - submittedAt.getTime();
+      return Math.floor(diff / (1000 * 60 * 60 * 24));
+    };
+
+    const calculateMetrics = (
+      records: Array<{ submittedAt: Date | null; reviewedAt: Date | null }>,
+    ) => {
+      // Filter out records with null values and calculate processing days
+      const processingDays = records
+        .filter((r) => r.submittedAt !== null && r.reviewedAt !== null)
+        .map((r) => calculateProcessingDays(r.submittedAt!, r.reviewedAt!))
+        .filter((days) => days >= 0)
+        .sort((a, b) => a - b);
+
+      if (processingDays.length === 0) {
+        return {
+          average: 0,
+          median: 0,
+          fastest: 0,
+          slowest: 0,
+        };
+      }
+
+      const sum = processingDays.reduce((acc, days) => acc + days, 0);
+      const average = Math.round(sum / processingDays.length);
+      const median =
+        processingDays.length % 2 === 0
+          ? Math.round(
+              (processingDays[processingDays.length / 2 - 1] +
+                processingDays[processingDays.length / 2]) /
+                2,
+            )
+          : processingDays[Math.floor(processingDays.length / 2)];
+      const fastest = processingDays[0];
+      const slowest = processingDays[processingDays.length - 1];
+
+      return { average, median, fastest, slowest };
+    };
+
+    const individualMetrics = calculateMetrics(standardRecords);
+    const businessMetrics = calculateMetrics(businessRecords);
+
+    const allRecords = [...standardRecords, ...businessRecords];
+    const overallMetrics = calculateMetrics(allRecords);
+
+    return {
+      overallAverage: overallMetrics.average,
+      individual: individualMetrics,
+      business: businessMetrics,
+    };
+  }
+
+  /**
    * Get approved business KYC submissions
    */
   async getApprovedBusinessKyc(page: number = 1, limit: number = 10) {
@@ -967,7 +1113,61 @@ export class KycReviewService {
       reviewedAt: record.reviewedAt,
       reviewedBy: record.reviewedBy,
       rejectionReason: record.rejectionReason,
-      // Add other business-specific fields as needed
+      representative: {
+        name: record.representativeName,
+        position: record.representativePosition,
+        idType: record.representativeIdType,
+        idNumber: record.representativeIdNumber,
+      },
+      documents: {
+        certificateOfIncorporationUrl: record.certificateOfIncorporationUrl,
+        taxCertificateUrl: record.taxCertificateUrl,
+        articlesOfAssociationUrl: record.articlesOfAssociationUrl,
+        tradingLicenseUrl: record.tradingLicenseUrl,
+        sectorLicenseUrl: record.sectorLicenseUrl,
+        proofOfBusinessAddressUrl: record.proofOfBusinessAddressUrl,
+        utilityBillUrl: record.utilityBillUrl,
+        bankStatementUrl: record.bankStatementUrl,
+        boardResolutionUrl: record.boardResolutionUrl,
+        representativeIdFrontUrl: record.representativeIdFrontUrl,
+        representativeIdBackUrl: record.representativeIdBackUrl,
+        representativeProofOfAuthorityUrl: record.representativeProofOfAuthorityUrl,
+      },
+      verificationSteps: {
+        businessRegistration: {
+          status: record.businessRegistrationStatus,
+          completedAt: record.businessRegistrationCompletedAt,
+        },
+        companyDocuments: {
+          status: record.companyDocumentsStatus,
+          completedAt: record.companyDocumentsCompletedAt,
+        },
+        directorsKyc: {
+          status: record.directorsKycStatus,
+          completedAt: record.directorsKycCompletedAt,
+        },
+        uboVerification: {
+          status: record.uboVerificationStatus,
+          completedAt: record.uboVerificationCompletedAt,
+        },
+        businessAddress: {
+          status: record.businessAddressStatus,
+          completedAt: record.businessAddressCompletedAt,
+        },
+        sanctionsScreening: {
+          status: record.sanctionsScreeningStatus,
+          completedAt: record.sanctionsScreeningCompletedAt,
+        },
+        businessActivity: {
+          status: record.businessActivityStatus,
+          completedAt: record.businessActivityCompletedAt,
+        },
+        riskAssessment: {
+          status: record.riskAssessmentStatus,
+          completedAt: record.riskAssessmentCompletedAt,
+          riskScore: record.riskScore,
+        },
+      },
     };
   }
 
@@ -1009,8 +1209,8 @@ export class KycReviewService {
       data: updateData as Prisma.BusinessKycRecordUpdateInput,
     });
 
-    // Recalculate progress (would need a similar method for business)
-    // For now, we'll just update the step
+    // Recalculate progress to keep overallProgress in sync.
+    const progress = await this.recalculateBusinessProgress(businessKycId);
 
     // Audit log
     if (request) {
@@ -1024,6 +1224,7 @@ export class KycReviewService {
           step,
           status,
           notes,
+          progress,
         },
         ipAddress: request?.ip || '',
         userAgent: request.headers['user-agent'],
@@ -1033,6 +1234,7 @@ export class KycReviewService {
 
     return {
       message: `Business KYC step ${step} updated to ${status}`,
+      progress,
     };
   }
 
@@ -1368,6 +1570,34 @@ export class KycReviewService {
 
     await this.prisma.kycRecord.update({
       where: { id: kycRecordId },
+      data: { overallProgress: completed },
+    });
+
+    return completed;
+  }
+
+  private async recalculateBusinessProgress(
+    businessKycId: string,
+  ): Promise<number> {
+    const record = await this.prisma.businessKycRecord.findUnique({
+      where: { id: businessKycId },
+    });
+
+    if (!record) return 0;
+
+    const completed = [
+      record.businessRegistrationStatus,
+      record.companyDocumentsStatus,
+      record.directorsKycStatus,
+      record.uboVerificationStatus,
+      record.businessAddressStatus,
+      record.sanctionsScreeningStatus,
+      record.businessActivityStatus,
+      record.riskAssessmentStatus,
+    ].filter((status) => status === VerificationStepStatus.COMPLETED).length;
+
+    await this.prisma.businessKycRecord.update({
+      where: { id: businessKycId },
       data: { overallProgress: completed },
     });
 

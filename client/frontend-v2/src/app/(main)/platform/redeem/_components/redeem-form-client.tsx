@@ -86,12 +86,12 @@ const STEPS = [
 ];
 
 interface RedeemFormClientProps {
-  initialBalances: BalancesResponse | null;
-  initialChains: Chain[];
-  initialWallets: Wallet[];
-  initialFiatAccounts: FiatAccount[];
-  initialBurnAddresses: BurnAddress[];
-  initialDataUpdatedAt: number;
+  initialBalances?: BalancesResponse | null;
+  initialChains?: Chain[];
+  initialWallets?: Wallet[];
+  initialFiatAccounts?: FiatAccount[];
+  initialBurnAddresses?: BurnAddress[];
+  initialDataUpdatedAt?: number;
 }
 
 export function RedeemFormClient({
@@ -106,13 +106,20 @@ export function RedeemFormClient({
   const [previewData, setPreviewData] = useState<any>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
 
-  const { data: balances } = useBalances(initialBalances, initialDataUpdatedAt);
-  const { data: chains } = useActiveChains(initialChains);
-  const { data: wallets } = useWallets(initialWallets, initialDataUpdatedAt);
-  const { data: fiatAccounts } = useFiatAccounts(undefined, initialFiatAccounts, initialDataUpdatedAt);
-  const { data: burnAddresses } = useBurnAddresses(initialBurnAddresses, initialDataUpdatedAt);
+  const { data: balances, isLoading: balancesLoading } = useBalances(initialBalances, initialDataUpdatedAt);
+  const { data: chains, isLoading: chainsLoading } = useActiveChains(initialChains);
+  const { data: wallets, isLoading: walletsLoading } = useWallets(initialWallets, initialDataUpdatedAt);
+  const { data: fiatAccounts, isLoading: fiatAccountsLoading } = useFiatAccounts(undefined, initialFiatAccounts, initialDataUpdatedAt);
+  const { data: burnAddresses, isLoading: burnAddressesLoading } = useBurnAddresses(initialBurnAddresses, initialDataUpdatedAt);
   const initializeMutation = useInitializeRedeem();
   const confirmMutation = useConfirmRedeem();
+
+  const isBootstrapping =
+    (balancesLoading && !balances) ||
+    (chainsLoading && !chains) ||
+    (walletsLoading && !wallets) ||
+    (fiatAccountsLoading && !fiatAccounts) ||
+    (burnAddressesLoading && !burnAddresses);
 
   // Get available balance for selected chain (will be updated after form is created)
   const getAvailableBalance = (chainId: string) => {
@@ -288,6 +295,8 @@ export function RedeemFormClient({
     return burnAddresses.find((addr) => addr.chainId === watchedChainId) || null;
   }, [watchedChainId, burnAddresses]);
 
+  const showNoBalance = !isBootstrapping && chainsWithBalances.length === 0;
+
   const handleCopyAddress = async () => {
     if (selectedBurnAddress?.address) {
       await navigator.clipboard.writeText(selectedBurnAddress.address);
@@ -295,28 +304,6 @@ export function RedeemFormClient({
       setTimeout(() => setCopiedAddress(false), 2000);
     }
   };
-
-  if (chainsWithBalances.length === 0) {
-    return (
-      <div className="w-full max-w-4xl mx-auto">
-        <Card>
-          <CardContent className="text-center py-12">
-            <Coins className="size-16 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">No Token Balance Available</h3>
-            <p className="text-muted-foreground mb-6">
-              You need sGHS tokens on a blockchain network to redeem. Mint some tokens first.
-            </p>
-            <Button asChild>
-              <Link href="/platform/mint">
-                Mint sGHS Tokens
-                <ExternalLink className="ml-2 size-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 
   // Render the form card content
   const renderFormCard = () => (
@@ -1018,53 +1005,99 @@ export function RedeemFormClient({
 
   return (
     <div className="w-full max-w-7xl mx-auto">
-      {/* Flow Indicator for Review Step */}
-      {currentStep === 5 && previewData ? (
-        <div className="flex items-center justify-between gap-10">
-          {/* Left: From Wallet */}
-          <div className="flex flex-col items-center gap-3 flex-1 max-w-[200px] animate-in fade-in slide-in-from-left-4 duration-500">
-            <div className="text-center space-y-1">
-              <p className="text-sm font-semibold text-muted-foreground">From Wallet</p>
-              <p className="text-xs font-mono text-foreground break-all">
-                {previewData.details.fromWallet.address}
-              </p>
-              {previewData.details.fromWallet.label && (
-                <p className="text-xs text-muted-foreground">{previewData.details.fromWallet.label}</p>
-              )}
-            </div>
-            <ArrowRight className="size-8 text-primary flex-shrink-0 animate-in fade-in zoom-in-95 duration-700 delay-300" />
-          </div>
+      {isBootstrapping && (
+        <div className="w-full max-w-4xl mx-auto">
+          <Card>
+            <CardHeader className="text-center border-b pb-6">
+              <CardTitle className="text-3xl font-bold">
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                  Loading redeem form
+                </span>
+              </CardTitle>
+              <CardDescription className="text-base mt-2">
+                Fetching balances, chains, wallets, and accounts
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <Separator />
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="h-10 rounded-md bg-muted/40" />
+                <div className="h-10 rounded-md bg-muted/40" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
-          {/* Center: Form Card - Same width as steps 1-4 */}
+      {showNoBalance && (
+        <div className="w-full max-w-4xl mx-auto">
+          <Card>
+            <CardContent className="text-center py-12">
+              <Coins className="size-16 mx-auto mb-4 text-muted-foreground" />
+              <h3 className="text-lg font-semibold mb-2">No Token Balance Available</h3>
+              <p className="text-muted-foreground mb-6">
+                You need sGHS tokens on a blockchain network to redeem. Mint some tokens first.
+              </p>
+              <Button asChild>
+                <Link href="/platform/mint">
+                  Mint sGHS Tokens
+                  <ExternalLink className="ml-2 size-4" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      <div className={isBootstrapping || showNoBalance ? "hidden" : ""}>
+        {/* Flow Indicator for Review Step */}
+        {currentStep === 5 && previewData ? (
+          <div className="flex items-center justify-between gap-10">
+            {/* Left: From Wallet */}
+            <div className="flex flex-col items-center gap-3 flex-1 max-w-[200px] animate-in fade-in slide-in-from-left-4 duration-500">
+              <div className="text-center space-y-1">
+                <p className="text-sm font-semibold text-muted-foreground">From Wallet</p>
+                <p className="text-xs font-mono text-foreground break-all">
+                  {previewData.details.fromWallet.address}
+                </p>
+                {previewData.details.fromWallet.label && (
+                  <p className="text-xs text-muted-foreground">{previewData.details.fromWallet.label}</p>
+                )}
+              </div>
+              <ArrowRight className="size-8 text-primary flex-shrink-0 animate-in fade-in zoom-in-95 duration-700 delay-300" />
+            </div>
+
+            {/* Center: Form Card - Same width as steps 1-4 */}
+            <div className="w-full max-w-3xl mx-auto">
+              {renderFormCard()}
+            </div>
+
+            {/* Right: Receiving Account */}
+            <div className="flex flex-col items-center gap-3 flex-1 max-w-[200px] animate-in fade-in slide-in-from-right-4 duration-500">
+              <div className="text-center space-y-1">
+                <p className="text-sm font-semibold text-muted-foreground">Base Account</p>
+                <p className="text-xs font-semibold text-foreground">
+                  {previewData.details.toAccount.accountName}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {previewData.details.toAccount.type} • {previewData.details.toAccount.provider}
+                </p>
+                {previewData.details.toAccount.accountNumber && (
+                  <p className="text-xs font-mono text-muted-foreground">
+                    {previewData.details.toAccount.accountNumber}
+                  </p>
+                )}
+              </div>
+              <ArrowRight className="size-8 text-primary flex-shrink-0 animate-in fade-in slide-in-from-right-4 duration-700 delay-300" />
+            </div>
+          </div>
+        ) : (
           <div className="w-full max-w-3xl mx-auto">
             {renderFormCard()}
           </div>
-
-          {/* Right: Receiving Account */}
-          <div className="flex flex-col items-center gap-3 flex-1 max-w-[200px] animate-in fade-in slide-in-from-right-4 duration-500">
-            <div className="text-center space-y-1">
-              <p className="text-sm font-semibold text-muted-foreground">Base Account</p>
-              <p className="text-xs font-semibold text-foreground">
-                {previewData.details.toAccount.accountName}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {previewData.details.toAccount.type} • {previewData.details.toAccount.provider}
-              </p>
-              {previewData.details.toAccount.accountNumber && (
-                <p className="text-xs font-mono text-muted-foreground">
-                  {previewData.details.toAccount.accountNumber}
-                </p>
-              )}
-            </div>
-            <ArrowRight className="size-8 text-primary flex-shrink-0 animate-in fade-in slide-in-from-right-4 duration-700 delay-300" />
-          </div>
-        </div>
-      ) : (
-        <div className="w-full max-w-3xl mx-auto">
-          {renderFormCard()}
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
-

@@ -12,6 +12,7 @@ export type AccountType = "STANDARD" | "BUSINESS";
 export interface UserSession {
   id: string;
   email: string;
+  fullName?: string | null;
   emailVerified: boolean;
   kycStatus: KycStatus;
   accountType: AccountType;

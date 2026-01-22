@@ -11,8 +11,12 @@
 # Admin Frontend
 /admin/frontend/node_modules
 /admin/frontend/.next/
+/admin/frontend-v2/.next/
+/admin/frontend-v2/build
+/admin/frontend-v2/out/
 /admin/frontend/build
 /admin/frontend/out/
+/admin/frontend-backup
 
 # Admin Backend
 /admin/backend/node_modules
@@ -55,6 +59,7 @@ yarn-error.log*
 
 # Environment variables
 /admin/frontend/.env
+/admin/frontend-v2/.env
 /admin/backend/.env
 /client/frontend/.env
 /client/backend/.env

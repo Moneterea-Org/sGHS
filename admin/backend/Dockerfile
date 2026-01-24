@@ -19,8 +19,10 @@ RUN cd shared-database && npm install && npm run prisma:generate
 
 # Copy source and build
 COPY . .
-# Link Prisma client now that scripts are available
-RUN npm run prisma:link
+# Link Prisma client manually (script expects different path structure)
+RUN rm -rf node_modules/@prisma/client && \
+    mkdir -p node_modules/@prisma && \
+    ln -sf ../../shared-database/prisma/generated/client node_modules/@prisma/client
 RUN npm run build
 
 # ============================================================================

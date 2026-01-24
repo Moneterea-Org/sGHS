@@ -701,7 +701,6 @@ export class AuthService {
       httpOnly: true,
       secure: true,
       sameSite: 'none',
-      domain: 'sghs.so',
       maxAge: this.COOKIE_MAX_AGE, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
       path: '/',
     });
@@ -1043,7 +1042,6 @@ export class AuthService {
       httpOnly: true,
       secure: true,
       sameSite: 'none',
-      domain: 'sghs.so',
       path: '/',
     });
 

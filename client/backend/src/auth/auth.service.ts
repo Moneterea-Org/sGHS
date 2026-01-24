@@ -1062,7 +1062,6 @@ export class AuthService {
       secure: true,
       // sameSite: 'strict',
       sameSite: 'none',
-      domain: 'sghs.so',
     });
 
     return { message: 'Logged out successfully' };
@@ -1093,7 +1092,6 @@ export class AuthService {
       secure: true,
       // sameSite: 'strict',
       sameSite: 'none',
-      domain: 'sghs.so',
     });
 
     return { message: 'All sessions terminated successfully' };
@@ -1127,11 +1125,19 @@ export class AuthService {
   }
 
   private setSessionCookie(response: Response, _sghs_userId: string): void {
+    // response.cookie('_sghs_userId', _sghs_userId, {
+    //   httpOnly: true,
+    //   secure: process.env.NODE_ENV === 'production',
+    //   sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    //   domain: process.env.NODE_ENV === 'production' ? 'sghs.so' : 'localhost',
+    //   maxAge: 12 * 60 * 60 * 1000, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
+    //   path: '/',
+    // });
+
     response.cookie('_sghs_userId', _sghs_userId, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      domain: process.env.NODE_ENV === 'production' ? 'sghs.so' : 'localhost',
+      secure: true,
+      sameSite: 'none',
       maxAge: 12 * 60 * 60 * 1000, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
       path: '/',
     });

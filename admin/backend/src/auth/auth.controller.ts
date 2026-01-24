@@ -223,7 +223,6 @@ export class AuthController {
         httpOnly: true,
         secure: true,
         sameSite: 'none',
-        domain: 'sghs.so',
         path: '/',
       });
     }

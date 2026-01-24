@@ -686,13 +686,22 @@ export class AuthService {
   }
 
   private setSessionCookie(response: Response, _sghs_staffId: string): void {
-    const isProduction = process.env.NODE_ENV === 'production';
+    // const isProduction = process.env.NODE_ENV === 'production';
+
+    // response.cookie('_sghs_staffId', _sghs_staffId, {
+    //   httpOnly: true,
+    //   secure: isProduction,
+    //   sameSite: isProduction ? 'none' : 'lax',
+    //   domain: isProduction ? '.sghs.so' : undefined,
+    //   maxAge: this.COOKIE_MAX_AGE, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
+    //   path: '/',
+    // });
 
     response.cookie('_sghs_staffId', _sghs_staffId, {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      domain: isProduction ? '.sghs.so' : undefined,
+      secure: true,
+      sameSite: 'none',
+      domain: 'sghs.so',
       maxAge: this.COOKIE_MAX_AGE, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
       path: '/',
     });
@@ -1021,12 +1030,20 @@ export class AuthService {
     }
 
     // Clear cookie with environment-based configuration
-    const isProduction = process.env.NODE_ENV === 'production';
+    // const isProduction = process.env.NODE_ENV === 'production';
+    // response.clearCookie('_sghs_staffId', {
+    //   httpOnly: true,
+    //   secure: isProduction,
+    //   sameSite: isProduction ? 'none' : 'lax',
+    //   domain: isProduction ? '.sghs.so' : undefined,
+    //   path: '/',
+    // });
+
     response.clearCookie('_sghs_staffId', {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      domain: isProduction ? '.sghs.so' : undefined,
+      secure: true,
+      sameSite: 'none',
+      domain: 'sghs.so',
       path: '/',
     });
 

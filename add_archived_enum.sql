@@ -1,0 +1,1 @@
+ALTER TYPE "redeem_status" ADD VALUE 'ARCHIVED';

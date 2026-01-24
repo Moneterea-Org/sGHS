@@ -301,13 +301,18 @@ export class LimitsService {
 
     // Only allow valid fields that exist in the schema
     const validFields: Partial<KycTierLimit> = {};
-    if (data.minimumDeposit !== undefined) validFields.minimumDeposit = data.minimumDeposit;
+    if (data.minimumDeposit !== undefined)
+      validFields.minimumDeposit = data.minimumDeposit;
     if (data.singleMint !== undefined) validFields.singleMint = data.singleMint;
     if (data.dailyMint !== undefined) validFields.dailyMint = data.dailyMint;
-    if (data.monthlyMint !== undefined) validFields.monthlyMint = data.monthlyMint;
-    if (data.singleRedemption !== undefined) validFields.singleRedemption = data.singleRedemption;
-    if (data.dailyRedemption !== undefined) validFields.dailyRedemption = data.dailyRedemption;
-    if (data.monthlyRedemption !== undefined) validFields.monthlyRedemption = data.monthlyRedemption;
+    if (data.monthlyMint !== undefined)
+      validFields.monthlyMint = data.monthlyMint;
+    if (data.singleRedemption !== undefined)
+      validFields.singleRedemption = data.singleRedemption;
+    if (data.dailyRedemption !== undefined)
+      validFields.dailyRedemption = data.dailyRedemption;
+    if (data.monthlyRedemption !== undefined)
+      validFields.monthlyRedemption = data.monthlyRedemption;
     if (data.isActive !== undefined) validFields.isActive = data.isActive;
 
     if (!existing) {

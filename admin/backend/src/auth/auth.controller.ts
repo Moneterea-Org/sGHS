@@ -203,9 +203,9 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const sessionId: string | undefined = request.cookies?.[
-      '_sghs_staffId'
-    ] as string | undefined;
+    const sessionId: string | undefined = request.cookies?.['_sghs_staffId'] as
+      | string
+      | undefined;
 
     if (sessionId) {
       await this.authService.logout(sessionId, request, response);

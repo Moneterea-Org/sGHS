@@ -30,8 +30,7 @@ export class AccessControlService {
   constructor(
     private prisma: PrismaService,
     private auditLogsService: AuditLogsService,
-  ) { }
-
+  ) {}
 
   async createRole(
     dto: CreateRoleDto,
@@ -41,7 +40,6 @@ export class AccessControlService {
     const staffId = (request.user as { sub: string })?.sub;
 
     try {
-
       const existingRole = await this.prisma.role.findFirst({
         where: { name: dto.name },
       });
@@ -52,7 +50,6 @@ export class AccessControlService {
         );
       }
 
-
       if (dto.permissionIds && dto.permissionIds.length > 0) {
         const permissions = await this.prisma.permission.findMany({
           where: {
@@ -61,7 +58,6 @@ export class AccessControlService {
             },
           },
         });
-
 
         if (permissions.length !== dto.permissionIds.length) {
           const foundIds = permissions.map((p) => p.id);
@@ -73,7 +69,6 @@ export class AccessControlService {
             `The following permission IDs were not found: ${missingIds.join(', ')}`,
           );
         }
-
 
         const inactivePermissions = permissions.filter(
           (p) => p.status !== 'Active',
@@ -101,7 +96,6 @@ export class AccessControlService {
             updatedBy: staffId,
           },
         });
-
 
         if (dto.permissionIds && dto.permissionIds.length > 0) {
           await tx.roleOnPermission.createMany({
@@ -799,8 +793,9 @@ export class AccessControlService {
       await this.auditLogsService.createAuditLog({
         staffId,
         action: 'PERMISSION_DEACTIVATE',
-        description: `Failed to deactivate permission ID '${id}': ${error instanceof Error ? error.message : 'Unknown error'
-          }.`,
+        description: `Failed to deactivate permission ID '${id}': ${
+          error instanceof Error ? error.message : 'Unknown error'
+        }.`,
         resource: 'permission',
         resourceId: id,
         ipAddress,
@@ -1948,10 +1943,10 @@ export class AccessControlService {
       performedBy:
         log.Staff && log.staffId
           ? {
-            id: log.staffId,
-            name: `${log.Staff.firstName} ${log.Staff.lastName}`,
-            email: log.Staff.email,
-          }
+              id: log.staffId,
+              name: `${log.Staff.firstName} ${log.Staff.lastName}`,
+              email: log.Staff.email,
+            }
           : undefined,
       timestamp: log.timestamp.toISOString(),
       ipAddress: log.ipAddress || undefined,
@@ -1968,10 +1963,10 @@ export class AccessControlService {
       },
       currentRole: staff.role
         ? {
-          id: staff.role.id,
-          name: staff.role.name,
-          assignedAt: staff.roleAssignedAt?.toISOString() ?? undefined,
-        }
+            id: staff.role.id,
+            name: staff.role.name,
+            assignedAt: staff.roleAssignedAt?.toISOString() ?? undefined,
+          }
         : undefined,
       history,
       totalChanges: history.length,

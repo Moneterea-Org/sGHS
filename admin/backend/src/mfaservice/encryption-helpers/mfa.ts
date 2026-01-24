@@ -48,7 +48,11 @@ export function encryptTotpSecret(plainSecret: string): {
   keyVersion: number;
 } {
   const iv = crypto.randomBytes(16); // 16 bytes IV for AES-GCM
-  const cipher = crypto.createCipheriv('aes-256-gcm', getEncryptionKeyLazy(), iv);
+  const cipher = crypto.createCipheriv(
+    'aes-256-gcm',
+    getEncryptionKeyLazy(),
+    iv,
+  );
 
   let encrypted = cipher.update(plainSecret, 'utf8');
   encrypted = Buffer.concat([encrypted, cipher.final()]);
@@ -78,7 +82,11 @@ export function decryptTotpSecret(
   const authTag = combined.slice(-16);
   const encrypted = combined.slice(0, -16);
 
-  const decipher = crypto.createDecipheriv('aes-256-gcm', getEncryptionKeyLazy(), iv);
+  const decipher = crypto.createDecipheriv(
+    'aes-256-gcm',
+    getEncryptionKeyLazy(),
+    iv,
+  );
   decipher.setAuthTag(authTag);
 
   let decrypted = decipher.update(encrypted);

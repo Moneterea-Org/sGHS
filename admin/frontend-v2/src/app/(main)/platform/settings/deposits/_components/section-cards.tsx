@@ -12,10 +12,11 @@ interface SectionCardsProps {
 }
 
 export function SectionCards({ accounts }: SectionCardsProps) {
+  const formatNumber = (n: number) => new Intl.NumberFormat().format(n);
   const stats = useMemo(() => {
     const total = accounts.length;
     const active = accounts.filter((a) => a.isActive).length;
-    const banks = accounts.filter((a) => a.type === "BANK").length;
+    const banks = accounts.filter((a) => a.type === "BANK_TRANSFER").length;
     const mobileMoney = accounts.filter((a) => a.type === "MOBILE_MONEY").length;
     const inactive = total - active;
 
@@ -35,7 +36,7 @@ export function SectionCards({ accounts }: SectionCardsProps) {
         <CardHeader>
           <CardDescription>Total Accounts</CardDescription>
           <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
-            {stats.total}
+            {formatNumber(stats.total)}
           </CardTitle>
           <CardAction>
             <Wallet className="text-muted-foreground size-4" />
@@ -43,14 +44,16 @@ export function SectionCards({ accounts }: SectionCardsProps) {
         </CardHeader>
         <CardFooter className="flex-col items-start gap-1.5 text-sm">
           <div className="line-clamp-1 flex gap-2 font-medium">All payment accounts</div>
-          <div className="text-muted-foreground">{stats.active} active, {stats.inactive} inactive</div>
+          <div className="text-muted-foreground">
+            {formatNumber(stats.active)} active / {formatNumber(stats.inactive)} inactive
+          </div>
         </CardFooter>
       </Card>
       <Card className="@container/card">
         <CardHeader>
           <CardDescription>Active Accounts</CardDescription>
           <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
-            {stats.active}
+            {formatNumber(stats.active)}
           </CardTitle>
           <CardAction>
             <Badge variant="outline">
@@ -68,7 +71,7 @@ export function SectionCards({ accounts }: SectionCardsProps) {
         <CardHeader>
           <CardDescription>Bank Accounts</CardDescription>
           <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
-            {stats.banks}
+            {formatNumber(stats.banks)}
           </CardTitle>
           <CardAction>
             <Building2 className="text-muted-foreground size-4" />
@@ -83,7 +86,7 @@ export function SectionCards({ accounts }: SectionCardsProps) {
         <CardHeader>
           <CardDescription>Mobile Money</CardDescription>
           <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
-            {stats.mobileMoney}
+            {formatNumber(stats.mobileMoney)}
           </CardTitle>
           <CardAction>
             <Smartphone className="text-muted-foreground size-4" />

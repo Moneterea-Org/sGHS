@@ -56,7 +56,7 @@ export class MockKycProvider implements KycProviderInterface {
   ): Promise<LivenessResult> {
     await this.delay(1000);
 
-    console.log('Mock liveness check performed', { selfieUrl, documentUrl });
+    // Mock liveness check performed
 
     return {
       success: true,
@@ -67,7 +67,7 @@ export class MockKycProvider implements KycProviderInterface {
   }
 
   getVerificationStatus(verificationId: string): Promise<VerificationStatus> {
-    console.log('Mock verification status check performed', { verificationId });
+    // Mock verification status check performed
     return Promise.resolve({
       status: 'approved',
       reason: 'All checks passed',
@@ -81,11 +81,7 @@ export class MockKycProvider implements KycProviderInterface {
   ): Promise<SanctionsCheckResult> {
     await this.delay(1500);
 
-    console.log('Mock sanctions check performed', {
-      fullName,
-      dateOfBirth,
-      nationality,
-    });
+    // Mock sanctions check performed
 
     // Mock clean sanctions check
     return {

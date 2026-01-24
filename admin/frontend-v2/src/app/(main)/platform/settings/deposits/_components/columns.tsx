@@ -4,12 +4,12 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Building2, Smartphone } from "lucide-react";
 import { format } from "date-fns";
 
+import { PaymentAccountActionsCell } from "./payment-account-actions-cell";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import type { PaymentAccount } from "@/lib/api/payment-accounts";
-import { PaymentAccountActionsCell } from "./payment-account-actions-cell";
 
 export const paymentAccountColumns: ColumnDef<PaymentAccount>[] = [
   {
@@ -37,12 +37,12 @@ export const paymentAccountColumns: ColumnDef<PaymentAccount>[] = [
   },
   {
     accessorKey: "provider",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Provider" />,
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Provider" />, 
     cell: ({ row }) => {
       const account = row.original;
       return (
         <div className="flex items-center gap-2">
-          {account.type === "BANK" ? (
+          {account.type === "BANK_TRANSFER" ? (
             <Building2 className="text-muted-foreground size-4" />
           ) : (
             <Smartphone className="text-muted-foreground size-4" />
@@ -57,12 +57,12 @@ export const paymentAccountColumns: ColumnDef<PaymentAccount>[] = [
   },
   {
     accessorKey: "type",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Type" />,
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Type" />, 
     cell: ({ row }) => {
       const type = row.original.type;
       return (
         <Badge variant="outline" className="capitalize">
-          {type === "BANK" ? (
+          {type === "BANK_TRANSFER" ? (
             <>
               <Building2 className="mr-1 size-3" />
               Bank
@@ -100,7 +100,7 @@ export const paymentAccountColumns: ColumnDef<PaymentAccount>[] = [
   },
   {
     accessorKey: "isActive",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />, 
     cell: ({ row }) => {
       const isActive = row.original.isActive;
       return (
@@ -115,7 +115,7 @@ export const paymentAccountColumns: ColumnDef<PaymentAccount>[] = [
   },
   {
     accessorKey: "createdAt",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Created" />,
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Created" />, 
     cell: ({ row }) => {
       return (
         <span className="text-muted-foreground text-sm">

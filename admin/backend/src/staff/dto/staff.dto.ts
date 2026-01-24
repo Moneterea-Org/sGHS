@@ -468,7 +468,10 @@ export class StaffDocumentDto {
   @ApiProperty({ example: 'PDF' })
   fileType: string;
 
-  @ApiProperty({ example: 'https://storage.example.com/documents/abc123.pdf', required: false })
+  @ApiProperty({
+    example: 'https://storage.example.com/documents/abc123.pdf',
+    required: false,
+  })
   fileUrl?: string;
 
   @ApiProperty({ example: '2024-01-15T10:00:00Z' })

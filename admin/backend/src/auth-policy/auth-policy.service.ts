@@ -4,7 +4,7 @@ import { UpdateSecurityPolicyDto } from './dto/update-security-policy.dto';
 
 @Injectable()
 export class AuthPolicyService {
-  constructor(private prisma: PrismaService) { }
+  constructor(private prisma: PrismaService) {}
 
   async getAllSecurityPolicies() {
     return this.prisma.securityPolicy.findMany({
@@ -22,7 +22,6 @@ export class AuthPolicyService {
   }
 
   async resetDefaultPolicies(createdBy: string) {
-
     const superAdminPolicy = await this.prisma.securityPolicy.findUnique({
       where: { type: 'SUPER_ADMIN' },
     });
@@ -92,7 +91,6 @@ export class AuthPolicyService {
       });
     }
 
-
     const normalStaffPolicy = await this.prisma.securityPolicy.findUnique({
       where: { type: 'NORMAL_STAFF' },
     });
@@ -121,7 +119,6 @@ export class AuthPolicyService {
         },
       });
     } else {
-
       await this.prisma.securityPolicy.update({
         where: { type: 'NORMAL_STAFF' },
         data: {

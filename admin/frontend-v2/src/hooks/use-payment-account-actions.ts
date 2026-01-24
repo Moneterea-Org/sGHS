@@ -216,3 +216,21 @@ export function useAddSupportedBanks() {
   });
 }
 
+export function useDeleteSupportedBank() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (value: string) => paymentAccountsApi.deleteSupportedBank(value),
+    onSuccess: () => {
+      // Invalidate supported banks list to refetch
+      queryClient.invalidateQueries({ queryKey: supportedBanksQueryKeys.all, refetchType: "all" });
+      toast.success("Bank removed successfully");
+    },
+    onError: (error) => {
+      const apiError = ErrorHandler.parseApiError(error);
+      toast.error("Failed to delete bank", {
+        description: ErrorHandler.getUserMessage(apiError),
+      });
+    },
+  });
+}

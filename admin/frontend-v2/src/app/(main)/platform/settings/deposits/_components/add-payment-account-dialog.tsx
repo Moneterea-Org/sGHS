@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Building2, Smartphone } from "lucide-react";
+import { useSupportedBanks } from "@/hooks/use-supported-banks";
 
 import {
   Dialog,
@@ -20,7 +21,32 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCreatePaymentAccount } from "@/hooks/use-payment-account-actions";
 import type { PaymentMethod } from "@/lib/api/payment-accounts";
 
-const paymentMethods: PaymentMethod[] = ["BANK", "MOBILE_MONEY"];
+const paymentMethods: PaymentMethod[] = ["BANK_TRANSFER", "MOBILE_MONEY", "CARD"];
+
+// Small helper component: Bank dropdown wired to supported banks
+function BankSelect({ provider, setProvider, loading }: { provider: string; setProvider: (v: string) => void; loading: boolean }) {
+  const { data: banks, isLoading: banksLoading } = useSupportedBanks();
+  return (
+    <Select value={provider} onValueChange={(v) => setProvider(v)} disabled={loading || banksLoading}>
+      <SelectTrigger className="w-full" id="provider-bank">
+        <SelectValue placeholder="Select a bank" />
+      </SelectTrigger>
+      <SelectContent>
+        {banksLoading ? (
+          <SelectItem value="" disabled>Loading banks...</SelectItem>
+        ) : banks && banks.length > 0 ? (
+          banks.map((b) => (
+            <SelectItem key={b.value} value={b.name}>
+              {b.name}
+            </SelectItem>
+          ))
+        ) : (
+          <SelectItem value="" disabled>No banks available</SelectItem>
+        )}
+      </SelectContent>
+    </Select>
+  );
+}
 
 interface AddPaymentAccountDialogProps {
   trigger: React.ReactNode;
@@ -28,7 +54,7 @@ interface AddPaymentAccountDialogProps {
 
 export function AddPaymentAccountDialog({ trigger }: AddPaymentAccountDialogProps) {
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<PaymentMethod>("BANK");
+  const [type, setType] = useState<PaymentMethod>("BANK_TRANSFER");
   const [provider, setProvider] = useState("");
   const [accountName, setAccountName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
@@ -40,7 +66,7 @@ export function AddPaymentAccountDialog({ trigger }: AddPaymentAccountDialogProp
   useEffect(() => {
     if (!open) {
       // Reset form when dialog closes
-      setType("BANK");
+      setType("BANK_TRANSFER");
       setProvider("");
       setAccountName("");
       setAccountNumber("");
@@ -92,15 +118,20 @@ export function AddPaymentAccountDialog({ trigger }: AddPaymentAccountDialogProp
                   {paymentMethods.map((method) => (
                     <SelectItem key={method} value={method}>
                       <div className="flex items-center gap-2">
-                        {method === "BANK" ? (
+                        {method === "BANK_TRANSFER" ? (
                           <>
                             <Building2 className="size-4" />
                             Bank Account
                           </>
-                        ) : (
+                        ) : method === "MOBILE_MONEY" ? (
                           <>
                             <Smartphone className="size-4" />
                             Mobile Money
+                          </>
+                        ) : (
+                          <>
+                            <Building2 className="size-4" />
+                            Card
                           </>
                         )}
                       </div>
@@ -124,16 +155,20 @@ export function AddPaymentAccountDialog({ trigger }: AddPaymentAccountDialogProp
 
           <div className="space-y-2">
             <Label htmlFor="provider">
-              {type === "BANK" ? "Bank Name" : "Mobile Money Provider"}
+              {type === "BANK_TRANSFER" ? "Bank Name" : type === "MOBILE_MONEY" ? "Mobile Money Provider" : "Provider"}
             </Label>
-            <Input
-              id="provider"
-              value={provider}
-              onChange={(event) => setProvider(event.target.value)}
-              placeholder={type === "BANK" ? "e.g., Access Bank, GCB Bank" : "e.g., MTN, Vodafone, AirtelTigo"}
-              required
-              disabled={isSubmitting}
-            />
+            {type === "BANK_TRANSFER" ? (
+              <BankSelect provider={provider} setProvider={setProvider} loading={isSubmitting} />
+            ) : (
+              <Input
+                id="provider"
+                value={provider}
+                onChange={(event) => setProvider(event.target.value)}
+                placeholder={type === "MOBILE_MONEY" ? "e.g., MTN, Vodafone" : "e.g., Visa, Mastercard"}
+                required
+                disabled={isSubmitting}
+              />
+            )}
           </div>
 
           <div className="space-y-2">
@@ -150,13 +185,13 @@ export function AddPaymentAccountDialog({ trigger }: AddPaymentAccountDialogProp
 
           <div className="space-y-2">
             <Label htmlFor="account-number">
-              {type === "BANK" ? "Account Number" : "Phone Number"}
+              {type === "BANK_TRANSFER" ? "Account Number" : type === "MOBILE_MONEY" ? "Phone Number" : "Card Number"}
             </Label>
             <Input
               id="account-number"
               value={accountNumber}
               onChange={(event) => setAccountNumber(event.target.value)}
-              placeholder={type === "BANK" ? "e.g., 10203034100042042" : "e.g., 0241234567"}
+              placeholder={type === "BANK_TRANSFER" ? "e.g., 10203034100042042" : type === "MOBILE_MONEY" ? "e.g., 0241234567" : "e.g., 4111 1111 1111 1111"}
               required
               disabled={isSubmitting}
             />
@@ -187,4 +222,3 @@ export function AddPaymentAccountDialog({ trigger }: AddPaymentAccountDialogProp
     </Dialog>
   );
 }
-

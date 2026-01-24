@@ -184,9 +184,7 @@ export class LimitsService {
     
     // If relation is null, fetch tier limits directly from database
     if (!limitsAssigned && user.kycTier) {
-      console.log(`[LimitsService] User ${userId} has tier ${user.kycTier} but kycTierLimit relation is null. Fetching tier limits directly.`);
       const tierLimits = await this.getTierLimits(user.kycTier);
-      console.log(`[LimitsService] Fetched tier limits for ${user.kycTier}:`, tierLimits);
       
       // Convert to the format expected by the relation
       limitsAssigned = {
@@ -201,10 +199,7 @@ export class LimitsService {
     } else if (!limitsAssigned) {
       console.warn(`[LimitsService] User ${userId} has no kycTier set. Returning zero limits.`);
     } else {
-      console.log(`[LimitsService] Using tier limits from relation for user ${userId}:`, {
-        dailyMint: limitsAssigned.dailyMint,
-        monthlyMint: limitsAssigned.monthlyMint,
-      });
+
     }
 
     const dailyMintLimitValue = Number(limitsAssigned?.dailyMint) || 0;
@@ -242,15 +237,7 @@ export class LimitsService {
         (Number(limitsTracking.monthlyRedeemed) || 0),
     };
 
-    console.log(`[LimitsService] Returning limits for user ${userId}:`, {
-      tier: user.kycTier,
-      dailyMintLimit: result.dailyMintLimit,
-      dailyMintUsed: result.dailyMintUsed,
-      dailyMintRemaining: result.dailyMintRemaining,
-      monthlyMintLimit: result.monthlyMintLimit,
-      monthlyMintUsed: result.monthlyMintUsed,
-      monthlyMintRemaining: result.monthlyMintRemaining,
-    });
+
 
     return result;
   }

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { KycStatsResponse } from "@/lib/api/kyc";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:40000/api";
 
 /**
  * Server-side service for fetching KYC statistics

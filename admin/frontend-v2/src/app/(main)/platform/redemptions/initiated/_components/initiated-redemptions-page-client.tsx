@@ -8,6 +8,7 @@ import type { InitiatedRedemption } from "@/lib/api/redemptions";
 
 import { InitiatedRedemptionsDataTable } from "./data-table";
 import { SectionCards } from "./section-cards";
+import { RedemptionArchivingActions } from "./redemption-archiving-actions";
 
 function InitiatedRedemptionsPageSkeleton() {
   return (
@@ -84,6 +85,7 @@ export function InitiatedRedemptionsPageClient() {
   return (
     <div className="@container/main flex flex-col gap-4 md:gap-6">
       {showStats && <SectionCards stats={stats} />}
+      <RedemptionArchivingActions />
       <InitiatedRedemptionsDataTable data={redemptions} isLoading={isLoading} error={error} />
     </div>
   );

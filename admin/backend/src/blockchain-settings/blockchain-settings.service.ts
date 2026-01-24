@@ -65,13 +65,13 @@ export class BlockchainSettingsService {
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
-  ) { }
+  ) {}
 
   async getSettings(): Promise<BlockchainSettingsResponse> {
     try {
       let settings = await this.prisma.blockchainSettings.findFirst();
 
-      console.log('Blockchain Settings:', settings);
+      // Retrieved blockchain settings
 
       if (!settings) {
         const superAdmin = await this.prisma.staff.findFirst({
@@ -97,7 +97,7 @@ export class BlockchainSettingsService {
 
       const smartContracts = await this.prisma.smartContract.findMany();
 
-      console.log('Smart Contracts:', smartContracts);
+      // Retrieved smart contracts
 
       const chains = await this.prisma.chainConfiguration.findMany({
         orderBy: { chainId: 'asc' },

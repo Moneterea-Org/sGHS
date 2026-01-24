@@ -27,7 +27,7 @@ import { PERMISSIONS } from 'src/permissions/permission-registry';
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class DocumentsController {
-  constructor(private readonly documentsService: DocumentsService) { }
+  constructor(private readonly documentsService: DocumentsService) {}
 
   // Upload document // document.upload
   // POST /documents/upload

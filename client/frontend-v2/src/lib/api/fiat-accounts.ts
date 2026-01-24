@@ -60,9 +60,16 @@ export const fiatAccountsApi = {
   /**
    * Get default account by type
    */
-  async getDefault(type: FiatAccountType): Promise<FiatAccount> {
-    const response = await apiClient.get(`/fiat-accounts/default/${type}`);
-    return response.data;
+  async getDefault(type: FiatAccountType): Promise<FiatAccount | null> {
+    try {
+      const response = await apiClient.get<FiatAccount>(`/fiat-accounts/default/${type}`);
+      return response.data;
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        return null;
+      }
+      throw error;
+    }
   },
 
   /**
@@ -129,4 +136,3 @@ export const fiatAccountsApi = {
     return response.data;
   },
 };
-

@@ -1,13 +1,14 @@
 "use client";
 
-import { EllipsisVertical, Search } from "lucide-react";
+import { EllipsisVertical, Search, Archive } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import type { InitiatedRedemption } from "@/lib/api/redemptions";
 
 import { CheckTransactionDialog } from "./check-transaction-dialog";
 import { InitiatedRedemptionDetailsDialog } from "./initiated-redemption-details-dialog";
+import { ArchiveRedemptionDialog } from "./archive-redemption-dialog";
 
 export function InitiatedRedemptionActionsCell({ redemption }: { redemption: InitiatedRedemption }) {
   return (
@@ -30,11 +31,21 @@ export function InitiatedRedemptionActionsCell({ redemption }: { redemption: Ini
             <span className="sr-only">Open menu</span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40">
-          <InitiatedRedemptionDetailsDialog redemption={redemption}>
-            <DropdownMenuItem onSelect={(event) => event.preventDefault()}>View details</DropdownMenuItem>
-          </InitiatedRedemptionDetailsDialog>
-        </DropdownMenuContent>
+        <DropdownMenuContent align="end" className="w-48">
+           <InitiatedRedemptionDetailsDialog redemption={redemption}>
+             <DropdownMenuItem onSelect={(event) => event.preventDefault()}>View details</DropdownMenuItem>
+           </InitiatedRedemptionDetailsDialog>
+           <DropdownMenuSeparator />
+           <ArchiveRedemptionDialog redemption={redemption}>
+             <DropdownMenuItem
+               onSelect={(event) => event.preventDefault()}
+               className="text-orange-600 focus:text-orange-600"
+             >
+               <Archive className="mr-2 h-4 w-4" />
+               Archive redemption
+             </DropdownMenuItem>
+           </ArchiveRedemptionDialog>
+         </DropdownMenuContent>
       </DropdownMenu>
     </div>
   );

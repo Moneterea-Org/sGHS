@@ -265,7 +265,6 @@ export class WalletSetupService {
     for (const chain of activeChains) {
       try {
         const status = await this.getChainWalletStatus(chain.chainId);
-        console.log(`Chain ${chain.chainId} wallet status:`, status);
 
         results.push(status);
       } catch (error) {

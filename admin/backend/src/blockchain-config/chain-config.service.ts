@@ -171,8 +171,6 @@ export class ChainConfigService implements OnModuleInit {
     try {
       const dbChains = await this.prisma.chainConfiguration.findMany();
 
-      console.log('Loaded chain configurations from database:', dbChains);
-
       return dbChains
         .filter((chain) => chain.isActive)
         .map((chain) => ({

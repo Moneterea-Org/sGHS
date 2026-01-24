@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { FeeStructure } from "@/lib/api/fee-structures";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:40000/api";
 
 /**
  * Server-side service for fetching fee structures
@@ -15,23 +15,46 @@ export const feeStructuresServerService = {
     const cookieStore = await cookies();
     const cookieHeader = cookieStore.getAll().map((c) => `${c.name}=${c.value}`).join("; ");
 
-    const response = await fetch(`${API_BASE_URL}/staff/redemptions/fees`, {
+    // Retry once on server error to improve resiliency
+    const MAX_RETRIES = 1;
+    const delayMs = 200;
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+      const response = await fetch(`${API_BASE_URL}/staff/redemptions/fees`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
         Cookie: cookieHeader,
       },
       cache: "no-store", // Always fresh
-    });
+      });
 
-    if (!response.ok) {
+      let data: any;
+      try { data = await response.json(); } catch { data = undefined; }
+
+      if (response.ok) {
+        return data;
+      }
+
+      // Retry on server error
+      if (response.status >= 500 && attempt < MAX_RETRIES) {
+        await new Promise((r) => setTimeout(r, delayMs));
+        continue;
+      }
+
       if (response.status === 401) {
         throw new Error("Unauthorized - Please log in again");
       }
-      throw new Error(`Failed to fetch fee structures: ${response.statusText}`);
+      const status = response.status;
+      const detail = data?.message ?? data?.error;
+      const base = `Failed to fetch fee structures${status ? ` (status ${status})` : ''}`;
+      const message = detail ? `: ${detail}` : '';
+      // Do not crash consumer on server error; return empty list as fallback
+      if (process.env.NODE_ENV === "development") {
+        console.error(base + message);
+      }
+      return [];
     }
-
-    return await response.json();
+    // Fallback in case loop completes without a return (defensive)
+    return [];
   },
 };
-

@@ -7,4 +7,4 @@ import { SessionStrategy } from 'src/sucurity-guards/strategies/SessionStrategy'
   controllers: [MfaserviceController],
   providers: [MFAService, SessionStrategy],
 })
-export class MfaserviceModule { }
+export class MfaserviceModule {}

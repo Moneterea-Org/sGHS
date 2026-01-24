@@ -220,7 +220,7 @@ export class tokenMintService implements OnModuleInit {
         throw new BadRequestException('Amount must be greater than 0');
       }
 
-      this.logger.log(`✅ User validation passed for ${user.email}`);
+      this.logger.log(`User validation passed for ${user.email}`);
 
       // Get Provider & Contract
       const provider = this.providers.get(chainId);
@@ -256,17 +256,22 @@ export class tokenMintService implements OnModuleInit {
       const feeData = await provider.getFeeData();
       this.logger.warn('Fee data:', feeData);
 
-      let tx;
-      if (feeData.maxFeePerGas && feeData.maxPriorityFeePerGas) {
-        // EIP-1559
+      let tx: ContractTransactionResponse;
+      if (
+        feeData.maxFeePerGas !== null &&
+        feeData.maxPriorityFeePerGas !== null
+      ) {
+        // EIP-1559 - add buffer to maxFeePerGas to handle base fee fluctuations
+        const maxFeeWithBuffer = (feeData.maxFeePerGas * 120n) / 100n; // 20% buffer
         tx = await contractWithSigner.mint(toAddress, amountInSmallestUnit, {
-          maxFeePerGas: feeData.maxFeePerGas,
+          maxFeePerGas: maxFeeWithBuffer,
           maxPriorityFeePerGas: feeData.maxPriorityFeePerGas,
         });
       } else if (feeData.gasPrice) {
-        // Legacy
+        // Legacy - add buffer to handle price fluctuations
+        const gasPriceWithBuffer = (feeData.gasPrice * 120n) / 100n; // 20% buffer
         tx = await contractWithSigner.mint(toAddress, amountInSmallestUnit, {
-          gasPrice: feeData.gasPrice,
+          gasPrice: gasPriceWithBuffer,
         });
       } else {
         throw new BadRequestException('Unable to determine gas fees');
@@ -305,7 +310,7 @@ export class tokenMintService implements OnModuleInit {
       };
 
       this.logger.log(
-        `✅ Mint successful! TxHash: ${result.transactionHash}, Block: ${result.blockNumber}`,
+        `Mint successful! TxHash: ${result.transactionHash}, Block: ${result.blockNumber}`,
       );
       this.logger.log(
         `📊 Remaining allowance: ${result.remainingAllowance} sGHS`,
@@ -334,7 +339,7 @@ export class tokenMintService implements OnModuleInit {
 
       return result;
     } catch (error) {
-      this.logger.error('❌ Mint failed:', error);
+      this.logger.error('Mint failed:', error);
 
       // Audit failed mint
       await this.auditLogsService.createAuditLog({
@@ -399,7 +404,7 @@ export class tokenMintService implements OnModuleInit {
         'Contract is currently paused. Minting is disabled.',
       );
     }
-    this.logger.log('✅ Contract not paused');
+    this.logger.log('Contract not paused');
 
     // Check if platform wallet is a minter
     const isMinter = await contract.isMinter(minterAddress);
@@ -408,7 +413,7 @@ export class tokenMintService implements OnModuleInit {
         `Platform wallet ${minterAddress} is not an authorized minter`,
       );
     }
-    this.logger.log('✅ Platform wallet is authorized minter');
+    this.logger.log('Platform wallet is authorized minter');
 
     // Check minter allowance
     const allowance = await contract.minterAllowance(minterAddress);
@@ -421,7 +426,7 @@ export class tokenMintService implements OnModuleInit {
         `Insufficient minter allowance. Required: ${amount} sGHS, Available: ${allowanceNum} sGHS`,
       );
     }
-    this.logger.log('✅ Sufficient minter allowance');
+    this.logger.log('Sufficient minter allowance');
 
     // Check if recipient is blacklisted
     const recipientBlacklisted = await contract.isBlacklisted(toAddress);
@@ -430,7 +435,7 @@ export class tokenMintService implements OnModuleInit {
         `Recipient address ${toAddress} is blacklisted`,
       );
     }
-    this.logger.log('✅ Recipient not blacklisted');
+    this.logger.log('Recipient not blacklisted');
 
     // Check if minter is blacklisted
     const minterBlacklisted = await contract.isBlacklisted(minterAddress);
@@ -439,9 +444,9 @@ export class tokenMintService implements OnModuleInit {
         `Platform wallet ${minterAddress} is blacklisted`,
       );
     }
-    this.logger.log('✅ Platform wallet not blacklisted');
+    this.logger.log('Platform wallet not blacklisted');
 
-    this.logger.log('✅ All pre-flight checks passed');
+    this.logger.log('All pre-flight checks passed');
   }
 
   /**
@@ -554,11 +559,11 @@ export class tokenMintService implements OnModuleInit {
         remainingAllowance: '0',
       };
 
-      this.logger.log(`✅ Burn successful! TxHash: ${result.transactionHash}`);
+      this.logger.log(`Burn successful! TxHash: ${result.transactionHash}`);
 
       return result;
     } catch (error) {
-      this.logger.error('❌ Burn failed:', error);
+      this.logger.error('Burn failed:', error);
       throw new BadRequestException('Failed to burn sGHS on blockchain');
     }
   }

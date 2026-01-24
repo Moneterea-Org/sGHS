@@ -8,6 +8,10 @@ import type { PaymentAccount } from "@/lib/api/payment-accounts";
 import { PaymentAccountsDataTable } from "./data-table";
 import { SectionCards } from "./section-cards";
 import { ViewBanksDialog } from "./view-banks-dialog";
+import { AddBankDialog } from "./add-bank-dialog";
+import { AddPaymentAccountDialog } from "./add-payment-account-dialog";
+import { Building, Plus } from "lucide-react";
+import { NoDefaultBankPrompt } from "./no-default-bank";
 
 function PaymentAccountsPageSkeleton() {
   return (
@@ -54,6 +58,7 @@ export function PaymentAccountsPageClient({
           <h1 className="text-2xl font-bold">Deposit Accounts</h1>
           <p className="text-muted-foreground">Manage payment accounts for customer deposits.</p>
         </div>
+      <div className="flex items-center gap-2">
         <ViewBanksDialog
           trigger={
             <Button variant="outline" size="sm">
@@ -61,10 +66,27 @@ export function PaymentAccountsPageClient({
             </Button>
           }
         />
+        <AddBankDialog
+          trigger={
+            <Button variant="outline" size="sm" className="ml-2 inline-flex items-center">
+              <Building className="size-4" />
+              <span className="ml-2">Add Bank</span>
+            </Button>
+          }
+        />
+        <AddPaymentAccountDialog
+          trigger={
+            <Button variant="outline" size="sm" className="ml-2 inline-flex items-center">
+              <Plus className="size-4" />
+              <span className="ml-2">Add Account</span>
+            </Button>
+          }
+        />
+        <NoDefaultBankPrompt />
+      </div>
       </div>
       <SectionCards accounts={accounts} />
       <PaymentAccountsDataTable data={accounts} isLoading={isLoading} error={error} />
     </div>
   );
 }
-

@@ -486,7 +486,10 @@ export class KycReviewService {
 
     // Allow approving both PENDING and IN_PROGRESS records
     // This provides a smoother workflow for admins - they can approve directly from PENDING
-    if (record.overallStatus !== KycStatus.PENDING && record.overallStatus !== KycStatus.IN_PROGRESS) {
+    if (
+      record.overallStatus !== KycStatus.PENDING &&
+      record.overallStatus !== KycStatus.IN_PROGRESS
+    ) {
       throw new BadRequestException(
         'Can only approve KYC with PENDING or IN_PROGRESS status',
       );
@@ -505,14 +508,14 @@ export class KycReviewService {
       'TIER_9',
       'TIER_10',
     ];
-    
+
     const normalizedTier = tier.toUpperCase().trim();
     if (!validTiers.includes(normalizedTier as KycTier)) {
       throw new BadRequestException(
         `Invalid tier value: "${tier}". Must be one of: ${validTiers.join(', ')}`,
       );
     }
-    
+
     const validatedTier = normalizedTier as KycTier;
 
     // Ensure the KycTierLimit record exists for this tier BEFORE the transaction
@@ -879,7 +882,8 @@ export class KycReviewService {
       if (normalized.includes('low')) return 'low';
       if (normalized.includes('medium')) return 'medium';
       if (normalized.includes('high')) return 'high';
-      if (normalized.includes('prohibited') || normalized.includes('very_high')) return 'prohibited';
+      if (normalized.includes('prohibited') || normalized.includes('very_high'))
+        return 'prohibited';
       return 'low'; // Default to low if unknown
     };
 
@@ -923,7 +927,10 @@ export class KycReviewService {
       }),
     ]);
 
-    const calculateProcessingDays = (submittedAt: Date, reviewedAt: Date): number => {
+    const calculateProcessingDays = (
+      submittedAt: Date,
+      reviewedAt: Date,
+    ): number => {
       const diff = reviewedAt.getTime() - submittedAt.getTime();
       return Math.floor(diff / (1000 * 60 * 60 * 24));
     };
@@ -1131,7 +1138,8 @@ export class KycReviewService {
         boardResolutionUrl: record.boardResolutionUrl,
         representativeIdFrontUrl: record.representativeIdFrontUrl,
         representativeIdBackUrl: record.representativeIdBackUrl,
-        representativeProofOfAuthorityUrl: record.representativeProofOfAuthorityUrl,
+        representativeProofOfAuthorityUrl:
+          record.representativeProofOfAuthorityUrl,
       },
       verificationSteps: {
         businessRegistration: {
@@ -1270,7 +1278,10 @@ export class KycReviewService {
 
     // Allow approving both PENDING and IN_PROGRESS records
     // This provides a smoother workflow for admins - they can approve directly from PENDING
-    if (record.overallStatus !== KycStatus.PENDING && record.overallStatus !== KycStatus.IN_PROGRESS) {
+    if (
+      record.overallStatus !== KycStatus.PENDING &&
+      record.overallStatus !== KycStatus.IN_PROGRESS
+    ) {
       throw new BadRequestException(
         'Can only approve business KYC with PENDING or IN_PROGRESS status',
       );
@@ -1289,14 +1300,14 @@ export class KycReviewService {
       'TIER_9',
       'TIER_10',
     ];
-    
+
     const normalizedTier = tier.toUpperCase().trim();
     if (!validTiers.includes(normalizedTier as KycTier)) {
       throw new BadRequestException(
         `Invalid tier value: "${tier}". Must be one of: ${validTiers.join(', ')}`,
       );
     }
-    
+
     const validatedTier = normalizedTier as KycTier;
 
     // Ensure the KycTierLimit record exists for this tier BEFORE the transaction
@@ -1323,7 +1334,6 @@ export class KycReviewService {
 
     // Update via transaction
     await this.prisma.$transaction(async (tx) => {
-
       await tx.businessKycRecord.update({
         where: { id: businessKycId },
         data: {
@@ -1508,14 +1518,16 @@ export class KycReviewService {
       id: record.id,
       userId: record.userId,
       type: 'INDIVIDUAL',
-      name: user.firstName && user.lastName 
-        ? `${user.firstName} ${user.lastName}`.trim()
-        : user.email || 'Unknown',
+      name:
+        user.firstName && user.lastName
+          ? `${user.firstName} ${user.lastName}`.trim()
+          : user.email || 'Unknown',
       email: user.email || '',
       phone: user.phone || null,
       status: record.overallStatus,
       progress: record.overallProgress || 0,
-      submittedAt: record.submittedAt?.toISOString() || new Date().toISOString(),
+      submittedAt:
+        record.submittedAt?.toISOString() || new Date().toISOString(),
       reviewedAt: record.reviewedAt?.toISOString() || null,
       reviewedBy: record.reviewedBy || null,
       rejectionReason: record.rejectionReason || null,
@@ -1535,16 +1547,25 @@ export class KycReviewService {
       id: record.id,
       userId: user.id || businessProfile.userId || '',
       type: 'BUSINESS',
-      name: record.legalEntityName || businessProfile.businessName || businessProfile.legalName || 'Unknown Business',
+      name:
+        record.legalEntityName ||
+        businessProfile.businessName ||
+        businessProfile.legalName ||
+        'Unknown Business',
       email: user.email || '',
       phone: user.phone || businessProfile.businessPhone || null,
       status: record.overallStatus,
       progress: record.overallProgress || 0,
-      submittedAt: record.submittedAt?.toISOString() || new Date().toISOString(),
+      submittedAt:
+        record.submittedAt?.toISOString() || new Date().toISOString(),
       reviewedAt: record.reviewedAt?.toISOString() || null,
       reviewedBy: record.reviewedBy || null,
       rejectionReason: record.rejectionReason || null,
-      businessName: record.legalEntityName || businessProfile.businessName || businessProfile.legalName || null,
+      businessName:
+        record.legalEntityName ||
+        businessProfile.businessName ||
+        businessProfile.legalName ||
+        null,
       businessRegistrationNumber: businessProfile.registrationNumber || null,
       businessType: record.businessType || businessProfile.businessType || null,
       riskRating: null, // Not available in business KYC record

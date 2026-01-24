@@ -418,7 +418,10 @@ export class BootstrapService {
         name: 'BNB Smart Chain',
         shortName: 'bsc',
         rpcUrl: 'https://bsc-dataseed.binance.org',
-        rpcUrls: ['https://bsc-dataseed.binance.org', 'https://bsc.publicnode.com'],
+        rpcUrls: [
+          'https://bsc-dataseed.binance.org',
+          'https://bsc.publicnode.com',
+        ],
         nativeCurrencyName: 'BNB',
         nativeCurrencySymbol: 'BNB',
         nativeCurrencyDecimals: 18,
@@ -439,7 +442,12 @@ export class BootstrapService {
       skipDuplicates: true,
     });
 
-    const abiPath = path.join(__dirname, '..', 'blockchain-config', 'StableGhanaCedis.json.json');
+    const abiPath = path.join(
+      __dirname,
+      '..',
+      'blockchain-config',
+      'StableGhanaCedis.json.json',
+    );
     let sghsAbi: Record<string, unknown>[] = [];
 
     try {

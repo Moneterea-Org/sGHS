@@ -60,8 +60,7 @@ export class RedeemService {
       }
 
       // Find user's wallet
-      // Using findFirst since Prisma generated types may not recognize address as unique
-      const userWallet = await this.prisma.wallet.findFirst({
+      const userWallet = await this.prisma.wallet.findUnique({
         where: { address: fromAddress },
         include: {
           user: {

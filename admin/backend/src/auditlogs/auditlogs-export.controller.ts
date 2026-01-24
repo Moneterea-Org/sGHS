@@ -22,7 +22,7 @@ export class AuditLogsController {
   constructor(
     private readonly auditLogsService: AuditLogsService,
     private readonly exportService: AuditLogExportService,
-  ) { }
+  ) {}
 
   @Get(':staffId/export')
   @Permissions(PERMISSIONS.AUDIT_EXPORT)

@@ -46,12 +46,13 @@ export class KycAdminController {
     description: 'KYC statistics retrieved successfully',
   })
   async getKycStats() {
-    const [standardStats, businessStats, riskRatings, processingTimes] = await Promise.all([
-      this.kycReviewService.getStandardKycStats(),
-      this.kycReviewService.getBusinessKycStats(),
-      this.kycReviewService.getRiskRatingDistribution(),
-      this.kycReviewService.getProcessingTimeMetrics(),
-    ]);
+    const [standardStats, businessStats, riskRatings, processingTimes] =
+      await Promise.all([
+        this.kycReviewService.getStandardKycStats(),
+        this.kycReviewService.getBusinessKycStats(),
+        this.kycReviewService.getRiskRatingDistribution(),
+        this.kycReviewService.getProcessingTimeMetrics(),
+      ]);
 
     return {
       standard: standardStats,

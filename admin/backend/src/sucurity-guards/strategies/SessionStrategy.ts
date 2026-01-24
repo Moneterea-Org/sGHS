@@ -403,7 +403,6 @@ export class SessionStrategy
           lastActivityAt: now, // Update last activity timestamp
         },
       });
-
     } catch (error) {
       // Log but don't throw - session extension failure shouldn't break the request
       console.error('Failed to extend session:', error);

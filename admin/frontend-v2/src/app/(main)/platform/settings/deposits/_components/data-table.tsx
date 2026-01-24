@@ -21,8 +21,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import { DataTablePagination } from "@/components/data-table/data-table-pagination";
 import { DataTableViewOptions } from "@/components/data-table/data-table-view-options";
 import { paymentAccountColumns } from "./columns";
-import { AddPaymentAccountDialog } from "./add-payment-account-dialog";
-import { AddBankDialog } from "./add-bank-dialog";
+// Added back: no inline add-bank/add-account triggers on this table in this revision
 
 interface PaymentAccountsDataTableProps {
   data: PaymentAccount[];
@@ -132,22 +131,6 @@ export function PaymentAccountsDataTable({ data: initialData, isLoading, error }
             />
           </div>
           <DataTableViewOptions table={table} />
-          <AddBankDialog
-            trigger={
-              <Button variant="outline" size="sm">
-                <Building />
-                <span className="hidden lg:inline">Add Bank</span>
-              </Button>
-            }
-          />
-          <AddPaymentAccountDialog
-            trigger={
-              <Button variant="outline" size="sm">
-                <Plus />
-                <span className="hidden lg:inline">Add Account</span>
-              </Button>
-            }
-          />
         </div>
       </div>
       <div className="overflow-hidden rounded-lg border">

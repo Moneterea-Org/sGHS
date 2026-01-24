@@ -21,7 +21,7 @@ export class SessionAuthGuard extends AuthGuard('session') {
 
     if (isPublic) {
       // Skip authentication for public routes
-      console.log('🔓 Public route detected, skipping authentication');
+      // Public route detected, skipping authentication
       return true;
     }
 
@@ -49,8 +49,10 @@ export class SessionAuthGuard extends AuthGuard('session') {
 
   private refreshSessionCookie(response: Response, sessionId: string): void {
     const isProduction = process.env.NODE_ENV === 'production';
-    const cookieDomain = process.env.COOKIE_DOMAIN || (isProduction ? '.sghs.so' : undefined);
-    const cookieSameSite = process.env.COOKIE_SAME_SITE || (isProduction ? 'none' : 'lax');
+    const cookieDomain =
+      process.env.COOKIE_DOMAIN || (isProduction ? '.sghs.so' : undefined);
+    const cookieSameSite =
+      process.env.COOKIE_SAME_SITE || (isProduction ? 'none' : 'lax');
 
     response.cookie('_sghs_staffId', sessionId, {
       httpOnly: true,

@@ -15,7 +15,7 @@ export class TokenConfigService implements OnModuleInit {
   private readonly logger = new Logger(TokenConfigService.name);
   private readonly sghsConfig: Map<string, string> = new Map();
 
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit() {
     await this.initializeSGHSContracts();

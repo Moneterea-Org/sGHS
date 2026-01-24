@@ -34,7 +34,7 @@ export const systemPermissions = PERMISSION_DEFINITIONS;
  * Seed permissions into the database
  */
 export async function seedPermissions() {
-  console.log('🌱 Seeding system permissions...\n');
+  console.log('Seeding system permissions...\n');
 
   for (const permission of systemPermissions) {
     const existing = await prisma.permission.findUnique({
@@ -81,7 +81,7 @@ export async function seedPermissions() {
  * Auto-update Super Administrator role with all permissions
  */
 export async function updateSuperAdminPermissions() {
-  console.log('🔐 Updating Super Administrator permissions...\n');
+  console.log('Updating Super Administrator permissions...\n');
 
   const superAdminRole = await prisma.role.findFirst({
     where: {

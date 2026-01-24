@@ -46,7 +46,7 @@ export async function validateSession(
   }
 
   try {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:40000/api";
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000);

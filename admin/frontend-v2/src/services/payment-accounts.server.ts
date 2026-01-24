@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { PaymentAccount, PaymentMethod } from "@/lib/api/payment-accounts";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:40000/api";
 
 export const paymentAccountsServerService = {
   getAll: async (paymentMethod?: PaymentMethod, includeInactive?: boolean): Promise<PaymentAccount[]> => {

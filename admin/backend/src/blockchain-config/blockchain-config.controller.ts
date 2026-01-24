@@ -135,26 +135,6 @@ export class BlockchainConfigController {
     return this.tokenBurnService.getBurnWalletBalanceById(walletId);
   }
 
-  // Reinitialize burn wallet (useful if env var was added after server start)
-  @Post('burn-wallets/:walletId/reinitialize')
-  @Permissions(PERMISSIONS.ADD_BURN_WALLETS)
-  @ApiOperation({
-    summary: 'Reinitialize burn wallet',
-    description:
-      'Manually trigger initialization of a burn wallet. Useful if the private key environment variable was added after server startup.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Burn wallet reinitialized successfully',
-  })
-  @ApiParam({
-    name: 'walletId',
-    description: 'ID of the burn wallet to reinitialize',
-  })
-  async reinitializeBurnWallet(@Param('walletId') walletId: string) {
-    return this.tokenBurnService.reinitializeBurnWallet(walletId);
-  }
-
   @Get('wallets/status')
   @Permissions(PERMISSIONS.READ_BURN_WALLETS)
   @ApiOperation({ summary: 'Get burn wallet status for all chains' })

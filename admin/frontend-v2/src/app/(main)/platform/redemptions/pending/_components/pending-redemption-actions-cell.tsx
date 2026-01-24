@@ -34,8 +34,10 @@ export function PendingRedemptionActionsCell({ redemption }: { redemption: Pendi
   const [rejectNotes, setRejectNotes] = useState("");
 
   const isMutating = confirmRedemption.isPending || rejectRedemption.isPending;
-  const isPendingStatus = redemption.status?.toLowerCase() === "pending";
-  const disableActions = isMutating || !isPendingStatus;
+  const status = redemption.status?.toLowerCase();
+  // Allow actions on PENDING (ready to confirm) or FAILED (retry after fixing issue)
+  const canTakeAction = status === "pending" || status === "failed";
+  const disableActions = isMutating || !canTakeAction;
 
   return (
     <div className="flex items-center gap-2">

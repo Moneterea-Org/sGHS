@@ -20,6 +20,7 @@ import {
 import { RedeemService } from './redeem.service';
 import { RedemptionMonitorService } from './redemption-monitor.service';
 import { SimpleRedemptionMonitorService } from './simple-redemption-monitor.service';
+import { RedemptionArchivingService } from './redemption-archiving.service';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import { CurrentStaffId } from 'src/sucurity-guards/guards/decorators/current-staff.decorator';
@@ -36,7 +37,8 @@ export class AdminRedeemController {
     private readonly redeemService: RedeemService,
     private readonly redemptionMonitorService: RedemptionMonitorService,
     private readonly simpleRedemptionMonitorService: SimpleRedemptionMonitorService,
-  ) { }
+    private readonly redemptionArchivingService: RedemptionArchivingService,
+  ) {}
 
   @Get('pending')
   @Permissions(PERMISSIONS.READ_REDEMPTIONS)
@@ -299,6 +301,124 @@ export class AdminRedeemController {
       redeemId,
       staffId,
       request,
+    );
+  }
+
+  // ARCHIVING ENDPOINTS
+
+  @Post('archive/auto')
+  @Permissions(PERMISSIONS.CONFIRM_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Auto-archive old initiated redemptions',
+    description:
+      'Automatically archive initiated redemptions older than specified days',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Redemptions archived successfully',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        olderThanDays: {
+          type: 'number',
+          default: 30,
+          description: 'Archive redemptions older than this many days',
+        },
+      },
+    },
+  })
+  async autoArchiveRedemptions(
+    @CurrentStaffId() staffId: string,
+    @Body() body: { olderThanDays?: number } = {},
+  ) {
+    const olderThanDays = body.olderThanDays || 30;
+    return this.redemptionArchivingService.archiveOldInitiatedRedemptions(
+      olderThanDays,
+      staffId,
+    );
+  }
+
+  @Post('archive/manual')
+  @Permissions(PERMISSIONS.CONFIRM_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Manually archive specific redemptions',
+    description:
+      'Archive specific initiated redemptions by providing their IDs',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Redemptions archived successfully',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        redemptionIds: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Array of redemption IDs to archive',
+        },
+        reason: {
+          type: 'string',
+          description: 'Reason for archiving',
+          example: 'Manual cleanup by admin',
+        },
+      },
+      required: ['redemptionIds', 'reason'],
+    },
+  })
+  async manualArchiveRedemptions(
+    @CurrentStaffId() staffId: string,
+    @Body() body: { redemptionIds: string[]; reason: string },
+  ) {
+    return this.redemptionArchivingService.archiveSpecificRedemptions(
+      body.redemptionIds,
+      body.reason,
+      staffId,
+    );
+  }
+
+  @Get('archive/stats')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Get archiving statistics',
+    description:
+      'Get statistics about how many initiated redemptions could be archived',
+  })
+  @ApiResponse({ status: 200, description: 'Archiving statistics retrieved' })
+  async getArchivingStats() {
+    return this.redemptionArchivingService.getArchivingStats();
+  }
+
+  @Get('archive/preview')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Preview redemptions that would be archived',
+    description:
+      'Get a preview of redemptions that would be archived with the current settings',
+  })
+  @ApiResponse({ status: 200, description: 'Archiving preview retrieved' })
+  @ApiQuery({
+    name: 'olderThanDays',
+    required: false,
+    type: Number,
+    description: 'Days threshold (default: 30)',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: 'Max results to return (default: 50)',
+  })
+  async getArchivingPreview(
+    @Query('olderThanDays') olderThanDays?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.redemptionArchivingService.getArchivableRedemptionsPreview(
+      olderThanDays || 30,
+      limit || 50,
     );
   }
 }

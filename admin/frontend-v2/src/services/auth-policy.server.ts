@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { SecurityPolicy } from "@/lib/api/auth-policy";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:40000/api";
 
 /**
  * Server-side service for fetching security policies

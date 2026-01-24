@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Building2, Search } from "lucide-react";
+import { Building2, Search, Trash2 } from "lucide-react";
 
 import {
   Dialog,
@@ -23,6 +23,8 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { useSupportedBanks } from "@/hooks/use-supported-banks";
+import { useDeleteSupportedBank } from "@/hooks/use-payment-account-actions";
+// Trash2 is already imported above; keep single import
 
 interface ViewBanksDialogProps {
   trigger: React.ReactNode;
@@ -42,6 +44,9 @@ function BanksListSkeleton() {
 export function ViewBanksDialog({ trigger }: ViewBanksDialogProps) {
   const { data: banks, isLoading, error } = useSupportedBanks();
   const [searchQuery, setSearchQuery] = useState("");
+  const [bankToDelete, setBankToDelete] = useState<{ name: string; value: string } | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const deleteBank = useDeleteSupportedBank();
 
   const filteredBanks = useMemo(() => {
     if (!banks) return [];
@@ -124,6 +129,18 @@ export function ViewBanksDialog({ trigger }: ViewBanksDialogProps) {
                     <p className="font-medium">{bank.name}</p>
                     <p className="text-muted-foreground text-xs">{bank.value}</p>
                   </div>
+                  <div className="flex-shrink-0">
+                    <button
+                      type="button"
+                      className="rounded bg-destructive/10 hover:bg-destructive/20 p-2"
+                      onClick={() => {
+                        setBankToDelete({ name: bank.name, value: bank.value });
+                        setConfirmOpen(true);
+                      }}
+                    >
+                      <Trash2 className="size-4 text-destructive" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -135,7 +152,35 @@ export function ViewBanksDialog({ trigger }: ViewBanksDialogProps) {
           </DialogTrigger>
         </DialogFooter>
       </DialogContent>
+      {/* Delete confirmation dialog */}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Supported Bank</DialogTitle>
+          </DialogHeader>
+          <DialogDescription>
+            Are you sure you want to delete the bank "{bankToDelete?.name}" with value "{bankToDelete?.value}"?
+          </DialogDescription>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmOpen(false)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (bankToDelete) {
+                  deleteBank.mutate(bankToDelete.value, {
+                    onSuccess: () => {
+                      setConfirmOpen(false);
+                      setBankToDelete(null);
+                    },
+                  });
+                }
+              }}
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }
-

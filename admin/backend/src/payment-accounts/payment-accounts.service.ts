@@ -8,7 +8,7 @@ import { PrismaService } from 'src/prisma/prisma.service';
 
 @Injectable()
 export class PaymentAccountsService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * [ADMIN] Get all payment accounts with optional filters
@@ -136,17 +136,24 @@ export class PaymentAccountsService {
 
   // Add supported banks
   async addSupportedBanks(banks: string[]) {
-    const createData = banks.map((bank) => ({
-      name: bank,
-      value: bank.replace(/\s+/g, ''),
-    }));
+    // Normalize and ensure unique 'value' for each bank to avoid collisions
+    const slug = (s: string) => s.toString().trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
 
-    // Upsert banks
-    for (const bankData of createData) {
+    for (const bank of banks) {
+      const name = bank;
+      const baseValue = slug(bank);
+      let value = baseValue;
+      let suffix = 1;
+      // If a bank with this value already exists, append a numeric suffix to ensure uniqueness
+      while (await this.prisma.supportedBank.findFirst({ where: { value } })) {
+        suffix += 1;
+        value = `${baseValue}${suffix}`;
+      }
+
       await this.prisma.supportedBank.upsert({
-        where: { value: bankData.value },
-        update: { name: bankData.name },
-        create: bankData,
+        where: { value },
+        update: { name },
+        create: { name, value },
       });
     }
 
@@ -168,5 +175,16 @@ export class PaymentAccountsService {
     return this.prisma.paymentAccount.delete({
       where: { id },
     });
+  }
+
+  /**
+   * [ADMIN] Delete a supported bank by its value
+   */
+  async deleteSupportedBankByValue(value: string) {
+    const bank = await this.prisma.supportedBank.findUnique({ where: { value } });
+    if (!bank) {
+      throw new NotFoundException('Supported bank not found');
+    }
+    return this.prisma.supportedBank.delete({ where: { value } });
   }
 }

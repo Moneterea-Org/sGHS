@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckCircle2, Clock, XCircle, Ban } from "lucide-react";
+import { CheckCircle2, Clock, XCircle, Ban, Flame, AlertTriangle } from "lucide-react";
 import type { z } from "zod";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +22,16 @@ import { TableCellViewer } from "./table-cell-viewer";
 
 const statusConfig = {
   PENDING: { icon: Clock, variant: "secondary" as const, label: "Pending" },
+  AWAITING_SGHS: { icon: Clock, variant: "secondary" as const, label: "Awaiting sGHS" },
+  SGHS_RECEIVED: { icon: Clock, variant: "secondary" as const, label: "sGHS Received" },
+  PENDING_APPROVAL: { icon: Clock, variant: "secondary" as const, label: "Pending Approval" },
+  APPROVED: { icon: CheckCircle2, variant: "default" as const, label: "Approved" },
+  BURNING: { icon: Flame, variant: "secondary" as const, label: "Burning" },
+  BURNED: { icon: Flame, variant: "default" as const, label: "Burned" },
+  PAYOUT_INITIATED: { icon: Clock, variant: "secondary" as const, label: "Payout Initiated" },
   COMPLETED: { icon: CheckCircle2, variant: "default" as const, label: "Completed" },
   FAILED: { icon: XCircle, variant: "destructive" as const, label: "Failed" },
+  REJECTED: { icon: XCircle, variant: "destructive" as const, label: "Rejected" },
   CANCELLED: { icon: Ban, variant: "outline" as const, label: "Cancelled" },
 } as const;
 
@@ -106,7 +114,7 @@ export const redemptionColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
     cell: ({ row }) => {
       const status = row.original.status;
-      const config = statusConfig[status] || statusConfig.PENDING;
+      const config = statusConfig[status];
       const Icon = config.icon;
 
       return (

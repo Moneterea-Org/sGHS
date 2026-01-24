@@ -23,4 +23,4 @@ import { KycEventListeners } from './events/kyc.listeners';
   ],
   exports: [KycReviewService],
 })
-export class KycModule { }
+export class KycModule {}

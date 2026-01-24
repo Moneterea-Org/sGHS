@@ -9,7 +9,13 @@ import { PERMISSIONS } from 'src/permissions/permission-registry';
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 @Permissions(PERMISSIONS.CLEANUP_MANAGE)
 export class CleanupController {
-  constructor(private readonly cleanupService: CleanupService) { }
+  constructor(private readonly cleanupService: CleanupService) {}
+
+  @Get('settings')
+  @Permissions(PERMISSIONS.CLEANUP_MANAGE)
+  getSettings() {
+    return this.cleanupService.getCurrentSettings();
+  }
 
   @Get('stats')
   async getStats() {

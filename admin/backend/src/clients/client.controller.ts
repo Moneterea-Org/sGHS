@@ -48,7 +48,7 @@ export class ClientController {
     description: 'Forbidden - insufficient permissions',
   })
   async findAll() {
-    console.log('Fetching all clients');
+    // Fetching all clients
     return this.clientService.findAll();
   }
 

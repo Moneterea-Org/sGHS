@@ -10,4 +10,3 @@ import { AuditLogsModule } from '../auditlogs/auditlogs.module';
   exports: [EmailSettingsService],
 })
 export class EmailSettingsModule {}
-

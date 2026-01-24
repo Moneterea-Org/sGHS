@@ -17,7 +17,7 @@ import { UpdateSecurityPolicyDto } from './dto/update-security-policy.dto';
 import { CurrentStaffId } from 'src/sucurity-guards/guards/decorators/current-staff.decorator';
 import { PERMISSIONS } from 'src/permissions/permission-registry';
 
-// 
+//
 const securityPolicyTypes: Record<string, string> = {
   super_admin: 'SUPER_ADMIN',
   normal_staff: 'NORMAL_STAFF',
@@ -26,7 +26,7 @@ const securityPolicyTypes: Record<string, string> = {
 @Controller('auth-policy')
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 export class AuthPolicyController {
-  constructor(private readonly authPolicyService: AuthPolicyService) { }
+  constructor(private readonly authPolicyService: AuthPolicyService) {}
 
   @Get()
   @Permissions(PERMISSIONS.AUTH_POLICY_READ)

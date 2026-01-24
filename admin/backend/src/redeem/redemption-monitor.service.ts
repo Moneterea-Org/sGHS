@@ -16,7 +16,7 @@ const ERC20_TRANSFER_ABI = [
 export class RedemptionMonitorService {
   private readonly logger = new Logger(RedemptionMonitorService.name);
   private readonly MAX_BLOCKS_TO_CHECK = 20000;
-  private readonly MAX_BLOCK_RANGE_PER_QUERY = 50;
+  private readonly MAX_BLOCK_RANGE_PER_QUERY = 10; // Alchemy free tier limit
   private readonly PROCESSING_REDEMPTIONS = new Set<string>();
   private readonly RATE_LIMIT_DELAY_MS = 8000;
   private readonly RATE_LIMITED_REDEMPTIONS = new Map<string, number>();
@@ -134,9 +134,7 @@ export class RedemptionMonitorService {
       chunks.push({ from: start, to: end });
     }
 
-    this.logger.debug(
-      `Splitting query for redemption ${redemptionId} into ${chunks.length} chunks (${blockRange} blocks total)`,
-    );
+    // Splitting query into chunks for processing
 
     const allEvents: ethers.Log[] = [];
     for (let i = 0; i < chunks.length; i++) {
@@ -321,17 +319,13 @@ export class RedemptionMonitorService {
           ERC20_TRANSFER_ABI,
           provider,
         );
-        this.logger.debug(
-          `Created read-only contract instance for chain ${chainId} at ${sghsConfig.contractAddress}`,
-        );
+        // Created contract instance for blockchain monitoring
       }
 
       let currentBlock: number;
       try {
         currentBlock = await provider.getBlockNumber();
-        this.logger.debug(
-          `Current block for chain ${chainId}: ${currentBlock}`,
-        );
+        // Retrieved current block number
       } catch (error: unknown) {
         this.logger.error(
           `Failed to get current block number for chain ${chainId} using RPC ${rpcUrl}:`,
@@ -417,22 +411,15 @@ export class RedemptionMonitorService {
         currentBlock - fromBlock,
       );
 
-      this.logger.log(
-        `Block range calculation: redemptionAge=${redemptionAgeMinutes.toFixed(1)}m (~${redemptionAgeBlocks} blocks), estimatedRedemptionBlock=${estimatedRedemptionBlock}, bufferBefore=${(bufferBeforeCreation / blocksPerMinute).toFixed(1)}m (~${bufferBeforeCreation} blocks), checking blocks ${fromBlock}-${currentBlock} (${blocksToCheck} blocks)`,
-      );
-
-      this.logger.log(
-        `Redemption ${redemptionId}: Created ${redemptionAgeMinutes.toFixed(1)} minutes ago (~${redemptionAgeBlocks} blocks), checking blocks ${fromBlock}-${currentBlock} (${blocksToCheck} blocks). Looking for transfer from ${userWalletAddress} to ${burnWalletAddressLower}`,
-      );
+      // Calculated block range for redemption monitoring
+      // Processing redemption monitoring
 
       const filter = contract.filters.Transfer(
         userWalletAddress,
         burnWalletAddressLower,
       );
 
-      this.logger.log(
-        `Checking redemption ${redemptionId}: Looking for Transfer from ${userWalletAddress} to ${burnWalletAddress} on chain ${chainId} (blocks ${fromBlock}-${currentBlock}), expected amount: ${expectedAmount} sGHS`,
-      );
+      // Checking for matching blockchain transfer
 
       const events = await this.queryEventsWithRetry(
         contract,
@@ -507,9 +494,7 @@ export class RedemptionMonitorService {
                     ),
                   )
                 : 0;
-            this.logger.debug(
-              `  Event ${index + 1}: from=${from}, to=${to}, amount=${amount} sGHS, txHash=${event.transactionHash}`,
-            );
+            // Processing blockchain event
           }
         });
       }
@@ -569,9 +554,7 @@ export class RedemptionMonitorService {
                   normalizedFrom !== userWalletAddress ||
                   normalizedTo !== burnWalletAddressLower
                 ) {
-                  this.logger.debug(
-                    `  Address mismatch: from=${normalizedFrom} (expected ${userWalletAddress}), to=${normalizedTo} (expected ${burnWalletAddressLower})`,
-                  );
+                  // Address mismatch detected
                   return false;
                 }
 
@@ -581,9 +564,7 @@ export class RedemptionMonitorService {
                 const amountDiff = Math.abs(amount - expectedAmount);
 
                 if (amountDiff > tolerance) {
-                  this.logger.debug(
-                    `  Amount mismatch: ${amount} sGHS (expected ${expectedAmount} sGHS, diff: ${amountDiff})`,
-                  );
+                  // Amount mismatch detected
                   return false;
                 }
 
@@ -617,9 +598,7 @@ export class RedemptionMonitorService {
             `Found ${events.length} transfer(s) to burn wallet but none matched redemption ${redemptionId}. Expected: from=${userWalletAddress}, amount=${expectedAmount} sGHS`,
           );
         } else {
-          this.logger.debug(
-            `No transfer events found for redemption ${redemptionId} in blocks ${fromBlock}-${currentBlock}`,
-          );
+          // No transfer events found in block range
         }
 
         const hoursSinceCreation =

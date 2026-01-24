@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import type { TierLimit, KycTier } from "@/lib/api/tier-limits";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:40000/api";
 
 const ALL_TIERS: KycTier[] = [
   "TIER_1",

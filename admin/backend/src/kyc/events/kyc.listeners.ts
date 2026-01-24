@@ -39,7 +39,6 @@ export class KycEventListeners {
     if (event.progress % 2 === 0) {
       // Send at 33%, 66%, 100%
       try {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-call
         this.mailService.sendKycStepCompletedEmail(
           event.userId,
           event.step,
@@ -63,7 +62,6 @@ export class KycEventListeners {
 
     // Notify user of step failure
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
       this.mailService.sendKycStepFailedEmail(
         event.userId,
         event.step,
@@ -89,7 +87,7 @@ export class KycEventListeners {
 
     try {
       // Send approval email
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+
       this.mailService.sendKycApprovalEmail(
         event.userId,
         event.kycRecordId,
@@ -118,7 +116,7 @@ export class KycEventListeners {
 
     try {
       // Send rejection email with reason and instructions
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+
       this.mailService.sendKycRejectionEmail(
         event.userId,
         event.kycRecordId,
@@ -141,7 +139,6 @@ export class KycEventListeners {
     );
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
       this.mailService.sendBusinessKycApprovalEmail(
         event.userId,
         event.kycRecordId,
@@ -162,7 +159,6 @@ export class KycEventListeners {
     );
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
       this.mailService.sendBusinessKycRejectionEmail(
         event.userId,
         event.kycRecordId,

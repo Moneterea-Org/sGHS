@@ -1,7 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { ErrorHandler } from "@/lib/errors/handler";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:40000/api";
 
 if (process.env.NODE_ENV === "development") {
   console.log("[API Client] Base URL:", API_BASE_URL);

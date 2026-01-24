@@ -1,6 +1,6 @@
 import { apiClient } from "./client";
 
-export type PaymentMethod = "BANK" | "MOBILE_MONEY";
+export type PaymentMethod = "BANK_TRANSFER" | "MOBILE_MONEY" | "CARD";
 
 export interface PaymentAccount {
   id: string;
@@ -75,5 +75,9 @@ export const paymentAccountsApi = {
     const response = await apiClient.post<{ message: string }>("/payment-accounts/banks", banks);
     return response.data;
   },
-};
 
+  async deleteSupportedBank(value: string): Promise<{ message: string }> {
+    const response = await apiClient.delete<{ message: string }>(`/payment-accounts/banks/${encodeURIComponent(value)}`);
+    return response.data;
+  },
+};

@@ -29,7 +29,7 @@ import { PERMISSIONS } from 'src/permissions/permission-registry';
 @UseGuards(SessionAuthGuard, PermissionsGuard)
 @ApiBearerAuth()
 export class AuditLogsController {
-  constructor(private readonly auditLogsService: AuditLogsService) { }
+  constructor(private readonly auditLogsService: AuditLogsService) {}
 
   // Get all audit logs for authenticated staff member // audit_log.read
   // GET /audit-logs

@@ -147,7 +147,11 @@ export class StaffController {
     const profileImageUrl =
       await this.documentsService.uploadImageDocument(file);
 
-    return this.staffService.updateProfilePicture(staffId, profileImageUrl, req);
+    return this.staffService.updateProfilePicture(
+      staffId,
+      profileImageUrl,
+      req,
+    );
   }
 
   // Change staff member password // DEPENDS ON AUTH TOKEN

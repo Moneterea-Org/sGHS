@@ -1,17 +1,144 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+  Inject,
+  forwardRef,
+} from '@nestjs/common';
+import { SchedulerRegistry } from '@nestjs/schedule';
+import { CronJob } from 'cron';
 import { PrismaService } from '../prisma/prisma.service';
+import { CleanupSettingsService } from './cleanup-settings.service';
+import { RedemptionArchivingService } from '../redeem/redemption-archiving.service';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 
 @Injectable()
-export class CleanupService {
+export class CleanupService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CleanupService.name);
+  private readonly schedulers: Map<string, CronJob> = new Map();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cleanupSettingsService: CleanupSettingsService,
+    @Inject(forwardRef(() => RedemptionArchivingService))
+    private readonly redemptionArchivingService: RedemptionArchivingService,
+    private readonly schedulerRegistry: SchedulerRegistry,
+  ) {}
+
+  async onModuleInit() {
+    await this.initializeSchedulers();
+  }
+
+  async onModuleDestroy() {
+    // Stop all cron jobs
+    for (const [name, job] of this.schedulers) {
+      job.stop();
+      this.logger.log(`Stopped cleanup scheduler: ${name}`);
+    }
+  }
+
+  private async initializeSchedulers() {
+    try {
+      const settings = await this.cleanupSettingsService.getSettings();
+
+      this.scheduleJob('loginAttempts', settings.loginAttemptsCron, () =>
+        this.cleanOldLoginAttempts(),
+      );
+      this.scheduleJob('auditLogs', settings.auditLogsCron, () =>
+        this.cleanOldAuditLogs(),
+      );
+      this.scheduleJob('refreshTokens', settings.refreshTokensCron, () =>
+        this.cleanExpiredRefreshTokens(),
+      );
+      this.scheduleJob('signupTokens', settings.signupTokensCron, () =>
+        this.cleanExpiredSignupTokens(),
+      );
+      this.scheduleJob('recentActivities', settings.recentActivitiesCron, () =>
+        this.cleanOldRecentActivities(),
+      );
+      this.scheduleJob('failedLoginReset', settings.failedLoginResetCron, () =>
+        this.resetOldFailedLoginAttempts(),
+      );
+      this.scheduleJob('passwordExpiry', settings.passwordExpiryCron, () =>
+        this.notifyPasswordExpiringSoon(),
+      );
+      this.scheduleJob(
+        'orphanedDocuments',
+        settings.orphanedDocumentsCron,
+        () => this.cleanOrphanedDocuments(),
+      );
+      this.scheduleJob('databaseOptimize', settings.databaseOptimizeCron, () =>
+        this.optimizeDatabase(),
+      );
+      this.scheduleJob('anonymizeStaff', settings.anonymizeStaffCron, () =>
+        this.anonymizeOldDeactivatedStaff(),
+      );
+      this.scheduleJob('archiveRedemptions', '0 2 * * *', () =>
+        this.archiveOldRedemptions(),
+      ); // Daily at 2 AM
+
+      this.logger.log('Cleanup schedulers initialized successfully');
+    } catch (error) {
+      this.logger.error('Failed to initialize cleanup schedulers:', error);
+    }
+  }
+
+  private scheduleJob(
+    name: string,
+    cronExpression: string,
+    job: () => Promise<any>,
+  ) {
+    try {
+      // Stop existing job if running
+      const existing = this.schedulers.get(name);
+      if (existing) {
+        existing.stop();
+      }
+
+      // Create new job
+      const newJob = new CronJob(cronExpression, async () => {
+        try {
+          await job();
+        } catch (error) {
+          this.logger.error(`Error in cleanup job ${name}:`, error);
+        }
+      });
+
+      newJob.start();
+      this.schedulers.set(name, newJob);
+      // Successfully scheduled cleanup job
+    } catch (error) {
+      this.logger.error(`Failed to schedule cleanup job ${name}:`, error);
+    }
+  }
+
+  async getCurrentSettings() {
+    return this.cleanupSettingsService.getSettings();
+  }
+
+  /**
+   * Archive old initiated redemptions (30+ days old)
+   */
+  async archiveOldRedemptions(
+    daysOld: number = 30,
+  ): Promise<{ archived: number; totalFound: number }> {
+    try {
+      const result =
+        await this.redemptionArchivingService.archiveOldInitiatedRedemptions(
+          daysOld,
+        );
+      this.logger.log(
+        `Archived ${result.archived} old redemptions (${daysOld}+ days old)`,
+      );
+      return result;
+    } catch (error) {
+      this.logger.error('Failed to archive old redemptions:', error);
+      throw error;
+    }
+  }
 
   //  LOGIN ATTEMPTS
-  // Run daily at midnight
-  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async cleanOldLoginAttempts() {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 90); // 90-day retention
@@ -31,8 +158,6 @@ export class CleanupService {
   }
 
   //  AUDIT LOGS
-  // Run weekly on Sunday at 2 AM
-  @Cron(CronExpression.EVERY_WEEK)
   async cleanOldAuditLogs() {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 365); // 1-year retention for audit logs
@@ -62,8 +187,6 @@ export class CleanupService {
   }
 
   //  REFRESH TOKENS
-  // Run every hour
-  @Cron(CronExpression.EVERY_HOUR)
   async cleanExpiredRefreshTokens() {
     const now = new Date();
 
@@ -74,7 +197,7 @@ export class CleanupService {
         },
       });
 
-      this.logger.log(`✓ Deleted ${result.count} expired refresh tokens.`);
+      // Successfully cleaned expired refresh tokens
       return result.count;
     } catch (error) {
       this.logger.error('Failed to clean expired refresh tokens:', error);
@@ -83,8 +206,6 @@ export class CleanupService {
   }
 
   //  SIGNUP TOKENS
-  // Run daily at 1 AM
-  @Cron('0 1 * * *')
   async cleanExpiredSignupTokens() {
     const now = new Date();
 
@@ -104,7 +225,7 @@ export class CleanupService {
         },
       });
 
-      this.logger.log(`✓ Deleted ${result.count} expired/old signup tokens.`);
+      // Successfully cleaned expired/old signup tokens
       return result.count;
     } catch (error) {
       this.logger.error('Failed to clean signup tokens:', error);
@@ -113,8 +234,6 @@ export class CleanupService {
   }
 
   //  RECENT ACTIVITIES
-  // Run daily at 3 AM
-  @Cron('0 3 * * *')
   async cleanOldRecentActivities() {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 30); // Keep only last 30 days
@@ -126,7 +245,7 @@ export class CleanupService {
         },
       });
 
-      this.logger.log(`✓ Deleted ${result.count} old recent activities.`);
+      // Successfully cleaned old recent activities
       return result.count;
     } catch (error) {
       this.logger.error('Failed to clean old recent activities:', error);
@@ -135,8 +254,6 @@ export class CleanupService {
   }
 
   //  DEACTIVATED STAFF
-  // Run monthly on the 1st at 4 AM
-  @Cron('0 4 1 * *')
   async anonymizeOldDeactivatedStaff() {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 730); // 2 years after deactivation
@@ -175,7 +292,7 @@ export class CleanupService {
         count++;
       }
 
-      this.logger.log(`✓ Anonymized ${count} old deactivated staff accounts.`);
+      // Successfully anonymized old deactivated staff accounts
       return count;
     } catch (error) {
       this.logger.error('Failed to anonymize old staff:', error);
@@ -184,8 +301,6 @@ export class CleanupService {
   }
 
   //  FAILED LOGIN ATTEMPTS RESET
-  // Run every 6 hours
-  @Cron(CronExpression.EVERY_6_HOURS)
   async resetOldFailedLoginAttempts() {
     const cutoff = new Date();
     cutoff.setHours(cutoff.getHours() - 24); // Reset after 24 hours
@@ -212,8 +327,6 @@ export class CleanupService {
   }
 
   //  PASSWORD EXPIRY NOTIFICATIONS
-  // Run daily at 9 AM
-  @Cron('0 9 * * *')
   async notifyPasswordExpiringSoon() {
     const expiryThreshold = new Date();
     expiryThreshold.setDate(expiryThreshold.getDate() + 7); // 7 days before expiry
@@ -253,8 +366,6 @@ export class CleanupService {
   }
 
   //  ORPHANED DOCUMENTS CLEANUP
-  // Run weekly on Saturday at 3 AM
-  @Cron('0 3 * * 6')
   async cleanOrphanedDocuments() {
     try {
       // Find documents linked to deleted staff
@@ -276,7 +387,7 @@ export class CleanupService {
         },
       });
 
-      this.logger.log(`✓ Deleted ${result.count} orphaned staff documents.`);
+      // Successfully deleted orphaned staff documents
       return result.count;
     } catch (error) {
       this.logger.error('Failed to clean orphaned documents:', error);
@@ -285,14 +396,12 @@ export class CleanupService {
   }
 
   //  DATABASE OPTIMIZATION
-  // Run monthly on the 1st at 5 AM
-  @Cron('0 5 1 * *')
   async optimizeDatabase() {
     try {
       // PostgreSQL VACUUM and ANALYZE
       await this.prisma.$executeRawUnsafe('VACUUM ANALYZE;');
 
-      this.logger.log('✓ Database optimization completed.');
+      // Database optimization completed
     } catch (error) {
       this.logger.error('Failed to optimize database:', error);
       throw error;
@@ -317,7 +426,7 @@ export class CleanupService {
       orphanedDocuments: await this.cleanOrphanedDocuments(),
     };
 
-    this.logger.log('✓ Comprehensive cleanup completed:', results);
+    this.logger.log('Comprehensive cleanup completed');
     return results;
   }
 

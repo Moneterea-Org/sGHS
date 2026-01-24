@@ -3,7 +3,8 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class SetupWalletsDto {
   @ApiProperty({
-    description: 'Chain ID (e.g., "97" for BSC Testnet, "84532" for Base Sepolia)',
+    description:
+      'Chain ID (e.g., "97" for BSC Testnet, "84532" for Base Sepolia)',
     example: '97',
   })
   @IsString()
@@ -11,7 +12,8 @@ export class SetupWalletsDto {
   chainId: string;
 
   @ApiProperty({
-    description: 'Burn wallet address (can only burn tokens). Must be configured as minter on-chain.',
+    description:
+      'Burn wallet address (can only burn tokens). Must be configured as minter on-chain.',
     example: '0xabcdefabcdefabcdefabcdefabcdefabcdefabcd',
   })
   @IsString()
@@ -56,4 +58,3 @@ export class VerifyWalletsDto {
   })
   burnWalletAddress: string;
 }
-

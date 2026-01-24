@@ -101,7 +101,8 @@ export class EmailSettingsService {
             defaultProvider: EmailProviderType.resend,
             securityEmail: 'security@sghs.so',
             brandingCompanyName: 'Stable Ghana Cedis (sGHS)',
-            brandingFrontendUrl: process.env.FRONTEND_URL || 'https://admin.sghs.so',
+            brandingFrontendUrl:
+              process.env.FRONTEND_URL || 'https://admin.sghs.so',
           },
         });
       }
@@ -191,7 +192,7 @@ export class EmailSettingsService {
       for (const providerData of data.providers) {
         // Check if API key is masked (contains ...)
         const isMasked = providerData.apiKey.includes('...');
-        
+
         if (providerData.id) {
           // Update existing provider
           const existing = await this.prisma.emailProvider.findUnique({
@@ -301,7 +302,8 @@ export class EmailSettingsService {
           data.preferences.enableNotifications;
       }
       if (data.preferences.enableMarketing !== undefined) {
-        updateData.preferencesEnableMarketing = data.preferences.enableMarketing;
+        updateData.preferencesEnableMarketing =
+          data.preferences.enableMarketing;
       }
       if (data.preferences.enableSecurityAlerts !== undefined) {
         updateData.preferencesEnableSecurityAlerts =
@@ -331,7 +333,7 @@ export class EmailSettingsService {
     if (!apiKey || apiKey.length <= 8) {
       return '••••••••';
     }
-    
+
     // For API keys that start with prefixes like "re_", "SG.", etc.
     // Show prefix + first 4 chars + ... + last 4 chars
     const prefixMatch = apiKey.match(/^([a-zA-Z_]+)/);
@@ -344,7 +346,7 @@ export class EmailSettingsService {
         return `${prefix}${first}...${last}`;
       }
     }
-    
+
     // Fallback: show first 4 and last 4
     const prefix = apiKey.substring(0, 4);
     const suffix = apiKey.substring(apiKey.length - 4);
@@ -389,4 +391,3 @@ export class EmailSettingsService {
     };
   }
 }
-

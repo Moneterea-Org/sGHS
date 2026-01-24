@@ -37,7 +37,7 @@ export class SimpleRedemptionMonitorService {
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
     private readonly tokenBurnService: TokenBurnService,
-  ) { }
+  ) {}
 
   /**
    * Check recent redemptions (0-30 minutes old) - most likely to have transactions
@@ -106,9 +106,7 @@ export class SimpleRedemptionMonitorService {
         return;
       }
 
-      this.logger.log(
-        `Checking ${redemptions.length} ${description} AWAITING_SGHS redemptions`,
-      );
+      // Processing batch of redemptions for monitoring
 
       // Process sequentially to avoid rate limits
       for (const redemption of redemptions) {
@@ -206,25 +204,28 @@ export class SimpleRedemptionMonitorService {
       if (chainId === '97' && chain.rpcUrls && chain.rpcUrls.length > 0) {
         // Try to use an alternative RPC URL for BSC testnet if available
         // BSC testnet public RPCs are often rate-limited
-        const alternativeRpc = chain.rpcUrls.find(url => url !== chain.rpcUrl) || chain.rpcUrl;
+        const alternativeRpc =
+          chain.rpcUrls.find((url) => url !== chain.rpcUrl) || chain.rpcUrl;
         if (alternativeRpc !== chain.rpcUrl) {
-          this.logger.log(`Using alternative RPC URL for BSC testnet: ${alternativeRpc}`);
+          // Using alternative RPC for BSC testnet
           rpcUrl = alternativeRpc;
         }
       }
 
-      this.logger.log(
-        `🔗 Creating provider for chain ${chainId} (${chain.name}) using RPC: ${rpcUrl}`,
-      );
+      // Creating blockchain provider
 
       // Create provider with static network to avoid automatic network detection
       // This prevents "failed to detect network" spam when RPC is down/slow
-      let provider = new ethers.JsonRpcProvider(rpcUrl, {
-        name: chain.name,
-        chainId: parseInt(chainId, 10),
-      }, {
-        staticNetwork: true, // Prevent automatic network detection
-      });
+      let provider = new ethers.JsonRpcProvider(
+        rpcUrl,
+        {
+          name: chain.name,
+          chainId: parseInt(chainId, 10),
+        },
+        {
+          staticNetwork: true, // Prevent automatic network detection
+        },
+      );
       let contract = new ethers.Contract(
         sghsConfig.contractAddress,
         [
@@ -237,9 +238,7 @@ export class SimpleRedemptionMonitorService {
       let currentBlock: number;
       try {
         currentBlock = await provider.getBlockNumber();
-        this.logger.debug(
-          `Current block for chain ${chainId}: ${currentBlock}`,
-        );
+        // Retrieved current block number
       } catch (error: any) {
         this.logger.error(
           `Failed to get current block number for chain ${chainId} using RPC ${rpcUrl}:`,
@@ -248,17 +247,19 @@ export class SimpleRedemptionMonitorService {
 
         // For BSC testnet, try alternative RPC if available
         if (chainId === '97' && chain.rpcUrls && chain.rpcUrls.length > 1) {
-          const alternativeRpc = chain.rpcUrls.find(url => url !== rpcUrl);
+          const alternativeRpc = chain.rpcUrls.find((url) => url !== rpcUrl);
           if (alternativeRpc) {
-            this.logger.log(
-              `Retrying with alternative RPC for BSC testnet: ${alternativeRpc}`,
+            // Retrying with alternative RPC
+            provider = new ethers.JsonRpcProvider(
+              alternativeRpc,
+              {
+                name: chain.name,
+                chainId: parseInt(chainId, 10),
+              },
+              {
+                staticNetwork: true, // Prevent automatic network detection
+              },
             );
-            provider = new ethers.JsonRpcProvider(alternativeRpc, {
-              name: chain.name,
-              chainId: parseInt(chainId, 10),
-            }, {
-              staticNetwork: true, // Prevent automatic network detection
-            });
             contract = new ethers.Contract(
               sghsConfig.contractAddress,
               [
@@ -323,13 +324,7 @@ export class SimpleRedemptionMonitorService {
         currentBlock - fromBlock,
       );
 
-      this.logger.log(
-        `📋 Block range calculation: redemptionAge=${redemptionAgeMinutes.toFixed(1)}m (~${redemptionAgeBlocks} blocks), bufferBefore=${(bufferBeforeCreation / blocksPerMinute).toFixed(1)}m (~${bufferBeforeCreation} blocks), total=${totalBlocksToCheck} blocks, fromBlock=${fromBlock}`,
-      );
-
-      this.logger.log(
-        `📋 Block range calculation: redemptionAge=${redemptionAgeMinutes.toFixed(1)}m (~${redemptionAgeBlocks} blocks), estimatedRedemptionBlock=${estimatedRedemptionBlock}, bufferBefore=${(bufferBeforeCreation / blocksPerMinute).toFixed(1)}m (~${bufferBeforeCreation} blocks), checking blocks ${fromBlock}-${currentBlock} (${totalBlocksToCheck} blocks)`,
-      );
+      // Calculated block range for monitoring
       this.logger.log(
         `🔍 Checking redemption ${redemptionId}: blocks ${fromBlock}-${currentBlock} (${totalBlocksToCheck} blocks, age: ${redemptionAgeMinutes.toFixed(1)}m). Looking for ${expectedAmount} sGHS from ${userWalletAddress} to ${burnWalletAddressLower}`,
       );
@@ -356,8 +351,8 @@ export class SimpleRedemptionMonitorService {
       }
 
       // Query in small chunks to avoid rate limits
-      // Use smaller chunks for BSC to reduce rate limit issues
-      const chunkSize = chainId === '97' ? 25 : 50; // Smaller chunks for BSC testnet
+      // Alchemy free tier only allows 10 block range for eth_getLogs
+      const chunkSize = 10; // Alchemy free tier limit
       let allEvents: ethers.Log[] = [];
       let chunksQueried = 0;
       let rateLimitRetries = 0;
@@ -368,13 +363,7 @@ export class SimpleRedemptionMonitorService {
         chunksQueried++;
 
         try {
-          this.logger.debug(
-            `Querying chunk ${chunksQueried}: blocks ${start}-${end} for redemption ${redemptionId} on chain ${chainId}`,
-          );
           const events = await contract.queryFilter(filter, start, end);
-          this.logger.debug(
-            `Chunk ${chunksQueried} returned ${events.length} events`,
-          );
           allEvents = allEvents.concat(events);
           rateLimitRetries = 0; // Reset retry counter on success
 
@@ -398,19 +387,30 @@ export class SimpleRedemptionMonitorService {
             );
 
             // For BSC, try switching to alternative RPC if available
-            if (chainId === '97' && rateLimitRetries === 1 && chain.rpcUrls && chain.rpcUrls.length > 1) {
-              const alternativeRpc = chain.rpcUrls.find(url => url !== rpcUrl);
+            if (
+              chainId === '97' &&
+              rateLimitRetries === 1 &&
+              chain.rpcUrls &&
+              chain.rpcUrls.length > 1
+            ) {
+              const alternativeRpc = chain.rpcUrls.find(
+                (url) => url !== rpcUrl,
+              );
               if (alternativeRpc) {
                 this.logger.log(
                   `Switching to alternative RPC for BSC testnet: ${alternativeRpc}`,
                 );
                 rpcUrl = alternativeRpc;
-                provider = new ethers.JsonRpcProvider(rpcUrl, {
-                  name: chain.name,
-                  chainId: parseInt(chainId, 10),
-                }, {
-                  staticNetwork: true, // Prevent automatic network detection
-                });
+                provider = new ethers.JsonRpcProvider(
+                  rpcUrl,
+                  {
+                    name: chain.name,
+                    chainId: parseInt(chainId, 10),
+                  },
+                  {
+                    staticNetwork: true, // Prevent automatic network detection
+                  },
+                );
                 contract = new ethers.Contract(
                   sghsConfig.contractAddress,
                   [
@@ -470,45 +470,28 @@ export class SimpleRedemptionMonitorService {
           `⚠️ No Transfer events found. Verifying setup: Contract=${sghsConfig.contractAddress}, BurnWallet=${burnWalletAddressLower}, Chain=${chainId}, BlockRange=${fromBlock}-${currentBlock}`,
         );
 
-        // Check if there are ANY transfers to the burn wallet in a wider range (last 1000 blocks)
+        // Check if there are ANY transfers to the burn wallet in a wider range (last 100 blocks for Alchemy free tier)
         try {
-          const widerFromBlock = Math.max(0, currentBlock - 1000);
+          const widerFromBlock = Math.max(0, currentBlock - 100);
           this.logger.log(
-            `🔍 Checking wider range (last 1000 blocks: ${widerFromBlock}-${currentBlock}) for ANY transfers to burn wallet...`,
+            `🔍 Checking wider range (last 100 blocks: ${widerFromBlock}-${currentBlock}) for ANY transfers to burn wallet...`,
           );
           const widerFilter = contract.filters.Transfer(
             null,
             burnWalletAddressLower,
           );
-          const widerEvents = await contract.queryFilter(
-            widerFilter,
-            widerFromBlock,
-            currentBlock,
-          );
-          this.logger.log(
-            `📊 Found ${widerEvents.length} transfer(s) to burn wallet in wider range (last 1000 blocks)`,
-          );
+          // Query wider range in 10-block chunks for Alchemy free tier
+          let widerEvents: ethers.Log[] = [];
+          for (let start = widerFromBlock; start <= currentBlock; start += 10) {
+            const end = Math.min(start + 9, currentBlock);
+            const chunkEvents = await contract.queryFilter(widerFilter, start, end);
+            widerEvents = widerEvents.concat(chunkEvents);
+            await new Promise((resolve) => setTimeout(resolve, 500)); // Small delay between chunks
+          }
+          // Found transfers in extended block range
 
           if (widerEvents.length > 0) {
-            // Log the most recent transfers
-            const recentEvents = widerEvents.slice(-5);
-            this.logger.log(`📋 Recent transfers to burn wallet:`);
-            recentEvents.forEach((event, idx) => {
-              if (
-                'args' in event &&
-                event.args &&
-                Array.isArray(event.args) &&
-                event.args.length >= 3
-              ) {
-                const from = event.args[0]?.toString().toLowerCase();
-                const to = event.args[1]?.toString().toLowerCase();
-                const value = event.args[2];
-                const amount = parseFloat(ethers.formatUnits(value, 2));
-                this.logger.log(
-                  `  ${idx + 1}. Block ${event.blockNumber}: ${amount} sGHS from ${from.slice(0, 10)}... to ${to.slice(0, 10)}..., txHash: ${event.transactionHash}`,
-                );
-              }
-            });
+            // Processing recent transfers for matching
 
             // Check if any of these transfers match our redemption
             const matchingInWiderRange = widerEvents.find(
@@ -554,7 +537,7 @@ export class SimpleRedemptionMonitorService {
             }
           } else {
             this.logger.warn(
-              `⚠️ No transfers found to burn wallet ${burnWalletAddressLower} in the last 1000 blocks. Either the transaction hasn't been sent yet, or it's going to a different address.`,
+              `⚠️ No transfers found to burn wallet ${burnWalletAddressLower} in the last 100 blocks. Either the transaction hasn't been sent yet, or it's going to a different address.`,
             );
           }
         } catch (widerError) {
@@ -596,10 +579,7 @@ export class SimpleRedemptionMonitorService {
           // Match by from address (case-insensitive comparison)
           // Allow if from matches user wallet OR from is burn wallet (testing scenario)
           if (from !== userWalletAddress && !isFromBurnWallet) {
-            // Log for debugging - might help identify address mismatches
-            this.logger.debug(
-              `Address mismatch for redemption ${redemptionId}: expected ${userWalletAddress.slice(0, 8)}... or burn wallet, got ${from.slice(0, 8)}...`,
-            );
+            // Address mismatch detected
             return false;
           }
 
@@ -609,7 +589,7 @@ export class SimpleRedemptionMonitorService {
             );
           } else if (isFromBurnWallet) {
             this.logger.warn(
-              `⚠️ Transfer from burn wallet detected for redemption ${redemptionId}: testing scenario`,
+              `Transfer from burn wallet detected for redemption ${redemptionId}`,
             );
           }
 
@@ -618,9 +598,7 @@ export class SimpleRedemptionMonitorService {
           const amountDiff = Math.abs(amount - expectedAmount);
 
           if (amountDiff > tolerance) {
-            this.logger.debug(
-              `Amount mismatch for redemption ${redemptionId}: expected ${expectedAmount}, got ${amount} (diff: ${amountDiff})`,
-            );
+            // Amount mismatch detected
             return false;
           }
 
@@ -633,7 +611,7 @@ export class SimpleRedemptionMonitorService {
         const blockNumber = matchingEvent.blockNumber;
 
         this.logger.log(
-          `✅ Found transaction for redemption ${redemptionId}: ${txHash}`,
+          `Found transaction for redemption ${redemptionId}: ${txHash}`,
         );
 
         // Update redemption
@@ -732,7 +710,7 @@ export class SimpleRedemptionMonitorService {
         });
 
         this.logger.log(
-          `✅ Updated redemption ${redemptionId} to PENDING. Transaction: ${txHash}`,
+          `Updated redemption ${redemptionId} to PENDING. Transaction: ${txHash}`,
         );
       });
     } catch (error) {

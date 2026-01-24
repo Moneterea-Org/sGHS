@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Building2, Plus, X } from "lucide-react";
+import { useSupportedBanks } from "@/hooks/use-supported-banks";
 
 import {
   Dialog,
@@ -26,6 +27,7 @@ export function AddBankDialog({ trigger }: AddBankDialogProps) {
   const [banks, setBanks] = useState<string[]>([""]);
 
   const addBanks = useAddSupportedBanks();
+  const { data: supportedBanks, isLoading: banksLoading, error: banksError } = useSupportedBanks();
 
   useEffect(() => {
     if (!open) {
@@ -52,10 +54,13 @@ export function AddBankDialog({ trigger }: AddBankDialogProps) {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const validBanks = banks.filter((bank) => bank.trim().length > 0);
-    if (validBanks.length === 0) return;
+    // Support comma-separated input across all bank fields by flattening tokens
+    const tokens = banks.flatMap((b) => b.split(",").map((t) => t.trim())).filter((t) => t.length > 0);
+    // Deduplicate to avoid duplicate upserts
+    const uniqueBanks = Array.from(new Set(tokens.map((t) => t.trim()))).filter((t) => t.length > 0);
+    if (uniqueBanks.length === 0) return;
 
-    addBanks.mutate(validBanks.map((bank) => bank.trim()), {
+    addBanks.mutate(uniqueBanks, {
       onSuccess: () => {
         setOpen(false);
       },
@@ -79,6 +84,9 @@ export function AddBankDialog({ trigger }: AddBankDialogProps) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-3">
             <Label>Bank Names</Label>
+            <div className="text-sm text-muted-foreground mb-2">
+              You can enter multiple banks separated by commas. You can paste a comma-separated list in any field; duplicates are de-duplicated on submit.
+            </div>
             {banks.map((bank, index) => (
               <div key={index} className="flex items-center gap-2">
                 <div className="flex items-center gap-2 flex-1">
@@ -132,4 +140,3 @@ export function AddBankDialog({ trigger }: AddBankDialogProps) {
     </Dialog>
   );
 }
-

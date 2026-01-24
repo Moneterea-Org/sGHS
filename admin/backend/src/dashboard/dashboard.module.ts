@@ -11,4 +11,3 @@ import { AuditLogsModule } from 'src/auditlogs/auditlogs.module';
   exports: [DashboardService],
 })
 export class DashboardModule {}
-

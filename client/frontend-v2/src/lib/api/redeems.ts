@@ -99,11 +99,19 @@ export interface ConfirmRedeemResponse {
   expiresAt: string;
 }
 
-export type RedemptionStatus = 
-  | "PENDING" 
-  | "COMPLETED" 
-  | "FAILED" 
-  | "CANCELLED";
+export type RedemptionStatus =
+   | "PENDING"
+   | "AWAITING_SGHS"
+   | "SGHS_RECEIVED"
+   | "PENDING_APPROVAL"
+   | "APPROVED"
+   | "BURNING"
+   | "BURNED"
+   | "PAYOUT_INITIATED"
+   | "COMPLETED"
+   | "FAILED"
+   | "REJECTED"
+   | "CANCELLED";
 
 export interface Redemption {
   id: string;
@@ -136,7 +144,7 @@ export const redemptionSchema = z.object({
   id: z.string(),
   cryptoAmount: z.union([z.number(), z.string()]),
   fiatAmount: z.number().optional(),
-  status: z.enum(["PENDING", "COMPLETED", "FAILED", "CANCELLED"]),
+  status: z.enum(["PENDING", "AWAITING_SGHS", "SGHS_RECEIVED", "PENDING_APPROVAL", "APPROVED", "BURNING", "BURNED", "PAYOUT_INITIATED", "COMPLETED", "FAILED", "REJECTED", "CANCELLED"]),
   payoutReference: z.string().optional(),
   description: z.string().optional(),
   fiatAccount: z.object({

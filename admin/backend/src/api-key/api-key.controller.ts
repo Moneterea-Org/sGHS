@@ -14,7 +14,7 @@ import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard'
 @Controller('staff/api-keys')
 @UseGuards(SessionAuthGuard)
 export class ApiKeysController {
-  constructor(private readonly apiKeyService: ApiKeyService) { }
+  constructor(private readonly apiKeyService: ApiKeyService) {}
 
   @Get()
   async getMyApiKeys(staffId: string) {

@@ -49,7 +49,7 @@ export class AdminPaymentAccountsController {
   constructor(
     private readonly paymentAccountsService: PaymentAccountsService,
     private readonly auditLogsService: AuditLogsService,
-  ) { }
+  ) {}
 
   @Get()
   @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_READ)
@@ -82,12 +82,12 @@ export class AdminPaymentAccountsController {
     @Body() body: CreatePaymentAccountDto,
   ) {
     try {
-      const account =
-        await this.paymentAccountsService.createPaymentAccount(body);
+      const account = await this.paymentAccountsService.createPaymentAccount(body);
 
       const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(req);
 
-      await this.auditLogsService.createAuditLog({
+      // Fire-and-forget audit log; swallow any errors to avoid affecting the API response
+      this.auditLogsService.enqueueAuditLog({
         staffId: req.user?.sub,
         action: AuditAction.PAYMENT_ACCOUNT_CREATED,
         description: `Staff created payment account: ${body.provider} (${body.type})`,
@@ -273,6 +273,35 @@ export class AdminPaymentAccountsController {
         status: AuditStatus.FAILED,
       });
 
+      throw error;
+    }
+  }
+
+  @Delete('banks/:value')
+  @Permissions(PERMISSIONS.PAYMENT_ACCOUNT_DELETE)
+  @ApiOperation({ summary: '[ADMIN] Delete a supported bank by value' })
+  @ApiResponse({ status: 200, description: 'Supported bank deleted' })
+  @ApiResponse({ status: 404, description: 'Supported bank not found' })
+  async deleteSupportedBankByValue(
+    @Param('value') value: string,
+    @Req() request: Request & { user: { sub: string } },
+  ) {
+    try {
+      const result = await this.paymentAccountsService.deleteSupportedBankByValue(value);
+      return result;
+    } catch (error) {
+      const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      await this.auditLogsService.createAuditLog({
+        staffId: request.user?.sub,
+        action: AuditAction.PAYMENT_ACCOUNT_DELETED,
+        description: `Failed to delete supported bank: ${errorMessage}`,
+        resource: AuditResource.PAYMENT_ACCOUNT,
+        resourceId: value,
+        ipAddress,
+        userAgent,
+        status: AuditStatus.FAILED,
+      });
       throw error;
     }
   }

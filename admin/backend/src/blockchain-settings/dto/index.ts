@@ -1,4 +1,16 @@
-import { IsString, IsBoolean, IsNumber, IsOptional, IsArray, ValidateNested, IsEnum, Min, Max, Matches, IsObject } from 'class-validator';
+import {
+  IsString,
+  IsBoolean,
+  IsNumber,
+  IsOptional,
+  IsArray,
+  ValidateNested,
+  IsEnum,
+  Min,
+  Max,
+  Matches,
+  IsObject,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class SmartContractAddressDto {
@@ -13,7 +25,9 @@ export class SmartContractAddressDto {
   chainName: string;
 
   @IsString()
-  @Matches(/^0x[a-fA-F0-9]{40}$/, { message: 'Invalid Ethereum address format' })
+  @Matches(/^0x[a-fA-F0-9]{40}$/, {
+    message: 'Invalid Ethereum address format',
+  })
   contractAddress: string;
 
   @IsArray()

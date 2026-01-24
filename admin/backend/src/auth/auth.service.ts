@@ -445,7 +445,7 @@ export class AuthService {
     // This is safe because audit logs are non-critical and failures are handled
     try {
       await this.auditLogsService.createAuditLog({
-        staffId: createdBy,
+        staffId: result.newStaff.id, // Use the newly created staff's ID (createdBy may no longer exist)
         action: AuditAction.STAFF_CREATE,
         description: `New staff member completed profile: ${email} with role ${role.name}.`,
         resource: AuditResource.STAFF,
@@ -453,6 +453,7 @@ export class AuthService {
         ipAddress: ipAddress,
         userAgent: userAgent,
         status: AuditStatus.SUCCESS,
+        metadata: { invitedBy: createdBy }, // Track who originally sent the invite
       });
     } catch (error) {
       console.error('Audit log creation failed:', error);
@@ -1816,7 +1817,7 @@ export class AuthService {
   ): Promise<void> {
     // Track failed login attempt for suspicious activity detection
     this.trackLoginAttempt(ipAddress, false);
-    
+
     const maxAttempts = await this.getMaxFailedAttempts(policyType);
 
     // Atomic increment of failed attempts (prevents race conditions)

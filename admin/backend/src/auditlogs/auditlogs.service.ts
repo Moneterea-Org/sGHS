@@ -349,4 +349,15 @@ export class AuditLogsService {
       systemContext,
     } as AuditLogDetailContext;
   }
+
+  // Fire-and-forget audit log enqueue to avoid blocking API responses on audit failure
+  enqueueAuditLog(dto: any) {
+    setTimeout(async () => {
+      try {
+        await this.createAuditLog(dto);
+      } catch {
+        // Swallow to keep API responsive even if audit fails intermittently
+      }
+    }, 0);
+  }
 }

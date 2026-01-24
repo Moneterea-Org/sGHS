@@ -107,14 +107,16 @@ export class ErrorHandler {
   }
 
   static logError(error: ApiError, context?: Record<string, unknown>): void {
+    // Normalize to avoid crashes when non-ApiError is passed
+    const message = (error as any)?.message ?? "Unknown error";
+    const statusCode = (error as any)?.statusCode ?? 500;
+    const errorField = (error as any)?.error ?? (typeof error === "string" ? error : "Unknown");
+
     if (process.env.NODE_ENV === "development") {
-      console.error("[Error]", {
-        message: error.message,
-        statusCode: error.statusCode,
-        error: error.error,
-        errors: error.errors,
-        context,
-      });
+      const logObj: any = { message, statusCode, error: errorField };
+      if ((error as any)?.errors) logObj.errors = (error as any).errors;
+      if (context) logObj.context = context;
+      console.error("[Error]", logObj);
     }
   }
 }

@@ -11,6 +11,7 @@ import {
   Gauge,
   Wrench,
   ChevronRight,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -40,6 +41,17 @@ const settingsCards: SettingsCard[] = [
     icon: Shield,
     href: "/platform/settings/security",
     count: 15,
+    isComingSoon: false,
+    isDisabled: false,
+  },
+  {
+    id: "cleanup",
+    title: "Cleanup Schedules",
+    description:
+      "View automatic cleanup schedules for system maintenance tasks including expired tokens, old logs, and database optimization.",
+    icon: Trash2,
+    href: "/platform/settings/cleanup",
+    count: 10,
     isComingSoon: false,
     isDisabled: false,
   },

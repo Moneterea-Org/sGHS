@@ -135,7 +135,6 @@ exports.Prisma.StaffScalarFieldEnum = {
   emergencyContactPhone: 'emergencyContactPhone',
   employeeId: 'employeeId',
   hireDate: 'hireDate',
-  salary: 'salary',
   contractType: 'contractType',
   workLocation: 'workLocation',
   profileImage: 'profileImage',
@@ -146,7 +145,6 @@ exports.Prisma.StaffScalarFieldEnum = {
   passwordExpiry: 'passwordExpiry',
   failedLoginAttempts: 'failedLoginAttempts',
   accountLocked: 'accountLocked',
-  passwordHistory: 'passwordHistory',
   totalLogins: 'totalLogins',
   averageSessionDuration: 'averageSessionDuration',
   tasksCompleted: 'tasksCompleted',
@@ -157,31 +155,31 @@ exports.Prisma.StaffScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   createdBy: 'createdBy',
+  tokenVersion: 'tokenVersion',
+  roleId: 'roleId',
   updatedBy: 'updatedBy',
   deactivatedAt: 'deactivatedAt',
-  tokenVersion: 'tokenVersion',
+  roleAssignedAt: 'roleAssignedAt',
+  roleAssignedBy: 'roleAssignedBy',
+  allowedIPs: 'allowedIPs',
+  hardwareKeyId: 'hardwareKeyId',
+  lastIpAddress: 'lastIpAddress',
+  lastLocationCity: 'lastLocationCity',
+  lastLocationCountry: 'lastLocationCountry',
+  lastMfaVerifiedAt: 'lastMfaVerifiedAt',
+  lastUserAgent: 'lastUserAgent',
+  mfaEnforcedAt: 'mfaEnforcedAt',
+  passwordHistory: 'passwordHistory',
+  salary: 'salary',
+  totpBackupCodes: 'totpBackupCodes',
   totpSecretEncrypted: 'totpSecretEncrypted',
   totpSecretIV: 'totpSecretIV',
-  totpSecretKeyVersion: 'totpSecretKeyVersion',
-  totpBackupCodes: 'totpBackupCodes',
-  mfaEnforcedAt: 'mfaEnforcedAt',
-  lastMfaVerifiedAt: 'lastMfaVerifiedAt',
-  lastIpAddress: 'lastIpAddress',
-  lastUserAgent: 'lastUserAgent',
-  lastLocationCountry: 'lastLocationCountry',
-  lastLocationCity: 'lastLocationCity',
-  hardwareKeyId: 'hardwareKeyId',
-  allowedIPs: 'allowedIPs',
-  roleId: 'roleId',
-  roleAssignedAt: 'roleAssignedAt',
-  roleAssignedBy: 'roleAssignedBy'
+  totpSecretKeyVersion: 'totpSecretKeyVersion'
 };
 
 exports.Prisma.ApiKeyScalarFieldEnum = {
   id: 'id',
   publicKey: 'publicKey',
-  secretKeyHash: 'secretKeyHash',
-  secretKeyEncrypted: 'secretKeyEncrypted',
   staffId: 'staffId',
   service: 'service',
   description: 'description',
@@ -189,14 +187,15 @@ exports.Prisma.ApiKeyScalarFieldEnum = {
   isActive: 'isActive',
   createdAt: 'createdAt',
   lastUsedAt: 'lastUsedAt',
-  expiresAt: 'expiresAt'
+  expiresAt: 'expiresAt',
+  secretKeyEncrypted: 'secretKeyEncrypted',
+  secretKeyHash: 'secretKeyHash'
 };
 
 exports.Prisma.StaffDocumentScalarFieldEnum = {
   id: 'id',
   staffId: 'staffId',
   name: 'name',
-  type: 'type',
   status: 'status',
   uploadDate: 'uploadDate',
   expiryDate: 'expiryDate',
@@ -204,36 +203,37 @@ exports.Prisma.StaffDocumentScalarFieldEnum = {
   fileType: 'fileType',
   fileUrl: 'fileUrl',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  type: 'type'
 };
 
 exports.Prisma.RoleScalarFieldEnum = {
   id: 'id',
   name: 'name',
   description: 'description',
-  type: 'type',
-  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
   createdBy: 'createdBy',
   updatedBy: 'updatedBy',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  type: 'type',
+  status: 'status'
 };
 
 exports.Prisma.PermissionScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  value: 'value',
   resource: 'resource',
   action: 'action',
   category: 'category',
   riskLevel: 'riskLevel',
-  usageCount: 'usageCount',
-  lastUsed: 'lastUsed',
-  description: 'description',
-  type: 'type',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  status: 'status'
+  value: 'value',
+  description: 'description',
+  lastUsed: 'lastUsed',
+  usageCount: 'usageCount',
+  status: 'status',
+  type: 'type'
 };
 
 exports.Prisma.RoleOnPermissionScalarFieldEnum = {
@@ -261,12 +261,12 @@ exports.Prisma.NewStaffTokenScalarFieldEnum = {
   roleId: 'roleId',
   purpose: 'purpose',
   token: 'token',
-  createdBy: 'createdBy',
   expiresAt: 'expiresAt',
   isUsed: 'isUsed',
   usedAt: 'usedAt',
   ipAddress: 'ipAddress',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  createdBy: 'createdBy'
 };
 
 exports.Prisma.StaffSessionScalarFieldEnum = {
@@ -308,16 +308,6 @@ exports.Prisma.SecurityPolicyScalarFieldEnum = {
   reauthValidityWindow: 'reauthValidityWindow',
   trustedProxies: 'trustedProxies',
   vpnCheckEnabled: 'vpnCheckEnabled',
-  maxFailedLoginAttempts: 'maxFailedLoginAttempts',
-  accountLockDurationMinutes: 'accountLockDurationMinutes',
-  autoUnlockAfterLockout: 'autoUnlockAfterLockout',
-  notifyOnAccountLockout: 'notifyOnAccountLockout',
-  minPasswordLength: 'minPasswordLength',
-  passwordExpiryDays: 'passwordExpiryDays',
-  requireUppercase: 'requireUppercase',
-  requireLowercase: 'requireLowercase',
-  requireNumber: 'requireNumber',
-  requireSpecialChar: 'requireSpecialChar',
   businessHoursOnly: 'businessHoursOnly',
   allowedHoursStart: 'allowedHoursStart',
   allowedHoursEnd: 'allowedHoursEnd',
@@ -325,7 +315,17 @@ exports.Prisma.SecurityPolicyScalarFieldEnum = {
   timezone: 'timezone',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  createdBy: 'createdBy'
+  createdBy: 'createdBy',
+  accountLockDurationMinutes: 'accountLockDurationMinutes',
+  autoUnlockAfterLockout: 'autoUnlockAfterLockout',
+  maxFailedLoginAttempts: 'maxFailedLoginAttempts',
+  minPasswordLength: 'minPasswordLength',
+  notifyOnAccountLockout: 'notifyOnAccountLockout',
+  passwordExpiryDays: 'passwordExpiryDays',
+  requireLowercase: 'requireLowercase',
+  requireNumber: 'requireNumber',
+  requireSpecialChar: 'requireSpecialChar',
+  requireUppercase: 'requireUppercase'
 };
 
 exports.Prisma.UserScalarFieldEnum = {
@@ -338,7 +338,6 @@ exports.Prisma.UserScalarFieldEnum = {
   phoneVerified: 'phoneVerified',
   type: 'type',
   currentKycId: 'currentKycId',
-  currentKycType: 'currentKycType',
   firstName: 'firstName',
   lastName: 'lastName',
   middleName: 'middleName',
@@ -413,13 +412,6 @@ exports.Prisma.UserScalarFieldEnum = {
   sanctionsCheckStatus: 'sanctionsCheckStatus',
   lastSanctionsCheck: 'lastSanctionsCheck',
   watchlistMatch: 'watchlistMatch',
-  complianceStatus: 'complianceStatus',
-  eddRequired: 'eddRequired',
-  eddCompletedAt: 'eddCompletedAt',
-  eddNextReview: 'eddNextReview',
-  highRiskIndustry: 'highRiskIndustry',
-  cashIntensive: 'cashIntensive',
-  internationalTrade: 'internationalTrade',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   createdBy: 'createdBy',
@@ -427,7 +419,15 @@ exports.Prisma.UserScalarFieldEnum = {
   deactivatedAt: 'deactivatedAt',
   deactivatedBy: 'deactivatedBy',
   deactivationReason: 'deactivationReason',
-  profileCompleteness: 'profileCompleteness'
+  profileCompleteness: 'profileCompleteness',
+  cashIntensive: 'cashIntensive',
+  complianceStatus: 'complianceStatus',
+  currentKycType: 'currentKycType',
+  eddCompletedAt: 'eddCompletedAt',
+  eddNextReview: 'eddNextReview',
+  eddRequired: 'eddRequired',
+  highRiskIndustry: 'highRiskIndustry',
+  internationalTrade: 'internationalTrade'
 };
 
 exports.Prisma.BusinessProfileScalarFieldEnum = {
@@ -479,12 +479,8 @@ exports.Prisma.BusinessProfileScalarFieldEnum = {
   numberOfDirectors: 'numberOfDirectors',
   beneficialOwners: 'beneficialOwners',
   numberOfUBOs: 'numberOfUBOs',
-  currentKycId: 'currentKycId',
   kycStatus: 'kycStatus',
-  kycTier: 'kycTier',
   kycVerifiedAt: 'kycVerifiedAt',
-  kycExpiresAt: 'kycExpiresAt',
-  kycSubmittedAt: 'kycSubmittedAt',
   registrationVerified: 'registrationVerified',
   directorKycComplete: 'directorKycComplete',
   uboKycComplete: 'uboKycComplete',
@@ -501,7 +497,11 @@ exports.Prisma.BusinessProfileScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   createdBy: 'createdBy',
-  verifiedBy: 'verifiedBy'
+  verifiedBy: 'verifiedBy',
+  currentKycId: 'currentKycId',
+  kycTier: 'kycTier',
+  kycExpiresAt: 'kycExpiresAt',
+  kycSubmittedAt: 'kycSubmittedAt'
 };
 
 exports.Prisma.SupportedBankScalarFieldEnum = {
@@ -514,30 +514,30 @@ exports.Prisma.SupportedBankScalarFieldEnum = {
 exports.Prisma.WalletScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
-  businessProfileId: 'businessProfileId',
-  address: 'address',
   blockchain: 'blockchain',
-  preferredChainId: 'preferredChainId',
+  address: 'address',
   primaryChainId: 'primaryChainId',
-  isVerified: 'isVerified',
-  verificationMethod: 'verificationMethod',
-  verifiedAt: 'verifiedAt',
-  verificationToken: 'verificationToken',
-  verificationTokenExpiry: 'verificationTokenExpiry',
-  verificationAttempts: 'verificationAttempts',
   isActive: 'isActive',
-  isDefault: 'isDefault',
   isFrozen: 'isFrozen',
-  frozenAt: 'frozenAt',
-  frozenReason: 'frozenReason',
   label: 'label',
   description: 'description',
+  lastTransactionAt: 'lastTransactionAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  businessProfileId: 'businessProfileId',
+  frozenAt: 'frozenAt',
+  frozenReason: 'frozenReason',
+  isDefault: 'isDefault',
+  isVerified: 'isVerified',
   lastUsedAt: 'lastUsedAt',
   lastUsedIpAddress: 'lastUsedIpAddress',
   lastUsedLocation: 'lastUsedLocation',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  lastTransactionAt: 'lastTransactionAt'
+  preferredChainId: 'preferredChainId',
+  verificationAttempts: 'verificationAttempts',
+  verificationMethod: 'verificationMethod',
+  verificationToken: 'verificationToken',
+  verificationTokenExpiry: 'verificationTokenExpiry',
+  verifiedAt: 'verifiedAt'
 };
 
 exports.Prisma.BurnWalletScalarFieldEnum = {
@@ -565,9 +565,6 @@ exports.Prisma.FiatAccountScalarFieldEnum = {
   isDefault: 'isDefault',
   isActive: 'isActive',
   isVerified: 'isVerified',
-  verificationToken: 'verificationToken',
-  verificationTokenExpiry: 'verificationTokenExpiry',
-  verificationAttempts: 'verificationAttempts',
   label: 'label',
   description: 'description',
   metadata: 'metadata',
@@ -575,7 +572,10 @@ exports.Prisma.FiatAccountScalarFieldEnum = {
   lastTransactionAt: 'lastTransactionAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  businessProfileId: 'businessProfileId'
+  businessProfileId: 'businessProfileId',
+  verificationAttempts: 'verificationAttempts',
+  verificationToken: 'verificationToken',
+  verificationTokenExpiry: 'verificationTokenExpiry'
 };
 
 exports.Prisma.FiatBalanceScalarFieldEnum = {
@@ -587,7 +587,6 @@ exports.Prisma.FiatBalanceScalarFieldEnum = {
   reservedBalance: 'reservedBalance',
   currency: 'currency',
   lifetimeDeposits: 'lifetimeDeposits',
-  lifetimeRedemptions: 'lifetimeRedemptions',
   lifetimeConverted: 'lifetimeConverted',
   lifetimeFees: 'lifetimeFees',
   lastTransactionId: 'lastTransactionId',
@@ -597,7 +596,8 @@ exports.Prisma.FiatBalanceScalarFieldEnum = {
   computedBalance: 'computedBalance',
   balanceDiscrepancy: 'balanceDiscrepancy',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  lifetimeRedemptions: 'lifetimeRedemptions'
 };
 
 exports.Prisma.FiatLedgerEntryScalarFieldEnum = {
@@ -628,14 +628,12 @@ exports.Prisma.TokenTransactionScalarFieldEnum = {
   id: 'id',
   walletId: 'walletId',
   userId: 'userId',
-  businessProfileId: 'businessProfileId',
   type: 'type',
   direction: 'direction',
   amount: 'amount',
   currency: 'currency',
   amountInUSD: 'amountInUSD',
   exchangeRate: 'exchangeRate',
-  fromAddress: 'fromAddress',
   toAddress: 'toAddress',
   tokenAddress: 'tokenAddress',
   tokenSymbol: 'tokenSymbol',
@@ -660,7 +658,9 @@ exports.Prisma.TokenTransactionScalarFieldEnum = {
   failedAt: 'failedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  fiatAccountId: 'fiatAccountId'
+  fiatAccountId: 'fiatAccountId',
+  businessProfileId: 'businessProfileId',
+  fromAddress: 'fromAddress'
 };
 
 exports.Prisma.TokenBalanceScalarFieldEnum = {
@@ -727,7 +727,6 @@ exports.Prisma.DepositTransactionScalarFieldEnum = {
   exchangeRate: 'exchangeRate',
   paymentMethod: 'paymentMethod',
   paymentReference: 'paymentReference',
-  status: 'status',
   failureReason: 'failureReason',
   metadata: 'metadata',
   description: 'description',
@@ -735,7 +734,8 @@ exports.Prisma.DepositTransactionScalarFieldEnum = {
   completedAt: 'completedAt',
   failedAt: 'failedAt',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  status: 'status'
 };
 
 exports.Prisma.RedeemTransactionScalarFieldEnum = {
@@ -813,7 +813,6 @@ exports.Prisma.KycRecordScalarFieldEnum = {
   documentFrontUrl: 'documentFrontUrl',
   documentBackUrl: 'documentBackUrl',
   selfieUrl: 'selfieUrl',
-  proofOfAddressUrl: 'proofOfAddressUrl',
   overallStatus: 'overallStatus',
   overallProgress: 'overallProgress',
   rejectionReason: 'rejectionReason',
@@ -832,23 +831,13 @@ exports.Prisma.KycRecordScalarFieldEnum = {
   approvalAuditCompletedAt: 'approvalAuditCompletedAt',
   submittedAt: 'submittedAt',
   reviewedAt: 'reviewedAt',
-  reviewedBy: 'reviewedBy'
+  reviewedBy: 'reviewedBy',
+  proofOfAddressUrl: 'proofOfAddressUrl'
 };
 
 exports.Prisma.BusinessKycRecordScalarFieldEnum = {
   id: 'id',
   businessProfileId: 'businessProfileId',
-  legalEntityName: 'legalEntityName',
-  businessRegistrationNumber: 'businessRegistrationNumber',
-  businessType: 'businessType',
-  taxIdentificationNumber: 'taxIdentificationNumber',
-  registeredAddress: 'registeredAddress',
-  operationalAddress: 'operationalAddress',
-  contactEmail: 'contactEmail',
-  contactPhoneNumber: 'contactPhoneNumber',
-  sourceOfFunds: 'sourceOfFunds',
-  directorsData: 'directorsData',
-  authorizedSignatoriesData: 'authorizedSignatoriesData',
   certificateOfIncorporationUrl: 'certificateOfIncorporationUrl',
   taxCertificateUrl: 'taxCertificateUrl',
   articlesOfAssociationUrl: 'articlesOfAssociationUrl',
@@ -895,7 +884,18 @@ exports.Prisma.BusinessKycRecordScalarFieldEnum = {
   rejectionReason: 'rejectionReason',
   submittedAt: 'submittedAt',
   reviewedAt: 'reviewedAt',
-  reviewedBy: 'reviewedBy'
+  reviewedBy: 'reviewedBy',
+  legalEntityName: 'legalEntityName',
+  authorizedSignatoriesData: 'authorizedSignatoriesData',
+  businessRegistrationNumber: 'businessRegistrationNumber',
+  businessType: 'businessType',
+  contactEmail: 'contactEmail',
+  contactPhoneNumber: 'contactPhoneNumber',
+  directorsData: 'directorsData',
+  operationalAddress: 'operationalAddress',
+  registeredAddress: 'registeredAddress',
+  sourceOfFunds: 'sourceOfFunds',
+  taxIdentificationNumber: 'taxIdentificationNumber'
 };
 
 exports.Prisma.KycTierLimitScalarFieldEnum = {
@@ -904,13 +904,13 @@ exports.Prisma.KycTierLimitScalarFieldEnum = {
   singleMint: 'singleMint',
   dailyMint: 'dailyMint',
   monthlyMint: 'monthlyMint',
-  singleRedemption: 'singleRedemption',
-  dailyRedemption: 'dailyRedemption',
-  monthlyRedemption: 'monthlyRedemption',
-  minimumDeposit: 'minimumDeposit',
   isActive: 'isActive',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  dailyRedemption: 'dailyRedemption',
+  singleRedemption: 'singleRedemption',
+  monthlyRedemption: 'monthlyRedemption',
+  minimumDeposit: 'minimumDeposit'
 };
 
 exports.Prisma.TransactionLimitsScalarFieldEnum = {
@@ -918,22 +918,22 @@ exports.Prisma.TransactionLimitsScalarFieldEnum = {
   userId: 'userId',
   dailyMinted: 'dailyMinted',
   monthlyMinted: 'monthlyMinted',
-  yearlyMinted: 'yearlyMinted',
   dailyRedeemed: 'dailyRedeemed',
   monthlyRedeemed: 'monthlyRedeemed',
-  yearlyRedeemed: 'yearlyRedeemed',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
   dailyTransactionCount: 'dailyTransactionCount',
-  monthlyTransactionCount: 'monthlyTransactionCount',
   lastDailyReset: 'lastDailyReset',
   lastMonthlyReset: 'lastMonthlyReset',
   lastYearlyReset: 'lastYearlyReset',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  monthlyTransactionCount: 'monthlyTransactionCount',
+  yearlyMinted: 'yearlyMinted',
+  yearlyRedeemed: 'yearlyRedeemed'
 };
 
 exports.Prisma.LoginAttemptScalarFieldEnum = {
   id: 'id',
-  userId: 'userId',
+  staffId: 'staffId',
   email: 'email',
   ipAddress: 'ipAddress',
   userAgent: 'userAgent',
@@ -941,7 +941,7 @@ exports.Prisma.LoginAttemptScalarFieldEnum = {
   failureReason: 'failureReason',
   mfaUsed: 'mfaUsed',
   createdAt: 'createdAt',
-  staffId: 'staffId'
+  userId: 'userId'
 };
 
 exports.Prisma.RecentActivityScalarFieldEnum = {
@@ -950,25 +950,25 @@ exports.Prisma.RecentActivityScalarFieldEnum = {
   description: 'description',
   timestamp: 'timestamp',
   icon: 'icon',
-  userId: 'userId',
-  staffId: 'staffId'
+  staffId: 'staffId',
+  userId: 'userId'
 };
 
 exports.Prisma.AuditLogScalarFieldEnum = {
   id: 'id',
-  userId: 'userId',
+  staffId: 'staffId',
   action: 'action',
   description: 'description',
   resource: 'resource',
   resourceId: 'resourceId',
-  severity: 'severity',
   ipAddress: 'ipAddress',
   userAgent: 'userAgent',
   status: 'status',
-  metadata: 'metadata',
   timestamp: 'timestamp',
-  staffId: 'staffId',
-  businessProfileId: 'businessProfileId'
+  severity: 'severity',
+  metadata: 'metadata',
+  businessProfileId: 'businessProfileId',
+  userId: 'userId'
 };
 
 exports.Prisma.SignupTokenScalarFieldEnum = {
@@ -984,17 +984,17 @@ exports.Prisma.SignupTokenScalarFieldEnum = {
 
 exports.Prisma.RefreshTokenScalarFieldEnum = {
   id: 'id',
-  userId: 'userId',
-  tokenHash: 'tokenHash',
+  staffId: 'staffId',
   expiresAt: 'expiresAt',
   isRevoked: 'isRevoked',
   revokedAt: 'revokedAt',
   deviceInfo: 'deviceInfo',
   ipAddress: 'ipAddress',
-  userAgent: 'userAgent',
-  lastUsedAt: 'lastUsedAt',
   createdAt: 'createdAt',
-  staffId: 'staffId'
+  lastUsedAt: 'lastUsedAt',
+  tokenHash: 'tokenHash',
+  userAgent: 'userAgent',
+  userId: 'userId'
 };
 
 exports.Prisma.SessionScalarFieldEnum = {
@@ -1026,12 +1026,12 @@ exports.Prisma.EmailTemplateScalarFieldEnum = {
   title: 'title',
   subject: 'subject',
   content: 'content',
-  description: 'description',
-  templateType: 'templateType',
   isEnabled: 'isEnabled',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  createdBy: 'createdBy'
+  createdBy: 'createdBy',
+  templateType: 'templateType',
+  description: 'description'
 };
 
 exports.Prisma.EmailProviderScalarFieldEnum = {
@@ -1084,13 +1084,13 @@ exports.Prisma.SmartContractScalarFieldEnum = {
   chainId: 'chainId',
   chainName: 'chainName',
   contractAddress: 'contractAddress',
-  abi: 'abi',
   isTestnet: 'isTestnet',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   createdBy: 'createdBy',
-  updatedBy: 'updatedBy'
+  updatedBy: 'updatedBy',
+  abi: 'abi'
 };
 
 exports.Prisma.ChainConfigurationScalarFieldEnum = {
@@ -1110,6 +1110,24 @@ exports.Prisma.ChainConfigurationScalarFieldEnum = {
   isActive: 'isActive',
   gasPriceMin: 'gasPriceMin',
   gasPriceMax: 'gasPriceMax',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  createdBy: 'createdBy',
+  updatedBy: 'updatedBy'
+};
+
+exports.Prisma.CleanupSettingsScalarFieldEnum = {
+  id: 'id',
+  loginAttemptsCron: 'loginAttemptsCron',
+  auditLogsCron: 'auditLogsCron',
+  refreshTokensCron: 'refreshTokensCron',
+  signupTokensCron: 'signupTokensCron',
+  recentActivitiesCron: 'recentActivitiesCron',
+  failedLoginResetCron: 'failedLoginResetCron',
+  passwordExpiryCron: 'passwordExpiryCron',
+  orphanedDocumentsCron: 'orphanedDocumentsCron',
+  databaseOptimizeCron: 'databaseOptimizeCron',
+  anonymizeStaffCron: 'anonymizeStaffCron',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   createdBy: 'createdBy',
@@ -1152,19 +1170,19 @@ exports.StaffStatus = exports.$Enums.StaffStatus = {
   PENDING_APPROVAL: 'PENDING_APPROVAL'
 };
 
-exports.DocumentType = exports.$Enums.DocumentType = {
-  PASSPORT: 'PASSPORT',
-  DRIVERS_LICENSE: 'DRIVERS_LICENSE',
-  NATIONAL_ID: 'NATIONAL_ID',
-  RESIDENCE_PERMIT: 'RESIDENCE_PERMIT'
-};
-
 exports.DocumentStatus = exports.$Enums.DocumentStatus = {
   ACTIVE: 'ACTIVE',
   VERIFIED: 'VERIFIED',
   COMPLETED: 'COMPLETED',
   EXPIRED: 'EXPIRED',
   PENDING: 'PENDING'
+};
+
+exports.DocumentType = exports.$Enums.DocumentType = {
+  PASSPORT: 'PASSPORT',
+  DRIVERS_LICENSE: 'DRIVERS_LICENSE',
+  NATIONAL_ID: 'NATIONAL_ID',
+  RESIDENCE_PERMIT: 'RESIDENCE_PERMIT'
 };
 
 exports.systemType = exports.$Enums.systemType = {
@@ -1192,11 +1210,6 @@ exports.PaymentMethod = exports.$Enums.PaymentMethod = {
 
 exports.AccountType = exports.$Enums.AccountType = {
   STANDARD: 'STANDARD',
-  BUSINESS: 'BUSINESS'
-};
-
-exports.KycEntityType = exports.$Enums.KycEntityType = {
-  INDIVIDUAL: 'INDIVIDUAL',
   BUSINESS: 'BUSINESS'
 };
 
@@ -1251,6 +1264,11 @@ exports.ComplianceStatus = exports.$Enums.ComplianceStatus = {
   NON_COMPLIANT: 'NON_COMPLIANT',
   UNDER_REVIEW: 'UNDER_REVIEW',
   SUSPENDED: 'SUSPENDED'
+};
+
+exports.KycEntityType = exports.$Enums.KycEntityType = {
+  INDIVIDUAL: 'INDIVIDUAL',
+  BUSINESS: 'BUSINESS'
 };
 
 exports.BusinessType = exports.$Enums.BusinessType = {
@@ -1387,7 +1405,6 @@ exports.VerificationStepStatus = exports.$Enums.VerificationStepStatus = {
 exports.EmailTemplateType = exports.$Enums.EmailTemplateType = {
   SIGNUP: 'SIGNUP',
   WELCOME: 'WELCOME',
-  EMAIL_VERIFICATION: 'EMAIL_VERIFICATION',
   PASSWORD_RESET: 'PASSWORD_RESET',
   ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
   PASSWORD_CHANGED: 'PASSWORD_CHANGED',
@@ -1397,9 +1414,10 @@ exports.EmailTemplateType = exports.$Enums.EmailTemplateType = {
   SECURITY_ALERT_WARNING: 'SECURITY_ALERT_WARNING',
   SECURITY_ALERT_CRITICAL: 'SECURITY_ALERT_CRITICAL',
   SUPER_ADMIN_LOGIN_NOTIFICATION: 'SUPER_ADMIN_LOGIN_NOTIFICATION',
-  NEW_LOGIN_ALERT: 'NEW_LOGIN_ALERT',
   SUSPICIOUS_ACTIVITY_ALERT: 'SUSPICIOUS_ACTIVITY_ALERT',
   MFA_SETUP_REMINDER: 'MFA_SETUP_REMINDER',
+  EMAIL_VERIFICATION: 'EMAIL_VERIFICATION',
+  NEW_LOGIN_ALERT: 'NEW_LOGIN_ALERT',
   AUTH_OTP_CODE: 'AUTH_OTP_CODE',
   AUTH_MAGIC_LINK: 'AUTH_MAGIC_LINK',
   AUTH_DEVICE_VERIFY: 'AUTH_DEVICE_VERIFY',
@@ -1471,7 +1489,8 @@ exports.Prisma.ModelName = {
   EmailSettings: 'EmailSettings',
   BlockchainSettings: 'BlockchainSettings',
   SmartContract: 'SmartContract',
-  ChainConfiguration: 'ChainConfiguration'
+  ChainConfiguration: 'ChainConfiguration',
+  CleanupSettings: 'CleanupSettings'
 };
 
 /**

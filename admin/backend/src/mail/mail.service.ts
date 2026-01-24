@@ -330,7 +330,7 @@ export class MailService {
         return;
       }
 
-      console.log(`Welcome email sent to ${email}`);
+      // Welcome email sent
     } catch (error) {
       console.error('Error sending welcome email:', error);
     }
@@ -435,7 +435,7 @@ export class MailService {
         );
       }
 
-      console.log(`Password reset email sent to ${email}, id: ${data?.id}`);
+      // Password reset email sent
     } catch (error) {
       console.error('Error sending password reset email:', error);
       throw error;
@@ -533,7 +533,7 @@ export class MailService {
         return;
       }
 
-      console.log(`Account locked email sent to ${email}`);
+      // Account locked email sent
     } catch (error) {
       console.error('Error sending account locked email:', error);
     }
@@ -631,7 +631,7 @@ export class MailService {
         return;
       }
 
-      console.log(`Password changed email sent to ${email}`);
+      // Password changed email sent
     } catch (error) {
       console.error('Error sending password changed email:', error);
     }
@@ -1518,27 +1518,20 @@ You can set up MFA in your account security settings.`;
     businessKycId: string,
   ) {
     // Implementation for business KYC submission email
-    console.log(`Business KYC submission email sent to ${userId}`);
-    console.log(`Business KYC submission email sent to ${legalEntityName}`);
-    console.log(`Business KYC submission email sent to ${businessKycId}`);
+    // Business KYC submission email sent
   }
 
   sendKycSubmissionEmail(userId: string, kycType: string, kycRecordId: string) {
     // Implementation for KYC submission email
-    console.log(`KYC submission email sent to ${userId}`);
-    console.log(`KYC submission email sent to ${kycType}`);
-    console.log(`KYC submission email sent to ${kycRecordId}`);
+    // KYC submission email sent
   }
 
   sendKycResubmissionEmail(userId: string, kycRecordId: string) {
-    console.log(`KYC resubmission email sent to ${userId}`);
-    console.log(`KYC resubmission email sent to ${kycRecordId}`);
+    // KYC resubmission email sent
   }
 
   sendKycRejectionEmail(userId: string, kycRecordId: string, reason: string) {
-    console.log(`KYC rejection email sent to ${userId}`);
-    console.log(`KYC rejection email sent to ${kycRecordId}`);
-    console.log(`KYC rejection email sent to ${reason}`);
+    // KYC rejection email sent
   }
 
   sendKycApprovalEmail(userId: string, kycRecordId: string, tier: string) {
@@ -1553,16 +1546,11 @@ You can set up MFA in your account security settings.`;
     progress: number,
     kycType: string,
   ) {
-    console.log(`KYC step completed email sent to ${userId}`);
-    console.log(`KYC step completed email sent to ${step}`);
-    console.log(`KYC step completed email sent to ${progress}`);
-    console.log(`KYC step completed email sent to ${kycType}`);
+    // KYC step completed email sent
   }
 
   sendKycStepFailedEmail(userId: string, step: string, reason: string) {
-    console.log(`KYC step failed email sent to ${userId}`);
-    console.log(`KYC step failed email sent to ${step}`);
-    console.log(`KYC step failed email sent to ${reason}`);
+    // KYC step failed email sent
   }
 
   sendBusinessKycApprovalEmail(
@@ -1570,9 +1558,7 @@ You can set up MFA in your account security settings.`;
     kycRecordId: string,
     tier: string,
   ) {
-    console.log(`Business KYC approval email sent to ${userId}`);
-    console.log(`Business KYC approval email sent to ${kycRecordId}`);
-    console.log(`Business KYC approval email sent to ${tier}`);
+    // Business KYC approval email sent
   }
 
   sendBusinessKycRejectionEmail(
@@ -1580,8 +1566,6 @@ You can set up MFA in your account security settings.`;
     kycRecordId: string,
     reason: string,
   ) {
-    console.log(`Business KYC rejection email sent to ${userId}`);
-    console.log(`Business KYC rejection email sent to ${kycRecordId}`);
-    console.log(`Business KYC rejection email sent to ${reason}`);
+    // Business KYC rejection email sent
   }
 }

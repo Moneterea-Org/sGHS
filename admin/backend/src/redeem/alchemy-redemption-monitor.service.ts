@@ -114,9 +114,7 @@ export class AlchemyRedemptionMonitorService {
         return;
       }
 
-      this.logger.debug(
-        `Checking ${pendingRedemptions.length} AWAITING_SGHS redemptions via Alchemy`,
-      );
+      // Checking pending redemptions via Alchemy
 
       // Group by chain for efficient batch processing
       const redemptionsByChain = new Map<string, typeof pendingRedemptions>();
@@ -180,7 +178,8 @@ export class AlchemyRedemptionMonitorService {
     }
 
     // Get burn wallet address for this chain (from database, not in-memory)
-    const burnWalletAddress = await this.tokenBurnService.getBurnWalletAddress(chainId);
+    const burnWalletAddress =
+      await this.tokenBurnService.getBurnWalletAddress(chainId);
     if (!burnWalletAddress) {
       this.logger.warn(
         `No active burn wallet found for chain ${chainId}. Please configure a burn wallet for this chain.`,
@@ -347,14 +346,14 @@ export class AlchemyRedemptionMonitorService {
       });
 
       if (existing) {
-        this.logger.debug(`Transaction ${txHash} already processed`);
+        // Transaction already processed
         return;
       }
 
       this.PROCESSING_REDEMPTIONS.add(redemptionId);
 
       this.logger.log(
-        `✅ Found matching transfer for redemption ${redemptionId}: ${txHash}`,
+        `Found matching transfer for redemption ${redemptionId}: ${txHash}`,
       );
 
       // Update redemption to PENDING

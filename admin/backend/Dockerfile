@@ -9,10 +9,10 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 # Install dependencies
-COPY package.json ./
+COPY package.json package-lock.json* ./
 # Copy shared-database (synced copy) for Prisma client generation
 COPY shared-database ./shared-database/
-RUN npm install --frozen-lockfile || npm install
+RUN npm install
 
 # Generate shared Prisma client
 RUN cd shared-database && npm install && npm run prisma:generate

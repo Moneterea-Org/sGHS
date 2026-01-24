@@ -25,11 +25,9 @@ export class SessionAuthGuard extends AuthGuard('session') {
   private refreshSessionCookie(response: Response, sessionId: string): void {
     response.cookie('_sghs_userId', sessionId, {
       httpOnly: true,
-      // secure: process.env.NODE_ENV === 'production',
       secure: true,
-      // sameSite: 'strict',
       sameSite: 'none',
-      // domain: 'sghs.so',
+      domain: 'sghs.so',
       maxAge: this.COOKIE_MAX_AGE, // Refresh cookie max age
       path: '/',
     });

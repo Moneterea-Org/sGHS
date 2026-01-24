@@ -8,17 +8,19 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Install dependencies
+# Install dependencies (skip postinstall since scripts aren't copied yet)
 COPY package.json package-lock.json* ./
 # Copy shared-database (synced copy) for Prisma client generation
 COPY shared-database ./shared-database/
-RUN npm install
+RUN npm install --ignore-scripts
 
 # Generate shared Prisma client
 RUN cd shared-database && npm install && npm run prisma:generate
 
 # Copy source and build
 COPY . .
+# Link Prisma client now that scripts are available
+RUN npm run prisma:link
 RUN npm run build
 
 # ============================================================================

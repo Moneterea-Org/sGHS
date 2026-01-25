@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   Logger,
@@ -60,7 +61,8 @@ export class RedeemService {
       }
 
       // Find user's wallet
-      const userWallet = await this.prisma.wallet.findUnique({
+      // Using findFirst since Prisma generated types may not recognize address as unique
+      const userWallet = await this.prisma.wallet.findFirst({
         where: { address: fromAddress },
         include: {
           user: {

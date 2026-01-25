@@ -29,7 +29,7 @@ const formatDate = (value?: string | null) => {
 };
 
 const formatSghs = (value: number) =>
-  new Intl.NumberFormat("en-GH", { minimumFractionDigits: 2, maximumFractionDigths: 2 }).format(value);
+  new Intl.NumberFormat("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 
 export function PendingRedemptionDetailsDialog({ redemption, children }: PendingRedemptionDetailsDialogProps) {
   const metadataEntries = Object.entries(redemption.metadata ?? {});

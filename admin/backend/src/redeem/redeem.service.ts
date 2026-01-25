@@ -695,6 +695,7 @@ export class RedeemService {
             ? r.receivedAt
             : null,
         createdAt: r.createdAt,
+        status: r.status,
 
         metadata: r.metadata,
       })),
@@ -845,6 +846,287 @@ export class RedeemService {
           r.receivedAt && typeof r.receivedAt !== 'object'
             ? r.receivedAt
             : null,
+        createdAt: r.createdAt,
+        metadata: r.metadata,
+      })),
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
+  /**
+   * ADMIN: Get all completed redemptions (COMPLETED status)
+   */
+  async getCompletedRedemptions(options?: { limit?: number; offset?: number }) {
+    const { limit = 50, offset = 0 } = options || {};
+
+    const [redemptions, total] = await Promise.all([
+      this.prisma.redeemTransaction.findMany({
+        where: {
+          status: 'COMPLETED',
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              kycStatus: true,
+            },
+          },
+          wallet: {
+            select: {
+              address: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              type: true,
+              provider: true,
+              accountNumber: true,
+              accountName: true,
+            },
+          },
+        },
+        orderBy: {
+          completedAt: 'desc',
+        },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.redeemTransaction.count({
+        where: { status: 'COMPLETED' },
+      }),
+    ]);
+
+    return {
+      redemptions: redemptions.map((r) => ({
+        id: r.id,
+        user: {
+          id:
+            r.user &&
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'id' in r.user
+              ? (r.user as { id: string }).id
+              : 'UNKNOWN',
+          email:
+            r.user &&
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'email' in r.user
+              ? (r.user as { email: string }).email
+              : 'Unknown',
+          name:
+            r.user &&
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'firstName' in r.user &&
+            'lastName' in r.user
+              ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
+              : 'Unknown User',
+          kycStatus:
+            r.user &&
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'kycStatus' in r.user
+              ? (r.user as { kycStatus: string }).kycStatus
+              : 'UNKNOWN',
+        },
+        cryptoAmount: r.cryptoAmount.toNumber(),
+        fiatAmount: r.fiatAmount.toNumber(),
+        processingFee: r.processingFee.toNumber(),
+        currency: r.fiatCurrency,
+        fromWallet: {
+          address:
+            r.wallet &&
+            typeof r.wallet === 'object' &&
+            !(r.wallet instanceof Error) &&
+            'address' in r.wallet
+              ? (r.wallet as { address: string }).address
+              : 'Unknown',
+        },
+        toAccount:
+          r.fiatAccount &&
+          typeof r.fiatAccount === 'object' &&
+          !(r.fiatAccount instanceof Error) &&
+          'accountNumber' in r.fiatAccount &&
+          'accountName' in r.fiatAccount &&
+          'provider' in r.fiatAccount
+            ? {
+                type:
+                  'type' in r.fiatAccount
+                    ? (r.fiatAccount as { type: string }).type
+                    : 'BANK',
+                provider: (r.fiatAccount as { provider: string }).provider,
+                accountNumber: (
+                  r.fiatAccount as {
+                    accountNumber: string;
+                  }
+                ).accountNumber,
+                accountName: (r.fiatAccount as { accountName: string })
+                  .accountName,
+              }
+            : null,
+        status: r.status,
+        chainId: r.chainId,
+        userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',
+        blockExplorer: this.getExplorerUrl(
+          typeof r.userTxHash === 'string' ? r.userTxHash : '',
+          r.chainId,
+        ),
+        receivedAt:
+          r.receivedAt && typeof r.receivedAt !== 'object'
+            ? r.receivedAt
+            : null,
+        completedAt: r.completedAt,
+        payoutReference: r.payoutReference,
+        payoutDate: r.payoutDate,
+        createdAt: r.createdAt,
+        metadata: r.metadata,
+      })),
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
+  /**
+   * ADMIN: Get all burned redemptions (BURNED status)
+   */
+  async getBurnedRedemptions(options?: { limit?: number; offset?: number }) {
+    const { limit = 50, offset = 0 } = options || {};
+
+    const [redemptions, total] = await Promise.all([
+      this.prisma.redeemTransaction.findMany({
+        where: {
+          status: 'BURNED',
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              kycStatus: true,
+            },
+          },
+          wallet: {
+            select: {
+              address: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              type: true,
+              provider: true,
+              accountNumber: true,
+              accountName: true,
+            },
+          },
+        },
+        orderBy: {
+          burnedAt: 'desc',
+        },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.redeemTransaction.count({
+        where: { status: 'BURNED' },
+      }),
+    ]);
+
+    return {
+      redemptions: redemptions.map((r) => ({
+        id: r.id,
+        user: {
+          id:
+            r.user &&
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'id' in r.user
+              ? (r.user as { id: string }).id
+              : 'UNKNOWN',
+          email:
+            r.user &&
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'email' in r.user
+              ? (r.user as { email: string }).email
+              : 'Unknown',
+          name:
+            r.user &&
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'firstName' in r.user &&
+            'lastName' in r.user
+              ? `${(r.user as { firstName?: string; lastName?: string }).firstName || ''} ${(r.user as { firstName?: string; lastName?: string }).lastName || ''}`.trim()
+              : 'Unknown User',
+          kycStatus:
+            r.user &&
+            typeof r.user === 'object' &&
+            !(r.user instanceof Error) &&
+            'kycStatus' in r.user
+              ? (r.user as { kycStatus: string }).kycStatus
+              : 'UNKNOWN',
+        },
+        cryptoAmount: r.cryptoAmount.toNumber(),
+        fiatAmount: r.fiatAmount.toNumber(),
+        processingFee: r.processingFee.toNumber(),
+        currency: r.fiatCurrency,
+        fromWallet: {
+          address:
+            r.wallet &&
+            typeof r.wallet === 'object' &&
+            !(r.wallet instanceof Error) &&
+            'address' in r.wallet
+              ? (r.wallet as { address: string }).address
+              : 'Unknown',
+        },
+        toAccount:
+          r.fiatAccount &&
+          typeof r.fiatAccount === 'object' &&
+          !(r.fiatAccount instanceof Error) &&
+          'accountNumber' in r.fiatAccount &&
+          'accountName' in r.fiatAccount &&
+          'provider' in r.fiatAccount
+            ? {
+                type:
+                  'type' in r.fiatAccount
+                    ? (r.fiatAccount as { type: string }).type
+                    : 'BANK',
+                provider: (r.fiatAccount as { provider: string }).provider,
+                accountNumber: (
+                  r.fiatAccount as {
+                    accountNumber: string;
+                  }
+                ).accountNumber,
+                accountName: (r.fiatAccount as { accountName: string })
+                  .accountName,
+              }
+            : null,
+        status: r.status,
+        chainId: r.chainId,
+        userTxHash: typeof r.userTxHash === 'string' ? r.userTxHash : '',
+        blockExplorer: this.getExplorerUrl(
+          typeof r.userTxHash === 'string' ? r.userTxHash : '',
+          r.chainId,
+        ),
+        burnTxHash: typeof r.burnTxHash === 'string' ? r.burnTxHash : '',
+        receivedAt:
+          r.receivedAt && typeof r.receivedAt !== 'object'
+            ? r.receivedAt
+            : null,
+        burnedAt: r.burnedAt,
         createdAt: r.createdAt,
         metadata: r.metadata,
       })),
@@ -1649,6 +1931,7 @@ export class RedeemService {
     staffId: string,
     data: {
       payoutReference: string;
+      payoutProvider?: string;
       payoutDate?: Date;
       notes?: string;
     },
@@ -1672,19 +1955,23 @@ export class RedeemService {
     }
 
     // Mark as completed
+    const now = new Date();
     const completed = await this.prisma.redeemTransaction.update({
       where: { id: redeemId },
       data: {
         status: 'COMPLETED',
         payoutReference: data.payoutReference,
-        payoutDate: data.payoutDate || new Date(),
-        completedAt: new Date(),
+        payoutProvider: data.payoutProvider || null,
+        payoutDate: data.payoutDate || now,
+        payoutInitiatedAt: now,
+        completedAt: now,
         metadata: {
           ...((redeem.metadata as object) || {}),
           payoutReference: data.payoutReference,
+          payoutProvider: data.payoutProvider,
           payoutCompletedBy: staffId,
           payoutNotes: data.notes,
-          completedAt: new Date().toISOString(),
+          completedAt: now.toISOString(),
         },
       },
     });

@@ -1,5 +1,42 @@
 // lib/api/fiat-accounts.ts
 import { apiClient } from "./client";
+import { ApiError } from "@/lib/errors/types";
+import type { AxiosError } from "axios";
+
+/**
+ * Type guard to check if error is an AxiosError with response
+ */
+function isAxiosError(
+  error: unknown
+): error is AxiosError<{ message?: string; statusCode?: number }> {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof (error as { response: unknown }).response === "object" &&
+    (error as { response: { status?: number } }).response?.status !== undefined
+  );
+}
+
+/**
+ * Type guard to check if error is an ApiError
+ */
+function isApiError(error: unknown): error is ApiError {
+  return error instanceof ApiError;
+}
+
+/**
+ * Check if error is a 404 (not found) error
+ */
+function isNotFoundError(error: unknown): boolean {
+  if (isApiError(error)) {
+    return error.statusCode === 404;
+  }
+  if (isAxiosError(error)) {
+    return error.response?.status === 404;
+  }
+  return false;
+}
 
 export type FiatAccountType = "BANK" | "MOMO";
 
@@ -62,10 +99,21 @@ export const fiatAccountsApi = {
    */
   async getDefault(type: FiatAccountType): Promise<FiatAccount | null> {
     try {
-      const response = await apiClient.get<FiatAccount>(`/fiat-accounts/default/${type}`);
+      // Use validateStatus to treat 404 as a valid response (not an error)
+      // This prevents the browser from logging it as an error in the console
+      const response = await apiClient.get<FiatAccount>(`/fiat-accounts/default/${type}`, {
+        validateStatus: (status) => status === 200 || status === 404,
+      });
+      
+      // If 404, return null (no default account exists - this is expected, not an error)
+      if (response.status === 404) {
+        return null;
+      }
+      
       return response.data;
-    } catch (error: any) {
-      if (error?.response?.status === 404) {
+    } catch (error: unknown) {
+      // Fallback error handling for any other errors
+      if (isNotFoundError(error)) {
         return null;
       }
       throw error;

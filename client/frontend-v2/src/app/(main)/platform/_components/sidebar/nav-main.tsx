@@ -272,9 +272,18 @@ export function NavMain({ items }: NavMainProps) {
       }),
       queryClient.prefetchQuery({
         queryKey: fiatAccountsQueryKeys.default("BANK"),
-        queryFn: () => fiatAccountsApi.getDefault("BANK"),
+        queryFn: async () => {
+          try {
+            return await fiatAccountsApi.getDefault("BANK");
+          } catch {
+            // Silently handle 404s - no default account exists (expected, not an error)
+            return null;
+          }
+        },
       }),
-    ]);
+    ]).catch(() => {
+      // Silently handle any errors during prefetch
+    });
   }, [queryClient]);
 
   const prefetchMobileMoneyDepositPage = useCallback(() => {
@@ -285,9 +294,18 @@ export function NavMain({ items }: NavMainProps) {
       }),
       queryClient.prefetchQuery({
         queryKey: fiatAccountsQueryKeys.default("MOMO"),
-        queryFn: () => fiatAccountsApi.getDefault("MOMO"),
+        queryFn: async () => {
+          try {
+            return await fiatAccountsApi.getDefault("MOMO");
+          } catch {
+            // Silently handle 404s - no default account exists (expected, not an error)
+            return null;
+          }
+        },
       }),
-    ]);
+    ]).catch(() => {
+      // Silently handle any errors during prefetch
+    });
   }, [queryClient]);
 
   const getLinkHandlers = useCallback(

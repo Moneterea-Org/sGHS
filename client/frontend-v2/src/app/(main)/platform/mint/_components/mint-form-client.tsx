@@ -3,8 +3,7 @@
 import { useState, useMemo, useRef, useEffect, type MouseEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import Link from "next/link";
-import { ArrowRight, ArrowLeft, Wallet as WalletIcon, Network, Coins, CheckCircle2, ExternalLink, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowLeft, Wallet as WalletIcon, Network, Coins, CheckCircle2, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +28,7 @@ import { useActiveChains } from "@/hooks/use-active-chains";
 import { useWallets } from "@/hooks/use-wallets";
 import { useDefaultFiatAccount } from "@/hooks/use-fiat-accounts";
 import { useMint } from "@/hooks/use-mint";
+import { AddWalletDialog } from "@/app/(main)/platform/account/wallets/_components/add-wallet-dialog";
 import { formatCurrency } from "@/lib/utils";
 import { generateIdempotencyKey } from "@/lib/utils/idempotency";
 import { createMintFormSchema, type MintFormData } from "./schema";
@@ -83,12 +83,18 @@ export function MintFormClient({
   const [currentStep, setCurrentStep] = useState(1);
   const { data: balances, isLoading: balancesLoading } = useBalances(initialBalances, initialDataUpdatedAt);
   const { data: chains, isLoading: chainsLoading } = useActiveChains(initialChains);
-  const { data: wallets, isLoading: walletsLoading } = useWallets(initialWallets, initialDataUpdatedAt);
+  const { data: wallets, isLoading: walletsLoading, refetch: refetchWallets } = useWallets(initialWallets, initialDataUpdatedAt);
   const {
     data: defaultFiatAccountData,
     isLoading: defaultFiatAccountLoading,
   } = useDefaultFiatAccount("BANK", defaultFiatAccount, initialDataUpdatedAt);
   const mintMutation = useMint();
+  const [addWalletDialogOpen, setAddWalletDialogOpen] = useState(false);
+
+  const handleWalletAdded = () => {
+    // Refetch wallets when a wallet is added/verified
+    refetchWallets();
+  };
 
   const resolvedDefaultFiatAccount = defaultFiatAccountData ?? defaultFiatAccount ?? null;
 
@@ -244,11 +250,8 @@ export function MintFormClient({
                 <p className="text-muted-foreground mb-6">
                   To mint sGHS tokens, you need to link a blockchain wallet to your account.
                 </p>
-                <Button asChild>
-                  <Link href="/platform/account/wallets">
-                    Link Wallet
-                    <ExternalLink className="ml-2 size-4" />
-                  </Link>
+                <Button onClick={() => setAddWalletDialogOpen(true)}>
+                  Link Wallet
                 </Button>
               </div>
             </CardContent>
@@ -666,6 +669,13 @@ export function MintFormClient({
         </CardContent>
       </Card>
       </div>
+
+      {/* Add Wallet Dialog */}
+      <AddWalletDialog
+        open={addWalletDialogOpen}
+        onOpenChange={setAddWalletDialogOpen}
+        onSuccess={handleWalletAdded}
+      />
     </div>
   );
 }

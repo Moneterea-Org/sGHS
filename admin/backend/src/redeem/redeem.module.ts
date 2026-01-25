@@ -4,6 +4,7 @@ import { RedemptionMonitorService } from './redemption-monitor.service';
 import { AlchemyRedemptionMonitorService } from './alchemy-redemption-monitor.service';
 import { SimpleRedemptionMonitorService } from './simple-redemption-monitor.service';
 import { RedemptionArchivingService } from './redemption-archiving.service';
+import { FixActualBalanceService } from './fix-actual-balance.service';
 import { AdminRedeemController } from './redeem.controller';
 import { AuditLogsModule } from 'src/auditlogs/auditlogs.module';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -16,6 +17,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     AlchemyRedemptionMonitorService, // Secondary: If Alchemy configured
     RedemptionMonitorService, // Fallback: Original implementation
     RedemptionArchivingService,
+    FixActualBalanceService,
   ],
   controllers: [AdminRedeemController],
   exports: [
@@ -23,6 +25,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     RedemptionMonitorService,
     AlchemyRedemptionMonitorService,
     RedemptionArchivingService,
+    FixActualBalanceService,
   ],
 })
 export class RedeemModule {}

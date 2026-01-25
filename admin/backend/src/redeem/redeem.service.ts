@@ -181,9 +181,11 @@ export class RedeemService {
         const chainId = event.chainId;
 
         // Update aggregate TokenBalance
+        // Update both actualBalance and netPlatformBalance for proper tracking
         await tx.tokenBalance.update({
           where: { userId: user.id },
           data: {
+            actualBalance: { decrement: amount },
             platformBurned: { increment: amount },
             netPlatformBalance: { decrement: amount },
             lastTransactionAt: new Date(),
@@ -216,6 +218,7 @@ export class RedeemService {
         }
 
         // Update per-chain TokenBalancePerChain
+        // Update both actualBalance and netPlatformBalance for proper tracking
         await tx.tokenBalancePerChain.update({
           where: {
             userId_chainId: {
@@ -224,6 +227,7 @@ export class RedeemService {
             },
           },
           data: {
+            actualBalance: { decrement: amount },
             platformBurned: { increment: amount },
             netPlatformBalance: { decrement: amount },
             lastTransactionAt: new Date(),
@@ -359,9 +363,11 @@ export class RedeemService {
       const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
 
       // Deduct TokenBalance (aggregate)
+      // Update both actualBalance and netPlatformBalance for proper tracking
       await tx.tokenBalance.update({
         where: { userId },
         data: {
+          actualBalance: { decrement: amount },
           platformBurned: { increment: amount },
           netPlatformBalance: { decrement: amount },
           lastTransactionAt: new Date(),
@@ -394,6 +400,7 @@ export class RedeemService {
       }
 
       // Deduct TokenBalancePerChain (per-chain)
+      // Update both actualBalance and netPlatformBalance for proper tracking
       await tx.tokenBalancePerChain.update({
         where: {
           userId_chainId: {
@@ -402,6 +409,7 @@ export class RedeemService {
           },
         },
         data: {
+          actualBalance: { decrement: amount },
           platformBurned: { increment: amount },
           netPlatformBalance: { decrement: amount },
           lastTransactionAt: new Date(),
@@ -1393,9 +1401,11 @@ export class RedeemService {
           const chainId = redeem.chainId;
 
           // Reverse aggregate TokenBalance
+          // Restore actualBalance and netPlatformBalance
           await tx.tokenBalance.update({
             where: { userId: redeem.userId },
             data: {
+              actualBalance: { increment: amount }, // Restore actual balance
               platformBurned: { decrement: amount }, // Reverse burn
               netPlatformBalance: { increment: amount }, // Restore balance
               balanceVersion: { increment: 1 },
@@ -1413,6 +1423,7 @@ export class RedeemService {
           });
 
           if (perChainBalance) {
+            // Restore actualBalance and netPlatformBalance per-chain
             await tx.tokenBalancePerChain.update({
               where: {
                 userId_chainId: {
@@ -1421,6 +1432,7 @@ export class RedeemService {
                 },
               },
               data: {
+                actualBalance: { increment: amount }, // Restore actual balance
                 platformBurned: { decrement: amount },
                 netPlatformBalance: { increment: amount },
                 balanceVersion: { increment: 1 },
@@ -1760,9 +1772,11 @@ export class RedeemService {
           const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
 
           // Reverse aggregate TokenBalance
+          // Restore actualBalance and netPlatformBalance
           await tx.tokenBalance.update({
             where: { userId: redeem.userId },
             data: {
+              actualBalance: { increment: amount }, // Restore actual balance
               platformBurned: { decrement: amount },
               netPlatformBalance: { increment: amount },
               balanceVersion: { increment: 1 },
@@ -1780,6 +1794,7 @@ export class RedeemService {
           });
 
           if (perChainBalance) {
+            // Restore actualBalance and netPlatformBalance per-chain
             await tx.tokenBalancePerChain.update({
               where: {
                 userId_chainId: {
@@ -1788,6 +1803,7 @@ export class RedeemService {
                 },
               },
               data: {
+                actualBalance: { increment: amount }, // Restore actual balance
                 platformBurned: { decrement: amount },
                 netPlatformBalance: { increment: amount },
                 balanceVersion: { increment: 1 },
@@ -1965,6 +1981,21 @@ export class RedeemService {
       );
     }
 
+    // Check if payoutReference already exists in another redemption
+    if (data.payoutReference) {
+      const existingWithReference =
+        await this.prisma.redeemTransaction.findUnique({
+          where: { payoutReference: data.payoutReference },
+          select: { id: true },
+        });
+
+      if (existingWithReference && existingWithReference.id !== redeemId) {
+        throw new BadRequestException(
+          `Payout reference "${data.payoutReference}" is already used by another redemption.`,
+        );
+      }
+    }
+
     const fiatAmount = redeem.fiatAmount.toNumber();
     const cryptoAmount = redeem.cryptoAmount.toNumber();
     const processingFee = redeem.processingFee.toNumber();
@@ -2077,6 +2108,128 @@ export class RedeemService {
             balanceVersion: { increment: 1 },
           },
         });
+
+        // 5. Safety check: Ensure token balance was decremented
+        // This handles cases where redemption was completed without going through normal flow
+        // Check if there's a TokenLedgerEntry for this redemption
+        const existingLedgerEntry = await tx.tokenLedgerEntry.findFirst({
+          where: {
+            referenceId: redeemId,
+            referenceType: 'RedeemTransaction',
+            type: 'BURN',
+          },
+        });
+
+        // If no ledger entry exists, the balance wasn't decremented - fix it now
+        if (!existingLedgerEntry) {
+          this.logger.warn(
+            `No TokenLedgerEntry found for redemption ${redeemId}. Balance may not have been decremented. Fixing now...`,
+          );
+
+          // Get or create TokenBalance
+          let tokenBalance = await tx.tokenBalance.findUnique({
+            where: { userId: redeem.userId },
+          });
+
+          if (!tokenBalance) {
+            tokenBalance = await tx.tokenBalance.create({
+              data: {
+                userId: redeem.userId,
+                platformMinted: 0,
+                platformBurned: 0,
+                netPlatformBalance: 0,
+                actualBalance: 0,
+                balanceVersion: 0,
+              },
+            });
+          }
+
+          const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
+
+          // Decrement token balances
+          await tx.tokenBalance.update({
+            where: { userId: redeem.userId },
+            data: {
+              actualBalance: { decrement: cryptoAmount },
+              platformBurned: { increment: cryptoAmount },
+              netPlatformBalance: { decrement: cryptoAmount },
+              lastTransactionAt: new Date(),
+              balanceVersion: { increment: 1 },
+            },
+          });
+
+          // Get or create per-chain balance
+          let perChainBalance = await tx.tokenBalancePerChain.findUnique({
+            where: {
+              userId_chainId: {
+                userId: redeem.userId,
+                chainId: redeem.chainId,
+              },
+            },
+          });
+
+          if (!perChainBalance) {
+            perChainBalance = await tx.tokenBalancePerChain.create({
+              data: {
+                userId: redeem.userId,
+                chainId: redeem.chainId,
+                tokenBalanceId: tokenBalance.id,
+                platformMinted: 0,
+                platformBurned: 0,
+                netPlatformBalance: 0,
+                actualBalance: 0,
+                balanceVersion: 0,
+              },
+            });
+          }
+
+          // Update per-chain balance
+          await tx.tokenBalancePerChain.update({
+            where: {
+              userId_chainId: {
+                userId: redeem.userId,
+                chainId: redeem.chainId,
+              },
+            },
+            data: {
+              actualBalance: { decrement: cryptoAmount },
+              platformBurned: { increment: cryptoAmount },
+              netPlatformBalance: { decrement: cryptoAmount },
+              lastTransactionAt: new Date(),
+              balanceVersion: { increment: 1 },
+            },
+          });
+
+          // Create TokenLedgerEntry (backdated to redemption receivedAt if available)
+          await tx.tokenLedgerEntry.create({
+            data: {
+              tokenBalanceId: tokenBalance.id,
+              userId: redeem.userId,
+              type: 'BURN',
+              amount: cryptoAmount,
+              direction: 'DEBIT',
+              balanceBefore: tokenBalanceBefore,
+              balanceAfter: tokenBalanceBefore - cryptoAmount,
+              referenceType: 'RedeemTransaction',
+              referenceId: redeemId,
+              chainId: redeem.chainId,
+              txHash: redeem.userTxHash || null,
+              blockNumber: redeem.userTxBlockNumber || null,
+              description: `Redemption completed: ${cryptoAmount} sGHS burned on chain ${redeem.chainId} (balance fixed during completion)`,
+              status: 'POSTED',
+              createdBy: staffId,
+              metadata: {
+                fixedDuringCompletion: true,
+                fixedAt: new Date().toISOString(),
+                fixedBy: staffId,
+              },
+            },
+          });
+
+          this.logger.log(
+            `Fixed token balance for redemption ${redeemId}: Decremented ${cryptoAmount} sGHS`,
+          );
+        }
 
         return { completed, ledgerEntry };
       },
@@ -2394,5 +2547,422 @@ export class RedeemService {
       '8453': 'https://basescan.org',
     };
     return `${explorers[chainId]}/tx/${txHash}`;
+  }
+
+  // ==========================================
+  // RECONCILIATION: Fix historical data
+  // ==========================================
+
+  /**
+   * Reconcile all user balances based on completed redemptions
+   * This fixes historical data where TokenBalance.platformBurned wasn't updated
+   * Run this ONCE after deploying the balance tracking fixes
+   */
+  async reconcileAllRedemptionBalances(staffId: string) {
+    this.logger.log('Starting balance reconciliation for all users...');
+
+    // Get all completed redemptions grouped by user
+    const completedRedemptions = await this.prisma.redeemTransaction.findMany({
+      where: {
+        status: 'COMPLETED',
+      },
+      select: {
+        id: true,
+        userId: true,
+        cryptoAmount: true,
+        fiatAmount: true,
+        processingFee: true,
+        chainId: true,
+        completedAt: true,
+      },
+      orderBy: { completedAt: 'asc' },
+    });
+
+    // Group by user
+    const userRedemptions = new Map<
+      string,
+      {
+        totalBurned: number;
+        totalFiatReceived: number;
+        totalFees: number;
+        perChain: Map<string, number>;
+        redemptionIds: string[];
+      }
+    >();
+
+    for (const redemption of completedRedemptions) {
+      const userId = redemption.userId;
+      const cryptoAmount = redemption.cryptoAmount.toNumber();
+      const fiatAmount = redemption.fiatAmount.toNumber();
+      const processingFee = redemption.processingFee.toNumber();
+      const chainId = redemption.chainId;
+
+      if (!userRedemptions.has(userId)) {
+        userRedemptions.set(userId, {
+          totalBurned: 0,
+          totalFiatReceived: 0,
+          totalFees: 0,
+          perChain: new Map(),
+          redemptionIds: [],
+        });
+      }
+
+      const userStats = userRedemptions.get(userId)!;
+      userStats.totalBurned += cryptoAmount;
+      userStats.totalFiatReceived += fiatAmount;
+      userStats.totalFees += processingFee;
+      userStats.redemptionIds.push(redemption.id);
+
+      // Track per-chain burns
+      const currentChainBurn = userStats.perChain.get(chainId) || 0;
+      userStats.perChain.set(chainId, currentChainBurn + cryptoAmount);
+    }
+
+    const results: {
+      userId: string;
+      tokenBalanceFixed: boolean;
+      fiatBalanceFixed: boolean;
+      totalBurned: number;
+      totalFiatReceived: number;
+      error?: string;
+    }[] = [];
+
+    // Fix each user's balances
+    for (const [userId, stats] of userRedemptions) {
+      try {
+        await this.reconcileUserBalances(userId, stats, staffId);
+        results.push({
+          userId,
+          tokenBalanceFixed: true,
+          fiatBalanceFixed: true,
+          totalBurned: stats.totalBurned,
+          totalFiatReceived: stats.totalFiatReceived,
+        });
+        this.logger.log(
+          `Reconciled user ${userId}: burned=${stats.totalBurned}, fiatReceived=${stats.totalFiatReceived}`,
+        );
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
+        results.push({
+          userId,
+          tokenBalanceFixed: false,
+          fiatBalanceFixed: false,
+          totalBurned: stats.totalBurned,
+          totalFiatReceived: stats.totalFiatReceived,
+          error: errorMessage,
+        });
+        this.logger.error(
+          `Failed to reconcile user ${userId}: ${errorMessage}`,
+        );
+      }
+    }
+
+    this.logger.log(
+      `Reconciliation complete. Processed ${userRedemptions.size} users.`,
+    );
+
+    return {
+      success: true,
+      message: `Reconciled ${results.filter((r) => r.tokenBalanceFixed).length} of ${userRedemptions.size} users`,
+      totalUsersProcessed: userRedemptions.size,
+      totalRedemptionsProcessed: completedRedemptions.length,
+      results,
+    };
+  }
+
+  /**
+   * Reconcile a single user's balances
+   */
+  private async reconcileUserBalances(
+    userId: string,
+    stats: {
+      totalBurned: number;
+      totalFiatReceived: number;
+      totalFees: number;
+      perChain: Map<string, number>;
+      redemptionIds: string[];
+    },
+    staffId: string,
+  ) {
+    await this.prisma.$transaction(
+      async (tx) => {
+        // 1. Get current TokenBalance
+        const tokenBalance = await tx.tokenBalance.findUnique({
+          where: { userId },
+        });
+
+        if (tokenBalance) {
+          const currentBurned = tokenBalance.platformBurned.toNumber();
+          const currentMinted = tokenBalance.platformMinted.toNumber();
+
+          // Only update if there's a discrepancy
+          if (currentBurned < stats.totalBurned) {
+            const burnDifference = stats.totalBurned - currentBurned;
+
+            // Update TokenBalance
+            await tx.tokenBalance.update({
+              where: { userId },
+              data: {
+                actualBalance: { decrement: burnDifference },
+                platformBurned: stats.totalBurned, // Set to correct total
+                netPlatformBalance: currentMinted - stats.totalBurned,
+                balanceVersion: { increment: 1 },
+                lastTransactionAt: new Date(),
+              },
+            });
+
+            this.logger.log(
+              `Updated TokenBalance for ${userId}: burned ${currentBurned} → ${stats.totalBurned}`,
+            );
+          }
+        }
+
+        // 2. Update per-chain balances
+        for (const [chainId, chainBurned] of stats.perChain) {
+          const perChainBalance = await tx.tokenBalancePerChain.findUnique({
+            where: {
+              userId_chainId: { userId, chainId },
+            },
+          });
+
+          if (perChainBalance) {
+            const currentChainBurned =
+              perChainBalance.platformBurned.toNumber();
+            const currentChainMinted =
+              perChainBalance.platformMinted.toNumber();
+
+            if (currentChainBurned < chainBurned) {
+              const chainBurnDifference = chainBurned - currentChainBurned;
+
+              await tx.tokenBalancePerChain.update({
+                where: {
+                  userId_chainId: { userId, chainId },
+                },
+                data: {
+                  actualBalance: { decrement: chainBurnDifference },
+                  platformBurned: chainBurned,
+                  netPlatformBalance: currentChainMinted - chainBurned,
+                  balanceVersion: { increment: 1 },
+                  lastTransactionAt: new Date(),
+                },
+              });
+
+              this.logger.log(
+                `Updated TokenBalancePerChain for ${userId} on ${chainId}: burned ${currentChainBurned} → ${chainBurned}`,
+              );
+            }
+          }
+        }
+
+        // 3. Update FiatBalance lifetime stats
+        const fiatBalance = await tx.fiatBalance.findUnique({
+          where: { userId },
+        });
+
+        if (fiatBalance) {
+          const currentRedemptions = fiatBalance.lifetimeRedemptions.toNumber();
+          const currentFees = fiatBalance.lifetimeFees.toNumber();
+
+          // Only update if there's a discrepancy
+          if (currentRedemptions < stats.totalFiatReceived) {
+            await tx.fiatBalance.update({
+              where: { userId },
+              data: {
+                lifetimeRedemptions: stats.totalFiatReceived,
+                lifetimeFees: {
+                  increment: stats.totalFees - (currentFees > 0 ? 0 : 0),
+                },
+                balanceVersion: { increment: 1 },
+                lastTransactionAt: new Date(),
+              },
+            });
+
+            this.logger.log(
+              `Updated FiatBalance for ${userId}: lifetimeRedemptions ${currentRedemptions} → ${stats.totalFiatReceived}`,
+            );
+          }
+        }
+
+        // 4. Create reconciliation audit log entry
+        await this.auditLogsService.createAuditLog({
+          staffId,
+          action: AuditAction.SYSTEM_MAINTENANCE,
+          description: `Reconciled balances for user ${userId}: ${stats.totalBurned} sGHS burned, ${stats.totalFiatReceived} GHS received`,
+          resource: 'USER_BALANCE',
+          resourceId: userId,
+          status: AuditStatus.SUCCESS,
+          ipAddress: 'system',
+          userAgent: 'reconciliation-script',
+          metadata: {
+            totalBurned: stats.totalBurned,
+            totalFiatReceived: stats.totalFiatReceived,
+            totalFees: stats.totalFees,
+            redemptionCount: stats.redemptionIds.length,
+            redemptionIds: stats.redemptionIds,
+            reconciledAt: new Date().toISOString(),
+          },
+        });
+      },
+      {
+        maxWait: 15000,
+        timeout: 30000,
+      },
+    );
+  }
+
+  /**
+   * Reconcile a single user's balances by userId
+   * Useful for fixing individual users without running full reconciliation
+   */
+  async reconcileSingleUserBalance(userId: string, staffId: string) {
+    this.logger.log(`Starting balance reconciliation for user ${userId}...`);
+
+    // Get all completed redemptions for this user
+    const completedRedemptions = await this.prisma.redeemTransaction.findMany({
+      where: {
+        userId,
+        status: 'COMPLETED',
+      },
+      select: {
+        id: true,
+        cryptoAmount: true,
+        fiatAmount: true,
+        processingFee: true,
+        chainId: true,
+      },
+    });
+
+    if (completedRedemptions.length === 0) {
+      return {
+        success: true,
+        message: 'No completed redemptions found for this user',
+        userId,
+        redemptionsFound: 0,
+      };
+    }
+
+    // Calculate totals
+    const stats = {
+      totalBurned: 0,
+      totalFiatReceived: 0,
+      totalFees: 0,
+      perChain: new Map<string, number>(),
+      redemptionIds: [] as string[],
+    };
+
+    for (const redemption of completedRedemptions) {
+      stats.totalBurned += redemption.cryptoAmount.toNumber();
+      stats.totalFiatReceived += redemption.fiatAmount.toNumber();
+      stats.totalFees += redemption.processingFee.toNumber();
+      stats.redemptionIds.push(redemption.id);
+
+      const chainId = redemption.chainId;
+      const currentChainBurn = stats.perChain.get(chainId) || 0;
+      stats.perChain.set(
+        chainId,
+        currentChainBurn + redemption.cryptoAmount.toNumber(),
+      );
+    }
+
+    // Reconcile
+    await this.reconcileUserBalances(userId, stats, staffId);
+
+    return {
+      success: true,
+      message: `Reconciled balances for user ${userId}`,
+      userId,
+      redemptionsFound: completedRedemptions.length,
+      totalBurned: stats.totalBurned,
+      totalFiatReceived: stats.totalFiatReceived,
+      totalFees: stats.totalFees,
+    };
+  }
+
+  /**
+   * Preview reconciliation without making changes
+   * Shows what would be fixed
+   */
+  async previewReconciliation() {
+    const completedRedemptions = await this.prisma.redeemTransaction.findMany({
+      where: { status: 'COMPLETED' },
+      select: {
+        id: true,
+        userId: true,
+        cryptoAmount: true,
+        fiatAmount: true,
+        processingFee: true,
+        chainId: true,
+      },
+    });
+
+    // Group by user
+    const userStats = new Map<
+      string,
+      {
+        totalBurned: number;
+        totalFiatReceived: number;
+        redemptionCount: number;
+      }
+    >();
+
+    for (const redemption of completedRedemptions) {
+      const userId = redemption.userId;
+      if (!userStats.has(userId)) {
+        userStats.set(userId, {
+          totalBurned: 0,
+          totalFiatReceived: 0,
+          redemptionCount: 0,
+        });
+      }
+      const stats = userStats.get(userId)!;
+      stats.totalBurned += redemption.cryptoAmount.toNumber();
+      stats.totalFiatReceived += redemption.fiatAmount.toNumber();
+      stats.redemptionCount++;
+    }
+
+    // Check current balances vs expected
+    const discrepancies: {
+      userId: string;
+      currentBurned: number;
+      expectedBurned: number;
+      burnDifference: number;
+      currentLifetimeRedemptions: number;
+      expectedLifetimeRedemptions: number;
+      fiatDifference: number;
+    }[] = [];
+
+    for (const [userId, stats] of userStats) {
+      const [tokenBalance, fiatBalance] = await Promise.all([
+        this.prisma.tokenBalance.findUnique({ where: { userId } }),
+        this.prisma.fiatBalance.findUnique({ where: { userId } }),
+      ]);
+
+      const currentBurned = tokenBalance?.platformBurned.toNumber() || 0;
+      const currentLifetimeRedemptions =
+        fiatBalance?.lifetimeRedemptions.toNumber() || 0;
+
+      if (
+        currentBurned !== stats.totalBurned ||
+        currentLifetimeRedemptions !== stats.totalFiatReceived
+      ) {
+        discrepancies.push({
+          userId,
+          currentBurned,
+          expectedBurned: stats.totalBurned,
+          burnDifference: stats.totalBurned - currentBurned,
+          currentLifetimeRedemptions,
+          expectedLifetimeRedemptions: stats.totalFiatReceived,
+          fiatDifference: stats.totalFiatReceived - currentLifetimeRedemptions,
+        });
+      }
+    }
+
+    return {
+      totalUsersWithRedemptions: userStats.size,
+      totalCompletedRedemptions: completedRedemptions.length,
+      usersNeedingReconciliation: discrepancies.length,
+      discrepancies,
+    };
   }
 }

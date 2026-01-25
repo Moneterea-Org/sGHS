@@ -163,7 +163,9 @@ export class RedemptionArchivingService {
       `;
 
       // Get the archived redemptions for audit logging using raw SQL
-      const archivedRedemptions = await tx.$queryRaw<{ id: string; userId: string }[]>`
+      const archivedRedemptions = await tx.$queryRaw<
+        { id: string; userId: string }[]
+      >`
         SELECT "id", "userId" FROM "redeem_transactions"
         WHERE "id" = ANY(${redemptionIds}::text[])
           AND "status" = 'ARCHIVED'

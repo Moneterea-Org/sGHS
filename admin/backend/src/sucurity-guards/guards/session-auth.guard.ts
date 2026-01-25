@@ -48,26 +48,15 @@ export class SessionAuthGuard extends AuthGuard('session') {
   }
 
   private refreshSessionCookie(response: Response, sessionId: string): void {
-    // const isProduction = process.env.NODE_ENV === 'production';
-    // const cookieDomain =
-    //   process.env.COOKIE_DOMAIN || (isProduction ? '.sghs.so' : undefined);
-    // const cookieSameSite =
-    //   process.env.COOKIE_SAME_SITE || (isProduction ? 'none' : 'lax');
-
-    // response.cookie('_sghs_staffId', sessionId, {
-    //   httpOnly: true,
-    //   secure: isProduction || process.env.COOKIE_SECURE === 'true',
-    //   sameSite: cookieSameSite as 'strict' | 'lax' | 'none',
-    //   domain: cookieDomain,
-    //   maxAge: this.COOKIE_MAX_AGE, // Refresh cookie max age
-    //   path: '/',
-    // });
+    const isProduction = process.env.NODE_ENV === 'production';
+    const domain = isProduction ? 'sghs.so' : 'localhost';
+    const sameSite = isProduction ? 'none' : 'lax';
 
     response.cookie('_sghs_staffId', sessionId, {
       httpOnly: true,
       secure: true,
-      sameSite: 'none',
-      domain: 'sghs.so',
+      sameSite: sameSite,
+      domain: domain,
       maxAge: this.COOKIE_MAX_AGE, // Refresh cookie max age
       path: '/',
     });

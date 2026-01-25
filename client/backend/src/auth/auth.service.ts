@@ -1125,22 +1125,17 @@ export class AuthService {
   }
 
   private setSessionCookie(response: Response, _sghs_userId: string): void {
+    const isProduction = process.env.NODE_ENV === 'production';
+    const domain = isProduction ? 'sghs.so' : 'localhost';
+    const sameSite = isProduction ? 'none' : 'lax';
     response.cookie('_sghs_userId', _sghs_userId, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      domain: process.env.NODE_ENV === 'production' ? 'sghs.so' : 'localhost',
+      secure: true,
+      sameSite: sameSite,
+      domain: domain,
       maxAge: 12 * 60 * 60 * 1000, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
       path: '/',
     });
-
-    // response.cookie('_sghs_userId', _sghs_userId, {
-    //   httpOnly: true,
-    //   secure: true,
-    //   sameSite: 'none',
-    //   maxAge: 12 * 60 * 60 * 1000, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
-    //   path: '/',
-    // });
   }
 
   private async enforceConcurrentSessionLimit(userId: string): Promise<void> {

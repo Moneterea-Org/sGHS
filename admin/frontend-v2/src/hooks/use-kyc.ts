@@ -109,20 +109,28 @@ export function useRejectKyc(kycId: string) {
     mutationFn: ({ reason, notes, type }: RejectKycRequest & { type: KycRecordType }) =>
       kycApi.rejectKyc(kycId, { reason, notes }, type),
     onSuccess: (response, variables) => {
-      // Update KYC details cache with rejected status
-      queryClient.setQueryData<KycDetails>(kycQueryKeys.detail(kycId), (current) => {
+      // Find the actual query key (may include type suffix)
+      const queryKeyWithType = kycQueryKeys.detail(`${kycId}-${variables.type ?? "auto"}`);
+      const queryKeyAuto = kycQueryKeys.detail(`${kycId}-auto`);
+
+      // Update function to apply rejected status
+      const updateData = (current: KycDetails | undefined): KycDetails | undefined => {
         if (!current) return current;
         const now = new Date().toISOString();
         return {
           ...current,
-          overallStatus: "REJECTED",
+          overallStatus: "REJECTED" as KycStatus,
           reviewInfo: {
             ...current.reviewInfo,
             reviewedAt: now,
             rejectionReason: variables.reason,
           },
-        };
-      });
+        } as KycDetails;
+      };
+
+      // Update both possible query keys (with type and auto)
+      queryClient.setQueryData<KycDetails>(queryKeyWithType, updateData);
+      queryClient.setQueryData<KycDetails>(queryKeyAuto, updateData);
 
       // Remove from pending list (no longer pending)
       const allPendingQueries = queryClient.getQueryCache().findAll({ queryKey: pendingKycQueryKeys.all });
@@ -178,8 +186,8 @@ export function useReviewKycStep(kycId: string) {
     onSuccess: (_response, variables) => {
       let shouldRemoveFromPending = false;
 
-      // Update KYC details cache with step status
-      queryClient.setQueryData<KycDetails>(kycQueryKeys.detail(kycId), (current) => {
+      // Update function to apply step status changes
+      const updateData = (current: KycDetails | undefined): KycDetails | undefined => {
         if (!current) return current;
         const now = new Date().toISOString();
         const isCompleted = variables.status === "COMPLETED";
@@ -188,20 +196,23 @@ export function useReviewKycStep(kycId: string) {
         const expectedSteps = current.type === "BUSINESS" ? businessStepKeys : standardStepKeys;
         const maxSteps = expectedSteps.length;
         
-        // Update the specific step
+        // Update the specific step - create a completely new object to ensure React detects the change
+        const currentStep = current.verificationSteps?.[variables.step];
         const updatedSteps = {
           ...(current.verificationSteps ?? {}),
           [variables.step]: {
-            ...current.verificationSteps?.[variables.step],
+            ...(currentStep ?? {}),
             status: variables.status,
-            completedAt: isCompleted ? now : current.verificationSteps?.[variables.step]?.completedAt,
+            completedAt: isCompleted ? now : (currentStep?.completedAt ?? null),
+            riskScore: currentStep?.riskScore ?? null,
           },
         };
 
         // Calculate new progress - only count steps that exist in expectedSteps
         const completedSteps = expectedSteps.filter((stepKey) => {
           const step = updatedSteps[stepKey];
-          return step?.status === "COMPLETED" || step?.status === "verified" || step?.status?.toLowerCase() === "completed";
+          const stepStatus = step?.status?.toLowerCase();
+          return stepStatus === "completed" || stepStatus === "verified";
         }).length;
         
         const newProgress = Math.round((completedSteps / maxSteps) * 100);
@@ -217,18 +228,48 @@ export function useReviewKycStep(kycId: string) {
           shouldRemoveFromPending = true;
         }
 
+        // Create a completely new object to ensure React Query detects the change
         return {
           ...current,
           overallStatus: updatedStatus as KycStatus,
           verificationSteps: updatedSteps,
           overallProgress: newProgress,
           reviewInfo: allStepsCompleted && current.overallStatus !== "REJECTED" ? {
-            ...current.reviewInfo,
+            ...(current.reviewInfo ?? {}),
             reviewedAt: now,
             rejectionReason: null,
           } : current.reviewInfo,
         };
+      };
+
+      // Update the query keys - try all possible combinations
+      // The component might be using "auto" if type was undefined, or the actual type
+      const possibleKeys = [
+        kycQueryKeys.detail(`${kycId}-${variables.type}`),
+        kycQueryKeys.detail(`${kycId}-auto`),
+        kycQueryKeys.detail(kycId), // Fallback for old format
+      ];
+
+      for (const queryKey of possibleKeys) {
+        queryClient.setQueryData<KycDetails>(queryKey, updateData);
+      }
+
+      // Also find and update any other queries that match this KYC ID (in case of edge cases)
+      const allDetailQueries = queryClient.getQueryCache().findAll({
+        queryKey: kycQueryKeys.all,
+        exact: false,
       });
+
+      for (const query of allDetailQueries) {
+        const queryKey = query.queryKey;
+        // Check if this query is for the same KYC ID (query key format: ["kyc", "detail", "kycId-type"])
+        if (queryKey.length >= 3) {
+          const keyString = queryKey[2]?.toString() || "";
+          if (keyString.startsWith(kycId) && !possibleKeys.some(k => JSON.stringify(k) === JSON.stringify(queryKey))) {
+            queryClient.setQueryData<KycDetails>(queryKey, updateData);
+          }
+        }
+      }
 
       // If all steps completed and status changed to VERIFIED, remove from pending list
       if (shouldRemoveFromPending) {
@@ -250,7 +291,7 @@ export function useReviewKycStep(kycId: string) {
       });
     },
     onSettled: () => {
-      // Only invalidate pending list, not the detail (we already updated it)
+      // Only invalidate pending list, not the detail (we already updated it optimistically)
       queryClient.invalidateQueries({ queryKey: pendingKycQueryKeys.all, refetchType: "all" });
     },
   });

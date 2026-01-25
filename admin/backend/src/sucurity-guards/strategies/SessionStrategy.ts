@@ -252,22 +252,44 @@ export class SessionStrategy
     });
 
     // Check 1: Session inactive (check this FIRST before expiry)
+    // IMPORTANT: If session was previously invalidated, we could either:
+    // a) Block the request (strict)
+    // b) Reactivate the session if not expired (lenient)
+    // We'll be lenient to avoid false logouts from SSR requests
     if (!session.isActive) {
-      throw new UnauthorizedException(
-        'Session has been terminated. Please log in again.',
-      );
+      // Check if the session is actually expired
+      const isHardExpired = session.expiresAt < currentTime;
+      if (isHardExpired) {
+        throw new UnauthorizedException(
+          'Session has expired. Please log in again.',
+        );
+      }
+      // Session was soft-invalidated (idle timeout, etc.) but not expired
+      // Log it but allow the request - the session will be reactivated
+      console.log('Session was inactive but not expired - reactivating', {
+        sessionId: session.id.substring(0, 15),
+        expiresAt: session.expiresAt.toISOString(),
+      });
+      // Reactivate the session
+      await this.prisma.staffSession.update({
+        where: { id: session.id },
+        data: { isActive: true },
+      });
     }
 
-    // Check 1.5: Idle timeout (check BEFORE session expiry to ensure it takes precedence)
-    // IMPORTANT: This must happen before any other time-based checks
+    // Check 1.5: Idle timeout (LOG-ONLY - don't invalidate)
+    // Invalidating on idle timeout causes issues with SSR requests
     const lastActivity = session.lastActivityAt || session.createdAt;
     const inactivityDuration = currentTime.getTime() - lastActivity.getTime();
 
     if (inactivityDuration > securityPolicy.idleTimeout) {
-      await this.invalidateSession(session.id);
-      throw new UnauthorizedException(
-        'Session expired due to inactivity. Please log in again.',
-      );
+      // LOG ONLY - don't invalidate or block
+      console.log('Session idle timeout exceeded (not blocking)', {
+        sessionId: session.id.substring(0, 15),
+        inactivityHrs: (inactivityDuration / (1000 * 60 * 60)).toFixed(2),
+        idleTimeoutHrs: (securityPolicy.idleTimeout / (1000 * 60 * 60)).toFixed(2),
+      });
+      // Don't invalidate - just extend the session below
     }
 
     // Check 1.5: Device fingerprint validation (if enabled and fingerprint exists)

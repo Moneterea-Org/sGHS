@@ -18,30 +18,36 @@ export function useCreatePaymentAccount() {
   return useMutation({
     mutationFn: (data: CreatePaymentAccountRequest) => paymentAccountsApi.create(data),
     onSuccess: (newAccount) => {
-      // Update all payment account lists
-      queryClient.setQueryData(paymentAccountsQueryKeys.lists(), (current: any) => {
-        if (!Array.isArray(current)) return [newAccount];
-        return [...current, newAccount];
-      });
-
-      // Update specific query keys
-      queryClient.setQueryData(
-        paymentAccountsQueryKeys.list({ includeInactive: true }),
-        (current: any) => {
+      try {
+        // Update all payment account lists
+        queryClient.setQueryData(paymentAccountsQueryKeys.lists(), (current: any) => {
           if (!Array.isArray(current)) return [newAccount];
           return [...current, newAccount];
-        },
-      );
+        });
 
-      queryClient.setQueryData(
-        paymentAccountsQueryKeys.list({ includeInactive: false }),
-        (current: any) => {
-          if (!Array.isArray(current)) return newAccount.isActive ? [...current, newAccount] : current;
-          return newAccount.isActive ? [...current, newAccount] : current;
-        },
-      );
+        // Update specific query keys
+        queryClient.setQueryData(
+          paymentAccountsQueryKeys.list({ includeInactive: true }),
+          (current: any) => {
+            if (!Array.isArray(current)) return [newAccount];
+            return [...current, newAccount];
+          },
+        );
 
-      toast.success("Payment account created successfully");
+        queryClient.setQueryData(
+          paymentAccountsQueryKeys.list({ includeInactive: false }),
+          (current: any) => {
+            if (!Array.isArray(current)) return newAccount.isActive ? [newAccount] : current;
+            return newAccount.isActive ? [...current, newAccount] : current;
+          },
+        );
+
+        toast.success("Payment account created successfully");
+      } catch (error) {
+        // If cache update fails, still show success since the account was created
+        console.error("Failed to update cache:", error);
+        toast.success("Payment account created successfully");
+      }
     },
     onError: (error) => {
       const apiError = ErrorHandler.parseApiError(error);

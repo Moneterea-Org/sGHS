@@ -25,7 +25,8 @@ const paymentMethods: PaymentMethod[] = ["BANK_TRANSFER", "MOBILE_MONEY", "CARD"
 
 // Small helper component: Bank dropdown wired to supported banks
 function BankSelect({ provider, setProvider, loading }: { provider: string; setProvider: (v: string) => void; loading: boolean }) {
-  const { data: banks, isLoading: banksLoading } = useSupportedBanks();
+  // Only fetch banks when this component is actually rendered (i.e., when type is BANK_TRANSFER)
+  const { data: banks, isLoading: banksLoading, error: banksError } = useSupportedBanks(true);
   return (
     <Select value={provider} onValueChange={(v) => setProvider(v)} disabled={loading || banksLoading}>
       <SelectTrigger className="w-full" id="provider-bank">
@@ -34,6 +35,8 @@ function BankSelect({ provider, setProvider, loading }: { provider: string; setP
       <SelectContent>
         {banksLoading ? (
           <SelectItem value="" disabled>Loading banks...</SelectItem>
+        ) : banksError ? (
+          <SelectItem value="" disabled>Unable to load banks - enter manually</SelectItem>
         ) : banks && banks.length > 0 ? (
           banks.map((b) => (
             <SelectItem key={b.value} value={b.name}>

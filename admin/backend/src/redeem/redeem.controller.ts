@@ -21,6 +21,7 @@ import { RedeemService } from './redeem.service';
 import { RedemptionMonitorService } from './redemption-monitor.service';
 import { SimpleRedemptionMonitorService } from './simple-redemption-monitor.service';
 import { RedemptionArchivingService } from './redemption-archiving.service';
+import { FixActualBalanceService } from './fix-actual-balance.service';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
 import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.decorator';
 import { CurrentStaffId } from 'src/sucurity-guards/guards/decorators/current-staff.decorator';
@@ -38,6 +39,7 @@ export class AdminRedeemController {
     private readonly redemptionMonitorService: RedemptionMonitorService,
     private readonly simpleRedemptionMonitorService: SimpleRedemptionMonitorService,
     private readonly redemptionArchivingService: RedemptionArchivingService,
+    private readonly fixActualBalanceService: FixActualBalanceService,
   ) {}
 
   @Get('pending')
@@ -139,6 +141,123 @@ export class AdminRedeemController {
     return this.redeemService.getFeeStructureById(id);
   }
 
+  // ==========================================
+  // RECONCILIATION ENDPOINTS
+  // Must be defined BEFORE parameterized :id routes
+  // ==========================================
+
+  @Get('reconciliation/preview')
+  @Permissions(PERMISSIONS.COMPLETE_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Preview balance reconciliation',
+    description:
+      'Shows users with balance discrepancies that need reconciliation. Does not make any changes.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Reconciliation preview retrieved',
+  })
+  async previewReconciliation() {
+    return this.redeemService.previewReconciliation();
+  }
+
+  @Post('reconciliation/run')
+  @Permissions(PERMISSIONS.COMPLETE_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Run balance reconciliation for all users',
+    description:
+      'Fixes TokenBalance and FiatBalance for all users with completed redemptions. Run this ONCE after deploying balance tracking fixes.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Reconciliation completed',
+  })
+  async runReconciliation(@CurrentStaffId() staffId: string) {
+    return this.redeemService.reconcileAllRedemptionBalances(staffId);
+  }
+
+  @Post('reconciliation/user/:userId')
+  @Permissions(PERMISSIONS.COMPLETE_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Reconcile balance for a single user',
+    description:
+      'Fixes TokenBalance and FiatBalance for a specific user based on their completed redemptions.',
+  })
+  @ApiParam({
+    name: 'userId',
+    description: 'User ID to reconcile',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'User balance reconciled',
+  })
+  async reconcileSingleUser(
+    @Param('userId') userId: string,
+    @CurrentStaffId() staffId: string,
+  ) {
+    return this.redeemService.reconcileSingleUserBalance(userId, staffId);
+  }
+
+  // ==========================================
+  // ACTUAL BALANCE FIX ENDPOINTS
+  // ==========================================
+
+  @Get('balance-fix/preview')
+  @Permissions(PERMISSIONS.COMPLETE_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Preview actualBalance fix',
+    description:
+      'Shows users with negative or zero actualBalance but positive netPlatformBalance. Does not make any changes.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Preview of users needing actualBalance fix',
+  })
+  async previewActualBalanceFix() {
+    return this.fixActualBalanceService.previewFix();
+  }
+
+  @Post('balance-fix/run')
+  @Permissions(PERMISSIONS.COMPLETE_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Fix actualBalance for all users',
+    description:
+      'Fixes actualBalance by setting it to netPlatformBalance for users where actualBalance is negative or zero but netPlatformBalance is positive. This fixes the issue where actualBalance was not updated during minting.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'ActualBalance fix completed',
+  })
+  async runActualBalanceFix(@CurrentStaffId() staffId: string) {
+    return this.fixActualBalanceService.fixAllUsers(staffId);
+  }
+
+  @Post('balance-fix/user/:userId')
+  @Permissions(PERMISSIONS.COMPLETE_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Fix actualBalance for a single user',
+    description:
+      'Fixes actualBalance for a specific user by setting it to netPlatformBalance if actualBalance is invalid.',
+  })
+  @ApiParam({
+    name: 'userId',
+    description: 'User ID to fix',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'User actualBalance fixed',
+  })
+  async fixSingleUserBalance(
+    @Param('userId') userId: string,
+    @CurrentStaffId() staffId: string,
+  ) {
+    return this.fixActualBalanceService.fixUserBalance(userId, staffId);
+  }
+
+  // ==========================================
+  // PARAMETERIZED :id ROUTES (must be last)
+  // ==========================================
+
   @Post(':id/confirm')
   @Permissions(PERMISSIONS.CONFIRM_REDEMPTIONS)
   @ApiOperation({
@@ -185,7 +304,11 @@ export class AdminRedeemController {
       properties: {
         payoutReference: { type: 'string', example: 'MTN-REF-123456' },
         payoutProvider: { type: 'string', example: 'MTN Mobile Money' },
-        payoutDate: { type: 'string', format: 'date-time', example: '2026-01-25T12:00:00Z' },
+        payoutDate: {
+          type: 'string',
+          format: 'date-time',
+          example: '2026-01-25T12:00:00Z',
+        },
         notes: { type: 'string', example: 'Payout completed via MTN' },
       },
       required: ['payoutReference'],
@@ -194,7 +317,13 @@ export class AdminRedeemController {
   async completeRedemption(
     @Param('id') redeemId: string,
     @CurrentStaffId() staffId: string,
-    @Body() body: { payoutReference: string; payoutProvider?: string; payoutDate?: string; notes?: string },
+    @Body()
+    body: {
+      payoutReference: string;
+      payoutProvider?: string;
+      payoutDate?: string;
+      notes?: string;
+    },
     @Req() request: express.Request,
   ) {
     return this.redeemService.completeRedemption(

@@ -849,37 +849,55 @@ export class UsersService {
     );
 
     // Build per-chain balance array
-    const perChain = perChainBalances.map((chainBalance) => ({
-      chainId: chainBalance.chainId,
-      chainName: chainMap.get(chainBalance.chainId) || chainBalance.chainId,
-      balance:
-        chainBalance.actualBalance?.toNumber() ||
-        chainBalance.netPlatformBalance?.toNumber() ||
-        0,
-      platformTracked: {
-        minted: chainBalance.platformMinted?.toNumber() || 0,
-        burned: chainBalance.platformBurned?.toNumber() || 0,
-        net: chainBalance.netPlatformBalance?.toNumber() || 0,
-      },
-      externalActivity: {
-        detected: (chainBalance.balanceDiscrepancy?.toNumber() || 0) !== 0,
-        difference: chainBalance.balanceDiscrepancy?.toNumber() || 0,
-        explanation: this.getDiscrepancyExplanation(
-          chainBalance.balanceDiscrepancy?.toNumber() || 0,
-        ),
-      },
-      lastSynced: chainBalance.lastSyncedAt,
-    }));
+    // Use actualBalance if it's positive and valid, otherwise fall back to netPlatformBalance
+    // This handles cases where actualBalance wasn't properly initialized during minting
+    const perChain = perChainBalances.map((chainBalance) => {
+      const actualBalance = chainBalance.actualBalance?.toNumber() || 0;
+      const netBalance = chainBalance.netPlatformBalance?.toNumber() || 0;
+      // Use actualBalance only if it's positive, otherwise use netPlatformBalance
+      const balance = actualBalance > 0 ? actualBalance : netBalance;
+      
+      return {
+        chainId: chainBalance.chainId,
+        chainName: chainMap.get(chainBalance.chainId) || chainBalance.chainId,
+        balance,
+        platformTracked: {
+          minted: chainBalance.platformMinted?.toNumber() || 0,
+          burned: chainBalance.platformBurned?.toNumber() || 0,
+          net: chainBalance.netPlatformBalance?.toNumber() || 0,
+        },
+        externalActivity: {
+          detected: (chainBalance.balanceDiscrepancy?.toNumber() || 0) !== 0,
+          difference: chainBalance.balanceDiscrepancy?.toNumber() || 0,
+          explanation: this.getDiscrepancyExplanation(
+            chainBalance.balanceDiscrepancy?.toNumber() || 0,
+          ),
+        },
+        lastSynced: chainBalance.lastSyncedAt,
+      };
+    });
 
     return {
       fiat: {
         available: fiatBalance?.availableBalance.toNumber() || 0,
         pending: fiatBalance?.pendingBalance.toNumber() || 0,
+        reserved: fiatBalance?.reservedBalance.toNumber() || 0,
         currency: 'GHS',
+        // Lifetime tracking for user transparency
+        lifetime: {
+          deposits: fiatBalance?.lifetimeDeposits.toNumber() || 0,
+          converted: fiatBalance?.lifetimeConverted.toNumber() || 0,
+          redemptions: fiatBalance?.lifetimeRedemptions.toNumber() || 0,
+          fees: fiatBalance?.lifetimeFees.toNumber() || 0,
+        },
       },
       token: {
         // Show actual blockchain balance (most accurate) - total across all chains
-        balance: tokenBalance?.actualBalance.toNumber() || 0,
+        // Use actualBalance if positive, otherwise use netPlatformBalance to handle initialization issues
+        balance:
+          (tokenBalance?.actualBalance.toNumber() || 0) > 0
+            ? tokenBalance?.actualBalance.toNumber() || 0
+            : tokenBalance?.netPlatformBalance.toNumber() || 0,
 
         // Per-chain breakdown
         perChain: perChain,

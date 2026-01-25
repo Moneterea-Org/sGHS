@@ -39,9 +39,6 @@ export default function HeroHomeOne() {
             <Link className="azzle-default-btn" data-aos="fade-up" data-aos-delay="900" href="/contact-us" data-text="Get Started">
               <span className="button-wraper">Get Started</span>
             </Link>
-            <Link className="azzle-default-btn outline-btn" data-aos="fade-up" data-aos-delay="1000" href="/about" data-text="Learn More">
-              <span className="button-wraper">Learn More</span>
-            </Link>
           </div>
         </div>
         {/* <div className="azzle-hero-dashboard" data-aos="fade-up" data-aos-delay=".7s">

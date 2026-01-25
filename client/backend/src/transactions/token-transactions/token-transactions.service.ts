@@ -879,6 +879,7 @@ export class TokenTransactionService {
           },
           data: {
             availableBalance: { decrement: amount },
+            lifetimeConverted: { increment: amount }, // Track total GHS converted to sGHS
             balanceVersion: { increment: 1 },
           },
         });
@@ -1052,9 +1053,11 @@ export class TokenTransactionService {
       const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
 
       // Update TokenBalance (atomic increment) - aggregate balance
+      // Must update actualBalance so it reflects in user's displayed balance
       await tx.tokenBalance.update({
         where: { userId },
         data: {
+          actualBalance: { increment: amount },
           platformMinted: { increment: amount },
           netPlatformBalance: { increment: amount },
           lastTransactionAt: new Date(),
@@ -1090,6 +1093,7 @@ export class TokenTransactionService {
             userId,
             chainId,
             tokenBalanceId: updatedTokenBalance.id,
+            actualBalance: 0,
             platformMinted: 0,
             platformBurned: 0,
             netPlatformBalance: 0,
@@ -1101,6 +1105,7 @@ export class TokenTransactionService {
       const perChainBalanceBefore = perChainBalance.netPlatformBalance.toNumber();
 
       // Update TokenBalancePerChain (atomic increment) - per-chain balance
+      // Update both actualBalance and netPlatformBalance since tokens are now on-chain
       await tx.tokenBalancePerChain.update({
         where: {
           userId_chainId: {
@@ -1109,6 +1114,7 @@ export class TokenTransactionService {
           },
         },
         data: {
+          actualBalance: { increment: amount }, // Update actual on-chain balance
           platformMinted: { increment: amount },
           netPlatformBalance: { increment: amount },
           lastTransactionAt: new Date(),
@@ -1200,10 +1206,12 @@ export class TokenTransactionService {
 
     await this.prisma.$transaction(async (tx) => {
       // Refund FiatBalance (atomic increment)
+      // Also reverse the lifetimeConverted increment since mint failed
       await tx.fiatBalance.update({
         where: { userId },
         data: {
           availableBalance: { increment: amount },
+          lifetimeConverted: { decrement: amount }, // Reverse the conversion tracking
           balanceVersion: { increment: 1 },
         },
       });

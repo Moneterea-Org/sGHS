@@ -484,7 +484,11 @@ export class SimpleRedemptionMonitorService {
           let widerEvents: ethers.Log[] = [];
           for (let start = widerFromBlock; start <= currentBlock; start += 10) {
             const end = Math.min(start + 9, currentBlock);
-            const chunkEvents = await contract.queryFilter(widerFilter, start, end);
+            const chunkEvents = await contract.queryFilter(
+              widerFilter,
+              start,
+              end,
+            );
             widerEvents = widerEvents.concat(chunkEvents);
             await new Promise((resolve) => setTimeout(resolve, 500)); // Small delay between chunks
           }
@@ -696,16 +700,128 @@ export class SimpleRedemptionMonitorService {
           },
         });
 
-        // Deduct token balance
-        await tx.tokenBalancePerChain.updateMany({
+        // Deduct token balances (both aggregate and per-chain)
+        // Get or create aggregate TokenBalance
+        let tokenBalance = await tx.tokenBalance.findUnique({
+          where: { userId: redemption.userId },
+        });
+
+        if (!tokenBalance) {
+          tokenBalance = await tx.tokenBalance.create({
+            data: {
+              userId: redemption.userId,
+              platformMinted: 0,
+              platformBurned: 0,
+              netPlatformBalance: 0,
+              actualBalance: 0,
+              balanceVersion: 0,
+            },
+          });
+        }
+
+        // Update aggregate TokenBalance
+        await tx.tokenBalance.update({
+          where: { userId: redemption.userId },
+          data: {
+            actualBalance: { decrement: amount },
+            platformBurned: { increment: amount },
+            netPlatformBalance: { decrement: amount },
+            lastTransactionAt: new Date(),
+            balanceVersion: { increment: 1 },
+          },
+        });
+
+        // Get or create per-chain balance
+        let perChainBalance = await tx.tokenBalancePerChain.findUnique({
           where: {
-            userId: redemption.userId,
-            chainId: redemption.chainId,
+            userId_chainId: {
+              userId: redemption.userId,
+              chainId: redemption.chainId,
+            },
+          },
+        });
+
+        if (!perChainBalance) {
+          perChainBalance = await tx.tokenBalancePerChain.create({
+            data: {
+              userId: redemption.userId,
+              chainId: redemption.chainId,
+              tokenBalanceId: tokenBalance.id,
+              platformMinted: 0,
+              platformBurned: 0,
+              netPlatformBalance: 0,
+              actualBalance: 0,
+              balanceVersion: 0,
+            },
+          });
+        }
+
+        // Update per-chain TokenBalancePerChain
+        await tx.tokenBalancePerChain.update({
+          where: {
+            userId_chainId: {
+              userId: redemption.userId,
+              chainId: redemption.chainId,
+            },
           },
           data: {
-            netPlatformBalance: {
-              decrement: amount,
-            },
+            actualBalance: { decrement: amount },
+            platformBurned: { increment: amount },
+            netPlatformBalance: { decrement: amount },
+            lastTransactionAt: new Date(),
+            balanceVersion: { increment: 1 },
+          },
+        });
+
+        // Create TokenLedgerEntry for audit trail
+        const balanceBefore = tokenBalance.netPlatformBalance.toNumber();
+        await tx.tokenLedgerEntry.create({
+          data: {
+            tokenBalanceId: tokenBalance.id,
+            userId: redemption.userId,
+            type: 'BURN',
+            amount,
+            direction: 'DEBIT',
+            balanceBefore,
+            balanceAfter: balanceBefore - amount,
+            referenceType: 'RedeemTransaction',
+            referenceId: redemptionId,
+            chainId: redemption.chainId,
+            txHash,
+            blockNumber,
+            description: `Redemption detected: ${amount} sGHS sent to burn wallet on chain ${redemption.chainId}`,
+            status: 'PENDING',
+            createdBy: userId,
+          },
+        });
+
+        // Update burn wallet stats
+        await tx.burnWallet.updateMany({
+          where: { chainId: redemption.chainId },
+          data: {
+            totalReceived: { increment: amount },
+            lastUsedAt: new Date(),
+          },
+        });
+
+        // Update transaction limits
+        await tx.transactionLimits.upsert({
+          where: { userId: redemption.userId },
+          create: {
+            userId: redemption.userId,
+            dailyRedeemed: amount,
+            monthlyRedeemed: amount,
+            dailyMinted: 0,
+            monthlyMinted: 0,
+            dailyTransactionCount: 0,
+            monthlyTransactionCount: 0,
+            lastDailyReset: new Date(),
+            lastMonthlyReset: new Date(),
+            lastYearlyReset: new Date(),
+          },
+          update: {
+            dailyRedeemed: { increment: amount },
+            monthlyRedeemed: { increment: amount },
           },
         });
 

@@ -428,6 +428,7 @@ export class AlchemyRedemptionMonitorService {
         await tx.tokenBalance.update({
           where: { userId: redemption.userId },
           data: {
+            actualBalance: { decrement: amount },
             platformBurned: { increment: amount },
             netPlatformBalance: { decrement: amount },
             lastTransactionAt: new Date(),
@@ -467,6 +468,7 @@ export class AlchemyRedemptionMonitorService {
             },
           },
           data: {
+            actualBalance: { decrement: amount },
             platformBurned: { increment: amount },
             netPlatformBalance: { decrement: amount },
             lastTransactionAt: new Date(),

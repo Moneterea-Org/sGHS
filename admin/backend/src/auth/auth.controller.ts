@@ -210,12 +210,19 @@ export class AuthController {
     if (sessionId) {
       await this.authService.logout(sessionId, request, response);
     } else {
-      const isProduction = process.env.NODE_ENV === 'production';
+      // const isProduction = process.env.NODE_ENV === 'production';
+      // response.clearCookie('_sghs_staffId', {
+      //   httpOnly: true,
+      //   secure: isProduction,
+      //   sameSite: isProduction ? 'none' : 'lax',
+      //   domain: isProduction ? '.sghs.so' : undefined,
+      //   path: '/',
+      // });
+
       response.clearCookie('_sghs_staffId', {
         httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? 'none' : 'lax',
-        domain: isProduction ? '.sghs.so' : undefined,
+        secure: true,
+        sameSite: 'none',
         path: '/',
       });
     }

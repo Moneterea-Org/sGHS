@@ -687,12 +687,14 @@ export class AuthService {
 
   private setSessionCookie(response: Response, _sghs_staffId: string): void {
     const isProduction = process.env.NODE_ENV === 'production';
+    const domain = isProduction ? 'sghs.so' : 'localhost';
+    const sameSite = isProduction ? 'none' : 'lax';
 
     response.cookie('_sghs_staffId', _sghs_staffId, {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      domain: isProduction ? '.sghs.so' : undefined,
+      secure: true,
+      sameSite: sameSite,
+      domain: domain,
       maxAge: this.COOKIE_MAX_AGE, // 12 hours - matches ABSOLUTE_TIMEOUT in session management
       path: '/',
     });
@@ -985,6 +987,9 @@ export class AuthService {
    */
   async logout(_sghs_staffId: string, request: Request, response: Response) {
     const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
+    const isProduction = process.env.NODE_ENV === 'production';
+    const domain = isProduction ? 'sghs.so' : 'localhost';
+    const sameSite = isProduction ? 'none' : 'lax';
 
     if (_sghs_staffId) {
       // Get session to retrieve staffId for audit log
@@ -1020,13 +1025,11 @@ export class AuthService {
       }
     }
 
-    // Clear cookie with environment-based configuration
-    const isProduction = process.env.NODE_ENV === 'production';
     response.clearCookie('_sghs_staffId', {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      domain: isProduction ? '.sghs.so' : undefined,
+      secure: true,
+      sameSite: sameSite,
+      domain: domain,
       path: '/',
     });
 

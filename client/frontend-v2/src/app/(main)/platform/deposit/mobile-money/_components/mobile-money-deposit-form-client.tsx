@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Smartphone, Copy, Loader2 } from "lucide-react";
+import { Smartphone, Copy, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,6 +30,7 @@ import { mobileMoneyDepositSchema, type MobileMoneyDepositFormData } from "./sch
 import type { PaymentAccount } from "@/lib/api/payment-accounts";
 import type { FiatAccount } from "@/lib/api/fiat-accounts";
 import { toast } from "sonner";
+import { AddMobileMoneyAccountDialog } from "./add-mobile-money-account-dialog";
 
 interface MobileMoneyDepositFormClientProps {
   platformAccount?: PaymentAccount | null;
@@ -59,12 +60,28 @@ export function MobileMoneyDepositFormClient({
   }, [paymentAccounts, initialPlatformAccount]);
 
   const resolvedDefaultFiatAccount = defaultFiatAccountData ?? defaultFiatAccount ?? null;
+  
+  // Check if we have a verified default fiat account
+  const hasVerifiedDefaultFiatAccount = resolvedDefaultFiatAccount?.isVerified === true;
 
+  // Only show loading if we don't have initial data AND we're still loading
+  // If defaultFiatAccount is explicitly null (not undefined), we already know there's no account
+  const hasInitialFiatAccountData = defaultFiatAccount !== undefined || initialDataUpdatedAt !== undefined;
   const isBootstrapping =
     (paymentAccountsLoading && !paymentAccounts && initialPaymentAccounts === undefined) ||
-    (defaultFiatAccountLoading && defaultFiatAccount === undefined && defaultFiatAccountData === undefined);
+    (defaultFiatAccountLoading && !hasInitialFiatAccountData);
 
   const depositMutation = useInitiateDeposit();
+  const [addMobileMoneyAccountDialogOpen, setAddMobileMoneyAccountDialogOpen] = useState(false);
+  
+  const {
+    refetch: refetchDefaultFiatAccount,
+  } = useDefaultFiatAccount("MOMO", defaultFiatAccount, initialDataUpdatedAt);
+
+  const handleMobileMoneyAccountAdded = () => {
+    // Refetch default fiat account when a mobile money account is added/verified
+    refetchDefaultFiatAccount();
+  };
 
   const form = useForm<MobileMoneyDepositFormData>({
     resolver: zodResolver(mobileMoneyDepositSchema),
@@ -95,8 +112,8 @@ export function MobileMoneyDepositFormClient({
       return;
     }
 
-    if (!resolvedDefaultFiatAccount) {
-      toast.error("Please set a default mobile money account in your fiat accounts");
+    if (!hasVerifiedDefaultFiatAccount || !resolvedDefaultFiatAccount) {
+      toast.error("Please add and verify a mobile money account in your fiat accounts");
       return;
     }
 
@@ -242,133 +259,154 @@ export function MobileMoneyDepositFormClient({
                   </div>
                 </div>
 
-                {/* Right Side - Form Fields and Summary */}
-                <div className="space-y-4">
-                  {/* Amount to Deposit */}
-                  <FormField
-                    control={form.control}
-                    name="amount"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium">
-                          Amount to Deposit
-                        </FormLabel>
-                        <FormControl>
-                          <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                              GHS
-                            </span>
-                            <Input
-                              {...field}
-                              type="number"
-                              placeholder="0.00"
-                              className="pl-16"
-                              min="10.00"
-                              step="0.01"
-                            />
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                {/* Right Side - Form Fields and Summary or No Account Card */}
+                {!hasVerifiedDefaultFiatAccount ? (
+                  <Card className="border-dashed">
+                    <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                      <Smartphone className="mb-4 size-12 text-muted-foreground" />
+                      <h3 className="mb-2 text-lg font-semibold">No Mobile Money Account Added Yet</h3>
+                      <p className="mb-6 max-w-sm text-sm text-muted-foreground">
+                        You need to add and verify a mobile money account before you can make deposits.
+                      </p>
+                      <Button
+                        type="button"
+                        onClick={() => setAddMobileMoneyAccountDialogOpen(true)}
+                        className="gap-2"
+                      >
+                        <Plus className="size-4" />
+                        Add Mobile Money Account
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="space-y-4">
+                    {/* Amount to Deposit */}
+                    <FormField
+                      control={form.control}
+                      name="amount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium">
+                            Amount to Deposit
+                          </FormLabel>
+                          <FormControl>
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                                GHS
+                              </span>
+                              <Input
+                                {...field}
+                                type="number"
+                                placeholder="0.00"
+                                className="pl-16"
+                                min="10.00"
+                                step="0.01"
+                              />
+                            </div>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  {/* Reference Number */}
-                  <FormField
-                    control={form.control}
-                    name="referenceNumber"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-sm font-medium">
-                          Reference Number
-                        </FormLabel>
-                        <FormControl>
-                          <div className="flex gap-2">
-                            <Input
-                              {...field}
-                              type="text"
-                              placeholder="Enter reference number"
-                              className="font-mono"
-                            />
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon"
-                              onClick={() => handleCopy(field.value)}
-                            >
-                              <Copy className="size-4" />
-                            </Button>
-                          </div>
-                        </FormControl>
-                        <p className="text-xs text-muted-foreground">
-                          Enter the reference number from your mobile money transfer
-                        </p>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                    {/* Reference Number */}
+                    <FormField
+                      control={form.control}
+                      name="referenceNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-sm font-medium">
+                            Reference Number
+                          </FormLabel>
+                          <FormControl>
+                            <div className="flex gap-2">
+                              <Input
+                                {...field}
+                                type="text"
+                                placeholder="Enter reference number"
+                                className="font-mono"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                onClick={() => handleCopy(field.value)}
+                              >
+                                <Copy className="size-4" />
+                              </Button>
+                            </div>
+                          </FormControl>
+                          <p className="text-xs text-muted-foreground">
+                            Enter the reference number from your mobile money transfer
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-                  <Separator />
+                    <Separator />
 
-                  {/* Transaction Summary */}
-                  <div className="space-y-3">
-                    <h3 className="text-sm font-medium">Transaction Summary</h3>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Subtotal (GHS)</span>
-                        <span className="font-medium">
-                          GHS {subtotal.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Processing Fee</span>
-                        <span className="font-medium">
-                          GHS {processingFee.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      </div>
-                      <Separator />
-                      <div className="flex justify-between text-base font-semibold">
-                        <span>Total (GHS)</span>
-                        <span>
-                          GHS {total.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
+                    {/* Transaction Summary */}
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-medium">Transaction Summary</h3>
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Subtotal (GHS)</span>
+                          <span className="font-medium">
+                            GHS {subtotal.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Processing Fee</span>
+                          <span className="font-medium">
+                            GHS {processingFee.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <Separator />
+                        <div className="flex justify-between text-base font-semibold">
+                          <span>Total (GHS)</span>
+                          <span>
+                            GHS {total.toLocaleString("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                        </div>
                       </div>
                     </div>
+
+                    {/* Initiate Deposit Button */}
+                    <Button
+                      type="submit"
+                      className="w-full"
+                      size="lg"
+                      disabled={depositMutation.isPending || depositMutation.isSuccess}
+                    >
+                      {depositMutation.isPending ? (
+                        <>
+                          <Loader2 className="mr-2 size-4 animate-spin" />
+                          Initiating...
+                        </>
+                      ) : depositMutation.isSuccess ? (
+                        <>
+                          <Loader2 className="mr-2 size-4 animate-spin" />
+                          Redirecting...
+                        </>
+                      ) : (
+                        "Initiate Deposit"
+                      )}
+                    </Button>
                   </div>
-
-                  {/* Initiate Deposit Button */}
-                  <Button
-                    type="submit"
-                    className="w-full"
-                    size="lg"
-                    disabled={depositMutation.isPending || depositMutation.isSuccess}
-                  >
-                    {depositMutation.isPending ? (
-                      <>
-                        <Loader2 className="mr-2 size-4 animate-spin" />
-                        Initiating...
-                      </>
-                    ) : depositMutation.isSuccess ? (
-                      <>
-                        <Loader2 className="mr-2 size-4 animate-spin" />
-                        Redirecting...
-                      </>
-                    ) : (
-                      "Initiate Deposit"
-                    )}
-                  </Button>
-
-                  {!resolvedDefaultFiatAccount && (
-                    <p className="text-xs text-destructive">
-                      Please set a default mobile money account in your fiat accounts to proceed.
-                    </p>
-                  )}
-                </div>
+                )}
               </div>
             </form>
           </Form>
         </CardContent>
       </Card>
+
+      {/* Add Mobile Money Account Dialog */}
+      <AddMobileMoneyAccountDialog
+        open={addMobileMoneyAccountDialogOpen}
+        onOpenChange={setAddMobileMoneyAccountDialogOpen}
+        onSuccess={handleMobileMoneyAccountAdded}
+      />
     </div>
   );
 }

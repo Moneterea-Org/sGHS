@@ -43,6 +43,15 @@ export interface FailedRedemption extends RedemptionSummary {
   failureReason?: string | null;
   failedAt?: string | null;
 }
+export interface CompletedRedemption extends RedemptionSummary {
+  completedAt?: string | null;
+  payoutReference?: string | null;
+  payoutDate?: string | null;
+}
+export interface BurnedRedemption extends RedemptionSummary {
+  burnedAt?: string | null;
+  burnTxHash?: string | null;
+}
 
 export interface InitiatedRedemptionsResponse {
   redemptions: InitiatedRedemption[];
@@ -66,6 +75,26 @@ export interface PendingRedemptionsResponse {
 
 export interface FailedRedemptionsResponse {
   redemptions: FailedRedemption[];
+  pagination: {
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+}
+
+export interface CompletedRedemptionsResponse {
+  redemptions: CompletedRedemption[];
+  pagination: {
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+}
+
+export interface BurnedRedemptionsResponse {
+  redemptions: BurnedRedemption[];
   pagination: {
     total: number;
     limit: number;
@@ -103,6 +132,25 @@ export interface RefundRedemptionResponse {
   redeemId?: string;
   amount?: number;
   chainId?: string;
+}
+
+export interface CompleteRedemptionRequest {
+  payoutReference: string;
+  payoutProvider?: string;
+  payoutDate?: string;
+  notes?: string;
+}
+
+export interface CompleteRedemptionResponse {
+  success: boolean;
+  message?: string;
+  redeemId?: string;
+  user?: {
+    email: string;
+    name: string;
+  };
+  amount?: number;
+  payoutReference?: string;
 }
 
 export interface CheckRedemptionTransactionResponse {
@@ -148,6 +196,18 @@ export const redemptionsApi = {
     });
     return response.data;
   },
+  async getCompletedRedemptions(params?: { limit?: number; offset?: number }) {
+    const response = await apiClient.get<CompletedRedemptionsResponse>("/staff/redemptions/completed", {
+      params,
+    });
+    return response.data;
+  },
+  async getBurnedRedemptions(params?: { limit?: number; offset?: number }) {
+    const response = await apiClient.get<BurnedRedemptionsResponse>("/staff/redemptions/burned", {
+      params,
+    });
+    return response.data;
+  },
   async confirmRedemption(redemptionId: string, payload: ConfirmRedemptionRequest) {
     const response = await apiClient.post<ConfirmRedemptionResponse>(
       `/staff/redemptions/${redemptionId}/confirm`,
@@ -158,6 +218,13 @@ export const redemptionsApi = {
   async refundRedemption(redemptionId: string) {
     const response = await apiClient.post<RefundRedemptionResponse>(
       `/staff/redemptions/${redemptionId}/refund`,
+    );
+    return response.data;
+  },
+  async completeRedemption(redemptionId: string, payload: CompleteRedemptionRequest) {
+    const response = await apiClient.post<CompleteRedemptionResponse>(
+      `/staff/redemptions/${redemptionId}/complete`,
+      payload,
     );
     return response.data;
   },

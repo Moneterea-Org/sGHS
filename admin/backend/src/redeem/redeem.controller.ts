@@ -83,6 +83,32 @@ export class AdminRedeemController {
     return this.redeemService.getFailedRedemptions({ limit, offset });
   }
 
+  @Get('completed')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
+  @ApiOperation({ summary: 'Get all completed redemptions (COMPLETED status)' })
+  @ApiResponse({ status: 200, description: 'Completed redemptions retrieved' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  async getCompletedRedemptions(
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ) {
+    return this.redeemService.getCompletedRedemptions({ limit, offset });
+  }
+
+  @Get('burned')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
+  @ApiOperation({ summary: 'Get all burned redemptions (BURNED status)' })
+  @ApiResponse({ status: 200, description: 'Burned redemptions retrieved' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  async getBurnedRedemptions(
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ) {
+    return this.redeemService.getBurnedRedemptions({ limit, offset });
+  }
+
   @Post('fees/create')
   @Permissions(PERMISSIONS.MANAGE_FEES)
   @ApiOperation({ summary: 'Create fee structure' })
@@ -158,6 +184,8 @@ export class AdminRedeemController {
       type: 'object',
       properties: {
         payoutReference: { type: 'string', example: 'MTN-REF-123456' },
+        payoutProvider: { type: 'string', example: 'MTN Mobile Money' },
+        payoutDate: { type: 'string', format: 'date-time', example: '2026-01-25T12:00:00Z' },
         notes: { type: 'string', example: 'Payout completed via MTN' },
       },
       required: ['payoutReference'],
@@ -166,13 +194,18 @@ export class AdminRedeemController {
   async completeRedemption(
     @Param('id') redeemId: string,
     @CurrentStaffId() staffId: string,
-    @Body() body: { payoutReference: string; notes?: string },
+    @Body() body: { payoutReference: string; payoutProvider?: string; payoutDate?: string; notes?: string },
     @Req() request: express.Request,
   ) {
     return this.redeemService.completeRedemption(
       redeemId,
       staffId,
-      body,
+      {
+        payoutReference: body.payoutReference,
+        payoutProvider: body.payoutProvider,
+        payoutDate: body.payoutDate ? new Date(body.payoutDate) : undefined,
+        notes: body.notes,
+      },
       request,
     );
   }

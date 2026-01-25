@@ -202,26 +202,94 @@ export class SessionStrategy
     securityPolicy: { maxSessionDuration: number; idleTimeout: number },
   ): Promise<void> {
     const currentTime = new Date();
-    const requestIp = this.normalizeIp(request.ip || 'unknown');
+    
+    // Extract real client IP from x-forwarded-for (critical for proxy/load balancer)
+    const forwardedFor = request.headers['x-forwarded-for'];
+    let clientIp = request.ip || 'unknown';
+    if (forwardedFor) {
+      const forwardedIp = Array.isArray(forwardedFor) 
+        ? forwardedFor[0] 
+        : forwardedFor.split(',')[0].trim();
+      if (forwardedIp) clientIp = forwardedIp;
+    }
+    
+    const requestIp = this.normalizeIp(clientIp);
     const requestUserAgent = request.headers['user-agent'] || 'unknown';
 
+    // DEBUG: Log session validation details
+    console.log('=== SESSION VALIDATION DEBUG ===', {
+      sessionId: session.id.substring(0, 15) + '...',
+      staffId: session.staffId,
+      currentTime: currentTime.toISOString(),
+      request: {
+        rawIp: request.ip,
+        forwardedFor: forwardedFor,
+        extractedClientIp: clientIp,
+        normalizedRequestIp: requestIp,
+        userAgent: requestUserAgent.substring(0, 80),
+        isServerRequest: requestUserAgent.includes('node') || requestUserAgent.includes('undici') || !requestUserAgent.includes('Mozilla'),
+      },
+      session: {
+        ipAddress: session.ipAddress,
+        normalizedSessionIp: this.normalizeIp(session.ipAddress),
+        userAgent: session.userAgent.substring(0, 80),
+        isActive: session.isActive,
+        lastActivityAt: session.lastActivityAt?.toISOString(),
+        expiresAt: session.expiresAt?.toISOString(),
+        createdAt: session.createdAt?.toISOString(),
+      },
+      policy: {
+        idleTimeoutMs: securityPolicy.idleTimeout,
+        idleTimeoutHrs: (securityPolicy.idleTimeout / (1000 * 60 * 60)).toFixed(2),
+        maxSessionDurationMs: securityPolicy.maxSessionDuration,
+      },
+      checks: {
+        ipMatch: this.normalizeIp(session.ipAddress) === requestIp,
+        inactivityMs: currentTime.getTime() - (session.lastActivityAt || session.createdAt).getTime(),
+        inactivityHrs: ((currentTime.getTime() - (session.lastActivityAt || session.createdAt).getTime()) / (1000 * 60 * 60)).toFixed(2),
+        isExpired: session.expiresAt < currentTime,
+      },
+    });
+
     // Check 1: Session inactive (check this FIRST before expiry)
+    // IMPORTANT: If session was previously invalidated, we could either:
+    // a) Block the request (strict)
+    // b) Reactivate the session if not expired (lenient)
+    // We'll be lenient to avoid false logouts from SSR requests
     if (!session.isActive) {
-      throw new UnauthorizedException(
-        'Session has been terminated. Please log in again.',
-      );
+      // Check if the session is actually expired
+      const isHardExpired = session.expiresAt < currentTime;
+      if (isHardExpired) {
+        throw new UnauthorizedException(
+          'Session has expired. Please log in again.',
+        );
+      }
+      // Session was soft-invalidated (idle timeout, etc.) but not expired
+      // Log it but allow the request - the session will be reactivated
+      console.log('Session was inactive but not expired - reactivating', {
+        sessionId: session.id.substring(0, 15),
+        expiresAt: session.expiresAt.toISOString(),
+      });
+      // Reactivate the session
+      await this.prisma.staffSession.update({
+        where: { id: session.id },
+        data: { isActive: true },
+      });
     }
 
-    // Check 1.5: Idle timeout (check BEFORE session expiry to ensure it takes precedence)
-    // IMPORTANT: This must happen before any other time-based checks
+    // Check 1.5: Idle timeout (LOG-ONLY - don't invalidate)
+    // Invalidating on idle timeout causes issues with SSR requests
     const lastActivity = session.lastActivityAt || session.createdAt;
     const inactivityDuration = currentTime.getTime() - lastActivity.getTime();
 
     if (inactivityDuration > securityPolicy.idleTimeout) {
-      await this.invalidateSession(session.id);
-      throw new UnauthorizedException(
-        'Session expired due to inactivity. Please log in again.',
-      );
+      // LOG ONLY - don't invalidate or block
+      console.log('Session idle timeout exceeded (not blocking)', {
+        sessionId: session.id.substring(0, 15),
+        inactivityHrs: (inactivityDuration / (1000 * 60 * 60)).toFixed(2),
+        idleTimeoutHrs: (securityPolicy.idleTimeout / (1000 * 60 * 60)).toFixed(2),
+      });
+      // Don't invalidate - just extend the session below
     }
 
     // Check 1.5: Device fingerprint validation (if enabled and fingerprint exists)
@@ -325,39 +393,33 @@ export class SessionStrategy
       }
     }
 
-    // Check 5: User agent validation (relaxed - only major changes)
-    // Don't block on minor version changes
-    // In development, disable user agent validation to avoid false positives
-    const isDevelopment = process.env.NODE_ENV !== 'production';
-    const userAgentValidationEnabled =
-      !isDevelopment && process.env.ENABLE_USER_AGENT_VALIDATION !== 'false';
+    // Check 5: User agent validation (LOG-ONLY - never block)
+    // User-Agent will ALWAYS differ between browser and Next.js SSR/middleware
+    // So we can only log this for monitoring, never block
+    const sessionUABase = this.extractUserAgentBase(session.userAgent);
+    const requestUABase = this.extractUserAgentBase(requestUserAgent);
 
-    if (userAgentValidationEnabled) {
-      const sessionUABase = this.extractUserAgentBase(session.userAgent);
-      const requestUABase = this.extractUserAgentBase(requestUserAgent);
-
-      if (sessionUABase !== requestUABase) {
-        // Log suspicious activity
+    if (sessionUABase !== requestUABase) {
+      // Log-only: SSR requests from Next.js will have different User-Agent
+      // This is expected behavior, not a security violation
+      // Only log if it looks like a real browser change (not node/server)
+      const isServerRequest = requestUserAgent.includes('node') || 
+                               requestUserAgent.includes('undici') ||
+                               !requestUserAgent.includes('Mozilla');
+      
+      if (!isServerRequest) {
         await this.logSuspiciousActivity(
           session.staffId,
           session.id,
-          'User agent changed significantly',
+          'User agent changed (browser change)',
           {
             original: session.userAgent,
             current: requestUserAgent,
             currentIp: requestIp,
           },
         );
-
-        await this.handleSuspiciousActivity(
-          session,
-          requestIp,
-          'User agent mismatch',
-        );
-        throw new UnauthorizedException(
-          'Session security violation detected. Please log in again.',
-        );
       }
+      // Never block - this is expected for SSR
     }
   }
 

@@ -5,10 +5,7 @@ import {
   FileText,
   UserCheck,
   Banknote,
-  Gem,
   Wallet,
-  FileEdit,
-  UserCog,
   Settings,
 } from "lucide-react";
 
@@ -121,6 +118,16 @@ export const sidebarItems: NavGroup[] = [
           {
             title: "Failed",
             url: "/platform/redemptions/failed",
+            newTab: false,
+          },
+          {
+            title: "Burned",
+            url: "/platform/redemptions/burned",
+            newTab: false,
+          },
+          {
+            title: "Completed",
+            url: "/platform/redemptions/completed",
             newTab: false,
           },
         ],

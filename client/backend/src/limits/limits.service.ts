@@ -137,15 +137,28 @@ export class LimitsService {
         },
       });
 
-      // Refetch user to get updated kycTierLimit
+      // Refetch user to get updated kycTierLimit (same fields as original query)
       const updatedUser = await this.prisma.user.findUnique({
         where: { id: userId },
         select: {
-          kycTierLimit: true,
+          kycTierLimit: {
+            select: {
+              singleMint: true,
+              dailyMint: true,
+              monthlyMint: true,
+              singleRedemption: true,
+              dailyRedemption: true,
+              monthlyRedemption: true,
+              minimumDeposit: true,
+              isActive: true,
+            },
+          },
         },
       });
 
-      user.kycTierLimit = updatedUser?.kycTierLimit || null;
+      if (updatedUser?.kycTierLimit) {
+        user.kycTierLimit = updatedUser.kycTierLimit;
+      }
     }
 
     // CRITICAL: Check and reset limits if needed BEFORE calculating remaining

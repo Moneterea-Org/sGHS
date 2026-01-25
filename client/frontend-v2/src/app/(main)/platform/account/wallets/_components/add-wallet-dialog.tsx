@@ -54,11 +54,12 @@ type VerifyFormData = z.infer<typeof verifySchema>;
 interface AddWalletDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
 }
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
-export function AddWalletDialog({ open, onOpenChange }: AddWalletDialogProps) {
+export function AddWalletDialog({ open, onOpenChange, onSuccess }: AddWalletDialogProps) {
   const { data: chains, isLoading: chainsLoading } = useActiveChains();
   const linkMutation = useLinkWallet();
   const verifyMutation = useVerifyWallet();
@@ -136,6 +137,7 @@ export function AddWalletDialog({ open, onOpenChange }: AddWalletDialogProps) {
         verificationToken: data.verificationToken.trim(),
       });
       handleClose();
+      onSuccess?.();
     } catch (error) {
       // Error handled by mutation
       console.error("Verification error:", error);

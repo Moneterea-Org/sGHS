@@ -34,7 +34,7 @@ export function PendingRedemptionActionsCell({ redemption }: { redemption: Pendi
   const [rejectNotes, setRejectNotes] = useState("");
 
   const isMutating = confirmRedemption.isPending || rejectRedemption.isPending;
-  const status = redemption.status?.toLowerCase();
+  const status = redemption.status?.toLowerCase()?.trim();
   // Allow actions on PENDING (ready to confirm) or FAILED (retry after fixing issue)
   const canTakeAction = status === "pending" || status === "failed";
   const disableActions = isMutating || !canTakeAction;

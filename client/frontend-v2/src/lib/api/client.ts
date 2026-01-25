@@ -41,9 +41,12 @@ apiClient.interceptors.response.use(
 
     // Skip interceptor for all /auth/* routes (they're meant to fail if not authenticated)
     const isAuthRoute = originalRequest?.url?.includes("/auth/");
+    
+    // Skip logging 404 errors for default fiat account routes (not an error, just means no account exists)
+    const isDefaultFiatAccountRoute = originalRequest?.url?.includes("/fiat-accounts/default/");
 
-    // Log the error for debugging/monitoring (skip logging for auth routes)
-    if (!isAuthRoute) {
+    // Log the error for debugging/monitoring (skip logging for auth routes and expected 404s)
+    if (!isAuthRoute && !(isDefaultFiatAccountRoute && apiError.statusCode === 404)) {
       ErrorHandler.logError(apiError, {
         url: originalRequest?.url,
         method: originalRequest?.method,

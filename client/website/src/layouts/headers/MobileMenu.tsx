@@ -35,7 +35,7 @@ export default function MobileMenu({ setIsOpen, isOpen }: MobileMenuProps) {
           <div className="azzle-menu-mobile-top">
             <div className="mobile-logo">
               <Link href="/">
-                <img src="/assets/images/logo/logo-dark.svg" alt="logo" />
+                <img src="/assets/images/logo-1-dark.svg" alt="logo" />
               </Link>
             </div>
             <button className="azzle-menu-toggle mobile" onClick={() => setIsOpen && setIsOpen(false)}>
@@ -72,7 +72,30 @@ export default function MobileMenu({ setIsOpen, isOpen }: MobileMenuProps) {
             </ul>
           </div>
           <div className="azzle-mobile-menu-btn">
-            <Link className="azzle-default-btn sm-size" href="/contact-us">Contact Us</Link>
+            <div className="d-flex flex-column gap-3 w-100">
+              <div className="azzle-header-login-button w-100">
+                <ul className="m-0 p-0">
+                  <li className="list-unstyled w-100">
+                    <Link 
+                      className="d-block text-center" 
+                      target="_blank" 
+                      href="https://app.sghs.so/auth/login"
+                      onClick={() => setIsOpen && setIsOpen(false)}
+                    >
+                      Login
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+              <Link 
+                className="azzle-default-btn sm-size w-100 text-center" 
+                target="_blank" 
+                href="https://app.sghs.so/auth/register"
+                onClick={() => setIsOpen && setIsOpen(false)}
+              >
+                Sign up
+              </Link>
+            </div>
           </div>
         </div>
       </div>

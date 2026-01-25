@@ -260,7 +260,10 @@ export function PendingKycDetailsPageClient({ kycId, type }: PendingKycDetailsPa
 
   const isVerified = details.overallStatus === "VERIFIED";
   const isRejected = details.overallStatus === "REJECTED";
-  const canReview = !isVerified && !isRejected;
+  // Show approve button if not explicitly verified (has reviewInfo) or rejected
+  // This allows showing the button even when all steps are completed but not yet explicitly approved
+  const hasExplicitReview = !!details.reviewInfo?.reviewedAt;
+  const canReview = (!isVerified || !hasExplicitReview) && !isRejected;
 
   const overallProgress = getProgressPercent(details);
 
@@ -363,7 +366,7 @@ export function PendingKycDetailsPageClient({ kycId, type }: PendingKycDetailsPa
                   <DialogHeader>
                     <DialogTitle>Approve KYC</DialogTitle>
                     <DialogDescription>
-                      Approving will mark all compliance steps as completed and set the tier.
+                      Approving will double check all compliance steps and mark them as completed.
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
@@ -455,7 +458,7 @@ export function PendingKycDetailsPageClient({ kycId, type }: PendingKycDetailsPa
               </Dialog>
             </div>
           )}
-          {isVerified && (
+          {isVerified && hasExplicitReview && (
             <Alert>
               <CheckCircle2 className="h-4 w-4" />
               <AlertDescription>This KYC submission is verified.</AlertDescription>

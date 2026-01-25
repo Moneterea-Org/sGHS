@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   Logger,
@@ -1644,7 +1643,7 @@ export class RedeemService {
 
   /**
    * Step 3: Admin completes payout
-   * Don't create FiatLedgerEntry (user never had GHS balance to debit)
+   * Creates FiatLedgerEntry for audit trail and updates lifetime stats
    */
   async completeRedemption(
     redeemId: string,
@@ -1660,7 +1659,17 @@ export class RedeemService {
 
     const redeem = await this.prisma.redeemTransaction.findUnique({
       where: { id: redeemId },
-      include: { user: true },
+      include: {
+        user: true,
+        fiatAccount: {
+          select: {
+            type: true,
+            provider: true,
+            accountNumber: true,
+            accountName: true,
+          },
+        },
+      },
     });
 
     if (!redeem) {
@@ -1673,34 +1682,132 @@ export class RedeemService {
       );
     }
 
-    // Mark as completed
-    const completed = await this.prisma.redeemTransaction.update({
-      where: { id: redeemId },
-      data: {
-        status: 'COMPLETED',
-        payoutReference: data.payoutReference,
-        payoutDate: data.payoutDate || new Date(),
-        completedAt: new Date(),
-        metadata: {
-          ...((redeem.metadata as object) || {}),
-          payoutReference: data.payoutReference,
-          payoutCompletedBy: staffId,
-          payoutNotes: data.notes,
-          completedAt: new Date().toISOString(),
-        },
+    const fiatAmount = redeem.fiatAmount.toNumber();
+    const cryptoAmount = redeem.cryptoAmount.toNumber();
+    const processingFee = redeem.processingFee.toNumber();
+
+    // ==========================================
+    // Execute all updates atomically
+    // ==========================================
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        // 1. Mark redemption as completed
+        const completed = await tx.redeemTransaction.update({
+          where: { id: redeemId },
+          data: {
+            status: 'COMPLETED',
+            payoutReference: data.payoutReference,
+            payoutDate: data.payoutDate || new Date(),
+            completedAt: new Date(),
+            metadata: {
+              ...((redeem.metadata as object) || {}),
+              payoutReference: data.payoutReference,
+              payoutCompletedBy: staffId,
+              payoutNotes: data.notes,
+              completedAt: new Date().toISOString(),
+            },
+          },
+        });
+
+        // 2. Get or create FiatBalance for the user
+        let fiatBalance = await tx.fiatBalance.findUnique({
+          where: { userId: redeem.userId },
+        });
+
+        if (!fiatBalance) {
+          // Create FiatBalance if it doesn't exist (edge case)
+          fiatBalance = await tx.fiatBalance.create({
+            data: {
+              userId: redeem.userId,
+              availableBalance: 0,
+              pendingBalance: 0,
+              reservedBalance: 0,
+              currency: 'GHS',
+              lifetimeDeposits: 0,
+              lifetimeConverted: 0,
+              lifetimeRedemptions: 0,
+              lifetimeFees: 0,
+              balanceVersion: 1,
+            },
+          });
+        }
+
+        // 3. Create FiatLedgerEntry for audit trail
+        // Note: This is an EXTERNAL payout - money goes directly to user's bank/momo
+        // The balanceBefore/After reflect that this doesn't change platform balance
+        const ledgerEntry = await tx.fiatLedgerEntry.create({
+          data: {
+            fiatBalanceId: fiatBalance.id,
+            userId: redeem.userId,
+            type: 'REDEMPTION',
+            amount: fiatAmount,
+            currency: 'GHS',
+            direction: 'CREDIT', // Money going TO user (payout)
+            balanceBefore: fiatBalance.availableBalance.toNumber(),
+            balanceAfter: fiatBalance.availableBalance.toNumber(), // No change to platform balance
+            referenceType: 'RedeemTransaction',
+            referenceId: redeemId,
+            description: `Redemption payout: GHS ${fiatAmount.toFixed(2)} via ${redeem.redeemMethod}`,
+            status: 'POSTED',
+            createdBy: staffId,
+            metadata: {
+              // Redemption details
+              cryptoAmount,
+              processingFee,
+              exchangeRate: redeem.exchangeRate.toNumber(),
+
+              // Payout details
+              payoutReference: data.payoutReference,
+              payoutDate: (data.payoutDate || new Date()).toISOString(),
+              payoutMethod: redeem.redeemMethod,
+
+              // Destination account
+              fiatAccount: redeem.fiatAccount
+                ? {
+                    type: redeem.fiatAccount.type,
+                    provider: redeem.fiatAccount.provider,
+                    accountNumber: redeem.fiatAccount.accountNumber,
+                    accountName: redeem.fiatAccount.accountName,
+                  }
+                : null,
+
+              // Blockchain details
+              chainId: redeem.chainId,
+              burnTxHash: redeem.burnTxHash,
+
+              // Flag indicating this is an external payout (not affecting platform balance)
+              externalPayout: true,
+
+              // Admin notes
+              adminNotes: data.notes,
+            },
+          },
+        });
+
+        // 4. Update FiatBalance lifetime stats
+        await tx.fiatBalance.update({
+          where: { userId: redeem.userId },
+          data: {
+            lifetimeRedemptions: { increment: fiatAmount },
+            lifetimeFees: { increment: processingFee },
+            lastTransactionAt: new Date(),
+            balanceVersion: { increment: 1 },
+          },
+        });
+
+        return { completed, ledgerEntry };
       },
-    });
+      {
+        maxWait: 10000,
+        timeout: 15000,
+      },
+    );
 
-    // ==========================================
-    // REMOVED: FiatLedgerEntry creation
-    // Reason: User redeemed tokens → cash, no fiat balance involved
-    // ==========================================
-
-    // Audit log
+    // Audit log (outside transaction - non-critical)
     await this.auditLogsService.createAuditLog({
       staffId,
       action: AuditAction.REDEEM_COMPLETED,
-      description: `Redemption completed: ${redeem.fiatAmount.toString()} GHS sent to user`,
+      description: `Redemption completed: ${fiatAmount.toFixed(2)} GHS sent to user`,
       resource: 'REDEEM',
       resourceId: redeemId,
       status: AuditStatus.SUCCESS,
@@ -1708,25 +1815,32 @@ export class RedeemService {
       userAgent: userAgent,
       metadata: {
         targetUserId: redeem.userId,
-        amount: redeem.fiatAmount.toNumber(),
+        cryptoAmount,
+        fiatAmount,
+        processingFee,
         payoutReference: data.payoutReference,
+        ledgerEntryId: result.ledgerEntry.id,
+        chainId: redeem.chainId,
+        burnTxHash: redeem.burnTxHash,
       },
     });
 
     this.logger.log(
-      `Redemption ${redeemId} completed. User received ${redeem.fiatAmount.toString()} GHS`,
+      `Redemption ${redeemId} completed. User received ${fiatAmount.toFixed(2)} GHS. LedgerEntry: ${result.ledgerEntry.id}`,
     );
 
     return {
       success: true,
       message: 'Redemption completed successfully',
-      redeemId: completed.id,
+      redeemId: result.completed.id,
       user: {
         email: redeem.user.email,
         name: `${redeem.user.firstName || ''} ${redeem.user.lastName || ''}`.trim(),
       },
-      amount: completed.fiatAmount.toNumber(),
+      amount: fiatAmount,
+      processingFee,
       payoutReference: data.payoutReference,
+      ledgerEntryId: result.ledgerEntry.id,
     };
   }
 

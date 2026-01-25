@@ -30,6 +30,14 @@ export function DocumentUploads({ formData, setFormData, errors, userType }: Doc
     return URL.createObjectURL(file);
   };
 
+  const truncateFileName = (fileName: string, maxLength: number = 30): string => {
+    if (fileName.length <= maxLength) return fileName;
+    const extension = fileName.substring(fileName.lastIndexOf('.'));
+    const nameWithoutExt = fileName.substring(0, fileName.lastIndexOf('.'));
+    const truncatedName = nameWithoutExt.substring(0, maxLength - extension.length - 3) + '...';
+    return truncatedName + extension;
+  };
+
   return (
     <>
       <Accordion type="single" collapsible defaultValue="item-1" className="w-full">
@@ -77,8 +85,10 @@ export function DocumentUploads({ formData, setFormData, errors, userType }: Doc
                 >
                   {formData.proofOfAddress ? (
                     <>
-                      <File className="h-5 w-5 text-primary" />
-                      <span className="text-sm font-medium">{formData.proofOfAddress.name}</span>
+                      <File className="h-5 w-5 text-primary flex-shrink-0" />
+                      <span className="text-sm font-medium text-center px-2 flex-1 min-w-0 truncate" title={formData.proofOfAddress.name}>
+                        {truncateFileName(formData.proofOfAddress.name)}
+                      </span>
                     </>
                   ) : (
                     <>
@@ -140,8 +150,10 @@ export function DocumentUploads({ formData, setFormData, errors, userType }: Doc
                   >
                     {formData.certificateOfIncorporation ? (
                       <>
-                        <File className="h-5 w-5 text-primary" />
-                        <span className="text-sm font-medium">{formData.certificateOfIncorporation.name}</span>
+                        <File className="h-5 w-5 text-primary flex-shrink-0" />
+                        <span className="text-sm font-medium text-center px-2 flex-1 min-w-0 truncate" title={formData.certificateOfIncorporation.name}>
+                          {truncateFileName(formData.certificateOfIncorporation.name)}
+                        </span>
                       </>
                     ) : (
                       <>

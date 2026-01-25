@@ -15,6 +15,14 @@ interface Step4ReviewProps {
 }
 
 export function Step4Review({ formData, setFormData, errors }: Step4ReviewProps) {
+  const truncateFileName = (fileName: string, maxLength: number = 30): string => {
+    if (fileName.length <= maxLength) return fileName;
+    const extension = fileName.substring(fileName.lastIndexOf('.'));
+    const nameWithoutExt = fileName.substring(0, fileName.lastIndexOf('.'));
+    const truncatedName = nameWithoutExt.substring(0, maxLength - extension.length - 3) + '...';
+    return truncatedName + extension;
+  };
+
   return (
     <div className="space-y-6">
       <Accordion type="single" collapsible defaultValue="account" className="w-full">
@@ -32,6 +40,45 @@ export function Step4Review({ formData, setFormData, errors }: Step4ReviewProps)
             </div>
           </AccordionContent>
         </AccordionItem>
+
+        {/* Personal Details - Only show for individual accounts */}
+        {formData.userType === "individual" && (
+          <AccordionItem value="personal">
+            <AccordionTrigger className="text-lg font-semibold">Personal Details</AccordionTrigger>
+            <AccordionContent className="space-y-3 pt-2">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-sm text-muted-foreground">Full Legal Name</Label>
+                  <p className="font-medium">{formData.fullLegalName || "—"}</p>
+                </div>
+                <div>
+                  <Label className="text-sm text-muted-foreground">Date of Birth</Label>
+                  <p className="font-medium">{formData.dateOfBirth || "—"}</p>
+                </div>
+                <div>
+                  <Label className="text-sm text-muted-foreground">Nationality</Label>
+                  <p className="font-medium">{formData.nationality || "—"}</p>
+                </div>
+                <div>
+                  <Label className="text-sm text-muted-foreground">ID Type</Label>
+                  <p className="font-medium">{formData.idType || "—"}</p>
+                </div>
+                <div>
+                  <Label className="text-sm text-muted-foreground">ID Number</Label>
+                  <p className="font-medium">{formData.idNumber || "—"}</p>
+                </div>
+                <div>
+                  <Label className="text-sm text-muted-foreground">ID Expiry Date</Label>
+                  <p className="font-medium">{formData.idExpiryDate || "—"}</p>
+                </div>
+              </div>
+              <div>
+                <Label className="text-sm text-muted-foreground">Residential Address</Label>
+                <p className="font-medium">{formData.residentialAddress || "—"}</p>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        )}
 
         {/* Business Information - Only show for business accounts */}
         {formData.userType === "business" && (
@@ -74,10 +121,18 @@ export function Step4Review({ formData, setFormData, errors }: Step4ReviewProps)
                 <p className="font-medium">{formData.contactPhoneNumber || "—"}</p>
               </div>
             </div>
-            <div>
-              <Label className="text-sm text-muted-foreground">Registered Address</Label>
-              <p className="font-medium">{formData.registeredAddress || "—"}</p>
-            </div>
+            {formData.userType === "business" && (
+              <div>
+                <Label className="text-sm text-muted-foreground">Registered Address</Label>
+                <p className="font-medium">{formData.registeredAddress || "—"}</p>
+              </div>
+            )}
+            {formData.userType === "individual" && (
+              <div>
+                <Label className="text-sm text-muted-foreground">Residential Address</Label>
+                <p className="font-medium">{formData.residentialAddress || "—"}</p>
+              </div>
+            )}
           </AccordionContent>
         </AccordionItem>
 
@@ -137,7 +192,9 @@ export function Step4Review({ formData, setFormData, errors }: Step4ReviewProps)
                   {formData.proofOfAddress ? (
                     <div className="flex items-center gap-2 mt-1">
                       <File className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm font-medium">{formData.proofOfAddress.name}</span>
+                      <span className="text-sm font-medium truncate" title={formData.proofOfAddress.name}>
+                        {truncateFileName(formData.proofOfAddress.name)}
+                      </span>
                       <Badge variant="outline" className="text-xs">
                         {(formData.proofOfAddress.size / 1024 / 1024).toFixed(2)} MB
                       </Badge>
@@ -151,7 +208,9 @@ export function Step4Review({ formData, setFormData, errors }: Step4ReviewProps)
                   {formData.certificateOfIncorporation ? (
                     <div className="flex items-center gap-2 mt-1">
                       <File className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm font-medium">{formData.certificateOfIncorporation.name}</span>
+                      <span className="text-sm font-medium truncate" title={formData.certificateOfIncorporation.name}>
+                        {truncateFileName(formData.certificateOfIncorporation.name)}
+                      </span>
                       <Badge variant="outline" className="text-xs">
                         {(formData.certificateOfIncorporation.size / 1024 / 1024).toFixed(2)} MB
                       </Badge>
@@ -162,19 +221,71 @@ export function Step4Review({ formData, setFormData, errors }: Step4ReviewProps)
                 </div>
               </div>
             ) : (
-              <div>
-                <Label className="text-sm text-muted-foreground">Proof of Address:</Label>
-                {formData.proofOfAddress ? (
-                  <div className="flex items-center gap-2 mt-1">
-                    <File className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">{formData.proofOfAddress.name}</span>
-                    <Badge variant="outline" className="text-xs">
-                      {(formData.proofOfAddress.size / 1024 / 1024).toFixed(2)} MB
-                    </Badge>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground mt-1">—</p>
-                )}
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-sm text-muted-foreground">ID Document Front:</Label>
+                  {formData.idDocumentFront ? (
+                    <div className="flex items-center gap-2 mt-1">
+                      <File className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium truncate" title={formData.idDocumentFront.name}>
+                        {truncateFileName(formData.idDocumentFront.name)}
+                      </span>
+                      <Badge variant="outline" className="text-xs">
+                        {(formData.idDocumentFront.size / 1024 / 1024).toFixed(2)} MB
+                      </Badge>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground mt-1">—</p>
+                  )}
+                </div>
+                <div>
+                  <Label className="text-sm text-muted-foreground">ID Document Back:</Label>
+                  {formData.idDocumentBack ? (
+                    <div className="flex items-center gap-2 mt-1">
+                      <File className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium truncate" title={formData.idDocumentBack.name}>
+                        {truncateFileName(formData.idDocumentBack.name)}
+                      </span>
+                      <Badge variant="outline" className="text-xs">
+                        {(formData.idDocumentBack.size / 1024 / 1024).toFixed(2)} MB
+                      </Badge>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground mt-1">—</p>
+                  )}
+                </div>
+                <div>
+                  <Label className="text-sm text-muted-foreground">Selfie Verification:</Label>
+                  {formData.selfieVerification ? (
+                    <div className="flex items-center gap-2 mt-1">
+                      <File className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium truncate" title={formData.selfieVerification.name}>
+                        {truncateFileName(formData.selfieVerification.name)}
+                      </span>
+                      <Badge variant="outline" className="text-xs">
+                        {(formData.selfieVerification.size / 1024 / 1024).toFixed(2)} MB
+                      </Badge>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground mt-1">—</p>
+                  )}
+                </div>
+                <div>
+                  <Label className="text-sm text-muted-foreground">Proof of Address:</Label>
+                  {formData.proofOfAddress ? (
+                    <div className="flex items-center gap-2 mt-1">
+                      <File className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium truncate" title={formData.proofOfAddress.name}>
+                        {truncateFileName(formData.proofOfAddress.name)}
+                      </span>
+                      <Badge variant="outline" className="text-xs">
+                        {(formData.proofOfAddress.size / 1024 / 1024).toFixed(2)} MB
+                      </Badge>
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground mt-1">—</p>
+                  )}
+                </div>
               </div>
             )}
           </AccordionContent>

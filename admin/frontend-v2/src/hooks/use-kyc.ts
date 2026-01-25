@@ -229,16 +229,13 @@ export function useReviewKycStep(kycId: string) {
         }
 
         // Create a completely new object to ensure React Query detects the change
+        // Note: Do NOT set reviewInfo.reviewedAt here - it should only be set when
+        // explicitly clicking "Approve KYC", not when all steps are individually completed
         return {
           ...current,
           overallStatus: updatedStatus as KycStatus,
           verificationSteps: updatedSteps,
           overallProgress: newProgress,
-          reviewInfo: allStepsCompleted && current.overallStatus !== "REJECTED" ? {
-            ...(current.reviewInfo ?? {}),
-            reviewedAt: now,
-            rejectionReason: null,
-          } : current.reviewInfo,
         };
       };
 

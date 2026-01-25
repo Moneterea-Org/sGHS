@@ -38,162 +38,167 @@ export function CompletedRedemptionDetailsDialog({ redemption, children }: Compl
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogHeader className="flex-shrink-0">
           <DialogTitle>Redemption details</DialogTitle>
           <DialogDescription>Review the completed redemption data.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div className="space-y-4">
-            <div>
-              <p className="text-xs font-semibold uppercase text-muted-foreground">Redemption</p>
-              <dl className="mt-2 space-y-1 text-sm">
-                <div className="flex justify-between gap-4">
+        
+        <div className="overflow-y-auto flex-1 pr-2">
+          <div className="grid gap-6 lg:grid-cols-3 md:grid-cols-2">
+            {/* Redemption Info */}
+            <div className="space-y-4">
+              <p className="text-sm font-semibold uppercase text-muted-foreground">Redemption</p>
+              <dl className="space-y-3 text-sm">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">ID</dt>
-                  <dd className="text-right font-medium">{redemption.id}</dd>
+                  <dd className="font-medium break-all">{redemption.id}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">Status</dt>
-                  <dd className="text-right">
+                  <dd>
                     <Badge variant="outline" className="text-green-600 border-green-500/30">{status}</Badge>
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">Created</dt>
-                  <dd className="text-right font-medium">{formatDate(redemption.createdAt)}</dd>
+                  <dd className="font-medium">{formatDate(redemption.createdAt)}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">Completed</dt>
-                  <dd className="text-right font-medium">{formatDate(redemption.completedAt)}</dd>
+                  <dd className="font-medium">{formatDate(redemption.completedAt)}</dd>
                 </div>
                 {redemption.payoutDate && (
-                  <div className="flex justify-between gap-4">
+                  <div className="space-y-1">
                     <dt className="text-muted-foreground">Payout date</dt>
-                    <dd className="text-right font-medium">{formatDate(redemption.payoutDate)}</dd>
+                    <dd className="font-medium">{formatDate(redemption.payoutDate)}</dd>
                   </div>
                 )}
               </dl>
             </div>
-            <div>
-              <p className="text-xs font-semibold uppercase text-muted-foreground">Amounts</p>
-              <dl className="mt-2 space-y-1 text-sm">
-                <div className="flex justify-between gap-4">
+
+            {/* Amounts */}
+            <div className="space-y-4">
+              <p className="text-sm font-semibold uppercase text-muted-foreground">Amounts</p>
+              <dl className="space-y-3 text-sm">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">sGHS</dt>
-                  <dd className="text-right font-medium">{formatSghs(redemption.cryptoAmount)} sGHS</dd>
+                  <dd className="font-medium">{formatSghs(redemption.cryptoAmount)} sGHS</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">Fiat</dt>
-                  <dd className="text-right font-medium">
+                  <dd className="font-medium">
                     {formatCurrency(redemption.fiatAmount, { currency: redemption.currency })}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">Processing fee</dt>
-                  <dd className="text-right font-medium">
+                  <dd className="font-medium">
                     {formatCurrency(redemption.processingFee, { currency: redemption.currency })}
                   </dd>
                 </div>
               </dl>
             </div>
-          </div>
-          <div className="space-y-4">
-            <div>
-              <p className="text-xs font-semibold uppercase text-muted-foreground">User</p>
-              <dl className="mt-2 space-y-1 text-sm">
-                <div className="flex justify-between gap-4">
+
+            {/* User Info */}
+            <div className="space-y-4">
+              <p className="text-sm font-semibold uppercase text-muted-foreground">User</p>
+              <dl className="space-y-3 text-sm">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">Name</dt>
-                  <dd className="text-right font-medium">{redemption.user?.name ?? "-"}</dd>
+                  <dd className="font-medium break-all">{redemption.user?.name ?? "-"}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">Email</dt>
-                  <dd className="text-right font-medium">{redemption.user?.email ?? "-"}</dd>
+                  <dd className="font-medium break-all">{redemption.user?.email ?? "-"}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">KYC</dt>
-                  <dd className="text-right font-medium">{redemption.user?.kycStatus ?? "-"}</dd>
+                  <dd className="font-medium">{redemption.user?.kycStatus ?? "-"}</dd>
                 </div>
               </dl>
             </div>
-            <div>
-              <p className="text-xs font-semibold uppercase text-muted-foreground">Transfer</p>
-              <dl className="mt-2 space-y-1 text-sm">
-                <div className="flex justify-between gap-4">
+
+            {/* Transfer Info */}
+            <div className="space-y-4">
+              <p className="text-sm font-semibold uppercase text-muted-foreground">Transfer</p>
+              <dl className="space-y-3 text-sm">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">Redeem method</dt>
-                  <dd className="text-right font-medium">{redemption.redeemMethod ?? "-"}</dd>
+                  <dd className="font-medium">{redemption.redeemMethod ?? "-"}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">Chain ID</dt>
-                  <dd className="text-right font-medium">{redemption.chainId ?? "-"}</dd>
+                  <dd className="font-medium">{redemption.chainId ?? "-"}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">From wallet</dt>
-                  <dd className="text-right font-medium">{redemption.fromWallet?.address ?? "-"}</dd>
+                  <dd className="font-medium font-mono break-all">{redemption.fromWallet?.address ?? "-"}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="space-y-1">
                   <dt className="text-muted-foreground">User Tx Hash</dt>
-                  <dd className="text-right font-medium">{redemption.userTxHash ?? "-"}</dd>
+                  <dd className="font-medium font-mono break-all">{redemption.userTxHash ?? "-"}</dd>
                 </div>
               </dl>
             </div>
+
+            {/* Payout Reference */}
+            {redemption.payoutReference && (
+              <div className="space-y-4">
+                <p className="text-sm font-semibold uppercase text-muted-foreground">Payout</p>
+                <dl className="space-y-3 text-sm">
+                  <div className="space-y-1">
+                    <dt className="text-muted-foreground">Reference</dt>
+                    <dd className="font-medium font-mono break-all">{redemption.payoutReference}</dd>
+                  </div>
+                </dl>
+              </div>
+            )}
+
+            {/* Fiat Account */}
+            {redemption.toAccount && (
+              <div className="space-y-4">
+                <p className="text-sm font-semibold uppercase text-muted-foreground">Fiat account</p>
+                <dl className="space-y-3 text-sm">
+                  <div className="space-y-1">
+                    <dt className="text-muted-foreground">Provider</dt>
+                    <dd className="font-medium">{redemption.toAccount.provider ?? "-"}</dd>
+                  </div>
+                  <div className="space-y-1">
+                    <dt className="text-muted-foreground">Account name</dt>
+                    <dd className="font-medium break-all">{redemption.toAccount.accountName ?? "-"}</dd>
+                  </div>
+                  <div className="space-y-1">
+                    <dt className="text-muted-foreground">Account number</dt>
+                    <dd className="font-medium">{redemption.toAccount.accountNumber ?? "-"}</dd>
+                  </div>
+                  <div className="space-y-1">
+                    <dt className="text-muted-foreground">Type</dt>
+                    <dd className="font-medium">{redemption.toAccount.type ?? "-"}</dd>
+                  </div>
+                </dl>
+              </div>
+            )}
+
+            {/* Metadata */}
+            {metadataEntries.length > 0 && (
+              <div className="space-y-4 lg:col-span-3 md:col-span-2">
+                <p className="text-sm font-semibold uppercase text-muted-foreground">Metadata</p>
+                <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {metadataEntries.map(([key, value]) => (
+                    <div key={key} className="space-y-1">
+                      <dt className="text-sm text-muted-foreground">{key}</dt>
+                      <dd className="font-medium text-sm break-all">
+                        {typeof value === "string" || typeof value === "number" ? value : JSON.stringify(value)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
           </div>
         </div>
-        {redemption.payoutReference && (
-          <div className="mt-4 rounded-lg border bg-muted/30 p-4 text-sm">
-            <p className="text-xs font-semibold uppercase text-muted-foreground">Payout</p>
-            <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-              <div className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">Payout reference</dt>
-                <dd className="font-medium font-mono">{redemption.payoutReference}</dd>
-              </div>
-              {redemption.payoutDate && (
-                <div className="flex flex-col">
-                  <dt className="text-xs text-muted-foreground">Payout date</dt>
-                  <dd className="font-medium">{formatDate(redemption.payoutDate)}</dd>
-                </div>
-              )}
-            </dl>
-          </div>
-        )}
-        {redemption.toAccount && (
-          <div className="mt-4 rounded-lg border bg-muted/30 p-4 text-sm">
-            <p className="text-xs font-semibold uppercase text-muted-foreground">Fiat account</p>
-            <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-              <div className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">Provider</dt>
-                <dd className="font-medium">{redemption.toAccount.provider ?? "-"}</dd>
-              </div>
-              <div className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">Account name</dt>
-                <dd className="font-medium">{redemption.toAccount.accountName ?? "-"}</dd>
-              </div>
-              <div className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">Account number</dt>
-                <dd className="font-medium">{redemption.toAccount.accountNumber ?? "-"}</dd>
-              </div>
-              <div className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">Type</dt>
-                <dd className="font-medium">{redemption.toAccount.type ?? "-"}</dd>
-              </div>
-            </dl>
-          </div>
-        )}
-        {metadataEntries.length > 0 && (
-          <div className="mt-4 rounded-lg border bg-muted/30 p-4 text-sm">
-            <p className="text-xs font-semibold uppercase text-muted-foreground">Metadata</p>
-            <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-              {metadataEntries.map(([key, value]) => (
-                <div key={key} className="flex flex-col">
-                  <dt className="text-xs text-muted-foreground">{key}</dt>
-                  <dd className="font-medium">
-                    {typeof value === "string" || typeof value === "number" ? value : JSON.stringify(value)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   );
 }
-

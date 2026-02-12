@@ -113,7 +113,7 @@ export const burnedRedemptionColumns: ColumnDef<BurnedRedemption>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
     cell: ({ row }) => (
       <Badge variant="outline" className="px-2 text-xs font-medium text-orange-600 border-orange-500/30">
-        {row.original.status ?? "BURNED"}
+        {row.original.status?.toUpperCase() === "BURNED" ? "BURNT" : (row.original.status ?? "BURNT")}
       </Badge>
     ),
   },

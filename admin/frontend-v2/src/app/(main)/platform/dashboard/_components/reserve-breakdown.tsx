@@ -58,15 +58,15 @@ export function ReserveBreakdown({ data }: { data: ReserveBreakdownItem[] }) {
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-8">
-          <ChartContainer config={chartConfig} className="h-64 w-64">
+          <ChartContainer config={chartConfig} className="h-56 w-56">
             <PieChart>
               <ChartTooltip content={<ChartTooltipContent hideLabel />} />
               <Pie
                 data={chartData}
                 dataKey="value"
                 nameKey="name"
-                innerRadius={60}
-                outerRadius={100}
+                innerRadius={52}
+                outerRadius={88}
                 paddingAngle={2}
                 cornerRadius={4}
               >

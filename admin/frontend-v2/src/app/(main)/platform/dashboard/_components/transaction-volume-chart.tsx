@@ -25,7 +25,13 @@ function formatCurrency(value: number): string {
   return `₵${value.toFixed(0)}`;
 }
 
-export function TransactionVolumeChart({ data }: { data: TransactionVolumeData[] }) {
+export function TransactionVolumeChart({
+  data,
+  compact = false,
+}: {
+  data: TransactionVolumeData[];
+  compact?: boolean;
+}) {
   const chartData = data.map((item) => ({
     month: item.month,
     volume: item.volume,
@@ -52,7 +58,10 @@ export function TransactionVolumeChart({ data }: { data: TransactionVolumeData[]
         </div>
       </CardHeader>
       <CardContent>
-        <ChartContainer config={chartConfig} className="h-80 w-full">
+        <ChartContainer
+          config={chartConfig}
+          className={compact ? "h-64 w-full" : "h-80 w-full"}
+        >
           <AreaChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
             <defs>
               <linearGradient id="fillVolume" x1="0" y1="0" x2="0" y2="1">

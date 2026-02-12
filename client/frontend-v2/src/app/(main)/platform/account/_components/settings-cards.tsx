@@ -71,6 +71,17 @@ const settingsCards: SettingsCard[] = [
     isComingSoon: false,
     isDisabled: false,
   },
+  {
+    id: "Onchain",
+    title: "Onchain Settings",
+    description:
+      "Manage your onchain settings and preferences for your sGHS tokens.",
+    icon: Wallet,
+    href: "/platform/account/onchain-settings",
+    count: 1,
+    isComingSoon: false,
+    isDisabled: false,
+  },
 ];
 interface AccountSettingsCardsProps {
   className?: string;

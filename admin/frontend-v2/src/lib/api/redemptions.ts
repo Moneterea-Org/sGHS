@@ -35,6 +35,10 @@ export interface RedemptionSummary {
   receivedAt?: string | null;
   createdAt: string;
   metadata?: Record<string, unknown> | null;
+  /** Mint ID (from the mint that preceded this redemption flow) */
+  mintId?: string | null;
+  /** Deposit / transaction ID */
+  depositId?: string | null;
 }
 
 export type InitiatedRedemption = RedemptionSummary;

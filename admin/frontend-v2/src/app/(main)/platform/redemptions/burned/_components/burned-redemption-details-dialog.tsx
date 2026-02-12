@@ -33,7 +33,7 @@ const formatSghs = (value: number) =>
 
 export function BurnedRedemptionDetailsDialog({ redemption, children }: BurnedRedemptionDetailsDialogProps) {
   const metadataEntries = Object.entries(redemption.metadata ?? {});
-  const status = redemption.status?.toUpperCase() ?? "BURNED";
+  const status = redemption.status?.toUpperCase() === "BURNED" ? "BURNT" : (redemption.status?.toUpperCase() ?? "BURNT");
 
   return (
     <Dialog>

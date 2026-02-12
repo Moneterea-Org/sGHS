@@ -2,6 +2,7 @@
 
 import { TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import type { PlatformMetrics } from "@/lib/api/dashboard";
 
 function formatCurrency(value: number): string {
@@ -44,9 +45,65 @@ function ChangeIndicator({ change }: { change: number }) {
   );
 }
 
+/** Mock data until backend connects circulating supply. */
+const MOCK_CIRCULATING = {
+  circulatingSupply: 1_000_000,
+  minted: 1_120_000,
+  burned: 120_000,
+  driftThresholdPercent: 0.1,
+};
+
+function CirculatingSupplyCard() {
+  const { circulatingSupply, minted, burned, driftThresholdPercent } = MOCK_CIRCULATING;
+  return (
+    <Card className="@container/card">
+      <CardHeader>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <CardDescription>Circulating Supply</CardDescription>
+            <p className="text-xs text-muted-foreground">Net minted minus burned</p>
+          </div>
+          <Badge variant="secondary" className="border-primary/30 bg-primary/10 text-primary">
+            On-chain
+          </Badge>
+        </div>
+        <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
+          {circulatingSupply.toLocaleString("en-GH")} sGHS
+        </CardTitle>
+      </CardHeader>
+      <CardFooter className="flex flex-row flex-wrap items-end justify-between gap-3 text-sm">
+        <div className="flex flex-col gap-1.5">
+          <div className="text-muted-foreground">
+            Minted: <span className="font-mono font-medium text-foreground">{minted.toLocaleString("en-GH")}</span>
+            {" • "}
+            Burned: <span className="font-mono font-medium text-foreground">{burned.toLocaleString("en-GH")}</span>
+          </div>
+          <div className="text-muted-foreground">
+            Drift threshold: <span className="font-mono font-medium text-foreground">{driftThresholdPercent}%</span>
+          </div>
+        </div>
+        <div
+          className="h-7 w-24 shrink-0 overflow-hidden rounded border border-border/50 bg-muted/30 [&_svg]:h-full [&_svg]:w-full"
+          title="7-day supply trend"
+          aria-hidden
+        >
+          <svg viewBox="0 0 120 26" preserveAspectRatio="none">
+            <path
+              d="M0,18 C16,16 26,14 38,12 C52,10 66,12 78,14 C92,16 104,12 120,9"
+              fill="none"
+              stroke="rgba(34,197,94,.85)"
+              strokeWidth="2.2"
+            />
+          </svg>
+        </div>
+      </CardFooter>
+    </Card>
+  );
+}
+
 export function MetricsCards({ metrics }: { metrics: PlatformMetrics }) {
   return (
-    <div className="grid @5xl/main:grid-cols-4 @xl/main:grid-cols-2 grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card">
+    <div className="grid @5xl/main:grid-cols-3 @xl/main:grid-cols-2 grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card">
       <Card className="@container/card">
         <CardHeader>
           <CardDescription>Total Reserve Value</CardDescription>
@@ -66,24 +123,7 @@ export function MetricsCards({ metrics }: { metrics: PlatformMetrics }) {
         </CardFooter>
       </Card>
 
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Active Users</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
-            {metrics.activeUsers}
-          </CardTitle>
-          <CardAction>
-            <ChangeIndicator change={metrics.userChange} />
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            <TrendingUp className="text-muted-foreground size-4" />
-            Strong user adoption
-          </div>
-          <div className="text-muted-foreground">KYC verified users</div>
-        </CardFooter>
-      </Card>
+      <CirculatingSupplyCard />
 
       <Card className="@container/card">
         <CardHeader>
@@ -101,25 +141,6 @@ export function MetricsCards({ metrics }: { metrics: PlatformMetrics }) {
             Transaction volume increasing
           </div>
           <div className="text-muted-foreground">AML monitoring active</div>
-        </CardFooter>
-      </Card>
-
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Compliance Score</CardDescription>
-          <CardTitle className="font-semibold @[250px]/card:text-3xl text-2xl tabular-nums">
-            {metrics.complianceScore.toFixed(1)}%
-          </CardTitle>
-          <CardAction>
-            <ChangeIndicator change={metrics.complianceChange} />
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            <TrendingUp className="text-muted-foreground size-4" />
-            Compliance needs attention
-          </div>
-          <div className="text-muted-foreground">BoG requirements met</div>
         </CardFooter>
       </Card>
     </div>

@@ -11,6 +11,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -25,7 +28,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import type { NavGroup, NavMainItem } from "@/navigation/sidebar/sidebar-items";
+import type { NavGroup, NavMainItem, NavSubItem } from "@/navigation/sidebar/sidebar-items";
 
 interface NavMainProps {
   readonly items: readonly NavGroup[];
@@ -34,6 +37,66 @@ interface NavMainProps {
 const IsComingSoon = () => (
   <span className="ml-auto rounded-md bg-gray-200 px-2 py-1 text-xs dark:text-gray-800">Soon</span>
 );
+
+/** Collect all URLs from subitems recursively (for active/open checks). */
+function getSubItemUrls(subItems: NavSubItem[]): string[] {
+  const urls: string[] = [];
+  for (const sub of subItems) {
+    urls.push(sub.url);
+    if (sub.subItems?.length) urls.push(...getSubItemUrls(sub.subItems));
+  }
+  return urls;
+}
+
+/** Renders a subitem; if it has subItems, renders a nested collapsible. */
+function SubItemRow({
+  subItem,
+  isActive,
+}: {
+  subItem: NavSubItem;
+  isActive: (url: string, subItems?: NavMainItem["subItems"]) => boolean;
+}) {
+  const path = usePathname();
+  const hasNested = subItem.subItems && subItem.subItems.length > 0;
+  const nestedOpen = hasNested && subItem.subItems!.some((s) => path.startsWith(s.url) || (s.subItems?.length && getSubItemUrls(s.subItems).some((u) => path.startsWith(u))));
+
+  if (hasNested) {
+    return (
+      <SidebarMenuSubItem key={subItem.title}>
+        <Collapsible defaultOpen={nestedOpen} className="group/nested">
+          <CollapsibleTrigger asChild>
+            <SidebarMenuSubButton
+              aria-disabled={subItem.comingSoon}
+              isActive={isActive(subItem.url, subItem.subItems)}
+            >
+              <span>{subItem.title}</span>
+              <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/nested:rotate-90" />
+            </SidebarMenuSubButton>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <SidebarMenuSub className="pl-2 border-l border-sidebar-border">
+              {subItem.subItems!.map((nested) => (
+                <SubItemRow key={nested.title} subItem={nested} isActive={isActive} />
+              ))}
+            </SidebarMenuSub>
+          </CollapsibleContent>
+        </Collapsible>
+      </SidebarMenuSubItem>
+    );
+  }
+
+  return (
+    <SidebarMenuSubItem key={subItem.title}>
+      <SidebarMenuSubButton aria-disabled={subItem.comingSoon} isActive={isActive(subItem.url)} asChild>
+        <Link prefetch={false} href={subItem.url} target={subItem.newTab ? "_blank" : undefined}>
+          {subItem.icon && <subItem.icon />}
+          <span>{subItem.title}</span>
+          {subItem.comingSoon && <IsComingSoon />}
+        </Link>
+      </SidebarMenuSubButton>
+    </SidebarMenuSubItem>
+  );
+}
 
 const NavItemExpanded = ({
   item,
@@ -78,15 +141,11 @@ const NavItemExpanded = ({
           <CollapsibleContent>
             <SidebarMenuSub>
               {item.subItems.map((subItem) => (
-                <SidebarMenuSubItem key={subItem.title}>
-                  <SidebarMenuSubButton aria-disabled={subItem.comingSoon} isActive={isActive(subItem.url)} asChild>
-                    <Link prefetch={false} href={subItem.url} target={subItem.newTab ? "_blank" : undefined}>
-                      {subItem.icon && <subItem.icon />}
-                      <span>{subItem.title}</span>
-                      {subItem.comingSoon && <IsComingSoon />}
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
+                <SubItemRow
+                  key={subItem.title}
+                  subItem={subItem}
+                  isActive={isActive}
+                />
               ))}
             </SidebarMenuSub>
           </CollapsibleContent>
@@ -118,23 +177,47 @@ const NavItemCollapsed = ({
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-50 space-y-1" side="right" align="start">
-          {item.subItems?.map((subItem) => (
-            <DropdownMenuItem key={subItem.title} asChild>
-              <SidebarMenuSubButton
-                key={subItem.title}
-                asChild
-                className="focus-visible:ring-0"
-                aria-disabled={subItem.comingSoon}
-                isActive={isActive(subItem.url)}
-              >
-                <Link prefetch={false} href={subItem.url} target={subItem.newTab ? "_blank" : undefined}>
-                  {subItem.icon && <subItem.icon className="[&>svg]:text-sidebar-foreground" />}
+          {item.subItems?.map((subItem) =>
+            subItem.subItems?.length ? (
+              <DropdownMenuSub key={subItem.title}>
+                <DropdownMenuSubTrigger className="focus:bg-sidebar-accent">
                   <span>{subItem.title}</span>
-                  {subItem.comingSoon && <IsComingSoon />}
-                </Link>
-              </SidebarMenuSubButton>
-            </DropdownMenuItem>
-          ))}
+                  <ChevronRight className="ml-auto" />
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="w-48">
+                  {subItem.subItems.map((nested) => (
+                    <DropdownMenuItem key={nested.title} asChild>
+                      <Link
+                        prefetch={false}
+                        href={nested.url}
+                        target={nested.newTab ? "_blank" : undefined}
+                        className="flex items-center gap-2 py-1.5"
+                      >
+                        {nested.icon && <nested.icon className="size-4" />}
+                        <span>{nested.title}</span>
+                        {nested.comingSoon && <IsComingSoon />}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            ) : (
+              <DropdownMenuItem key={subItem.title} asChild>
+                <SidebarMenuSubButton
+                  asChild
+                  className="focus-visible:ring-0"
+                  aria-disabled={subItem.comingSoon}
+                  isActive={isActive(subItem.url)}
+                >
+                  <Link prefetch={false} href={subItem.url} target={subItem.newTab ? "_blank" : undefined}>
+                    {subItem.icon && <subItem.icon className="[&>svg]:text-sidebar-foreground" />}
+                    <span>{subItem.title}</span>
+                    {subItem.comingSoon && <IsComingSoon />}
+                  </Link>
+                </SidebarMenuSubButton>
+              </DropdownMenuItem>
+            )
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
@@ -147,13 +230,13 @@ export function NavMain({ items }: NavMainProps) {
 
   const isItemActive = (url: string, subItems?: NavMainItem["subItems"]) => {
     if (subItems?.length) {
-      return subItems.some((sub) => path.startsWith(sub.url));
+      return getSubItemUrls(subItems).some((u) => path.startsWith(u));
     }
     return path === url;
   };
 
   const isSubmenuOpen = (subItems?: NavMainItem["subItems"]) => {
-    return subItems?.some((sub) => path.startsWith(sub.url)) ?? false;
+    return subItems?.length ? getSubItemUrls(subItems).some((u) => path.startsWith(u)) : false;
   };
 
   return (

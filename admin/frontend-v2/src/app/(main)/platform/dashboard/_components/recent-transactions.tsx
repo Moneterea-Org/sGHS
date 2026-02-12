@@ -50,25 +50,50 @@ function getTypeBadgeVariant(type: RecentTransaction["type"]) {
   }
 }
 
-export function RecentTransactions({ transactions }: { transactions: RecentTransaction[] }) {
-  // Show only the first 7 transactions
-  const displayTransactions = transactions.slice(0, 7);
+export function RecentTransactions({
+  transactions,
+  title = "Recent sGHS Transactions",
+  description = "Latest platform transactions",
+  titleRowDescription,
+  className,
+  contentClassName,
+  limit = 7,
+}: {
+  transactions: RecentTransaction[];
+  title?: string;
+  description?: string;
+  /** When set, title and this description render on one row with same height (e.g. for Onchain tab). */
+  titleRowDescription?: string;
+  className?: string;
+  /** Optional class for CardContent (e.g. flex-1 min-h-0 when card is in a stretched grid). */
+  contentClassName?: string;
+  /** Max number of transactions to show (default 7). */
+  limit?: number;
+}) {
+  const displayTransactions = transactions.slice(0, limit);
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle>Recent sGHS Transactions</CardTitle>
-            <CardDescription>Latest platform transactions</CardDescription>
-          </div>
-          <Button variant="outline" size="sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {titleRowDescription != null ? (
+            <div className="flex flex-1 items-center gap-4 min-h-10 [&>*]:leading-tight">
+              <CardTitle className="text-base !leading-tight">{title}</CardTitle>
+              <span className="text-sm text-muted-foreground">{titleRowDescription}</span>
+            </div>
+          ) : (
+            <div>
+              <CardTitle>{title}</CardTitle>
+              <CardDescription>{description}</CardDescription>
+            </div>
+          )}
+          <Button variant="outline" size="sm" className="shrink-0">
             <Eye className="mr-2 size-4" />
             View All
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className={contentClassName}>
         <div className="space-y-4">
           {displayTransactions.map((transaction) => (
             <div key={transaction.id} className="flex items-center justify-between border-b pb-4 last:border-0 last:pb-0">

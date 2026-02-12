@@ -65,7 +65,7 @@ export function BalanceCards({ initialData, initialDataUpdatedAt }: BalanceCards
       </Card>
 
       {/* GHS Fiat Wallet Card */}
-      <Card className="relative">
+      {/* <Card className="relative">
         <CardContent className="pt-6">
           <div className="flex items-start justify-between">
             <div className="space-y-2">
@@ -80,7 +80,7 @@ export function BalanceCards({ initialData, initialDataUpdatedAt }: BalanceCards
             <Wallet className="size-5 text-muted-foreground" />
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
 
       {/* Uncleared Balance Card */}
       <Card className="relative">
@@ -88,7 +88,7 @@ export function BalanceCards({ initialData, initialDataUpdatedAt }: BalanceCards
           <div className="flex items-start justify-between">
             <div className="space-y-2">
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                UNCLEARED BALANCE
+                UNCLEARED MINT
               </p>
               <p className="text-3xl font-light tracking-tight">
                 {formatCurrency(pendingBalance, { currency: "GHS", noDecimals: true })}

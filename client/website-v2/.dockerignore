@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+build
+dist
+.turbo
+.pnpm-store
+.git
+*.log
+.env
+.env.*
+!.env.example
+coverage
+.vercel

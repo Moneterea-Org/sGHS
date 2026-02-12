@@ -54,6 +54,13 @@ export interface GetDepositsParams {
   status?: DepositStatus;
 }
 
+/** Statuses that indicate a deposit is still pending/awaiting verification */
+export const PENDING_DEPOSIT_STATUSES: DepositStatus[] = [
+  "PENDING",
+  "AWAITING_PAYMENT",
+  "PROCESSING",
+];
+
 export const depositSchema = z.object({
   id: z.string(),
   amount: z.union([z.number(), z.string()]),

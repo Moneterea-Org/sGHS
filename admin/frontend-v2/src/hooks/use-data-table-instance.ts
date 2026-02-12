@@ -23,6 +23,8 @@ type UseDataTableInstanceProps<TData, TValue> = {
   defaultPageSize?: number;
   getRowId?: (row: TData, index: number) => string;
   autoResetPageIndex?: boolean;
+  /** Initial column visibility, e.g. { completedAt: false } to hide a column by default */
+  initialColumnVisibility?: VisibilityState;
 };
 
 export function useDataTableInstance<TData, TValue>({
@@ -33,9 +35,10 @@ export function useDataTableInstance<TData, TValue>({
   defaultPageSize,
   getRowId,
   autoResetPageIndex = true,
+  initialColumnVisibility,
 }: UseDataTableInstanceProps<TData, TValue>) {
   const [rowSelection, setRowSelection] = React.useState({});
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(initialColumnVisibility ?? {});
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [pagination, setPagination] = React.useState({

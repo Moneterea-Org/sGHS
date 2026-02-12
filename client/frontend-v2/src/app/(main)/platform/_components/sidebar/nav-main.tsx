@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import type { ComponentProps } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ChevronRight, LayoutDashboard, MailIcon } from "lucide-react";
+import { BellRing, ChevronRight, LayoutDashboard } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -379,8 +379,8 @@ export function NavMain({ items }: NavMainProps) {
                 className="h-9 w-9 shrink-0 group-data-[collapsible=icon]:opacity-0"
                 variant="outline"
               >
-                <MailIcon />
-                <span className="sr-only">Inbox</span>
+                <BellRing />
+                <span className="sr-only">Notifications</span>
               </Button>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -388,7 +388,11 @@ export function NavMain({ items }: NavMainProps) {
       </SidebarGroup>
       {items.map((group) => (
         <SidebarGroup key={group.id}>
-          {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+          {group.label && (
+            <SidebarGroupLabel className={group.labelClassName}>
+              {group.label}
+            </SidebarGroupLabel>
+          )}
           <SidebarGroupContent className="flex flex-col gap-2">
             <SidebarMenu>
               {group.items.map((item) => {

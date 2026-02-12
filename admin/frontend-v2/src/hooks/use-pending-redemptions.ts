@@ -33,6 +33,8 @@ export function useConfirmPendingRedemption(redemptionId: string) {
     onSuccess: (response) => {
       toast.success(response.message || "Redemption confirmed");
       queryClient.invalidateQueries({ queryKey: pendingRedemptionsQueryKeys.all });
+      // So burns page refetches and item appears as Burnt
+      queryClient.invalidateQueries({ queryKey: ["burned-redemptions"] });
     },
     onError: (error) => {
       const apiError = ErrorHandler.parseApiError(error);

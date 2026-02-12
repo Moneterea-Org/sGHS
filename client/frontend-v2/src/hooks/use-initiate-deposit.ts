@@ -5,15 +5,26 @@ import { toast } from "sonner";
 import { depositsApi, type InitiateDepositRequest } from "@/lib/api/deposits";
 import { ErrorHandler } from "@/lib/errors/handler";
 
-export function useInitiateDeposit() {
+export interface UseInitiateDepositOptions {
+  /** When false, do not redirect to deposit success page (e.g. when used inside mint flow). */
+  redirectOnSuccess?: boolean;
+  /** Called after a successful deposit when redirectOnSuccess is false. */
+  onSuccessNoRedirect?: () => void;
+}
+
+export function useInitiateDeposit(options: UseInitiateDepositOptions = {}) {
+  const { redirectOnSuccess = true, onSuccessNoRedirect } = options;
   const router = useRouter();
 
   return useMutation({
     mutationFn: (data: InitiateDepositRequest) => depositsApi.initiate(data),
     onSuccess: () => {
       toast.success("Deposit initiated successfully");
-      // Navigate to success page
-      router.push("/platform/deposit/success");
+      if (redirectOnSuccess) {
+        router.push("/platform/deposit/success");
+      } else {
+        onSuccessNoRedirect?.();
+      }
     },
     onError: (error: unknown) => {
       const apiError = ErrorHandler.parseApiError(error);

@@ -36,6 +36,8 @@ export interface NavMainItem {
 export interface NavGroup {
   id: number;
   label?: string;
+  /** Optional Tailwind class for the group label (e.g. "text-sm", "text-lg") to set custom font size */
+  labelClassName?: string;
   items: NavMainItem[];
 }
 
@@ -43,15 +45,22 @@ export const sidebarItems: NavGroup[] = [
   {
     id: 1,
     label: "Wallet",
+    labelClassName: "text-lg",
     items: [
+      // {
+      //   title: "Add Funds",
+      //   url: "#",
+      //   icon: Banknote,
+      //   subItems: [
+      //     { title: "Via Bank", url: "/platform/deposit/bank" },
+      //     { title: "Via Mobile Money", url: "/platform/deposit/mobile-money" },
+      //   ],
+      // },
       {
-        title: "Add Funds",
-        url: "#",
-        icon: Banknote,
-        subItems: [
-          { title: "Via Bank", url: "/platform/deposit/bank" },
-          { title: "Via Mobile Money", url: "/platform/deposit/mobile-money" },
-        ],
+        title: "Mint",
+        url: "/platform/mint",
+        icon: Gem,  
+        // tooltipMessage: "This allows you to mint sGHS tokens.",
       },
       {
         title: "Redeem",
@@ -59,16 +68,29 @@ export const sidebarItems: NavGroup[] = [
         icon: Wallet,
       },
       {
-        title: "Mint",
-        url: "/platform/mint",
-        icon: Gem,  
-        // tooltipMessage: "This allows you to mint sGHS tokens.",
-      },
+        title: "Withdrawals",
+        url: "/platform/withdrawals",
+        icon: Banknote,
+        comingSoon: false,
+        subItems: [
+          {
+            title: "Pending",
+            url: "/platform/withdrawals/pending",
+            newTab: false,
+          },
+          {
+            title: "Completed",
+            url: "/platform/withdrawals/completed",
+            newTab: false,
+          },
+        ],
+      }
     ],
   },
   {
     id: 2,
-    label: "Stats History",
+    label: "Transaction",
+    labelClassName: "text-lg",
     items: [
       {
         title: "Deposits",
@@ -80,6 +102,18 @@ export const sidebarItems: NavGroup[] = [
         url: "/platform/stats/mints-history",
         icon: Gem,
         comingSoon: false,
+        subItems: [
+          {
+            title: "Pending",
+            url: "/platform/stats/mints-history/pending",
+            newTab: false,
+          },
+          {
+            title: "Completed",
+            url: "/platform/stats/mints-history/completed",
+            newTab: false,
+          },
+        ],
       },
       {
         title: "Redemptions",

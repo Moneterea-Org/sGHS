@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ComponentProps } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -183,9 +183,16 @@ const NavItemCollapsed = ({
 };
 
 export function NavMain({ items }: NavMainProps) {
+  const [mounted, setMounted] = useState(false);
+  // All hooks must be called before any conditional returns to follow Rules of Hooks
   const path = usePathname();
   const { state, isMobile } = useSidebar();
   const queryClient = useQueryClient();
+
+  // Prevent hydration mismatch by only rendering after client-side mount
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const fetchActiveChains = useCallback(async () => {
     const response = await walletsApi.getActiveChains();
@@ -357,6 +364,11 @@ export function NavMain({ items }: NavMainProps) {
     return subItems?.some((sub) => path.startsWith(sub.url)) ?? false;
   };
 
+  // Return empty fragment during SSR to prevent hydration mismatch
+  if (!mounted) {
+    return null;
+  }
+
   return (
     <>
       <SidebarGroup>
@@ -367,7 +379,7 @@ export function NavMain({ items }: NavMainProps) {
                 asChild
                 tooltip="Dashboard"
                 className="min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
-                isActive={usePathname() === "/platform/dashboard"}
+                isActive={path === "/platform/dashboard"}
               >
                 <Link prefetch={false} href="/platform/dashboard">
                   <LayoutDashboard />

@@ -1,0 +1,16 @@
+# Dokploy Configuration File (Root Level)
+# This file helps Dokploy understand the project structure
+# For client backend deployment
+
+applications:
+  - name: sghs-client-backend
+    build:
+      dockerfile: Dockerfile.dokploy
+      context: client/backend  # CRITICAL: Service directory (shared-database copy included)
+    port: 3001
+    healthcheck:
+      path: /api/health
+      interval: 30s
+      timeout: 3s
+      retries: 3
+

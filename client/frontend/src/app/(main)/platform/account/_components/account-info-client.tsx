@@ -1,0 +1,441 @@
+"use client";
+
+import { format } from "date-fns";
+import {
+  User,
+  Mail,
+  Phone,
+  Calendar,
+  MapPin,
+  Building2,
+  Shield,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import { useUserAccount } from "@/hooks/use-user-account";
+import { getInitials } from "@/lib/utils";
+import { UsersResponseDto } from "@/types/users";
+
+interface AccountInfoClientProps {
+  initialUser: UsersResponseDto;
+}
+
+export function AccountInfoClient({ initialUser }: AccountInfoClientProps) {
+  const { data: user } = useUserAccount(initialUser);
+
+  // Use query data if available, otherwise fall back to initial user
+  const currentUser = user ?? initialUser;
+
+  const fullName = `${currentUser.firstName} ${currentUser.lastName}`.trim();
+  const initials = getInitials(fullName);
+
+  // Get the correct avatar URL - handle profileImage field
+  const avatarUrl = currentUser.profileImage?.url ?? "";
+  const normalizedKycStatus = currentUser.kycStatus
+    ? String(currentUser.kycStatus).toUpperCase()
+    : undefined;
+
+  return (
+    <div className="container mx-auto max-w-5xl space-y-6 py-6">
+      {/* Page Header */}
+      <div className="space-y-1">
+        <h1 className="text-3xl font-bold tracking-tight">Account Info</h1>
+        <p className="text-muted-foreground">
+          View your account information and verification status
+        </p>
+      </div>
+
+      {/* Profile Overview Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Account Overview</CardTitle>
+          <CardDescription>
+            Your personal information and account details
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Avatar and Basic Info */}
+          <div className="flex items-center gap-4">
+            <Avatar className="size-20 border-2 border-primary/20">
+              <AvatarImage src={avatarUrl || undefined} alt={fullName} />
+              <AvatarFallback className="text-lg">{initials}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 space-y-1">
+              <h2 className="text-2xl font-semibold">{fullName}</h2>
+              <p className="text-sm text-muted-foreground flex items-center gap-2">
+                <Mail className="size-4" />
+                {currentUser.email}
+              </p>
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant={
+                    currentUser.status === "ACTIVE" ? "default" : "secondary"
+                  }
+                >
+                  {currentUser.status}
+                </Badge>
+                <Badge variant="outline" className="capitalize">
+                  {currentUser.type}
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Personal Information Grid */}
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Name */}
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <User className="size-4" />
+                Full Name
+              </p>
+              <p className="text-base">
+                {currentUser.firstName}{" "}
+                {currentUser.middleName && `${currentUser.middleName} `}
+                {currentUser.lastName}
+              </p>
+            </div>
+
+            {/* Email */}
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                <Mail className="size-4" />
+                Email Address
+              </p>
+              <p className="text-base">{currentUser.email}</p>
+            </div>
+
+            {/* Phone */}
+            {currentUser.phone && (
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Phone className="size-4" />
+                  Phone Number
+                </p>
+                <p className="text-base">{currentUser.phone}</p>
+              </div>
+            )}
+
+            {/* Date of Birth */}
+            {currentUser.dateOfBirth && (
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Calendar className="size-4" />
+                  Date of Birth
+                </p>
+                <p className="text-base">
+                  {format(new Date(currentUser.dateOfBirth), "MMMM d, yyyy")}
+                </p>
+              </div>
+            )}
+
+            {/* Gender */}
+            {currentUser.gender && (
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Gender
+                </p>
+                <p className="text-base capitalize">{currentUser.gender}</p>
+              </div>
+            )}
+
+            {/* Preferred Language */}
+            {currentUser.preferredLanguage && (
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Preferred Language
+                </p>
+                <p className="text-base uppercase">
+                  {currentUser.preferredLanguage}
+                </p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Address Information Card */}
+      {(currentUser.addressLine1 ||
+        currentUser.city ||
+        currentUser.country) && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MapPin className="size-5" />
+                Address Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                {currentUser.addressLine1 && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Address Line 1
+                    </p>
+                    <p className="text-base">{currentUser.addressLine1}</p>
+                  </div>
+                )}
+
+                {currentUser.addressLine2 && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Address Line 2
+                    </p>
+                    <p className="text-base">{currentUser.addressLine2}</p>
+                  </div>
+                )}
+
+                {currentUser.city && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      City
+                    </p>
+                    <p className="text-base">{currentUser.city}</p>
+                  </div>
+                )}
+
+                {currentUser.state && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      State
+                    </p>
+                    <p className="text-base">{currentUser.state}</p>
+                  </div>
+                )}
+
+                {currentUser.postalCode && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Postal Code
+                    </p>
+                    <p className="text-base">{currentUser.postalCode}</p>
+                  </div>
+                )}
+
+                {currentUser.country && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Country
+                    </p>
+                    <p className="text-base">{currentUser.country}</p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+      {/* KYC and Security Status Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="size-5" />
+            Verification & Security
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* KYC Status */}
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground">
+                KYC Status
+              </p>
+              <div className="flex items-center gap-2">
+                {normalizedKycStatus === "APPROVED" ||
+                  normalizedKycStatus === "VERIFIED" ? (
+                  <>
+                    <CheckCircle2 className="size-4 text-green-600" />
+                    <span className="text-base font-medium text-green-600">
+                      Verified
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="size-4 text-amber-600" />
+                    <span className="text-base font-medium text-amber-600 capitalize">
+                      {currentUser.kycStatus?.toLowerCase()}
+                    </span>
+                  </>
+                )}
+              </div>
+              {currentUser.kycVerifiedAt && (
+                <p className="text-xs text-muted-foreground">
+                  Verified on{" "}
+                  {format(new Date(currentUser.kycVerifiedAt), "MMM d, yyyy")}
+                </p>
+              )}
+            </div>
+
+            {/* 2FA Status */}
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground">
+                Two-Factor Authentication
+              </p>
+              <div className="flex items-center gap-2">
+                {currentUser.securityInfo?.twoFactorEnabled ? (
+                  <>
+                    <CheckCircle2 className="size-4 text-green-600" />
+                    <span className="text-base font-medium text-green-600">
+                      Enabled
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <XCircle className="size-4 text-muted-foreground" />
+                    <span className="text-base font-medium text-muted-foreground">
+                      Not Enabled
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Account Locked Status */}
+            {currentUser.securityInfo?.accountLocked && (
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Account Status
+                </p>
+                <div className="flex items-center gap-2">
+                  <XCircle className="size-4 text-destructive" />
+                  <span className="text-base font-medium text-destructive">
+                    Locked
+                  </span>
+                </div>
+                {currentUser.securityInfo?.accountLockedAt && (
+                  <p className="text-xs text-muted-foreground">
+                    Locked on{" "}
+                    {format(
+                      new Date(currentUser.securityInfo.accountLockedAt),
+                      "MMM d, yyyy",
+                    )}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Emergency Contact Card */}
+      {currentUser.emergencyContact && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Emergency Contact</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Name
+                </p>
+                <p className="text-base">{currentUser.emergencyContact.name}</p>
+              </div>
+
+              {currentUser.emergencyContact.relationship && (
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Relationship
+                  </p>
+                  <p className="text-base">
+                    {currentUser.emergencyContact.relationship}
+                  </p>
+                </div>
+              )}
+
+              {currentUser.emergencyContact.phone && (
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Phone Number
+                  </p>
+                  <p className="text-base">
+                    {currentUser.emergencyContact.phone}
+                  </p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Fiat Accounts Card */}
+      {currentUser.fiatAccounts && currentUser.fiatAccounts.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="size-5" />
+              Linked Accounts
+            </CardTitle>
+            <CardDescription>
+              Bank and mobile money accounts linked to your sGHS account
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {currentUser.fiatAccounts.map((account, index) => (
+                <div
+                  key={index}
+                  className="flex items-center justify-between rounded-lg border p-3"
+                >
+                  <div className="space-y-1">
+                    <p className="font-medium">{account.accountName}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {account.accountNumber} • {account.type}
+                    </p>
+                  </div>
+                  <Badge variant="outline">{account.currency}</Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Account Activity */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Account Activity</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground">
+                Last Login
+              </p>
+              <p className="text-base">
+                {currentUser.lastLogin
+                  ? format(
+                    new Date(currentUser.lastLogin),
+                    "MMM d, yyyy 'at' h:mm a",
+                  )
+                  : "Never"}
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground">
+                Account Created
+              </p>
+              <p className="text-base">
+                {format(new Date(currentUser.createdAt), "MMM d, yyyy")}
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

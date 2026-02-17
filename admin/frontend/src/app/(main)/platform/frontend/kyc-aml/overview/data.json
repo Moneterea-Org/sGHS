@@ -1,0 +1,271 @@
+{
+  "summary": {
+    "totalApplications": 2847,
+    "individualKyc": 2156,
+    "businessKyc": 691,
+    "pending": 342,
+    "inProgress": 523,
+    "verified": 1892,
+    "rejected": 90,
+    "averageProcessingTime": "2.3 days",
+    "complianceRate": 98.2
+  },
+  "statusBreakdown": {
+    "pending": {
+      "count": 342,
+      "percentage": 12.0,
+      "individual": 267,
+      "business": 75
+    },
+    "inProgress": {
+      "count": 523,
+      "percentage": 18.4,
+      "individual": 389,
+      "business": 134
+    },
+    "verified": {
+      "count": 1892,
+      "percentage": 66.5,
+      "individual": 1456,
+      "business": 436
+    },
+    "rejected": {
+      "count": 90,
+      "percentage": 3.2,
+      "individual": 44,
+      "business": 46
+    }
+  },
+  "kycTierDistribution": {
+    "tier1": {
+      "count": 1245,
+      "percentage": 43.7,
+      "label": "TIER_1"
+    },
+    "tier2": {
+      "count": 1123,
+      "percentage": 39.4,
+      "label": "TIER_2"
+    },
+    "tier3": {
+      "count": 479,
+      "percentage": 16.8,
+      "label": "TIER_3"
+    }
+  },
+  "riskRatingDistribution": {
+    "low": {
+      "count": 1987,
+      "percentage": 69.8,
+      "label": "LOW"
+    },
+    "medium": {
+      "count": 623,
+      "percentage": 21.9,
+      "label": "MEDIUM"
+    },
+    "high": {
+      "count": 198,
+      "percentage": 7.0,
+      "label": "HIGH"
+    },
+    "prohibited": {
+      "count": 39,
+      "percentage": 1.4,
+      "label": "PROHIBITED"
+    }
+  },
+  "verificationStepCompletion": {
+    "individual": {
+      "documentValidation": 95.2,
+      "faceMatch": 92.8,
+      "sanctionsScreening": 98.5,
+      "addressValidation": 89.3,
+      "riskScoring": 94.7,
+      "approvalAudit": 91.2
+    },
+    "business": {
+      "businessRegistration": 96.5,
+      "companyDocuments": 94.2,
+      "directorsKyc": 88.7,
+      "uboVerification": 85.3,
+      "businessAddress": 91.8,
+      "sanctionsScreening": 97.2,
+      "businessActivity": 93.5,
+      "riskAssessment": 90.1
+    }
+  },
+  "processingTimeMetrics": {
+    "individual": {
+      "average": "1.8 days",
+      "median": "1.5 days",
+      "fastest": "0.5 days",
+      "slowest": "5.2 days"
+    },
+    "business": {
+      "average": "4.2 days",
+      "median": "3.8 days",
+      "fastest": "1.2 days",
+      "slowest": "12.5 days"
+    }
+  },
+  "recentSubmissions": [
+    {
+      "id": "kyc-001",
+      "userId": "user-001",
+      "type": "INDIVIDUAL",
+      "name": "Kwame Asante",
+      "email": "kwame.asante@example.com",
+      "status": "IN_PROGRESS",
+      "tier": "TIER_2",
+      "riskRating": "LOW",
+      "submittedAt": "2025-01-15T10:30:00Z",
+      "progress": 4
+    },
+    {
+      "id": "kyc-002",
+      "userId": "user-002",
+      "type": "BUSINESS",
+      "name": "Tech Solutions Ltd",
+      "email": "admin@techsolutions.gh",
+      "status": "PENDING",
+      "tier": "TIER_3",
+      "riskRating": "MEDIUM",
+      "submittedAt": "2025-01-15T09:15:00Z",
+      "progress": 2
+    },
+    {
+      "id": "kyc-003",
+      "userId": "user-003",
+      "type": "INDIVIDUAL",
+      "name": "Ama Mensah",
+      "email": "ama.mensah@example.com",
+      "status": "VERIFIED",
+      "tier": "TIER_1",
+      "riskRating": "LOW",
+      "submittedAt": "2025-01-14T14:20:00Z",
+      "verifiedAt": "2025-01-15T11:45:00Z",
+      "progress": 6
+    },
+    {
+      "id": "kyc-004",
+      "userId": "user-004",
+      "type": "BUSINESS",
+      "name": "Ghana Trading Co.",
+      "email": "info@ghanatrading.gh",
+      "status": "IN_PROGRESS",
+      "tier": "TIER_3",
+      "riskRating": "MEDIUM",
+      "submittedAt": "2025-01-14T08:00:00Z",
+      "progress": 5
+    },
+    {
+      "id": "kyc-005",
+      "userId": "user-005",
+      "type": "INDIVIDUAL",
+      "name": "Kofi Adjei",
+      "email": "kofi.adjei@example.com",
+      "status": "REJECTED",
+      "tier": "TIER_1",
+      "riskRating": "HIGH",
+      "submittedAt": "2025-01-13T16:30:00Z",
+      "rejectedAt": "2025-01-14T10:15:00Z",
+      "rejectionReason": "Document verification failed",
+      "progress": 3
+    },
+    {
+      "id": "kyc-006",
+      "userId": "user-006",
+      "type": "INDIVIDUAL",
+      "name": "Efua Boateng",
+      "email": "efua.boateng@example.com",
+      "status": "VERIFIED",
+      "tier": "TIER_2",
+      "riskRating": "LOW",
+      "submittedAt": "2025-01-13T11:20:00Z",
+      "verifiedAt": "2025-01-14T09:30:00Z",
+      "progress": 6
+    },
+    {
+      "id": "kyc-007",
+      "userId": "user-007",
+      "type": "BUSINESS",
+      "name": "Accra Logistics Inc",
+      "email": "contact@acralogistics.gh",
+      "status": "PENDING",
+      "tier": "TIER_2",
+      "riskRating": "LOW",
+      "submittedAt": "2025-01-13T09:45:00Z",
+      "progress": 1
+    },
+    {
+      "id": "kyc-008",
+      "userId": "user-008",
+      "type": "INDIVIDUAL",
+      "name": "Yaw Osei",
+      "email": "yaw.osei@example.com",
+      "status": "IN_PROGRESS",
+      "tier": "TIER_1",
+      "riskRating": "LOW",
+      "submittedAt": "2025-01-12T15:10:00Z",
+      "progress": 3
+    }
+  ],
+  "monthlyTrends": [
+    {
+      "month": "Jul 2024",
+      "submitted": 156,
+      "verified": 142,
+      "rejected": 8
+    },
+    {
+      "month": "Aug 2024",
+      "submitted": 189,
+      "verified": 168,
+      "rejected": 12
+    },
+    {
+      "month": "Sep 2024",
+      "submitted": 234,
+      "verified": 215,
+      "rejected": 11
+    },
+    {
+      "month": "Oct 2024",
+      "submitted": 267,
+      "verified": 248,
+      "rejected": 9
+    },
+    {
+      "month": "Nov 2024",
+      "submitted": 298,
+      "verified": 278,
+      "rejected": 14
+    },
+    {
+      "month": "Dec 2024",
+      "submitted": 312,
+      "verified": 289,
+      "rejected": 15
+    },
+    {
+      "month": "Jan 2025",
+      "submitted": 342,
+      "verified": 318,
+      "rejected": 18
+    }
+  ],
+  "sanctionsCheckStatus": {
+    "clear": 2756,
+    "pending": 67,
+    "match": 12,
+    "underReview": 12
+  },
+  "complianceMetrics": {
+    "kycCompleteness": 94.8,
+    "documentVerificationRate": 96.2,
+    "sanctionsScreeningRate": 98.5,
+    "riskAssessmentCoverage": 92.7
+  }
+}
+

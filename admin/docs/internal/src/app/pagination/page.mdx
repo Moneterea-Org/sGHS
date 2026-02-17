@@ -1,0 +1,116 @@
+export const metadata = {
+  title: 'Pagination',
+  description:
+    'Learn how to work with paginated responses in the sGHS Internal API.',
+}
+
+# Pagination
+
+The sGHS Internal API uses cursor-based pagination for list endpoints to efficiently handle large datasets. This approach provides consistent and reliable pagination regardless of concurrent data modifications. If you are using one of our official SDKs, pagination is handled automatically behind the scenes. {{ className: 'lead' }}
+
+All list endpoints in the sGHS API support pagination through query parameters. Paginated responses include a `hasMore` boolean attribute that indicates whether additional pages are available, and you can navigate between pages using the `cursor` and `limit` parameters.
+
+## Pagination Parameters
+
+<Row>
+  <Col>
+
+    Use these parameters to control pagination in your API requests:
+
+    <Properties>
+      <Property name="cursor" type="string">
+        An opaque cursor string that identifies the starting position for the next page of results. Get this from the response's `nextCursor` field.
+      </Property>
+      <Property name="limit" type="integer">
+        The maximum number of items to return per page. Defaults to 20, maximum is 100.
+      </Property>
+      <Property name="direction" type="string">
+        Direction of pagination: 'forward' (default) or 'backward'. Use 'backward' with the cursor to navigate to previous pages.
+      </Property>
+    </Properties>
+
+  </Col>
+  <Col>
+
+    ```bash {{ title: 'Example paginated request' }}
+    curl -X GET https://api.sghs.so/api/staff \
+      --cookie "accessToken=your_access_token" \
+      -d cursor="" \
+      -d limit=20
+    ```
+
+    ```json {{ title: 'Paginated response' }}
+    {
+      "data": [
+        {
+          "id": "staff_001",
+          "email": "john@example.com",
+          // ... other fields
+        },
+        {
+          "id": "staff_002",
+          "email": "jane@example.com",
+          // ... other fields
+        }
+      ],
+      "pagination": {
+        "hasMore": true,
+        "nextCursor": "eyJpZCI6InN0YWZmXzAwMiJ9",
+        "previousCursor": null,
+        "limit": 20,
+        "total": 156
+      }
+    }
+    ```
+
+  </Col>
+</Row>
+
+## Navigating Pages
+
+### Forward Pagination
+
+To fetch the next page of results, use the `nextCursor` value from the previous response:
+
+```bash
+curl -X GET https://api.sghs.so/api/staff \
+  --cookie "accessToken=your_access_token" \
+  -d cursor="eyJpZCI6InN0YWZmXzAyMCJ9" \
+  -d limit=20
+```
+
+### Backward Pagination
+
+To navigate to the previous page, use the cursor with `direction=backward`:
+
+```bash
+curl -X GET https://api.sghs.so/api/staff \
+  --cookie "accessToken=your_access_token" \
+  -d cursor="eyJpZCI6InN0YWZmXzAyMCJ9" \
+  -d limit=20 \
+  -d direction=backward
+```
+
+## Best Practices
+
+- **Use consistent limits**: Stick to a single `limit` value throughout pagination to avoid inconsistent page sizes
+- **Handle empty results**: Check if `hasMore` is false to know when you've reached the last page
+- **Store cursors**: The cursor is opaque - don't decode or modify it, just pass it as-is
+- **Error handling**: If you receive the same cursor in `nextCursor` as you sent, you've hit the end
+- **Rate limiting**: Be mindful of rate limits when implementing automatic pagination loops
+
+## Filtering and Sorting
+
+In addition to pagination, most list endpoints support filtering and sorting:
+
+```bash
+curl -X GET https://api.sghs.so/api/staff \
+  --cookie "accessToken=your_access_token" \
+  -d status=active \
+  -d role=admin \
+  -d sortBy=createdAt \
+  -d sortOrder=desc \
+  -d limit=20
+```
+
+Filters and sorting are applied before pagination, ensuring consistent results across all pages.

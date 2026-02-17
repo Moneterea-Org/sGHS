@@ -1,0 +1,42 @@
+{
+  "ui": {
+    "button": {
+      "getStarted": "Get Started",
+      "learnMore": "Learn More",
+      "contactUs": "Contact Us",
+      "signUp": "Sign Up",
+      "signIn": "Sign In"
+    },
+    "label": {
+      "email": "Email",
+      "name": "Name",
+      "message": "Message"
+    }
+  },
+  "pages": {
+    "home": {
+      "title": "StableGHS - Digital Ghana Cedis",
+      "description": "A stablecoin pegged to the Ghana Cedi, enabling fast and secure digital payments"
+    },
+    "about": {
+      "title": "About Us",
+      "description": "Learn about StableGHS and our mission"
+    },
+    "contact": {
+      "title": "Contact Us",
+      "description": "Get in touch with our team"
+    }
+  },
+  "marketing": {
+    "hero": {
+      "title": "Digital Ghana Cedis for Everyone",
+      "subtitle": "Fast, secure, and transparent stablecoin pegged to the Ghana Cedi",
+      "cta": "Get Started Today"
+    },
+    "features": {
+      "title": "Why Choose StableGHS",
+      "subtitle": "Built for Ghana, trusted by Ghanaians"
+    }
+  }
+}
+

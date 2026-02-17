@@ -1,0 +1,112 @@
+/* 
+label: Ghana Flag
+value: Ghana Flag 
+*/
+
+:root[data-theme-preset="ghana-flag"] {
+  --background: oklch(0.9702 0 0);
+  --foreground: oklch(0.2178 0 0);
+  --card: oklch(1.0000 0 0);
+  --card-foreground: oklch(0.2178 0 0);
+  --popover: oklch(1.0000 0 0);
+  --popover-foreground: oklch(0.2178 0 0);
+  --primary: oklch(0.5694 0.2336 29.2339);
+  --primary-foreground: oklch(1.0000 0 0);
+  --secondary: oklch(0.5021 0.1709 142.4953);
+  --secondary-foreground: oklch(1.0000 0 0);
+  --muted: oklch(0.8868 0.1822 95.3305);
+  --muted-foreground: oklch(0.3211 0 0);
+  --accent: oklch(0 0 0);
+  --accent-foreground: oklch(1.0000 0 0);
+  --destructive: oklch(0.5308 0.2178 29.2339);
+  --destructive-foreground: oklch(1.0000 0 0);
+  --border: oklch(0.8452 0 0);
+  --input: oklch(0.9249 0 0);
+  --ring: oklch(0.5694 0.2336 29.2339);
+  --chart-1: oklch(0.5694 0.2336 29.2339);
+  --chart-2: oklch(0.8868 0.1822 95.3305);
+  --chart-3: oklch(0.5021 0.1709 142.4953);
+  --chart-4: oklch(0 0 0);
+  --chart-5: oklch(0.7058 0 0);
+  --sidebar: oklch(0.5694 0.2336 29.2339);
+  --sidebar-foreground: oklch(1.0000 0 0);
+  --sidebar-primary: oklch(0.8868 0.1822 95.3305);
+  --sidebar-primary-foreground: oklch(0 0 0);
+  --sidebar-accent: oklch(0.5021 0.1709 142.4953);
+  --sidebar-accent-foreground: oklch(1.0000 0 0);
+  --sidebar-border: oklch(0.4432 0.1819 29.2339);
+  --sidebar-ring: oklch(0.8868 0.1822 95.3305);
+  --font-sans: "Roboto", sans-serif;
+  --font-serif: "Noto Serif", serif;
+  --font-mono: "Roboto Mono", monospace;
+  --radius: 0.5rem;
+  --shadow-x: 0rem;
+  --shadow-y: 0.2rem;
+  --shadow-blur: 0.5rem;
+  --shadow-spread: 0.1rem;
+  --shadow-opacity: 0.1;
+  --shadow-color: #000000;
+  --shadow-2xs: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.05);
+  --shadow-sm: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.10), 0rem 1px 2px -0.9px hsl(0 0% 0% / 0.10);
+  --shadow: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.10), 0rem 1px 2px -0.9px hsl(0 0% 0% / 0.10);
+  --shadow-md: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.10), 0rem 2px 4px -0.9px hsl(0 0% 0% / 0.10);
+  --shadow-lg: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.10), 0rem 4px 6px -0.9px hsl(0 0% 0% / 0.10);
+  --shadow-xl: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.10), 0rem 8px 10px -0.9px hsl(0 0% 0% / 0.10);
+  --shadow-2xl: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.25);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+}
+
+.dark:root[data-theme-preset="ghana-flag"] {
+  --background: oklch(0.2178 0 0);
+  --foreground: oklch(0.9401 0 0);
+  --card: oklch(0.2850 0 0);
+  --card-foreground: oklch(0.9401 0 0);
+  --popover: oklch(0.2850 0 0);
+  --popover-foreground: oklch(0.9401 0 0);
+  --primary: oklch(0.6489 0.2370 26.9728);
+  --primary-foreground: oklch(0.2178 0 0);
+  --secondary: oklch(0.6394 0.2176 142.4953);
+  --secondary-foreground: oklch(1.0000 0 0);
+  --muted: oklch(0.9285 0.1803 102.4974);
+  --muted-foreground: oklch(0.8047 0 0);
+  --accent: oklch(0.8452 0 0);
+  --accent-foreground: oklch(0.2178 0 0);
+  --destructive: oklch(0.7044 0.1872 23.1858);
+  --destructive-foreground: oklch(0.2178 0 0);
+  --border: oklch(0.3867 0 0);
+  --input: oklch(0.3211 0 0);
+  --ring: oklch(0.6489 0.2370 26.9728);
+  --chart-1: oklch(0.6489 0.2370 26.9728);
+  --chart-2: oklch(0.9285 0.1803 102.4974);
+  --chart-3: oklch(0.6394 0.2176 142.4953);
+  --chart-4: oklch(0.9401 0 0);
+  --chart-5: oklch(0.5999 0 0);
+  --sidebar: oklch(0.2850 0 0);
+  --sidebar-foreground: oklch(0.9401 0 0);
+  --sidebar-primary: oklch(0.9285 0.1803 102.4974);
+  --sidebar-primary-foreground: oklch(0.2178 0 0);
+  --sidebar-accent: oklch(0.6394 0.2176 142.4953);
+  --sidebar-accent-foreground: oklch(0.9401 0 0);
+  --sidebar-border: oklch(0.3485 0 0);
+  --sidebar-ring: oklch(0.9285 0.1803 102.4974);
+  --font-sans: "Roboto", sans-serif;
+  --font-serif: "Noto Serif", serif;
+  --font-mono: "Roboto Mono", monospace;
+  --radius: 0.5rem;
+  --shadow-x: 0rem;
+  --shadow-y: 0.2rem;
+  --shadow-blur: 0.5rem;
+  --shadow-spread: 0.1rem;
+  --shadow-opacity: 0.4;
+  --shadow-color: #000000;
+  --shadow-2xs: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.20);
+  --shadow-xs: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.20);
+  --shadow-sm: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.40), 0rem 1px 2px -0.9px hsl(0 0% 0% / 0.40);
+  --shadow: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.40), 0rem 1px 2px -0.9px hsl(0 0% 0% / 0.40);
+  --shadow-md: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.40), 0rem 2px 4px -0.9px hsl(0 0% 0% / 0.40);
+  --shadow-lg: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.40), 0rem 4px 6px -0.9px hsl(0 0% 0% / 0.40);
+  --shadow-xl: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 0.40), 0rem 8px 10px -0.9px hsl(0 0% 0% / 0.40);
+  --shadow-2xl: 0rem 0.2rem 0.5rem 0.1rem hsl(0 0% 0% / 1.00);
+}

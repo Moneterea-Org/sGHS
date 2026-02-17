@@ -1,0 +1,114 @@
+export const metadata = {
+  title: 'Authentication',
+  description:
+    'Learn how to authenticate API requests to the sGHS Internal API using JWT tokens and cookies.',
+}
+
+# Authentication
+
+All requests to the sGHS Internal API require authentication. The system uses JWT (JSON Web Tokens) with secure, httpOnly cookies for token management. This provides a robust, secure authentication mechanism that protects against common vulnerabilities while maintaining a seamless developer experience. {{ className: 'lead' }}
+
+## Authentication Flow
+
+The sGHS authentication system follows a dual-token approach:
+
+1. **Access Token**: Short-lived (15 minutes) token for API authentication
+2. **Refresh Token**: Long-lived (7 days) token for obtaining new access tokens
+
+Both tokens are stored in secure, httpOnly cookies to prevent XSS attacks.
+
+## Login
+
+To authenticate, send a POST request to the login endpoint with your email and password:
+
+```bash {{ title: 'Example login request' }}
+curl -X POST https://api.sghs.so/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@sghs.so",
+    "password": "your_password"
+  }'
+```
+
+The API will respond with staff information and set two cookies:
+
+- `accessToken`: Used for authenticating API requests
+- `refreshToken`: Used for refreshing the access token
+
+```json {{ title: 'Example login response' }}
+{
+  "staff": {
+    "id": "staff_123",
+    "email": "user@sghs.so",
+    "firstName": "John",
+    "lastName": "Doe",
+    "role": "admin",
+    "department": "operations",
+    "permissions": ["user_management", "transaction_monitoring"],
+    "profileImage": "https://..."
+  }
+}
+```
+
+## Making Authenticated Requests
+
+After logging in, the `accessToken` cookie will be automatically sent with all subsequent requests to the API. No manual token handling is required:
+
+```bash {{ title: 'Example authenticated request' }}
+curl -X GET https://api.sghs.so/api/auth/me \
+  --cookie "accessToken=your_access_token"
+```
+
+## JWT Payload Structure
+
+The JWT access token contains the following payload structure:
+
+```typescript {{ title: 'JWT Payload Interface' }}
+interface JwtPayload {
+  sub: string;        // Staff ID
+  email: string;      // Staff email address
+  role: string;       // Staff role (e.g., 'super_admin', 'admin', 'manager')
+  department: string; // Staff department (e.g., 'operations', 'compliance')
+}
+```
+
+This payload is automatically decoded from the access token by the API, and the user information is made available in the request context for authorization checks.
+
+## Refresh Token
+
+Access tokens expire after 15 minutes. To get a new access token, use the refresh endpoint:
+
+```bash {{ title: 'Example refresh token request' }}
+curl -X POST https://api.sghs.so/api/auth/refresh \
+  --cookie "refreshToken=your_refresh_token"
+```
+
+The API will return a new access token and update the `accessToken` cookie.
+
+## Roles & Permissions
+
+The sGHS system implements role-based access control (RBAC) with the following roles:
+
+- **SUPER_ADMIN**: Full system access with all permissions
+- **ADMIN**: Administrative access to assigned departments
+- **MANAGER**: Management-level access for operations oversight
+- **OPERATOR**: Day-to-day operational access
+- **ANALYST**: Read-only access for monitoring and analysis
+
+Each role is assigned to a department and has specific permissions controlling access to API resources.
+
+## Security Features
+
+The authentication system includes several security features:
+
+- **Account lockout**: After 5 failed login attempts, accounts are locked for 30 minutes
+- **Password expiry**: Passwords expire after 90 days
+- **Audit logging**: All authentication events are logged with IP address and user agent
+- **2FA support**: Two-factor authentication can be enabled for additional security
+- **Secure cookies**: Tokens are stored in httpOnly, secure cookies to prevent XSS attacks
+
+<div className="not-prose">
+  <Button href="/compliance-aml" variant="text" arrow="right">
+    <>Learn about compliance and AML/KYC</>
+  </Button>
+</div>

@@ -1,0 +1,8 @@
+{
+  "cookie": {
+    "secure": true,
+    "sameSite": "strict",
+    "domain": null
+  }
+}
+

@@ -1,0 +1,39 @@
+{
+  "totalReserveValue": 54231890.00,
+  "reserveChange": 12.5,
+  "activeUsers": 2350,
+  "userChange": 5.2,
+  "dailyTransactions": 1247,
+  "transactionChange": -2.1,
+  "complianceScore": 98.7,
+  "complianceChange": 0.3,
+  "transactionData": [
+    { "month": "Jan", "volume": 12500, "target": 15000 },
+    { "month": "Feb", "volume": 18200, "target": 15000 },
+    { "month": "Mar", "volume": 16800, "target": 15000 },
+    { "month": "Apr", "volume": 22400, "target": 20000 },
+    { "month": "May", "volume": 24600, "target": 20000 },
+    { "month": "Jun", "volume": 28200, "target": 25000 },
+    { "month": "Jul", "volume": 31500, "target": 25000 },
+    { "month": "Aug", "volume": 29800, "target": 25000 },
+    { "month": "Sep", "volume": 33200, "target": 30000 },
+    { "month": "Oct", "volume": 35100, "target": 30000 },
+    { "month": "Nov", "volume": 38900, "target": 35000 },
+    { "month": "Dec", "volume": 42300, "target": 35000 }
+  ],
+  "reserveBreakdown": [
+    { "name": "User Deposits", "value": 45, "amount": 24500, "color": "hsl(210, 100%, 50%)" },
+    { "name": "Reserve Pool", "value": 30, "amount": 16300, "color": "hsl(280, 100%, 70%)" },
+    { "name": "Withdrawals", "value": 15, "amount": 8150, "color": "hsl(120, 100%, 40%)" },
+    { "name": "Pending Transactions", "value": 10, "amount": 5430, "color": "hsl(30, 100%, 50%)" }
+  ],
+  "userGrowth": [
+    { "month": "Jan", "new": 245, "active": 890, "inactive": 45 },
+    { "month": "Feb", "new": 312, "active": 934, "inactive": 52 },
+    { "month": "Mar", "new": 289, "active": 1023, "inactive": 38 },
+    { "month": "Apr", "new": 456, "active": 1156, "inactive": 61 },
+    { "month": "May", "new": 523, "active": 1298, "inactive": 47 },
+    { "month": "Jun", "new": 634, "active": 1445, "inactive": 55 }
+  ],
+  "lastUpdated": "2025-08-12T15:30:00Z"
+}

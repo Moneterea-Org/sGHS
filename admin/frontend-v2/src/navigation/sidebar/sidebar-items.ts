@@ -102,8 +102,42 @@ export const sidebarItems: NavGroup[] = [
             newTab: false,
           },
           {
-            title: "Burns",
+            title: "Amount Review",
+            url: "/platform/redemptions/amount-review",
+            newTab: false,
+            isNew: true,
+          },
+          {
+            title: "Pending Approval",
             url: "/platform/redemptions/burns",
+            newTab: false,
+          },
+          {
+            title: "Approved",
+            url: "/platform/redemptions/approved",
+            newTab: false,
+            isNew: true,
+          },
+          {
+            title: "Burning",
+            url: "/platform/redemptions/burning",
+            newTab: false,
+            isNew: true,
+          },
+          {
+            title: "Payout",
+            url: "/platform/withdrawals/payout",
+            newTab: false,
+          },
+          {
+            title: "Payout Initiated",
+            url: "/platform/redemptions/payout-initiated",
+            newTab: false,
+            isNew: true,
+          },
+          {
+            title: "Completed",
+            url: "/platform/withdrawals/completed",
             newTab: false,
           },
           {
@@ -111,16 +145,12 @@ export const sidebarItems: NavGroup[] = [
             url: "/platform/redemptions/failed",
             newTab: false,
           },
-          // {
-          //   title: "Burned",
-          //   url: "/platform/redemptions/burned",
-          //   newTab: false,
-          // },
-          // {
-          //   title: "Completed",
-          //   url: "/platform/redemptions/completed",
-          //   newTab: false,
-          // },
+          {
+            title: "Rejected",
+            url: "/platform/redemptions/rejected",
+            newTab: false,
+            isNew: true,
+          },
         ],
       },
       {

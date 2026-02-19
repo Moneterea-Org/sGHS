@@ -35,7 +35,7 @@ import { FiatLedgerStatus, FiatLedgerType } from '@prisma/client';
 export class ClientFiatTransactionController {
   constructor(
     private readonly fiatTransactionService: FiatTransactionService,
-  ) { }
+  ) {}
 
   // User deposit transactions
   @Get('deposits')
@@ -45,12 +45,34 @@ export class ClientFiatTransactionController {
   async getUserDeposits(
     @CurrentUserId() userId: string,
     @Query() query: DepositQueryDto,
-  ): Promise<{ deposits: { id: string; amount: number; currency: string; status: import('@prisma/client').TransactionStatus; paymentMethod: import('@prisma/client').PaymentMethod; reference: string | null; account: { id: string; type: string; provider: string; accountNumber: string; accountName: string } | null; description: string | null; createdAt: Date; completedAt: Date | null; metadata: unknown }[]; total: number }> {
+  ): Promise<{
+    deposits: {
+      id: string;
+      amount: number;
+      currency: string;
+      status: import('@prisma/client').TransactionStatus;
+      paymentMethod: import('@prisma/client').PaymentMethod;
+      reference: string | null;
+      account: {
+        id: string;
+        type: string;
+        provider: string;
+        accountNumber: string;
+        accountName: string;
+      } | null;
+      description: string | null;
+      createdAt: Date;
+      completedAt: Date | null;
+      metadata: unknown;
+    }[];
+    total: number;
+  }> {
     try {
-      const result = await this.fiatTransactionService.getUserDepositsTransactions(
-        userId,
-        query.status,
-      );
+      const result =
+        await this.fiatTransactionService.getUserDepositsTransactions(
+          userId,
+          query.status,
+        );
       return result ?? { deposits: [], total: 0 };
     } catch {
       return { deposits: [], total: 0 };
@@ -70,7 +92,10 @@ export class ClientFiatTransactionController {
     @Param('depositId') depositId: string,
     @Body() body: CancelTransactionDto,
     @Req() request: ExpressRequest,
-  ): Promise<{ error?: boolean; message?: string } | import('@prisma/client').DepositTransaction> {
+  ): Promise<
+    | { error?: boolean; message?: string }
+    | import('@prisma/client').DepositTransaction
+  > {
     try {
       return await this.fiatTransactionService.cancelDeposit(
         depositId,
@@ -103,15 +128,16 @@ export class ClientFiatTransactionController {
     @Query() query: LedgerQueryDto,
   ): Promise<import('@prisma/client').DepositTransaction[]> {
     try {
-      const result = await this.fiatTransactionService.getUserTransactionHistory(userId, {
-        limit: query.limit ? Number(query.limit) : undefined,
-        offset: query.offset ? Number(query.offset) : undefined,
-        type: query.type as 'DEPOSIT' | 'WITHDRAWAL' | undefined,
-        direction: query.direction,
-        status: query.status,
-        startDate: query.startDate ? new Date(query.startDate) : undefined,
-        endDate: query.endDate ? new Date(query.endDate) : undefined,
-      });
+      const result =
+        await this.fiatTransactionService.getUserTransactionHistory(userId, {
+          limit: query.limit ? Number(query.limit) : undefined,
+          offset: query.offset ? Number(query.offset) : undefined,
+          type: query.type as 'DEPOSIT' | 'WITHDRAWAL' | undefined,
+          direction: query.direction,
+          status: query.status,
+          startDate: query.startDate ? new Date(query.startDate) : undefined,
+          endDate: query.endDate ? new Date(query.endDate) : undefined,
+        });
       return result ?? [];
     } catch {
       return [];
@@ -149,7 +175,13 @@ export class ClientFiatTransactionController {
     @Query('status') status?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
-  ): Promise<{ transactions: any[]; total: number; limit: number; offset: number; summary: any }> {
+  ): Promise<{
+    transactions: any[];
+    total: number;
+    limit: number;
+    offset: number;
+    summary: any;
+  }> {
     try {
       const result = await this.fiatTransactionService.getAllTransactions(
         userId,
@@ -162,7 +194,15 @@ export class ClientFiatTransactionController {
           endDate: endDate ? new Date(endDate) : undefined,
         },
       );
-      return result ?? { transactions: [], total: 0, limit: 20, offset: 0, summary: {} };
+      return (
+        result ?? {
+          transactions: [],
+          total: 0,
+          limit: 20,
+          offset: 0,
+          summary: {},
+        }
+      );
     } catch {
       return { transactions: [], total: 0, limit: 20, offset: 0, summary: {} };
     }
@@ -188,18 +228,27 @@ export class ClientFiatTransactionController {
     @Query() query: TransactionQueryDto,
   ): Promise<{ transactions: any[]; pagination: any }> {
     try {
-      const result = await this.fiatTransactionService.getAccountTransactionHistory(
-        fiatAccountId,
-        userId,
-        {
-          limit: query.limit ? Number(query.limit) : undefined,
-          offset: query.offset ? Number(query.offset) : undefined,
-          type: query.type as 'DEPOSIT' | 'WITHDRAWAL',
-        },
+      const result =
+        await this.fiatTransactionService.getAccountTransactionHistory(
+          fiatAccountId,
+          userId,
+          {
+            limit: query.limit ? Number(query.limit) : undefined,
+            offset: query.offset ? Number(query.offset) : undefined,
+            type: query.type as 'DEPOSIT' | 'WITHDRAWAL',
+          },
+        );
+      return (
+        result ?? {
+          transactions: [],
+          pagination: { total: 0, limit: 50, offset: 0, hasMore: false },
+        }
       );
-      return result ?? { transactions: [], pagination: { total: 0, limit: 50, offset: 0, hasMore: false } };
     } catch {
-      return { transactions: [], pagination: { total: 0, limit: 50, offset: 0, hasMore: false } };
+      return {
+        transactions: [],
+        pagination: { total: 0, limit: 50, offset: 0, hasMore: false },
+      };
     }
   }
 
@@ -246,13 +295,13 @@ export class ClientFiatTransactionController {
     @Query('period') period?: 'day' | 'week' | 'month' | 'year',
   ): Promise<
     | {
-      period: string;
-      startDate: Date;
-      endDate: Date;
-      credits: { total: number; count: number };
-      debits: { total: number; count: number };
-      netChange: number;
-    }
+        period: string;
+        startDate: Date;
+        endDate: Date;
+        credits: { total: number; count: number };
+        debits: { total: number; count: number };
+        netChange: number;
+      }
     | { error: true; message: string }
   > {
     try {

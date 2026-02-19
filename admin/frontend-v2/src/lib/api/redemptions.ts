@@ -181,6 +181,105 @@ export interface ForceCheckRedemptionResponse {
   error?: string;
 }
 
+export interface ReviewAmountMismatchRequest {
+  action: 'ACCEPT' | 'REJECT' | 'REFUND';
+  notes?: string;
+}
+
+export interface ReviewAmountMismatchResponse {
+  success: boolean;
+  action: 'ACCEPT' | 'REJECT' | 'REFUND';
+  message: string;
+  redemption: {
+    id: string;
+    expectedAmount: string;
+    receivedAmount: string;
+    difference: string;
+    refundAmount?: string;
+  };
+}
+
+export interface AmountMismatchRedemption extends RedemptionSummary {
+  expectedAmount: number;
+  receivedAmount: number;
+  difference: number;
+  differencePercentage: string;
+  requiresAdminReview: true;
+  amountMatch: 'OVERPAYMENT' | 'UNDERPAYMENT';
+}
+
+export interface ApprovedRedemption extends RedemptionSummary {
+  approvedAt: string;
+  approvedBy: string;
+}
+
+export interface BurningRedemption extends RedemptionSummary {
+  burnTxHash: string;
+  burnedAt: string;
+}
+
+export interface PayoutInitiatedRedemption extends RedemptionSummary {
+  payoutReference: string;
+  payoutDate: string;
+  payoutInitiatedAt: string;
+}
+
+export interface RejectedRedemption extends RedemptionSummary {
+  rejectedAt: string;
+  rejectedBy: string;
+  rejectionReason?: string;
+}
+
+export interface AmountMismatchRedemptionsResponse {
+  redemptions: AmountMismatchRedemption[];
+  pagination: {
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+}
+
+export interface ApprovedRedemptionsResponse {
+  redemptions: ApprovedRedemption[];
+  pagination: {
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+}
+
+export interface BurningRedemptionsResponse {
+  redemptions: BurningRedemption[];
+  pagination: {
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+}
+
+export interface PayoutInitiatedRedemptionsResponse {
+  redemptions: PayoutInitiatedRedemption[];
+  pagination: {
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+}
+
+export interface RejectedRedemptionsResponse {
+  redemptions: RejectedRedemption[];
+  pagination: {
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+  };
+}
+
 export const redemptionsApi = {
   async getInitiatedRedemptions(params?: { limit?: number; offset?: number }) {
     const response = await apiClient.get<InitiatedRedemptionsResponse>("/staff/redemptions/initiated", {
@@ -243,6 +342,43 @@ export const redemptionsApi = {
     const response = await apiClient.post<ForceCheckRedemptionResponse>(
       `/staff/redemptions/${redemptionId}/force-check`,
     );
+    return response.data;
+  },
+  async getAmountMismatchRedemptions(params?: { limit?: number; offset?: number }) {
+    const response = await apiClient.get<AmountMismatchRedemptionsResponse>("/staff/redemptions/amount-mismatch", {
+      params,
+    });
+    return response.data;
+  },
+  async reviewAmountMismatch(redemptionId: string, payload: ReviewAmountMismatchRequest) {
+    const response = await apiClient.post<ReviewAmountMismatchResponse>(
+      `/staff/redemptions/${redemptionId}/review-amount-mismatch`,
+      payload,
+    );
+    return response.data;
+  },
+  async getApprovedRedemptions(params?: { limit?: number; offset?: number }) {
+    const response = await apiClient.get<ApprovedRedemptionsResponse>("/staff/redemptions/approved", {
+      params,
+    });
+    return response.data;
+  },
+  async getBurningRedemptions(params?: { limit?: number; offset?: number }) {
+    const response = await apiClient.get<BurningRedemptionsResponse>("/staff/redemptions/burning", {
+      params,
+    });
+    return response.data;
+  },
+  async getPayoutInitiatedRedemptions(params?: { limit?: number; offset?: number }) {
+    const response = await apiClient.get<PayoutInitiatedRedemptionsResponse>("/staff/redemptions/payout-initiated", {
+      params,
+    });
+    return response.data;
+  },
+  async getRejectedRedemptions(params?: { limit?: number; offset?: number }) {
+    const response = await apiClient.get<RejectedRedemptionsResponse>("/staff/redemptions/rejected", {
+      params,
+    });
     return response.data;
   },
 };

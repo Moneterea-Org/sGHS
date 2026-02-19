@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { CronJob } from 'cron';
+import { CleanupService } from './cleanup.service';
 
 export interface CleanupSettingsData {
   id: string;
@@ -43,11 +44,38 @@ export interface UpdateCleanupSettingsDto {
 export class CleanupSettingsService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(forwardRef(() => 'CleanupService'))
-    private readonly cleanupService: any,
+    @Inject(forwardRef(() => CleanupService))
+    private readonly cleanupService: CleanupService,
   ) {
     // Initialize table if it doesn't exist
-    this.initializeTable();
+    void this.initializeTable();
+  }
+
+  /**
+   * Ensure the default row exists in the cleanup_settings table.
+   */
+  private async ensureDefaultRowExists(): Promise<void> {
+    await this.initializeTable();
+    const result = await this.prisma.$queryRaw<CleanupSettingsData[]>`
+      SELECT * FROM "cleanup_settings" WHERE "id" = 'default'
+    `;
+    if (!result || result.length === 0) {
+      // Get super admin ID
+      const superAdmin = await this.prisma.staff.findFirst({
+        where: {
+          role: {
+            name: 'Super Administrator',
+            type: 'System',
+          },
+          deactivatedAt: null,
+        },
+        select: { id: true },
+      });
+      const creatorId = superAdmin?.id || 'system';
+      await this.prisma.$executeRaw`
+        INSERT INTO "cleanup_settings" ("id", "createdBy") VALUES ('default', ${creatorId});
+      `;
+    }
   }
 
   private async initializeTable() {
@@ -117,9 +145,12 @@ export class CleanupSettingsService {
   private validateCronExpression(cronExpression: string): boolean {
     try {
       // Try to create a CronJob to validate the expression
-      new CronJob(cronExpression, () => {});
+      new CronJob(cronExpression, () => { });
       return true;
-    } catch (error) {
+    } catch (_error) {
+      console.warn(
+        `Invalid cron expression: "${cronExpression} - ${_error instanceof Error ? _error.message : 'Unknown error'}"`,
+      );
       return false;
     }
   }
@@ -140,67 +171,64 @@ export class CleanupSettingsService {
     return typedResult[0];
   }
 
+  /**
+   * Update cleanup settings with validation and audit
+   */
   async updateSettings(
     updateData: UpdateCleanupSettingsDto,
     staffId: string,
   ): Promise<CleanupSettingsData> {
-    // Ensure table exists
-    await this.initializeTable();
+    // Ensure table and default row exist
+    await this.ensureDefaultRowExists();
 
-    // Check if settings exist
-    const existingResult = await this.prisma.$queryRaw<CleanupSettingsData[]>`
-      SELECT * FROM "cleanup_settings" WHERE "id" = 'default'
-    `;
-
-    if (existingResult.length === 0) {
-      throw new NotFoundException('Cleanup settings not found');
-    }
-
-    // Validate all cron expressions
+    // Validate all cron expressions in the update payload
     const validationErrors: string[] = [];
-    Object.entries(updateData).forEach(([key, value]) => {
-      if (value !== undefined && !this.validateCronExpression(value)) {
+    for (const [key, value] of Object.entries(updateData)) {
+      if (
+        value !== undefined &&
+        typeof value === 'string' &&
+        !this.validateCronExpression(value)
+      ) {
         validationErrors.push(`${key}: Invalid cron expression "${value}"`);
       }
-    });
-
+    }
     if (validationErrors.length > 0) {
       throw new BadRequestException(validationErrors);
     }
 
+    // Build dynamic SQL for updating only provided fields
     const setParts: string[] = [];
-    const values: any[] = [];
-
-    Object.entries(updateData).forEach(([key, value]) => {
+    const values: unknown[] = [];
+    for (const [key, value] of Object.entries(updateData)) {
       if (value !== undefined) {
         setParts.push(`"${key}" = $${values.length + 1}`);
         values.push(value);
       }
-    });
-
+    }
+    // Always update audit fields
     setParts.push(`"updatedBy" = $${values.length + 1}`);
     values.push(staffId);
-
     setParts.push(`"updatedAt" = CURRENT_TIMESTAMP`);
 
-    const sql = `UPDATE "cleanup_settings" SET ${setParts.join(', ')} WHERE "id" = 'default' RETURNING *`;
+    if (setParts.length === 2) {
+      // Only audit fields, nothing to update
+      throw new BadRequestException('No valid fields provided for update');
+    }
 
+    const sql = `UPDATE "cleanup_settings" SET ${setParts.join(', ')} WHERE "id" = 'default' RETURNING *`;
     const result = await this.prisma.$queryRawUnsafe<CleanupSettingsData[]>(
       sql,
       ...values,
     );
-
-    const typedResult = result;
-    if (typedResult.length === 0) {
+    if (!result || result.length === 0) {
       throw new NotFoundException('Cleanup settings not found');
     }
-
-    return typedResult[0];
+    return result[0];
   }
 
   async resetToDefaults(staffId: string): Promise<CleanupSettingsData> {
-    // Ensure table exists
-    await this.initializeTable();
+    // Ensure table and default row exist
+    await this.ensureDefaultRowExists();
 
     // Validate default cron expressions (they should be valid, but double-check)
     const defaultCrons = {
@@ -249,12 +277,7 @@ export class CleanupSettingsService {
     }
 
     // Reschedule jobs with default settings
-    if (
-      this.cleanupService &&
-      typeof this.cleanupService.rescheduleJobs === 'function'
-    ) {
-      await this.cleanupService.rescheduleJobs();
-    }
+    await this.cleanupService.rescheduleJobs();
 
     return typedResult[0];
   }

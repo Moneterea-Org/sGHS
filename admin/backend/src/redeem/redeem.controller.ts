@@ -18,8 +18,6 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { RedeemService } from './redeem.service';
-import { RedemptionMonitorService } from './redemption-monitor.service';
-import { SimpleRedemptionMonitorService } from './simple-redemption-monitor.service';
 import { RedemptionArchivingService } from './redemption-archiving.service';
 import { FixActualBalanceService } from './fix-actual-balance.service';
 import { PermissionsGuard } from 'src/sucurity-guards/guards/permissions.guard';
@@ -36,8 +34,6 @@ import { PERMISSIONS } from 'src/permissions/permission-registry';
 export class AdminRedeemController {
   constructor(
     private readonly redeemService: RedeemService,
-    private readonly redemptionMonitorService: RedemptionMonitorService,
-    private readonly simpleRedemptionMonitorService: SimpleRedemptionMonitorService,
     private readonly redemptionArchivingService: RedemptionArchivingService,
     private readonly fixActualBalanceService: FixActualBalanceService,
   ) {}
@@ -100,7 +96,11 @@ export class AdminRedeemController {
 
   @Get('burned')
   @Permissions(PERMISSIONS.READ_REDEMPTIONS)
-  @ApiOperation({ summary: 'Get all burned redemptions (BURNED status)' })
+  @ApiOperation({
+    summary: 'Get all burned redemptions',
+    description:
+      'Get redemptions with BURNED status (burned but not yet paid out)',
+  })
   @ApiResponse({ status: 200, description: 'Burned redemptions retrieved' })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'offset', required: false, type: Number })
@@ -109,6 +109,98 @@ export class AdminRedeemController {
     @Query('offset') offset?: number,
   ) {
     return this.redeemService.getBurnedRedemptions({ limit, offset });
+  }
+
+  // ==========================================
+  // NEW REDEMPTION STATUS ENDPOINTS
+  // ==========================================
+
+  @Get('amount-mismatch')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Get redemptions with amount mismatches',
+    description:
+      'Get SGHS_RECEIVED redemptions that require admin review due to amount mismatch (>1% difference)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Amount mismatch redemptions retrieved',
+  })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  async getAmountMismatchRedemptions(
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ) {
+    return this.redeemService.getAmountMismatchRedemptions({ limit, offset });
+  }
+
+  @Get('approved')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Get all approved redemptions',
+    description: 'Get redemptions with APPROVED status (ready for burning)',
+  })
+  @ApiResponse({ status: 200, description: 'Approved redemptions retrieved' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  async getApprovedRedemptions(
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ) {
+    return this.redeemService.getApprovedRedemptions({ limit, offset });
+  }
+
+  @Get('burning')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Get all burning redemptions',
+    description: 'Get redemptions with BURNING status (burn in progress)',
+  })
+  @ApiResponse({ status: 200, description: 'Burning redemptions retrieved' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  async getBurningRedemptions(
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ) {
+    return this.redeemService.getBurningRedemptions({ limit, offset });
+  }
+
+  @Get('payout-initiated')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Get all payout initiated redemptions',
+    description:
+      'Get redemptions with PAYOUT_INITIATED status (awaiting completion)',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Payout initiated redemptions retrieved',
+  })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  async getPayoutInitiatedRedemptions(
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ) {
+    return this.redeemService.getPayoutInitiatedRedemptions({ limit, offset });
+  }
+
+  @Get('rejected')
+  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Get all rejected redemptions',
+    description: 'Get redemptions with REJECTED or CANCELLED status',
+  })
+  @ApiResponse({ status: 200, description: 'Rejected redemptions retrieved' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({ name: 'offset', required: false, type: Number })
+  async getRejectedRedemptions(
+    @Query('limit') limit?: number,
+    @Query('offset') offset?: number,
+  ) {
+    return this.redeemService.getRejectedRedemptions({ limit, offset });
   }
 
   @Post('fees/create')
@@ -252,6 +344,55 @@ export class AdminRedeemController {
   }
 
   // ==========================================
+  // AMOUNT MISMATCH REVIEW
+  // ==========================================
+
+  @Post(':id/review-amount-mismatch')
+  @Permissions(PERMISSIONS.CONFIRM_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Review amount mismatch',
+    description:
+      'Admin reviews and decides on redemptions with amount mismatches (overpayment or underpayment). ' +
+      'Action options: ACCEPT (accept mismatched amount), REJECT (cancel redemption), REFUND (accept with refund of difference)',
+  })
+  @ApiResponse({ status: 200, description: 'Amount mismatch reviewed' })
+  @ApiResponse({
+    status: 400,
+    description: 'Redemption does not require review or invalid action',
+  })
+  @ApiParam({ name: 'id', description: 'Redemption ID' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['ACCEPT', 'REJECT', 'REFUND'],
+          example: 'ACCEPT',
+          description:
+            'ACCEPT: accept the received amount; REJECT: cancel redemption; REFUND: accept with refund of difference',
+        },
+        notes: {
+          type: 'string',
+          example: 'User overpaid by 50 sGHS, accepting full amount',
+        },
+      },
+    },
+  })
+  async reviewAmountMismatch(
+    @Param('id') redeemId: string,
+    @CurrentStaffId() staffId: string,
+    @Body() body: { action: 'ACCEPT' | 'REJECT' | 'REFUND'; notes?: string },
+  ) {
+    return this.redeemService.reviewAmountMismatch(
+      redeemId,
+      staffId,
+      body.action,
+      body.notes,
+    );
+  }
+
+  // ==========================================
   // PARAMETERIZED :id ROUTES (must be last)
   // ==========================================
 
@@ -345,116 +486,6 @@ export class AdminRedeemController {
     return this.redeemService.getRedemptionByIdAdmin(redeemId);
   }
 
-  @Post(':id/check-tx')
-  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
-  @ApiOperation({
-    summary: 'Manually check if transaction was detected',
-    description:
-      'Manually trigger a check for AWAITING_SGHS redemption to see if the transaction was detected on-chain. Optionally provide a transaction hash to verify. If rate limited, will return found: false.',
-  })
-  @ApiResponse({ status: 200, description: 'Check completed' })
-  @ApiResponse({
-    status: 429,
-    description:
-      'Rate limit exceeded - please try again later or provide transaction hash',
-  })
-  @ApiParam({ name: 'id', description: 'Redemption ID' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        txHash: {
-          type: 'string',
-          description:
-            'Optional: Specific transaction hash to verify (recommended to avoid rate limits)',
-          example: '0x...',
-        },
-      },
-    },
-    required: false,
-  })
-  async checkRedemptionTransaction(
-    @Param('id') redeemId: string,
-    @Body() body: { txHash?: string } = {},
-  ) {
-    try {
-      if (body.txHash) {
-        return this.redemptionMonitorService.checkSpecificTransaction(
-          redeemId,
-          body.txHash,
-        );
-      }
-      return this.redemptionMonitorService.checkRedemptionManually(redeemId);
-    } catch (error: unknown) {
-      // Handle rate limit errors gracefully
-      const isRateLimit =
-        typeof error === 'object' &&
-        error !== null &&
-        'message' in error &&
-        (error as { message?: string }).message === 'Rate limit exceeded';
-
-      if (isRateLimit) {
-        return {
-          found: false,
-          error:
-            'Rate limit exceeded. Please try again in a few minutes or provide a transaction hash to check a specific transaction.',
-        };
-      }
-      throw error;
-    }
-  }
-
-  @Post(':id/force-check')
-  @Permissions(PERMISSIONS.READ_REDEMPTIONS)
-  @ApiOperation({
-    summary: 'Force immediate check for a specific redemption',
-    description:
-      'Manually trigger an immediate check for an AWAITING_SGHS redemption. Useful for debugging or when automatic detection is delayed.',
-  })
-  @ApiResponse({ status: 200, description: 'Check completed' })
-  @ApiParam({ name: 'id', description: 'Redemption ID' })
-  async forceCheckRedemption(@Param('id') redeemId: string) {
-    try {
-      // Force immediate check using simple monitor service
-      const result =
-        await this.simpleRedemptionMonitorService.checkRedemptionManually(
-          redeemId,
-        );
-
-      if (result.found) {
-        return {
-          success: true,
-          found: true,
-          message: 'Transaction detected and redemption updated!',
-          txHash: result.txHash,
-          blockNumber: result.blockNumber,
-        };
-      }
-
-      return {
-        success: true,
-        found: false,
-        message: result.error || 'Transaction not found on-chain yet',
-        error: result.error,
-      };
-    } catch (error) {
-      let errorMessage = 'Error checking redemption';
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'message' in error &&
-        typeof (error as Record<string, unknown>).message === 'string'
-      ) {
-        errorMessage = (error as { message: string }).message;
-      }
-      return {
-        success: false,
-        found: false,
-        error: errorMessage,
-      };
-    }
-  }
-
   @Post(':id/refund')
   @Permissions(PERMISSIONS.CONFIRM_REDEMPTIONS)
   @ApiOperation({
@@ -474,6 +505,26 @@ export class AdminRedeemController {
       staffId,
       request,
     );
+  }
+
+  @Post(':id/cancel')
+  @Permissions(PERMISSIONS.CONFIRM_REDEMPTIONS)
+  @ApiOperation({
+    summary: 'Cancel a redemption',
+    description:
+      'Cancel a redemption that is in AWAITING_SGHS, SGHS_RECEIVED, or APPROVED status.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Redemption cancelled successfully',
+  })
+  @ApiParam({ name: 'id', description: 'Redemption ID' })
+  async cancelRedemption(
+    @Param('id') redeemId: string,
+    @CurrentStaffId() staffId: string,
+    @Req() request: express.Request,
+  ) {
+    return this.redeemService.cancelRedemption(redeemId, staffId, request);
   }
 
   // ARCHIVING ENDPOINTS

@@ -29,9 +29,9 @@ export class RedeemService {
   ) {}
 
   /**
-   * NOTE: Blockchain monitoring is now handled by RedemptionMonitorService
-   * This method is kept for backward compatibility but should not be called directly
-   * The cron-based monitoring service handles all PENDING_APPROVAL redemptions
+   * NOTE: Blockchain monitoring is handled by client's RedemptionSweeperService
+   * Admin backend only handles approval, burn, and payout workflows
+   * This method is kept for event-driven updates from the client backend
    */
   private async handleIncomingSGHS(event: {
     chainId: string;
@@ -900,6 +900,458 @@ export class RedeemService {
   }
 
   /**
+   * ADMIN: Get redemptions with amount mismatches (SGHS_RECEIVED with requiresAdminReview)
+   */
+  async getAmountMismatchRedemptions(options?: { limit?: number; offset?: number }) {
+    const { limit = 50, offset = 0 } = options || {};
+
+    const [redemptions, total] = await Promise.all([
+      this.prisma.redeemTransaction.findMany({
+        where: {
+          status: 'SGHS_RECEIVED',
+          metadata: {
+            path: ['requiresAdminReview'],
+            equals: true,
+          },
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              kycStatus: true,
+            },
+          },
+          wallet: {
+            select: {
+              address: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              type: true,
+              provider: true,
+              accountNumber: true,
+              accountName: true,
+            },
+          },
+        },
+        orderBy: {
+          receivedAt: 'desc',
+        },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.redeemTransaction.count({
+        where: {
+          status: 'SGHS_RECEIVED',
+          metadata: {
+            path: ['requiresAdminReview'],
+            equals: true,
+          },
+        },
+      }),
+    ]);
+
+    return {
+      redemptions: redemptions.map((r) => {
+        const metadata = r.metadata as Record<string, any> || {};
+        return {
+          id: r.id,
+          user: {
+            id: r.user?.id || 'UNKNOWN',
+            email: r.user?.email || 'Unknown',
+            name: `${r.user?.firstName || ''} ${r.user?.lastName || ''}`.trim() || 'Unknown User',
+            kycStatus: r.user?.kycStatus || 'UNKNOWN',
+          },
+          cryptoAmount: r.cryptoAmount.toNumber(),
+          fiatAmount: r.fiatAmount.toNumber(),
+          processingFee: r.processingFee.toNumber(),
+          currency: r.fiatCurrency,
+          fromWallet: { address: r.wallet?.address || 'Unknown' },
+          toAccount: r.fiatAccount ? {
+            type: r.fiatAccount.type || 'BANK',
+            provider: r.fiatAccount.provider,
+            accountNumber: r.fiatAccount.accountNumber,
+            accountName: r.fiatAccount.accountName,
+          } : null,
+          status: r.status,
+          chainId: r.chainId,
+          userTxHash: r.userTxHash || '',
+          blockExplorer: this.getExplorerUrl(r.userTxHash || '', r.chainId),
+          receivedAt: r.receivedAt,
+          createdAt: r.createdAt,
+          metadata: r.metadata,
+          // Amount mismatch specific fields
+          expectedAmount: parseFloat(metadata.expectedAmount || '0'),
+          receivedAmount: parseFloat(metadata.actualAmount || '0'),
+          difference: parseFloat(metadata.difference || '0'),
+          differencePercentage: metadata.differencePercentage || '0%',
+          amountMatch: metadata.amountMatch || 'UNKNOWN',
+          requiresAdminReview: true,
+        };
+      }),
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
+  /**
+   * ADMIN: Get all approved redemptions (APPROVED status)
+   */
+  async getApprovedRedemptions(options?: { limit?: number; offset?: number }) {
+    const { limit = 50, offset = 0 } = options || {};
+
+    const [redemptions, total] = await Promise.all([
+      this.prisma.redeemTransaction.findMany({
+        where: {
+          status: 'APPROVED',
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              kycStatus: true,
+            },
+          },
+          wallet: {
+            select: {
+              address: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              type: true,
+              provider: true,
+              accountNumber: true,
+              accountName: true,
+            },
+          },
+        },
+        orderBy: {
+          approvedAt: 'desc',
+        },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.redeemTransaction.count({
+        where: { status: 'APPROVED' },
+      }),
+    ]);
+
+    return {
+      redemptions: redemptions.map((r) => ({
+        id: r.id,
+        user: {
+          id: r.user?.id || 'UNKNOWN',
+          email: r.user?.email || 'Unknown',
+          name: `${r.user?.firstName || ''} ${r.user?.lastName || ''}`.trim() || 'Unknown User',
+          kycStatus: r.user?.kycStatus || 'UNKNOWN',
+        },
+        cryptoAmount: r.cryptoAmount.toNumber(),
+        fiatAmount: r.fiatAmount.toNumber(),
+        processingFee: r.processingFee.toNumber(),
+        currency: r.fiatCurrency,
+        fromWallet: { address: r.wallet?.address || 'Unknown' },
+        toAccount: r.fiatAccount ? {
+          type: r.fiatAccount.type || 'BANK',
+          provider: r.fiatAccount.provider,
+          accountNumber: r.fiatAccount.accountNumber,
+          accountName: r.fiatAccount.accountName,
+        } : null,
+        status: r.status,
+        chainId: r.chainId,
+        userTxHash: r.userTxHash || '',
+        blockExplorer: this.getExplorerUrl(r.userTxHash || '', r.chainId),
+        receivedAt: r.receivedAt,
+        approvedAt: r.approvedAt,
+        approvedBy: r.approvedBy || 'Unknown',
+        createdAt: r.createdAt,
+        metadata: r.metadata,
+      })),
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
+  /**
+   * ADMIN: Get all burning redemptions (BURNING status)
+   */
+  async getBurningRedemptions(options?: { limit?: number; offset?: number }) {
+    const { limit = 50, offset = 0 } = options || {};
+
+    const [redemptions, total] = await Promise.all([
+      this.prisma.redeemTransaction.findMany({
+        where: {
+          status: 'BURNING',
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              kycStatus: true,
+            },
+          },
+          wallet: {
+            select: {
+              address: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              type: true,
+              provider: true,
+              accountNumber: true,
+              accountName: true,
+            },
+          },
+        },
+        orderBy: {
+          burnedAt: 'desc',
+        },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.redeemTransaction.count({
+        where: { status: 'BURNING' },
+      }),
+    ]);
+
+    return {
+      redemptions: redemptions.map((r) => ({
+        id: r.id,
+        user: {
+          id: r.user?.id || 'UNKNOWN',
+          email: r.user?.email || 'Unknown',
+          name: `${r.user?.firstName || ''} ${r.user?.lastName || ''}`.trim() || 'Unknown User',
+          kycStatus: r.user?.kycStatus || 'UNKNOWN',
+        },
+        cryptoAmount: r.cryptoAmount.toNumber(),
+        fiatAmount: r.fiatAmount.toNumber(),
+        processingFee: r.processingFee.toNumber(),
+        currency: r.fiatCurrency,
+        fromWallet: { address: r.wallet?.address || 'Unknown' },
+        toAccount: r.fiatAccount ? {
+          type: r.fiatAccount.type || 'BANK',
+          provider: r.fiatAccount.provider,
+          accountNumber: r.fiatAccount.accountNumber,
+          accountName: r.fiatAccount.accountName,
+        } : null,
+        status: r.status,
+        chainId: r.chainId,
+        userTxHash: r.userTxHash || '',
+        blockExplorer: this.getExplorerUrl(r.userTxHash || '', r.chainId),
+        burnTxHash: r.burnTxHash || '',
+        receivedAt: r.receivedAt,
+        burnedAt: r.burnedAt,
+        createdAt: r.createdAt,
+        metadata: r.metadata,
+      })),
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
+  /**
+   * ADMIN: Get all payout initiated redemptions (PAYOUT_INITIATED status)
+   */
+  async getPayoutInitiatedRedemptions(options?: { limit?: number; offset?: number }) {
+    const { limit = 50, offset = 0 } = options || {};
+
+    const [redemptions, total] = await Promise.all([
+      this.prisma.redeemTransaction.findMany({
+        where: {
+          status: 'PAYOUT_INITIATED',
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              kycStatus: true,
+            },
+          },
+          wallet: {
+            select: {
+              address: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              type: true,
+              provider: true,
+              accountNumber: true,
+              accountName: true,
+            },
+          },
+        },
+        orderBy: {
+          updatedAt: 'desc',
+        },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.redeemTransaction.count({
+        where: { status: 'PAYOUT_INITIATED' },
+      }),
+    ]);
+
+    return {
+      redemptions: redemptions.map((r) => ({
+        id: r.id,
+        user: {
+          id: r.user?.id || 'UNKNOWN',
+          email: r.user?.email || 'Unknown',
+          name: `${r.user?.firstName || ''} ${r.user?.lastName || ''}`.trim() || 'Unknown User',
+          kycStatus: r.user?.kycStatus || 'UNKNOWN',
+        },
+        cryptoAmount: r.cryptoAmount.toNumber(),
+        fiatAmount: r.fiatAmount.toNumber(),
+        processingFee: r.processingFee.toNumber(),
+        currency: r.fiatCurrency,
+        fromWallet: { address: r.wallet?.address || 'Unknown' },
+        toAccount: r.fiatAccount ? {
+          type: r.fiatAccount.type || 'BANK',
+          provider: r.fiatAccount.provider,
+          accountNumber: r.fiatAccount.accountNumber,
+          accountName: r.fiatAccount.accountName,
+        } : null,
+        status: r.status,
+        chainId: r.chainId,
+        userTxHash: r.userTxHash || '',
+        blockExplorer: this.getExplorerUrl(r.userTxHash || '', r.chainId),
+        burnTxHash: r.burnTxHash || '',
+        payoutReference: r.payoutReference || '',
+        payoutDate: r.payoutDate,
+        receivedAt: r.receivedAt,
+        burnedAt: r.burnedAt,
+        createdAt: r.createdAt,
+        metadata: r.metadata,
+      })),
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
+  /**
+   * ADMIN: Get all rejected redemptions (REJECTED or CANCELLED status)
+   */
+  async getRejectedRedemptions(options?: { limit?: number; offset?: number }) {
+    const { limit = 50, offset = 0 } = options || {};
+
+    const [redemptions, total] = await Promise.all([
+      this.prisma.redeemTransaction.findMany({
+        where: {
+          status: {
+            in: ['REJECTED', 'CANCELLED'],
+          },
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+              kycStatus: true,
+            },
+          },
+          wallet: {
+            select: {
+              address: true,
+            },
+          },
+          fiatAccount: {
+            select: {
+              type: true,
+              provider: true,
+              accountNumber: true,
+              accountName: true,
+            },
+          },
+        },
+        orderBy: {
+          rejectedAt: 'desc',
+        },
+        take: limit,
+        skip: offset,
+      }),
+      this.prisma.redeemTransaction.count({
+        where: {
+          status: {
+            in: ['REJECTED', 'CANCELLED'],
+          },
+        },
+      }),
+    ]);
+
+    return {
+      redemptions: redemptions.map((r) => ({
+        id: r.id,
+        user: {
+          id: r.user?.id || 'UNKNOWN',
+          email: r.user?.email || 'Unknown',
+          name: `${r.user?.firstName || ''} ${r.user?.lastName || ''}`.trim() || 'Unknown User',
+          kycStatus: r.user?.kycStatus || 'UNKNOWN',
+        },
+        cryptoAmount: r.cryptoAmount.toNumber(),
+        fiatAmount: r.fiatAmount.toNumber(),
+        processingFee: r.processingFee.toNumber(),
+        currency: r.fiatCurrency,
+        fromWallet: { address: r.wallet?.address || 'Unknown' },
+        toAccount: r.fiatAccount ? {
+          type: r.fiatAccount.type || 'BANK',
+          provider: r.fiatAccount.provider,
+          accountNumber: r.fiatAccount.accountNumber,
+          accountName: r.fiatAccount.accountName,
+        } : null,
+        status: r.status,
+        chainId: r.chainId,
+        userTxHash: r.userTxHash || '',
+        blockExplorer: this.getExplorerUrl(r.userTxHash || '', r.chainId),
+        receivedAt: r.receivedAt,
+        rejectedAt: r.rejectedAt,
+        rejectedBy: r.rejectedBy || 'Unknown',
+        rejectionReason: (r.metadata as Record<string, any>)?.rejectionReason || '',
+        createdAt: r.createdAt,
+        metadata: r.metadata,
+      })),
+      pagination: {
+        total,
+        limit,
+        offset,
+        hasMore: offset + limit < total,
+      },
+    };
+  }
+
+  /**
    * ADMIN: Get all initiated redemptions (PENDING_APPROVAL status)
    */
   async getInitiatedRedemptions(options?: { limit?: number; offset?: number }) {
@@ -1589,7 +2041,86 @@ export class RedeemService {
   }
 
   /**
-   * ADMIN: Get redemption details by ID
+   * Cancel a redemption
+   */
+  async cancelRedemption(redeemId: string, staffId: string, request: Request) {
+    const { ipAddress, userAgent } = AuditLogger.extractRequestInfo(request);
+
+    const redemption = await this.prisma.redeemTransaction.findUnique({
+      where: { id: redeemId },
+      include: {
+        user: true,
+        redemptionAddress: true,
+      },
+    });
+
+    if (!redemption) {
+      throw new NotFoundException('Redemption not found');
+    }
+
+    const cancellableStatuses = ['AWAITING_SGHS', 'SGHS_RECEIVED', 'APPROVED'];
+
+    if (!cancellableStatuses.includes(redemption.status)) {
+      throw new BadRequestException(
+        `Cannot cancel redemption with status: ${redemption.status}. Only AWAITING_SGHS, SGHS_RECEIVED, or APPROVED redemptions can be cancelled.`,
+      );
+    }
+
+    const amount = redemption.cryptoAmount.toNumber();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.redeemTransaction.update({
+        where: { id: redeemId },
+        data: {
+          status: 'CANCELLED',
+          cancelledAt: new Date(),
+          metadata: {
+            ...((redemption.metadata as object) || {}),
+            cancelledBy: staffId,
+            cancelledAt: new Date().toISOString(),
+          },
+        },
+      });
+
+      if (redemption.redemptionAddress) {
+        await tx.redemptionAddress.update({
+          where: { id: redemption.redemptionAddress.id },
+          data: {
+            status: 'EXPIRED',
+          },
+        });
+      }
+    });
+
+    await this.auditLogsService.createAuditLog({
+      staffId,
+      action: AuditAction.REDEEM_CANCELLED,
+      description: `Cancelled redemption ${redeemId} for ${amount} sGHS`,
+      resource: 'REDEEM',
+      resourceId: redeemId,
+      status: AuditStatus.SUCCESS,
+      ipAddress,
+      userAgent,
+      metadata: {
+        amount,
+        chainId: redemption.chainId,
+        targetUserId: redemption.userId,
+        previousStatus: redemption.status,
+      },
+    });
+
+    this.logger.log(`Redemption ${redeemId} cancelled by staff ${staffId}`);
+
+    return {
+      success: true,
+      message: 'Redemption cancelled successfully',
+      redeemId,
+      previousStatus: redemption.status,
+    };
+  }
+
+  /**
+   * Calculate processing time in a human-readable format
    */
   async getRedemptionByIdAdmin(redeemId: string) {
     const redemption = await this.prisma.redeemTransaction.findUnique({
@@ -1629,6 +2160,7 @@ export class RedeemService {
             isVerified: true,
           },
         },
+        redemptionAddress: true,
       },
     });
 
@@ -1745,6 +2277,21 @@ export class RedeemService {
         chainId: redemption.chainId,
         chainName: chain?.name || 'Unknown',
         redeemMethod: redemption.redeemMethod,
+
+        // Unique burn address for this redemption (HD Wallet)
+        burnAddress: redemption.redemptionAddress
+          ? {
+              address: redemption.redemptionAddress.address,
+              chainId: redemption.redemptionAddress.chainId,
+              derivationPath: redemption.redemptionAddress.derivationPath,
+              expectedAmount:
+                redemption.redemptionAddress.expectedAmount.toNumber(),
+              receivedAmount: redemption.redemptionAddress.receivedAmount
+                ? redemption.redemptionAddress.receivedAmount.toNumber()
+                : null,
+              status: redemption.redemptionAddress.status,
+            }
+          : null,
 
         // User's send transaction
         userTransaction: {
@@ -2019,5 +2566,168 @@ export class RedeemService {
       totalCompletedRedemptions: completedRedemptions.length,
       message: 'Event-sourced system - balances computed from transactions',
     };
+  }
+
+  /**
+   * Admin review for amount mismatches (overpayment/underpayment)
+   * Allows admin to decide how to handle redemptions where received amount differs from expected
+   */
+  async reviewAmountMismatch(
+    redeemId: string,
+    staffId: string,
+    action: 'ACCEPT' | 'REJECT' | 'REFUND',
+    notes?: string,
+  ) {
+    const redemption = await this.prisma.redeemTransaction.findUnique({
+      where: { id: redeemId },
+      include: { redemptionAddress: true, user: true },
+    });
+
+    if (!redemption) {
+      throw new NotFoundException('Redemption not found');
+    }
+
+    if (redemption.status !== 'SGHS_RECEIVED') {
+      throw new BadRequestException(
+        `Cannot review redemption with status: ${redemption.status}. Must be SGHS_RECEIVED.`,
+      );
+    }
+
+    const metadata = (redemption.metadata as Record<string, any>) || {};
+    
+    if (!metadata.requiresAdminReview) {
+      throw new BadRequestException(
+        'This redemption does not have an amount mismatch requiring review',
+      );
+    }
+
+    this.logger.log(
+      `Admin ${staffId} reviewing amount mismatch for redemption ${redeemId}: ${action}`,
+    );
+
+    switch (action) {
+      case 'ACCEPT':
+        // Admin accepts the mismatched amount - tokens will be swept automatically
+        await this.prisma.redeemTransaction.update({
+          where: { id: redeemId },
+          data: {
+            metadata: {
+              ...metadata,
+              adminReview: {
+                approvedBy: staffId,
+                approvedAt: new Date().toISOString(),
+                action: 'ACCEPT',
+                notes: notes || 'Admin accepted mismatched amount',
+              },
+              requiresAdminReview: false,
+            },
+          },
+        });
+
+        this.logger.log(
+          `✅ Admin ${staffId} ACCEPTED amount mismatch for redemption ${redeemId}`,
+        );
+
+        return {
+          success: true,
+          action: 'ACCEPT',
+          message: 'Amount accepted. Tokens will be swept to vault automatically.',
+          redemption: {
+            id: redemption.id,
+            expectedAmount: metadata.expectedAmount,
+            receivedAmount: metadata.actualAmount,
+            difference: metadata.difference,
+          },
+        };
+
+      case 'REJECT':
+        // Admin rejects - redemption is cancelled
+        // User's tokens remain in the unique address and can be refunded manually if needed
+        await this.prisma.redeemTransaction.update({
+          where: { id: redeemId },
+          data: {
+            status: 'REJECTED',
+            rejectedAt: new Date(),
+            rejectedBy: staffId,
+            metadata: {
+              ...metadata,
+              adminReview: {
+                rejectedBy: staffId,
+                rejectedAt: new Date().toISOString(),
+                action: 'REJECT',
+                notes: notes || 'Admin rejected due to amount mismatch',
+              },
+              requiresAdminReview: false,
+            },
+          },
+        });
+
+        if (redemption.redemptionAddress) {
+          await this.prisma.redemptionAddress.update({
+            where: { id: redemption.redemptionAddress.id },
+            data: {
+              status: 'EXPIRED',
+            },
+          });
+        }
+
+        this.logger.log(
+          `❌ Admin ${staffId} REJECTED redemption ${redeemId} due to amount mismatch`,
+        );
+
+        return {
+          success: true,
+          action: 'REJECT',
+          message: 'Redemption rejected. User can contact support for token recovery.',
+          redemption: {
+            id: redemption.id,
+            expectedAmount: metadata.expectedAmount,
+            receivedAmount: metadata.actualAmount,
+            difference: metadata.difference,
+          },
+        };
+
+      case 'REFUND':
+        // For overpayments - admin accepts but marks for refund of difference
+        // This requires manual intervention to return the excess tokens
+        await this.prisma.redeemTransaction.update({
+          where: { id: redeemId },
+          data: {
+            metadata: {
+              ...metadata,
+              adminReview: {
+                approvedBy: staffId,
+                approvedAt: new Date().toISOString(),
+                action: 'REFUND',
+                notes: notes || 'Admin approved with refund of difference',
+              },
+              requiresAdminReview: false,
+              refundRequired: true,
+              refundAmount: metadata.difference,
+            },
+          },
+        });
+
+        this.logger.log(
+          `💸 Admin ${staffId} APPROVED with REFUND for redemption ${redeemId}`,
+        );
+
+        return {
+          success: true,
+          action: 'REFUND',
+          message: 'Approved with refund requirement. Manual refund of excess tokens required before proceeding.',
+          redemption: {
+            id: redemption.id,
+            expectedAmount: metadata.expectedAmount,
+            receivedAmount: metadata.actualAmount,
+            difference: metadata.difference,
+            refundAmount: metadata.difference,
+          },
+          note: 'The excess tokens must be manually returned to the user before burning. Tokens are currently held in the unique redemption address.',
+        };
+
+      default:
+        throw new BadRequestException('Invalid action. Must be ACCEPT, REJECT, or REFUND');
+    }
   }
 }

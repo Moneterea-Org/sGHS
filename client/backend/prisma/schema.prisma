@@ -15,7 +15,7 @@ model Staff {
   email                        String               @unique
   phone                        String?
   address                      String?
-  status                       StaffStatus          @default(AWAITING_SGHS)
+  status                       StaffStatus          @default(PENDING_APPROVAL)
   emergencyContactName         String?
   emergencyContactRelationship String?
   emergencyContactPhone        String?

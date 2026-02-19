@@ -173,7 +173,10 @@ export class RedeemController {
     description: 'Cancel a redemption that is still in AWAITING_SGHS status',
   })
   @ApiResponse({ status: 200, description: 'Redemption cancelled' })
-  @ApiResponse({ status: 400, description: 'Cannot cancel redemption in current status' })
+  @ApiResponse({
+    status: 400,
+    description: 'Cannot cancel redemption in current status',
+  })
   @ApiResponse({ status: 404, description: 'Redemption not found' })
   @ApiParam({ name: 'redemptionId', description: 'Redemption ID' })
   async cancelRedemption(

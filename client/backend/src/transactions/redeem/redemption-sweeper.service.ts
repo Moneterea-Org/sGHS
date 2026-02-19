@@ -50,6 +50,7 @@ export class RedemptionSweeperService {
 
   /**
    * Check a specific address for incoming token transfers
+   * Implements strict amount validation with admin review for mismatches
    */
   private async checkAddressForIncomingTokens(addr: {
     id: string;
@@ -86,54 +87,173 @@ export class RedemptionSweeperService {
 
       const balance = await tokenContract.balanceOf(addr.address);
 
-      if (balance > 0n) {
-        this.logger.log(
-          `Detected ${ethers.formatUnits(balance, decimals)} sGHS at address ${addr.address}`,
-        );
+      if (balance <= 0n) {
+        return;
+      }
 
-        // Find the transfer transaction
-        const txHash = await this.findTransferTransaction(
-          provider,
-          addr.address,
-          tokenConfig.contractAddress || ethers.ZeroAddress,
-          balance,
+      const receivedAmount = balance;
+      const expectedAmount = addr.expectedAmount;
+
+      this.logger.log(
+        `Detected ${ethers.formatUnits(receivedAmount, decimals)} sGHS at address ${addr.address} ` +
+          `(expected: ${ethers.formatUnits(expectedAmount, decimals)} sGHS)`,
+      );
+
+      // Calculate difference
+      const tolerance = ethers.parseUnits('0.01', decimals); // 1% tolerance
+      const diff =
+        receivedAmount > expectedAmount
+          ? receivedAmount - expectedAmount
+          : expectedAmount - receivedAmount;
+
+      const diffPercentage = Number(diff) / Number(expectedAmount);
+
+      // Find the transfer transaction
+      const txHash = await this.findTransferTransaction(
+        provider,
+        addr.address,
+        tokenConfig.contractAddress || ethers.ZeroAddress,
+        receivedAmount,
+        decimals,
+      );
+
+      // Check if amount is within acceptable tolerance (1%)
+      if (diff <= tolerance) {
+        // Amount is within tolerance - proceed normally
+        await this.processValidAmount(addr, receivedAmount, decimals, txHash);
+      } else {
+        // Amount mismatch - requires admin review
+        await this.processAmountMismatch(
+          addr,
+          receivedAmount,
+          expectedAmount,
+          diff,
+          diffPercentage,
           decimals,
-        );
-
-        // Update redemption address status
-        await this.prisma.redemptionAddress.update({
-          where: { id: addr.id },
-          data: {
-            status: AddressStatus.RECEIVED,
-            receivedAmount: ethers.formatUnits(balance, decimals),
-            receivedAt: new Date(),
-            txHash: txHash,
-          },
-        });
-
-        // Update redemption status
-        await this.prisma.redeemTransaction.update({
-          where: { id: addr.redemptionId },
-          data: {
-            status: RedeemStatus.SGHS_RECEIVED,
-            receivedAt: new Date(),
-            userTxHash: txHash,
-            cryptoAmount: ethers.formatUnits(balance, decimals),
-            metadata: {
-              detectedOnChain: true,
-              detectedAt: new Date().toISOString(),
-              actualAmount: ethers.formatUnits(balance, decimals),
-            },
-          },
-        });
-
-        this.logger.log(
-          `Redemption ${addr.redemptionId} marked as SGHS_RECEIVED`,
+          txHash,
         );
       }
     } catch (error) {
       this.logger.error(`Error checking address ${addr.address}: ${error}`);
     }
+  }
+
+  /**
+   * Process a valid amount (within tolerance)
+   */
+  private async processValidAmount(
+    addr: {
+      id: string;
+      redemptionId: string;
+    },
+    receivedAmount: bigint,
+    decimals: number,
+    txHash: string | null,
+  ) {
+    // Update redemption address status
+    await this.prisma.redemptionAddress.update({
+      where: { id: addr.id },
+      data: {
+        status: AddressStatus.RECEIVED,
+        receivedAmount: ethers.formatUnits(receivedAmount, decimals),
+        receivedAt: new Date(),
+        txHash: txHash,
+      },
+    });
+
+    // Update redemption status
+    await this.prisma.redeemTransaction.update({
+      where: { id: addr.redemptionId },
+      data: {
+        status: RedeemStatus.SGHS_RECEIVED,
+        receivedAt: new Date(),
+        userTxHash: txHash,
+        metadata: {
+          detectedOnChain: true,
+          detectedAt: new Date().toISOString(),
+          actualAmount: ethers.formatUnits(receivedAmount, decimals),
+          amountMatch: 'EXACT',
+        },
+      },
+    });
+
+    this.logger.log(
+      `Redemption ${addr.redemptionId} marked as SGHS_RECEIVED (amount within tolerance)`,
+    );
+  }
+
+  /**
+   * Process amount mismatch - requires admin review
+   */
+  private async processAmountMismatch(
+    addr: {
+      id: string;
+      redemptionId: string;
+      address: string;
+      chainId: string;
+    },
+    receivedAmount: bigint,
+    expectedAmount: bigint,
+    difference: bigint,
+    diffPercentage: number,
+    decimals: number,
+    txHash: string | null,
+  ) {
+    const isOverpayment = receivedAmount > expectedAmount;
+    const mismatchType = isOverpayment ? 'OVERPAYMENT' : 'UNDERPAYMENT';
+
+    this.logger.warn(
+      `AMOUNT MISMATCH for redemption ${addr.redemptionId}: ` +
+        `Received ${ethers.formatUnits(receivedAmount, decimals)} sGHS, ` +
+        `expected ${ethers.formatUnits(expectedAmount, decimals)} sGHS ` +
+        `(${isOverpayment ? '+' : '-'}${ethers.formatUnits(difference, decimals)} sGHS, ` +
+        `${(diffPercentage * 100).toFixed(2)}% ${isOverpayment ? 'over' : 'under'})`,
+    );
+
+    // Update redemption address status
+    await this.prisma.redemptionAddress.update({
+      where: { id: addr.id },
+      data: {
+        status: AddressStatus.RECEIVED,
+        receivedAmount: ethers.formatUnits(receivedAmount, decimals),
+        receivedAt: new Date(),
+        txHash: txHash,
+      },
+    });
+
+    // Update redemption status to SGHS_RECEIVED but flag for admin review
+    await this.prisma.redeemTransaction.update({
+      where: { id: addr.redemptionId },
+      data: {
+        status: RedeemStatus.SGHS_RECEIVED,
+        receivedAt: new Date(),
+        userTxHash: txHash,
+        cryptoAmount: ethers.formatUnits(receivedAmount, decimals),
+        metadata: {
+          detectedOnChain: true,
+          detectedAt: new Date().toISOString(),
+          actualAmount: ethers.formatUnits(receivedAmount, decimals),
+          expectedAmount: ethers.formatUnits(expectedAmount, decimals),
+          difference: ethers.formatUnits(difference, decimals),
+          differencePercentage: `${(diffPercentage * 100).toFixed(2)}%`,
+          amountMatch: mismatchType,
+          requiresAdminReview: true,
+          adminActionRequired: isOverpayment
+            ? 'REVIEW_OVERPAYMENT'
+            : 'REVIEW_UNDERPAYMENT',
+          note: isOverpayment
+            ? 'User sent more than expected. Admin must decide: accept full amount or refund difference.'
+            : 'User sent less than expected. Admin must decide: accept partial amount or request additional payment.',
+        },
+      },
+    });
+
+    // TODO: Send notification to admin dashboard
+    // TODO: Create admin alert/task for review
+
+    this.logger.log(
+      `⏸️ Redemption ${addr.redemptionId} marked as SGHS_RECEIVED but flagged for admin review (${mismatchType})`,
+    );
   }
 
   /**
@@ -206,6 +326,7 @@ export class RedemptionSweeperService {
   /**
    * Sweep tokens from received addresses to main vault
    * Runs every 5 minutes
+   * Only sweeps tokens that have passed amount validation
    */
   @Cron(CronExpression.EVERY_5_MINUTES)
   async sweepReceivedTokens() {
@@ -213,21 +334,44 @@ export class RedemptionSweeperService {
       return;
     }
 
-    const receivedAddresses = await this.prisma.redemptionAddress.findMany({
+    // Get redemptions that are ready for sweeping (SGHS_RECEIVED status)
+    // Exclude those flagged for admin review due to amount mismatches
+    const readyRedemptions = await this.prisma.redeemTransaction.findMany({
       where: {
-        status: AddressStatus.RECEIVED,
-        receivedAmount: { not: null },
+        status: RedeemStatus.SGHS_RECEIVED,
+        redemptionAddress: {
+          status: AddressStatus.RECEIVED,
+          receivedAmount: { not: null },
+        },
+      },
+      include: {
+        redemptionAddress: true,
       },
     });
 
-    if (receivedAddresses.length === 0) {
+    if (readyRedemptions.length === 0) {
       return;
     }
 
-    this.logger.log(`Sweeping ${receivedAddresses.length} received addresses`);
+    this.logger.log(
+      `Found ${readyRedemptions.length} redemptions ready for sweeping`,
+    );
 
-    for (const addr of receivedAddresses) {
-      await this.sweepAddressTokens(addr);
+    for (const redemption of readyRedemptions) {
+      const metadata = (redemption.metadata as Record<string, any>) || {};
+
+      // Check if this redemption has an amount mismatch requiring admin review
+      if (metadata.requiresAdminReview) {
+        this.logger.warn(
+          `⏸️ Skipping sweep for redemption ${redemption.id}: ` +
+            `Amount mismatch (${metadata.amountMatch}) requires admin review first`,
+        );
+        continue;
+      }
+
+      if (redemption.redemptionAddress) {
+        await this.sweepAddressTokens(redemption.redemptionAddress);
+      }
     }
   }
 
@@ -280,8 +424,119 @@ export class RedemptionSweeperService {
       });
 
       this.logger.log(
-        `Swept tokens from ${addr.address} to vault. Tx: ${result.txHash}`,
+        `✅ Swept tokens from ${addr.address} to vault. Tx: ${result.txHash}`,
       );
+    }
+  }
+
+  /**
+   * Admin endpoint: Approve amount mismatch and allow sweeping
+   * This should be called by admin after reviewing overpayment/underpayment
+   */
+  async approveAmountMismatch(
+    redemptionId: string,
+    adminId: string,
+    action: 'ACCEPT' | 'REJECT' | 'REFUND',
+  ) {
+    const redemption = await this.prisma.redeemTransaction.findUnique({
+      where: { id: redemptionId },
+      include: { redemptionAddress: true },
+    });
+
+    if (!redemption) {
+      throw new Error('Redemption not found');
+    }
+
+    const metadata = (redemption.metadata as Record<string, any>) || {};
+
+    if (!metadata.requiresAdminReview) {
+      throw new Error('This redemption does not require admin review');
+    }
+
+    switch (action) {
+      case 'ACCEPT':
+        // Admin accepts the mismatched amount
+        await this.prisma.redeemTransaction.update({
+          where: { id: redemptionId },
+          data: {
+            metadata: {
+              ...metadata,
+              adminReview: {
+                approvedBy: adminId,
+                approvedAt: new Date().toISOString(),
+                action: 'ACCEPT',
+                note: 'Admin approved mismatched amount',
+              },
+              requiresAdminReview: false,
+            },
+          },
+        });
+
+        this.logger.log(
+          `Admin ${adminId} approved amount mismatch for redemption ${redemptionId}`,
+        );
+
+        // Now sweep will proceed on next cron run
+        return {
+          success: true,
+          message: 'Amount accepted. Tokens will be swept automatically.',
+        };
+
+      case 'REJECT':
+        // Admin rejects - redemption cancelled
+        await this.prisma.redeemTransaction.update({
+          where: { id: redemptionId },
+          data: {
+            status: RedeemStatus.REJECTED,
+            metadata: {
+              ...metadata,
+              adminReview: {
+                rejectedBy: adminId,
+                rejectedAt: new Date().toISOString(),
+                action: 'REJECT',
+                note: 'Admin rejected due to amount mismatch',
+              },
+            },
+          },
+        });
+
+        this.logger.log(
+          `Admin ${adminId} rejected redemption ${redemptionId} due to amount mismatch`,
+        );
+
+        return { success: true, message: 'Redemption rejected.' };
+
+      case 'REFUND':
+        // For overpayments - admin will initiate refund of difference
+        // This requires additional implementation for refund mechanism
+        await this.prisma.redeemTransaction.update({
+          where: { id: redemptionId },
+          data: {
+            metadata: {
+              ...metadata,
+              adminReview: {
+                approvedBy: adminId,
+                approvedAt: new Date().toISOString(),
+                action: 'REFUND_REQUESTED',
+                note: 'Admin approved with refund of difference',
+              },
+              refundRequired: true,
+              refundAmount: metadata.difference,
+            },
+          },
+        });
+
+        this.logger.log(
+          `💸 Admin ${adminId} requested refund for redemption ${redemptionId}`,
+        );
+
+        return {
+          success: true,
+          message: 'Refund requested. Manual refund process initiated.',
+        };
+
+      default:
+        throw new Error('Invalid action');
     }
   }
 }

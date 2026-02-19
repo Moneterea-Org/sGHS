@@ -5,6 +5,7 @@ import { ethers } from 'ethers';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
 import { TokenConfigService } from 'src/blockchain-config/token-config.service';
+import { TransactionStatus } from '@prisma/client';
 
 @Injectable()
 export class ReconciliationService {
@@ -102,13 +103,13 @@ export class ReconciliationService {
           where: {
             chainId,
             blockNumber: { not: null },
-            status: { in: ['COMPLETED', 'CONFIRMED'] },
+            status: { in: ['COMPLETED'] as TransactionStatus[] },
           },
           _max: { blockNumber: true },
         });
 
       const latestIndexedBlock =
-        latestIndexedBlockAggregate._max.blockNumber ?? 0;
+        latestIndexedBlockAggregate._max?.blockNumber ?? 0;
       const blockLag = Math.max(0, liveState.latestBlock - latestIndexedBlock);
       const lagStatus =
         blockLag <= this.INDEXER_LAG_THRESHOLD_BLOCKS ? 'MATCH' : 'MISMATCH';
@@ -314,4 +315,3 @@ export class ReconciliationService {
     };
   }
 }
-                                            

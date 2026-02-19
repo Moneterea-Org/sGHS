@@ -43,9 +43,21 @@ export class DashboardService {
     yesterdayStart.setDate(yesterdayStart.getDate() - 1);
     const yesterdayEnd = new Date(todayStart);
 
-    let metrics, transactionData, reserveBreakdown, recentTransactions, complianceItems, userGrowth, userDemographics, regionsData, onchainChains;
+    let metrics: PlatformMetricsDto,
+      transactionData: TransactionVolumeDataDto[],
+      reserveBreakdown: ReserveBreakdownItemDto[],
+      recentTransactions: RecentTransactionDto[],
+      complianceItems: ComplianceItemDto[],
+      userGrowth: UserGrowthDataDto[],
+      userDemographics: UserDemographicsDto[],
+      regionsData: RegionDataDto[],
+      onchainChains: OnchainChainMetricsDto[];
     try {
-      metrics = await this.getPlatformMetrics(todayStart, yesterdayStart, yesterdayEnd);
+      metrics = await this.getPlatformMetrics(
+        todayStart,
+        yesterdayStart,
+        yesterdayEnd,
+      );
     } catch (err) {
       this.logger.error('Error in getPlatformMetrics:', err);
       throw new Error('Dashboard metrics query failed');
@@ -282,45 +294,51 @@ export class DashboardService {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     // Parallel queries for different reserve categories
-    const [depositsTotal, redemptionsTotal, deposits, withdrawals, pendingTransactions] =
-      await Promise.all([
-        // Total deposits all time
-        this.prisma.depositTransaction.aggregate({
-          where: { status: 'COMPLETED' },
-          _sum: { fiatAmount: true },
-        }),
-        // Total redemptions all time
-        this.prisma.redeemTransaction.aggregate({
-          where: { status: 'COMPLETED' },
-          _sum: { fiatAmount: true },
-        }),
-        // Deposits in last 30 days
-        this.prisma.depositTransaction.aggregate({
-          where: {
-            createdAt: { gte: thirtyDaysAgo },
-            status: 'COMPLETED',
-          },
-          _sum: { fiatAmount: true },
-        }),
-        // Withdrawals in last 30 days
-        this.prisma.redeemTransaction.aggregate({
-          where: {
-            createdAt: { gte: thirtyDaysAgo },
-            status: 'COMPLETED',
-          },
-          _sum: { fiatAmount: true },
-        }),
-        // Pending transactions
-        this.prisma.depositTransaction.aggregate({
-          where: {
-            status: 'PENDING',
-          },
-          _sum: { fiatAmount: true },
-        }),
-      ]);
+    const [
+      depositsTotal,
+      redemptionsTotal,
+      deposits,
+      withdrawals,
+      pendingTransactions,
+    ] = await Promise.all([
+      // Total deposits all time
+      this.prisma.depositTransaction.aggregate({
+        where: { status: 'COMPLETED' },
+        _sum: { fiatAmount: true },
+      }),
+      // Total redemptions all time
+      this.prisma.redeemTransaction.aggregate({
+        where: { status: 'COMPLETED' },
+        _sum: { fiatAmount: true },
+      }),
+      // Deposits in last 30 days
+      this.prisma.depositTransaction.aggregate({
+        where: {
+          createdAt: { gte: thirtyDaysAgo },
+          status: 'COMPLETED',
+        },
+        _sum: { fiatAmount: true },
+      }),
+      // Withdrawals in last 30 days
+      this.prisma.redeemTransaction.aggregate({
+        where: {
+          createdAt: { gte: thirtyDaysAgo },
+          status: 'COMPLETED',
+        },
+        _sum: { fiatAmount: true },
+      }),
+      // Pending transactions
+      this.prisma.depositTransaction.aggregate({
+        where: {
+          status: 'PENDING',
+        },
+        _sum: { fiatAmount: true },
+      }),
+    ]);
 
     const totalDepositsValue = depositsTotal._sum.fiatAmount?.toNumber() || 0;
-    const totalRedemptionsValue = redemptionsTotal._sum.fiatAmount?.toNumber() || 0;
+    const totalRedemptionsValue =
+      redemptionsTotal._sum.fiatAmount?.toNumber() || 0;
     const totalReserveValue = totalDepositsValue - totalRedemptionsValue;
     const depositsValue = deposits._sum.fiatAmount?.toNumber() || 0;
     const withdrawalsValue = withdrawals._sum.fiatAmount?.toNumber() || 0;
@@ -778,6 +796,7 @@ export class DashboardService {
       'Ashanti',
       'Western',
       'Central',
+      'Northern',
       'Others',
     ];
     const existingRegions = new Set(regions.map((r) => r.region));
@@ -849,12 +868,12 @@ export class DashboardService {
     const chainMetrics = await Promise.all(
       chains.map(async (chain) => {
         const [
-          balanceAggregate,
-          discrepancyAggregate,
           mint24h,
           burn24h,
           mint7d,
           burn7d,
+          mint7dAgg,
+          burn7dAgg,
           lastMint,
           lastBurn,
         ] = await Promise.all([
@@ -865,9 +884,9 @@ export class DashboardService {
           this.prisma.tokenTransaction.aggregate({
             where: {
               chainId: chain.chainId,
-              status: { in: ['COMPLETED', 'CONFIRMED'] },
+              status: { in: ['COMPLETED'] },
             },
-            _count: true,
+            _sum: { amount: true },
           }),
           this.prisma.tokenTransaction.aggregate({
             where: {
@@ -925,15 +944,21 @@ export class DashboardService {
           }),
         ]);
 
-        const netBalance = this.toNumber(balanceAggregate._sum.amount);
-        
         const [mintTotal, burnTotal] = await Promise.all([
           this.prisma.tokenTransaction.aggregate({
-            where: { chainId: chain.chainId, type: 'MINT', status: 'COMPLETED' },
+            where: {
+              chainId: chain.chainId,
+              type: 'MINT',
+              status: 'COMPLETED',
+            },
             _sum: { amount: true },
           }),
           this.prisma.tokenTransaction.aggregate({
-            where: { chainId: chain.chainId, type: 'BURN', status: 'COMPLETED' },
+            where: {
+              chainId: chain.chainId,
+              type: 'BURN',
+              status: 'COMPLETED',
+            },
             _sum: { amount: true },
           }),
         ]);
@@ -967,13 +992,25 @@ export class DashboardService {
             totalMinted,
             totalBurned,
             mintVolume24h: this.toNumber(mint24h._sum.amount),
-            burnVolume24h: this.toNumber(burn24h._sum.amount),
+            burnVolume24h:
+              typeof burn24h._sum !== 'undefined' &&
+              burn24h._sum.amount !== undefined
+                ? this.toNumber(burn24h._sum.amount)
+                : 0,
             mintVolume7d: this.toNumber(mint7d._sum.amount),
             burnVolume7d: this.toNumber(burn7d._sum.amount),
+            mint7dAgg: this.toNumber(mint7dAgg._sum.amount),
+            burn7dAgg: this.toNumber(burn7dAgg._sum.amount),
             remainingMintAllowance: liveState.remainingMintAllowance ?? 0,
             paused: liveState.paused ?? false,
-            lastMintAt: lastMint?.createdAt?.toISOString() ?? null,
-            lastBurnAt: lastBurn?.createdAt?.toISOString() ?? null,
+            lastMintAt:
+              lastMint && lastMint.createdAt
+                ? lastMint.createdAt.toISOString()
+                : null,
+            lastBurnAt:
+              lastBurn && lastBurn.createdAt
+                ? lastBurn.createdAt.toISOString()
+                : null,
             parity: liveParityValue.toFixed(4),
             driftPercent: liveDriftPercentValue.toFixed(2),
             driftThresholdPercent: '0.10',

@@ -1,17 +1,38 @@
 import type { Request } from 'express';
 
 export class AuditLogger {
-  static extractRequestInfo(request: Request) {
-    // Get IP address (handles proxies)
+  static extractRequestInfo(request?: Request | null) {
+    const headers = request?.headers ?? {};
+    const forwardedFor = headers['x-forwarded-for'];
+    const realIp = headers['x-real-ip'];
+
+    const safeIp = (() => {
+      try {
+        return request?.ip;
+      } catch {
+        return undefined;
+      }
+    })();
+
     const ipAddress =
-      (request.headers['x-forwarded-for'] as string)?.split(',')[0] ||
-      request.headers['x-real-ip'] ||
-      request.ip ||
-      request.socket.remoteAddress ||
+      (typeof forwardedFor === 'string'
+        ? forwardedFor.split(',')[0]
+        : Array.isArray(forwardedFor)
+          ? forwardedFor[0]
+          : undefined) ||
+      (typeof realIp === 'string'
+        ? realIp
+        : Array.isArray(realIp)
+          ? realIp[0]
+          : undefined) ||
+      safeIp ||
+      request?.socket?.remoteAddress ||
       'unknown';
 
-    // Get user agent
-    const userAgent = request.headers['user-agent'] || 'unknown';
+    const userAgent =
+      typeof headers['user-agent'] === 'string'
+        ? headers['user-agent']
+        : 'unknown';
 
     return {
       ipAddress:

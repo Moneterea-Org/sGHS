@@ -4,7 +4,6 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
 import { TokenBurnService } from 'src/blockchain-config/token-burn.service';
-import { Decimal } from '@prisma/client/runtime/library';
 import axios, { AxiosInstance } from 'axios';
 
 /**
@@ -30,18 +29,18 @@ export class AlchemyRedemptionMonitorService {
   // Note: Alchemy Enhanced APIs only support Ethereum-compatible chains
   // BSC (Binance Smart Chain) is NOT supported - will fall back to RedemptionMonitorService
   private readonly ALCHEMY_NETWORKS: Record<string, string> = {
-    '8453': 'base-mainnet', // Base Mainnet
-    '84532': 'base-sepolia', // Base Sepolia
-    // '56': 'bsc-mainnet',      // BSC Mainnet - NOT SUPPORTED by Alchemy
-    // '97': 'bsc-testnet',      // BSC Testnet - NOT SUPPORTED by Alchemy
-    '1': 'eth-mainnet', // Ethereum Mainnet
-    '11155111': 'eth-sepolia', // Sepolia
-    '137': 'polygon-mainnet', // Polygon
-    '80001': 'polygon-mumbai', // Mumbai
-    '42161': 'arb-mainnet', // Arbitrum
-    '421614': 'arb-sepolia', // Arbitrum Sepolia
-    '10': 'opt-mainnet', // Optimism
-    '11155420': 'opt-sepolia', // Optimism Sepolia
+  '8453': 'base-mainnet', // Base Mainnet
+  '84532': 'base-sepolia', // Base Sepolia
+  //   // '56': 'bsc-mainnet',      // BSC Mainnet - NOT SUPPORTED by Alchemy
+  //   // '97': 'bsc-testnet',      // BSC Testnet - NOT SUPPORTED by Alchemy
+  '1': 'eth-mainnet', // Ethereum Mainnet
+  '11155111': 'eth-sepolia', // Sepolia
+  '137': 'polygon-mainnet', // Polygon
+  '80001': 'polygon-mumbai', // Mumbai
+  '42161': 'arb-mainnet', // Arbitrum
+  '421614': 'arb-sepolia', // Arbitrum Sepolia
+  '10': 'opt-mainnet', // Optimism
+  '11155420': 'opt-sepolia', // Optimism Sepolia
   };
 
   constructor(
@@ -172,8 +171,6 @@ export class AlchemyRedemptionMonitorService {
   private async checkRedemptionsForChain(chainId: string, redemptions: any[]) {
     const alchemyNetwork = this.ALCHEMY_NETWORKS[chainId];
     if (!alchemyNetwork) {
-      // Silently skip - will be handled by RedemptionMonitorService (RPC-based)
-      // This is expected for BSC and other chains not supported by Alchemy
       return;
     }
 
@@ -385,7 +382,7 @@ export class AlchemyRedemptionMonitorService {
           where: { id: redemptionId },
         });
 
-        if (!redemption || redemption.status !== 'AWAITING_SGHS') {
+    if (!redemption || redemption.status !== 'AWAITING_SGHS') {
           return;
         }
 
@@ -393,7 +390,7 @@ export class AlchemyRedemptionMonitorService {
         await tx.redeemTransaction.update({
           where: { id: redemptionId },
           data: {
-            status: 'PENDING',
+            status: 'SGHS_RECEIVED',
             userTxHash: txHash,
             userTxBlockNumber: blockNumber,
             receivedAt: new Date(),
@@ -406,109 +403,17 @@ export class AlchemyRedemptionMonitorService {
           },
         });
 
-        // Update token balances (same logic as before)
-        const amount = redemption.cryptoAmount.toNumber();
-        const chainId = redemption.chainId;
-
-        let tokenBalance = await tx.tokenBalance.findUnique({
-          where: { userId: redemption.userId },
-        });
-
-        if (!tokenBalance) {
-          tokenBalance = await tx.tokenBalance.create({
-            data: {
-              userId: redemption.userId,
-              platformMinted: 0,
-              platformBurned: 0,
-              netPlatformBalance: 0,
-            },
-          });
-        }
-
-        await tx.tokenBalance.update({
-          where: { userId: redemption.userId },
-          data: {
-            actualBalance: { decrement: amount },
-            platformBurned: { increment: amount },
-            netPlatformBalance: { decrement: amount },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        // Update per-chain balance
-        let perChainBalance = await tx.tokenBalancePerChain.findUnique({
-          where: {
-            userId_chainId: {
-              userId: redemption.userId,
-              chainId,
-            },
-          },
-        });
-
-        if (!perChainBalance) {
-          perChainBalance = await tx.tokenBalancePerChain.create({
-            data: {
-              userId: redemption.userId,
-              chainId,
-              tokenBalanceId: tokenBalance.id,
-              platformMinted: 0,
-              platformBurned: 0,
-              netPlatformBalance: 0,
-              balanceVersion: 0,
-            },
-          });
-        }
-
-        await tx.tokenBalancePerChain.update({
-          where: {
-            userId_chainId: {
-              userId: redemption.userId,
-              chainId,
-            },
-          },
-          data: {
-            actualBalance: { decrement: amount },
-            platformBurned: { increment: amount },
-            netPlatformBalance: { decrement: amount },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        // Create ledger entry
-        const balanceBefore = tokenBalance.netPlatformBalance.toNumber();
-        await tx.tokenLedgerEntry.create({
-          data: {
-            tokenBalanceId: tokenBalance.id,
-            userId: redemption.userId,
-            type: 'BURN',
-            amount,
-            direction: 'DEBIT',
-            balanceBefore,
-            balanceAfter: balanceBefore - amount,
-            referenceType: 'RedeemTransaction',
-            referenceId: redemptionId,
-            chainId,
-            txHash,
-            blockNumber,
-            description: `Redemption detected via Alchemy: ${amount} sGHS`,
-            status: 'POSTED',
-            createdBy: userId,
-          },
-        });
-
         // Update burn wallet stats
         await tx.burnWallet.updateMany({
-          where: { chainId },
+          where: { chainId: redemption.chainId },
           data: {
-            totalReceived: { increment: amount },
+            totalReceived: { increment: redemption.cryptoAmount.toNumber() },
             lastUsedAt: new Date(),
           },
         });
 
         this.logger.log(
-          `✅ Updated redemption ${redemptionId} to PENDING via Alchemy`,
+          `✅ Updated redemption ${redemptionId} to SGHS_RECEIVED via Alchemy`,
         );
       });
     } catch (error) {

@@ -1,12 +1,11 @@
 "use client";
 
-import { CheckCircle2, Clock, XCircle, Ban, Flame, AlertTriangle } from "lucide-react";
+import { CheckCircle2, Clock, XCircle, Ban, Flame, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
   DrawerClose,
   DrawerContent,
-  DrawerDescription,
   DrawerFooter,
   DrawerHeader,
   DrawerTitle,
@@ -18,13 +17,14 @@ import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useRedemptionStatus } from "@/hooks/use-redemption-status";
 import type { Redemption } from "@/lib/api/redeems";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 const statusConfig = {
-  PENDING: { icon: Clock, variant: "secondary" as const, label: "Pending" },
   AWAITING_SGHS: { icon: Clock, variant: "secondary" as const, label: "Awaiting sGHS" },
-  SGHS_RECEIVED: { icon: Clock, variant: "secondary" as const, label: "sGHS Received" },
-  PENDING_APPROVAL: { icon: Clock, variant: "secondary" as const, label: "Pending Approval" },
+  SGHS_RECEIVED: { icon: CheckCircle2, variant: "default" as const, label: "sGHS Received" },
   APPROVED: { icon: CheckCircle2, variant: "default" as const, label: "Approved" },
   BURNING: { icon: Flame, variant: "secondary" as const, label: "Burning" },
   BURNED: { icon: Flame, variant: "default" as const, label: "Burned" },
@@ -37,9 +37,23 @@ const statusConfig = {
 
 export function TableCellViewer({ item }: { item: Redemption }) {
   const isMobile = useIsMobile();
-  const status = item.status || "PENDING";
-  const config = statusConfig[status];
+  const router = useRouter();
+  const [copiedAddress, setCopiedAddress] = useState(false);
+  const status = item.status || "AWAITING_SGHS";
+  const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.AWAITING_SGHS;
   const Icon = config.icon;
+
+  const isAwaiting = status === "AWAITING_SGHS";
+
+  const handleCopyAddress = async (address: string) => {
+    await navigator.clipboard.writeText(address);
+    setCopiedAddress(true);
+    setTimeout(() => setCopiedAddress(false), 2000);
+  };
+
+  const handleContinue = () => {
+    router.push(`/platform/redeem/success?redemptionId=${item.id}`);
+  };
 
   return (
     <Drawer direction={isMobile ? "bottom" : "right"}>
@@ -51,31 +65,10 @@ export function TableCellViewer({ item }: { item: Redemption }) {
       <DrawerContent>
         <DrawerHeader className="gap-1">
           <DrawerTitle>Redemption Details</DrawerTitle>
-          <DrawerDescription>Redemption ID: {item.id}</DrawerDescription>
         </DrawerHeader>
         <div className="flex flex-col gap-4 overflow-y-auto px-4 text-sm">
           <div className="grid gap-4">
-            <div className="flex flex-col gap-2">
-              <Label className="text-xs text-muted-foreground">Crypto Amount</Label>
-              <div className="font-semibold text-lg tabular-nums">
-                {formatCurrency(
-                  typeof item.cryptoAmount === "string" ? parseFloat(item.cryptoAmount) : item.cryptoAmount,
-                  { currency: "sGHS" }
-                )}
-              </div>
-            </div>
-            {item.fiatAmount && (
-              <>
-                <Separator />
-                <div className="flex flex-col gap-2">
-                  <Label className="text-xs text-muted-foreground">Fiat Amount</Label>
-                  <div className="font-semibold text-lg tabular-nums">
-                    {formatCurrency(item.fiatAmount, { currency: "GHS" })}
-                  </div>
-                </div>
-              </>
-            )}
-            <Separator />
+            {/* Status Badge */}
             <div className="flex flex-col gap-2">
               <Label className="text-xs text-muted-foreground">Status</Label>
               <Badge variant={config.variant} className="w-fit gap-1.5">
@@ -83,20 +76,74 @@ export function TableCellViewer({ item }: { item: Redemption }) {
                 {config.label}
               </Badge>
             </div>
-            {item.fiatAccount && (
+
+            {/* Continue Action for AWAITING_SGHS */}
+            {isAwaiting && (
               <>
                 <Separator />
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <Label className="text-xs text-muted-foreground">Account</Label>
-                    <div className="font-medium">{item.fiatAccount.accountName}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {item.fiatAccount.provider} • {item.fiatAccount.type}
+                <div className="rounded-lg border-2 border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center">
+                      <span className="text-white font-bold text-sm">!</span>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-2">
+                        Action Required
+                      </p>
+                      <p className="text-xs text-amber-800 dark:text-amber-200 mb-3">
+                        Send your sGHS tokens to complete this redemption.
+                      </p>
+                      <Button
+                        onClick={handleContinue}
+                        className="w-full bg-amber-500 hover:bg-amber-600 text-white"
+                      >
+                        Continue Redemption
+                        <ExternalLink className="ml-2 size-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>
               </>
             )}
+
+            <Separator />
+
+            {/* Amounts */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-2">
+                <Label className="text-xs text-muted-foreground">Amount to Send</Label>
+                <div className="font-semibold text-lg tabular-nums">
+                  {formatCurrency(
+                    typeof item.cryptoAmount === "string" ? parseFloat(item.cryptoAmount) : item.cryptoAmount,
+                    { currency: "sGHS" }
+                  )}
+                </div>
+              </div>
+              {item.fiatAmount && (
+                <div className="flex flex-col gap-2">
+                  <Label className="text-xs text-muted-foreground">You&apos;ll Receive</Label>
+                  <div className="font-semibold text-lg tabular-nums text-green-600 dark:text-green-400">
+                    {formatCurrency(item.fiatAmount, { currency: "GHS" })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Fiat Account */}
+            {item.fiatAccount && (
+              <>
+                <Separator />
+                <div className="flex flex-col gap-2">
+                  <Label className="text-xs text-muted-foreground">Receiving Account</Label>
+                  <div className="font-medium">{item.fiatAccount.accountName}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {item.fiatAccount.provider} • {item.fiatAccount.type}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Payout Reference */}
             {item.payoutReference && (
               <>
                 <Separator />
@@ -106,6 +153,8 @@ export function TableCellViewer({ item }: { item: Redemption }) {
                 </div>
               </>
             )}
+
+            {/* Description */}
             {item.description && (
               <>
                 <Separator />
@@ -115,6 +164,8 @@ export function TableCellViewer({ item }: { item: Redemption }) {
                 </div>
               </>
             )}
+
+            {/* Timeline */}
             <Separator />
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-2">
@@ -123,19 +174,19 @@ export function TableCellViewer({ item }: { item: Redemption }) {
                   {item.createdAt ? format(new Date(item.createdAt), "MMM d, yyyy 'at' h:mm a") : "—"}
                 </div>
               </div>
-              {item.burnedAt && (
-                <div className="flex flex-col gap-2">
-                  <Label className="text-xs text-muted-foreground">Burned</Label>
-                  <div className="text-base">
-                    {format(new Date(item.burnedAt), "MMM d, yyyy 'at' h:mm a")}
-                  </div>
-                </div>
-              )}
               {item.receivedAt && (
                 <div className="flex flex-col gap-2">
                   <Label className="text-xs text-muted-foreground">Received</Label>
                   <div className="text-base">
                     {format(new Date(item.receivedAt), "MMM d, yyyy 'at' h:mm a")}
+                  </div>
+                </div>
+              )}
+              {item.burnedAt && (
+                <div className="flex flex-col gap-2">
+                  <Label className="text-xs text-muted-foreground">Burned</Label>
+                  <div className="text-base">
+                    {format(new Date(item.burnedAt), "MMM d, yyyy 'at' h:mm a")}
                   </div>
                 </div>
               )}

@@ -7,7 +7,7 @@ import {
   SmartContractAddressDto,
   ChainConfigDto,
 } from './dto';
-import { Prisma } from '@prisma/client/client.js';
+import { Prisma } from '@prisma/client';
 
 export interface SmartContractAddress {
   id?: string;

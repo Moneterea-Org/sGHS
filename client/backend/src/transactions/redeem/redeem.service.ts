@@ -3,11 +3,12 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
-import { RedeemStatus } from '@prisma/client';
+import { RedeemStatus, AddressStatus } from '@prisma/client';
 import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
-import { BurnWalletReadService } from 'src/blockchain-config/burn-wallet-read.service';
 import { TokenConfigService } from 'src/blockchain-config/token-config.service';
+import { HdWalletService } from 'src/blockchain-config/hd-wallet.service';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
 import { AuditResource } from 'src/auditlogs/constants/audit-resources';
@@ -22,13 +23,15 @@ const TRANSFER_EVENT_TOPIC = ethers.id(ERC20_TRANSFER_EVENT);
 
 @Injectable()
 export class RedeemService {
+  private readonly logger = new Logger(RedeemService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
     private readonly auditLogsService: AuditLogsService,
     private readonly limitsService: LimitsService,
-    private readonly burnWalletReadService: BurnWalletReadService,
+    private readonly hdWalletService: HdWalletService,
     private readonly configService: ConfigService,
   ) {}
 
@@ -53,13 +56,9 @@ export class RedeemService {
       throw new BadRequestException('Invalid amount');
     }
 
-    // ==========================================
-    // Step 2: Verify User
-    // ==========================================
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
-        tokenBalance: true,
         kycTierLimit: true,
         transactionLimits: true,
       },
@@ -83,56 +82,39 @@ export class RedeemService {
       );
     }
 
-    // ==========================================
-    // Step 3: Check Token Balance (Per-Chain)
-    // ==========================================
-    // Check per-chain balance for the selected chain
-    const perChainBalance = await this.prisma.tokenBalancePerChain.findUnique({
+    // Calculate user balance from TokenTransaction records
+    const balanceResult = await this.prisma.tokenTransaction.aggregate({
       where: {
-        userId_chainId: {
-          userId,
-          chainId,
-        },
+        userId,
+        type: 'MINT',
+        status: 'COMPLETED',
       },
+      _sum: { amount: true },
     });
 
-    const chainBalance = perChainBalance?.netPlatformBalance.toNumber() || 0;
-    const aggregateBalance =
-      user.tokenBalance?.netPlatformBalance.toNumber() || 0;
+    const userBalance = Number(balanceResult._sum.amount || 0);
 
-    // Check if user has sufficient balance on the selected chain
-    if (cryptoAmount > chainBalance) {
-      // If no balance on this chain, check aggregate and provide helpful message
-      if (chainBalance === 0 && aggregateBalance > 0) {
-        throw new BadRequestException(
-          `Insufficient balance on ${chainId}. You have ${aggregateBalance} sGHS total, but none on this chain. Please select a different chain or mint on this chain first.`,
-        );
-      }
+    // Also subtract completed/in-progress redemptions
+    const redemptionResult = await this.prisma.redeemTransaction.aggregate({
+      where: {
+        userId,
+        status: {
+          in: ['COMPLETED'],
+        },
+      },
+      _sum: { cryptoAmount: true },
+    });
+
+    const redeemedAmount = Number(redemptionResult._sum.cryptoAmount || 0);
+    const availableBalance = userBalance - redeemedAmount;
+
+    // Check if user has sufficient balance
+    if (cryptoAmount > availableBalance) {
       throw new BadRequestException(
-        `Insufficient sGHS balance on ${chainId}. Available: ${chainBalance}, Requested: ${cryptoAmount}`,
+        `Insufficient sGHS balance. Available: ${availableBalance.toFixed(2)} sGHS`,
       );
     }
 
-    // Also check aggregate balance as a safety check
-    if (cryptoAmount > aggregateBalance) {
-      throw new BadRequestException(
-        `Insufficient sGHS balance. Available: ${aggregateBalance}, Requested: ${cryptoAmount}`,
-      );
-    }
-
-    // ==========================================
-    // Step 4: Initialize or Get Transaction Limits
-    // ==========================================
-    // LimitsService.getUserLimits() now handles initialization and resets automatically
-    // No need to manually check/reset here - it's done in the service
-
-    // ==========================================
-    // Step 5: Validate Redemption Limits Using LimitsService
-    // ==========================================
-    // getUserLimits will automatically:
-    // 1. Initialize limits if they don't exist
-    // 2. Reset daily/monthly limits if needed
-    // 3. Return current limits with remaining amounts
     const userLimits = (await this.limitsService.getUserLimits(userId)) as {
       singleRedemptionLimit: number;
       dailyRedemptionLimit: number;
@@ -266,41 +248,50 @@ export class RedeemService {
   ) {
     const { chainId, cryptoAmount, walletId, fiatAccountId } = data;
 
-    // Re-validate (in case balance changed)
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: { tokenBalance: true },
-    });
-
-    const tokenBalance = user?.tokenBalance?.netPlatformBalance.toNumber() || 0;
-    if (cryptoAmount > tokenBalance) {
+    // HD wallet is REQUIRED for redemptions
+    if (!this.hdWalletService.isAvailable()) {
       throw new BadRequestException(
-        `Insufficient balance. Available: ${tokenBalance}`,
+        'Redemptions are temporarily unavailable. Please contact support.',
       );
     }
 
-    // Get burn wallet for this chain
-    const burnWalletAddress =
-      await this.burnWalletReadService.getBurnWalletAddress(chainId);
-
-    if (!burnWalletAddress) {
-      throw new NotFoundException(
-        `No active burn wallet found for chain ${chainId}`,
-      );
-    }
-
-    // Get full burn wallet record for metadata
-    const burnWallet = await this.prisma.burnWallet.findFirst({
+    // Calculate user balance from TokenTransaction records
+    const balanceResult = await this.prisma.tokenTransaction.aggregate({
       where: {
-        chainId,
-        isActive: true,
+        userId,
+        type: 'MINT',
+        status: 'COMPLETED',
       },
+      _sum: { amount: true },
     });
 
-    // Calculate fees
-    const processingFeeRate = 0.01;
-    const processingFee = cryptoAmount * processingFeeRate;
-    const fiatAmount = cryptoAmount - processingFee;
+    const userBalance = Number(balanceResult._sum.amount || 0);
+
+    // Also subtract completed redemptions
+    const redemptionResult = await this.prisma.redeemTransaction.aggregate({
+      where: {
+        userId,
+        status: {
+          in: [
+            'COMPLETED',
+            'BURNED',
+            'PAYOUT_INITIATED',
+            'SGHS_RECEIVED',
+            'BURNING',
+          ],
+        },
+      },
+      _sum: { cryptoAmount: true },
+    });
+
+    const redeemedAmount = Number(redemptionResult._sum.cryptoAmount || 0);
+    const availableBalance = userBalance - redeemedAmount;
+
+    if (cryptoAmount > availableBalance) {
+      throw new BadRequestException(
+        `Insufficient sGHS balance. Available: ${availableBalance.toFixed(2)} sGHS`,
+      );
+    }
 
     // Get wallet and fiat account
     const [wallet, fiatAccount] = await Promise.all([
@@ -308,50 +299,105 @@ export class RedeemService {
       this.prisma.fiatAccount.findUnique({ where: { id: fiatAccountId } }),
     ]);
 
-    // Create redemption transaction (INITIATED status)
-    const redeemTx = await this.prisma.redeemTransaction.create({
-      data: {
-        userId,
-        walletId,
-        fiatAccountId,
-        chainId,
-        cryptoAmount,
-        fiatAmount,
-        fiatCurrency: 'GHS',
-        exchangeRate: 1,
-        processingFee,
-        totalFee: processingFee,
-        redeemMethod:
-          fiatAccount?.type === 'BANK' ? 'BANK_TRANSFER' : 'MOBILE_MONEY',
-        status: RedeemStatus.AWAITING_SGHS, // New status before PENDING
-        description: `Redemption initiated: ${cryptoAmount} sGHS`,
-        metadata: {
-          userEmail: user?.email,
-          userName: `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
-          walletAddress: wallet?.address,
-          fiatAccountDetails: {
-            type: fiatAccount?.type,
-            provider: fiatAccount?.provider,
-            accountNumber: fiatAccount?.accountNumber,
-            accountName: fiatAccount?.accountName,
-          },
-          initiatedAt: new Date().toISOString(),
-        },
-      },
-    });
+    if (!wallet) {
+      throw new NotFoundException('Wallet not found');
+    }
+    if (!fiatAccount) {
+      throw new NotFoundException('Fiat account not found');
+    }
+
+    // Calculate fees
+    const processingFeeRate = 0.01;
+    const processingFee = cryptoAmount * processingFeeRate;
+    const fiatAmount = cryptoAmount - processingFee;
 
     // Get chain config
     const chainConfig = this.chainConfigService.getChain(chainId);
+    if (!chainConfig) {
+      throw new BadRequestException('Invalid chain');
+    }
+
+    // Generate unique HD address for this redemption
+    const derivedAddress = await this.hdWalletService.deriveNewAddress(
+      chainId,
+      'pending',
+    );
+    if (!derivedAddress) {
+      throw new BadRequestException(
+        'Failed to generate redemption address. Please try again.',
+      );
+    }
+
+    const burnAddress = derivedAddress.address;
+    const derivationPath = derivedAddress.derivationPath;
+
+    this.logger.log(
+      `Generated unique HD address for redemption: ${burnAddress}`,
+    );
+
+    // Create redemption transaction and address in a transaction
+    const redeemTx = await this.prisma.$transaction(async (tx) => {
+      const redemption = await tx.redeemTransaction.create({
+        data: {
+          userId,
+          walletId,
+          fiatAccountId,
+          chainId,
+          cryptoAmount,
+          fiatAmount,
+          fiatCurrency: 'GHS',
+          exchangeRate: 1,
+          processingFee,
+          totalFee: processingFee,
+          redeemMethod:
+            fiatAccount.type === 'BANK' ? 'BANK_TRANSFER' : 'MOBILE_MONEY',
+          status: RedeemStatus.AWAITING_SGHS,
+          description: `Redemption initiated: ${cryptoAmount} sGHS`,
+          metadata: {
+            walletAddress: wallet.address,
+            fiatAccountDetails: {
+              type: fiatAccount.type,
+              provider: fiatAccount.provider,
+              accountNumber: fiatAccount.accountNumber,
+              accountName: fiatAccount.accountName,
+            },
+            initiatedAt: new Date().toISOString(),
+          },
+        },
+      });
+
+      // Create redemption address record
+      await tx.redemptionAddress.create({
+        data: {
+          redemptionId: redemption.id,
+          chainId,
+          address: burnAddress,
+          derivationPath,
+          expectedAmount: cryptoAmount,
+          status: AddressStatus.PENDING,
+        },
+      });
+
+      return redemption;
+    });
+
+    this.logger.log(
+      `Redemption created: ${redeemTx.id} with address ${burnAddress}`,
+    );
 
     return {
       redemptionId: redeemTx.id,
       status: 'INITIATED',
 
       burnAddress: {
-        address: burnWalletAddress,
-        chainId: burnWallet?.chainId || chainId,
-        chainName: chainConfig?.name || 'Unknown',
-        network: chainConfig?.shortName || 'unknown',
+        address: burnAddress,
+        chainId,
+        chainName: chainConfig.name,
+        network: chainConfig.shortName || 'unknown',
+        blockExplorerUrl: chainConfig.blockExplorer
+          ? `${chainConfig.blockExplorer}/address/${burnAddress}`
+          : null,
+        isUnique: true,
       },
 
       amountToSend: {
@@ -365,38 +411,34 @@ export class RedeemService {
         currency: 'GHS',
         displayAmount: `GHS ${fiatAmount.toFixed(2)}`,
         account: {
-          provider: fiatAccount?.provider,
-          accountNumber: fiatAccount?.accountNumber,
-          accountName: fiatAccount?.accountName,
+          provider: fiatAccount.provider,
+          accountNumber: fiatAccount.accountNumber,
+          accountName: fiatAccount.accountName,
         },
       },
 
       instructions: [
-        `Send exactly ${cryptoAmount} sGHS to the burn address above`,
+        `Send exactly ${cryptoAmount} sGHS to the address above`,
         'Make sure you are on the correct network',
         'Do not send from an exchange (use your personal wallet)',
-        'Transaction will be processed within 1-24 hours after confirmation',
-        'You will receive a notification once processing begins',
+        'Your tokens will be detected automatically - no transaction hash needed',
+        'Processing typically takes 1-24 hours after detection',
       ],
 
       warnings: [
-        ' Send ONLY sGHS tokens to this address',
-        ' Sending other tokens will result in permanent loss',
-        ' Double-check the address before sending',
-        ' Once sent, the transaction cannot be reversed',
+        'Send ONLY sGHS tokens to this address',
+        'Sending other tokens will result in permanent loss',
+        'Double-check the address before sending',
+        'Once sent, the transaction cannot be reversed',
       ],
 
       fees: {
-        processingFee: processingFee,
+        processingFee,
         processingFeeRate: '1%',
         gasFee: 'Paid by platform',
       },
 
-      blockExplorer: chainConfig?.blockExplorer
-        ? `${chainConfig.blockExplorer}/address/${burnWalletAddress}`
-        : null,
-
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     };
   }
 
@@ -416,17 +458,17 @@ export class RedeemService {
       throw new ForbiddenException('Not authorized');
     }
 
-    if (redemption.status !== 'AWAITING_SGHS') {
+    if (redemption.status !== RedeemStatus.AWAITING_SGHS) {
       throw new BadRequestException(
         `Redemption is already ${redemption.status}`,
       );
     }
 
-    // Update to AWAITING_SGHS
+    // Update to SGHS_RECEIVED
     await this.prisma.redeemTransaction.update({
       where: { id: redemptionId },
       data: {
-        status: RedeemStatus.AWAITING_SGHS,
+        status: RedeemStatus.SGHS_RECEIVED,
         metadata: {
           ...((redemption.metadata as object) || {}),
           userConfirmedSentAt: new Date().toISOString(),
@@ -438,7 +480,7 @@ export class RedeemService {
       success: true,
       message: 'Confirmation received! Waiting for blockchain detection...',
       redemptionId,
-      status: 'AWAITING_SGHS',
+      status: 'SGHS_RECEIVED',
 
       instructions: [
         'Your transaction is being monitored',
@@ -482,19 +524,10 @@ export class RedeemService {
       throw new ForbiddenException('Not authorized');
     }
 
-    // Get burn wallet for this chain
-    const burnWalletAddress =
-      await this.burnWalletReadService.getBurnWalletAddress(redemption.chainId);
-
-    // Get full burn wallet record for metadata
-    const burnWallet = burnWalletAddress
-      ? await this.prisma.burnWallet.findFirst({
-          where: {
-            chainId: redemption.chainId,
-            isActive: true,
-          },
-        })
-      : null;
+    // Get redemption address (HD wallet)
+    const redemptionAddress = await this.prisma.redemptionAddress.findUnique({
+      where: { redemptionId: redemption.id },
+    });
 
     // Status details
     const statusDetails: Record<
@@ -509,21 +542,63 @@ export class RedeemService {
     > = {
       AWAITING_SGHS: {
         step: 1,
-        message: 'Monitoring blockchain for your transaction...',
-        progress: 25,
+        message: 'Waiting for you to send sGHS tokens...',
+        progress: 10,
         icon: '⏳',
+        canCancel: true,
+      },
+      SGHS_RECEIVED: {
+        step: 2,
+        message: 'Tokens received! Processing...',
+        progress: 25,
+        icon: '✅',
         canCancel: false,
       },
-      PENDING: {
-        step: 2,
-        message: 'Transaction confirmed! Awaiting admin approval',
+      APPROVED: {
+        step: 3,
+        message: 'Approved! Preparing burn...',
         progress: 50,
         icon: '✅',
+        canCancel: false,
+      },
+      BURNING: {
+        step: 4,
+        message: 'Burning tokens on blockchain...',
+        progress: 75,
+        icon: '🔥',
+        canCancel: false,
+      },
+      BURNED: {
+        step: 5,
+        message: 'Tokens burned! Processing payout...',
+        progress: 85,
+        icon: '✅',
+        canCancel: false,
+      },
+      PAYOUT_INITIATED: {
+        step: 6,
+        message: 'Payout initiated...',
+        progress: 90,
+        icon: '💰',
+        canCancel: false,
+      },
+      COMPLETED: {
+        step: 7,
+        message: 'Redemption complete!',
+        progress: 100,
+        icon: '🎉',
         canCancel: false,
       },
       FAILED: {
         step: 0,
         message: 'Redemption failed',
+        progress: 0,
+        icon: '❌',
+        canCancel: false,
+      },
+      REJECTED: {
+        step: 0,
+        message: 'Redemption rejected',
         progress: 0,
         icon: '❌',
         canCancel: false,
@@ -556,9 +631,9 @@ export class RedeemService {
         currency: redemption.fiatCurrency,
       },
 
-      burnAddress: burnWalletAddress
+      burnAddress: redemptionAddress
         ? {
-            address: burnWalletAddress,
+            address: redemptionAddress.address,
             chainId: redemption.chainId,
           }
         : null,
@@ -601,7 +676,9 @@ export class RedeemService {
           : null,
 
       // Should frontend continue polling?
-      shouldPoll: ['AWAITING_SGHS'].includes(redemption.status),
+      shouldPoll: ['AWAITING_SGHS', 'SGHS_RECEIVED'].includes(
+        redemption.status,
+      ),
       pollInterval: 10000, // 10 seconds
 
       nextAction: this.getNextAction(redemption.status),
@@ -612,18 +689,20 @@ export class RedeemService {
    * Helper: Get next action message
    */
   private getNextAction(status: string): string {
-    const actions = {
-      INITIATED: 'Send your sGHS tokens to the burn address',
-      AWAITING_SGHS: 'Wait for blockchain confirmation (1-5 minutes)',
-      PENDING: 'Wait for admin to review and burn tokens (1-24 hours)',
-      BURNING: 'Admin is burning tokens on blockchain (1-5 minutes)',
-      BURNED: 'Wait for admin to process payout (1-24 hours)',
+    const actions: Record<string, string> = {
+      AWAITING_SGHS: 'Send your sGHS tokens to the provided address',
+      SGHS_RECEIVED: 'Tokens received! Processing your redemption...',
+      APPROVED: 'Approved! Preparing to burn tokens...',
+      BURNING: 'Burning tokens on blockchain (1-5 minutes)',
+      BURNED: 'Processing payout to your account (1-24 hours)',
+      PAYOUT_INITIATED: 'Payout in progress...',
       COMPLETED: 'Redemption complete! Check your account',
       FAILED: 'Contact support for assistance',
       REJECTED: 'Contact support for more information',
+      CANCELLED: 'Redemption was cancelled',
     };
 
-    const action = actions[status] as string | undefined;
+    const action = actions[status];
     return typeof action === 'string' ? action : 'Unknown status';
   }
 
@@ -647,10 +726,10 @@ export class RedeemService {
       throw new ForbiddenException('Not authorized to cancel this redemption');
     }
 
-    // Only allow cancellation of INITIATED status (before user sends tokens)
-    if (redemption.status !== 'AWAITING_SGHS') {
+    // Only allow cancellation of AWAITING_SGHS status (before user sends tokens)
+    if (redemption.status !== RedeemStatus.AWAITING_SGHS) {
       throw new BadRequestException(
-        `Cannot cancel redemption with status: ${redemption.status}. Only INITIATED redemptions can be cancelled.`,
+        `Cannot cancel redemption with status: ${redemption.status}. Only AWAITING_SGHS redemptions can be cancelled.`,
       );
     }
 
@@ -797,15 +876,18 @@ export class RedeemService {
       );
     }
 
-    // Get burn wallet address for this chain
-    const burnWalletAddress =
-      await this.burnWalletReadService.getBurnWalletAddress(redemption.chainId);
+    // Get redemption address (HD wallet) for this redemption
+    const redemptionAddress = await this.prisma.redemptionAddress.findUnique({
+      where: { redemptionId: redemption.id },
+    });
 
-    if (!burnWalletAddress) {
+    if (!redemptionAddress) {
       throw new BadRequestException(
-        `No active burn wallet found for chain ${redemption.chainId}`,
+        `No redemption address found for this redemption`,
       );
     }
+
+    const burnWalletAddress = redemptionAddress.address;
 
     // Get chain configuration and RPC URL
     const chain = this.chainConfigService.getChain(redemption.chainId);
@@ -930,11 +1012,11 @@ export class RedeemService {
         );
       }
 
-      // SUCCESS - Update redemption status to PENDING
+      // SUCCESS - Update redemption status to SGHS_RECEIVED
       const updatedRedemption = await this.prisma.redeemTransaction.update({
         where: { id: redemptionId },
         data: {
-          status: RedeemStatus.PENDING,
+          status: RedeemStatus.SGHS_RECEIVED,
           userTxHash: txHash,
           userTxBlockNumber: receipt.blockNumber,
           receivedAt: new Date(),
@@ -957,7 +1039,7 @@ export class RedeemService {
       await this.auditLogsService.createAuditLog({
         userId,
         action: AuditAction.REDEEM_INITIATED,
-        description: `User verified redemption on-chain with tx hash: ${txHash.slice(0, 10)}... - Status updated to PENDING`,
+        description: `User verified redemption on-chain with tx hash: ${txHash.slice(0, 10)}... - Status updated to SGHS_RECEIVED`,
         resource: AuditResource.REDEMPTION,
         resourceId: redemptionId,
         status: AuditStatus.SUCCESS,

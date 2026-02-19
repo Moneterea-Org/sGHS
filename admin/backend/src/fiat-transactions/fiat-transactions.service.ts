@@ -3,7 +3,6 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
-  ConflictException,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
@@ -229,146 +228,53 @@ export class AdminFiatTransactionService {
     // ==========================================
     // Step 2: Execute CRITICAL transaction with timeout
     // ==========================================
-    const result = await this.prisma.$transaction(
-      async (tx) => {
-        // Get FiatBalance (must exist since it was created during deposit initiation)
-        const fiatBalance = await tx.fiatBalance.findUnique({
-          where: { userId: deposit.userId },
-        });
+    const result = await this.prisma.$transaction(async (tx) => {
+      // Update deposit transaction to COMPLETED
+      const updatedDeposit = await tx.depositTransaction.update({
+        where: { id: depositId },
+        data: {
+          status: 'COMPLETED',
+          completedAt: new Date(),
+          metadata: {
+            ...((deposit.metadata as Record<string, unknown>) || {}),
 
-        if (!fiatBalance) {
-          throw new Error('FiatBalance not found - data inconsistency');
-        }
+            // Confirmation details
+            confirmedBy: staffId,
+            confirmedAt: new Date().toISOString(),
 
-        const availableBalanceBefore = fiatBalance.availableBalance.toNumber();
-        const pendingBalanceBefore = fiatBalance.pendingBalance.toNumber();
+            // Bank references
+            userBankReference: deposit.paymentReference,
+            ourBankReference: data.bankReference,
 
-        const availableBalanceAfter = availableBalanceBefore + amountToCredit;
-        const pendingBalanceAfter = pendingBalanceBefore - requestedAmount;
+            // Amounts
+            requestedAmount,
+            actualAmountReceived: amountToCredit,
+            amountDifference: amountToCredit - requestedAmount,
 
-        // KEY: Move from pending → available
-        const updated = await tx.fiatBalance.updateMany({
-          where: {
-            userId: deposit.userId,
-            balanceVersion: fiatBalance.balanceVersion,
+            // Notes
+            adminNotes: data.notes,
           },
-          data: {
-            // Add to available balance
-            availableBalance: { increment: amountToCredit },
+        },
+      });
 
-            // Remove from pending balance
-            pendingBalance: { decrement: requestedAmount },
+      // Update the corresponding mint request to Pending (if exists)
+      const updatedMintRequest = await tx.tokenTransaction.updateMany({
+        where: {
+          userId: deposit.userId,
+          amount: requestedAmount,
+          status: 'INITIATED',
+          depositId: depositId,
+        },
+        data: {
+          status: 'PENDING',
+        },
+      });
 
-            // Track lifetime deposits
-            lifetimeDeposits: { increment: amountToCredit },
-
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        if (updated.count === 0) {
-          throw new ConflictException('Balance update conflict - please retry');
-        }
-
-        // Refetch updated balance
-        const updatedBalance = await tx.fiatBalance.findUnique({
-          where: { userId: deposit.userId },
-        });
-
-        // Create ledger entry (SOURCE OF TRUTH)
-        const ledgerEntry = await tx.fiatLedgerEntry.create({
-          data: {
-            fiatBalanceId: fiatBalance.id,
-            userId: deposit.userId,
-            type: 'DEPOSIT',
-            amount: amountToCredit,
-            currency: 'GHS',
-            direction: 'CREDIT',
-            balanceBefore: availableBalanceBefore,
-            balanceAfter: availableBalanceAfter,
-            referenceType: 'DepositTransaction',
-            referenceId: deposit.id,
-            description: `Deposit confirmed: GHS ${amountToCredit} via ${deposit.paymentMethod}`,
-            metadata: {
-              // User's bank reference
-              userPaymentReference: deposit.paymentReference,
-
-              // Our bank reference (if different)
-              ourBankReference: data.bankReference,
-
-              // Amounts
-              requestedAmount,
-              actualAmountReceived: amountToCredit,
-              amountDifference: amountToCredit - requestedAmount,
-
-              // Transaction details
-              transactionDate: data.transactionDate,
-              paymentMethod: deposit.paymentMethod,
-
-              // User's account
-              fromAccount: {
-                provider: deposit.fiatAccount.provider,
-                accountNumber: deposit.fiatAccount.accountNumber,
-                accountName: deposit.fiatAccount.accountName,
-              },
-
-              // Confirmation details
-              confirmedBy: staffId,
-              confirmedAt: new Date().toISOString(),
-              notes: data.notes,
-            },
-            status: 'POSTED',
-            createdBy: staffId,
-          },
-        });
-
-        // Update deposit transaction to COMPLETED
-        const updatedDeposit = await tx.depositTransaction.update({
-          where: { id: depositId },
-          data: {
-            status: 'COMPLETED',
-            completedAt: new Date(),
-            metadata: {
-              ...((deposit.metadata as Record<string, unknown>) || {}),
-
-              // Confirmation details
-              confirmedBy: staffId,
-              confirmedAt: new Date().toISOString(),
-
-              // Bank references
-              userBankReference: deposit.paymentReference,
-              ourBankReference: data.bankReference,
-
-              // Amounts
-              requestedAmount,
-              actualAmountReceived: amountToCredit,
-              amountDifference: amountToCredit - requestedAmount,
-
-              // Ledger
-              ledgerEntryId: ledgerEntry.id,
-
-              // Notes
-              adminNotes: data.notes,
-            },
-          },
-        });
-
-        return {
-          updatedDeposit,
-          updatedBalance,
-          ledgerEntry,
-          availableBalanceBefore,
-          availableBalanceAfter,
-          pendingBalanceBefore,
-          pendingBalanceAfter,
-        };
-      },
-      {
-        maxWait: 10000, // Wait up to 10s to get a transaction slot
-        timeout: 15000, // Allow transaction to run for 15s
-      },
-    );
+      return {
+        updatedDeposit,
+        updatedMintRequest,
+      };
+    });
 
     // ==========================================
     // Step 3: Non-critical operations (outside transaction)
@@ -411,15 +317,6 @@ export class AdminFiatTransactionService {
           // References
           userReference: deposit.paymentReference,
           bankReference: data.bankReference,
-
-          // Balances
-          availableBalanceBefore: result.availableBalanceBefore,
-          availableBalanceAfter: result.availableBalanceAfter,
-          pendingBalanceBefore: result.pendingBalanceBefore,
-          pendingBalanceAfter: result.pendingBalanceAfter,
-
-          // Ledger
-          ledgerEntryId: result.ledgerEntry.id,
         },
       })
       .catch((error) => {
@@ -429,13 +326,6 @@ export class AdminFiatTransactionService {
     this.logger.log(
       `Deposit confirmed: ${depositId} | User: ${deposit.userId} | Amount: GHS ${amountToCredit} | Staff: ${staffId}`,
     );
-
-    // Send notification (async, non-blocking)
-    // void this.sendDepositConfirmationNotification(deposit.userId, {
-    //   amount: amountToCredit,
-    //   newBalance: result.availableBalanceAfter,
-    //   reference: deposit.paymentReference,
-    // });
 
     return {
       success: true,
@@ -449,13 +339,7 @@ export class AdminFiatTransactionService {
         reference: deposit.paymentReference,
         completedAt: result.updatedDeposit.completedAt,
       },
-      balance: {
-        availableBefore: result.availableBalanceBefore,
-        availableAfter: result.availableBalanceAfter,
-        pendingBefore: result.pendingBalanceBefore,
-        pendingAfter: result.pendingBalanceAfter,
-      },
-      ledgerEntryId: result.ledgerEntry.id,
+      mintRequestUpdated: result.updatedMintRequest.count > 0,
       user: {
         id: deposit.user.id,
         email: deposit.user.email,
@@ -496,16 +380,7 @@ export class AdminFiatTransactionService {
     const requestedAmount = deposit.fiatAmount.toNumber();
 
     // Execute transaction
-    await this.prisma.$transaction(async (tx) => {
-      // Remove from pending balance
-      await tx.fiatBalance.update({
-        where: { userId: deposit.userId },
-        data: {
-          pendingBalance: { decrement: requestedAmount },
-          balanceVersion: { increment: 1 },
-        },
-      });
-
+    const result = await this.prisma.$transaction(async (tx) => {
       // Update deposit to FAILED
       const updatedDeposit = await tx.depositTransaction.update({
         where: { id: depositId },
@@ -521,7 +396,23 @@ export class AdminFiatTransactionService {
         },
       });
 
-      return { updatedDeposit };
+      // Update corresponding mint request to FAILED (if exists)
+      const updatedMintRequest = await tx.tokenTransaction.updateMany({
+        where: {
+          userId: deposit.userId,
+          amount: requestedAmount,
+          status: 'INITIATED',
+          depositId: depositId,
+        },
+        data: {
+          status: 'FAILED',
+        },
+      });
+
+      return {
+        updatedDeposit,
+        updatedMintRequest,
+      };
     });
 
     // Audit log
@@ -550,134 +441,7 @@ export class AdminFiatTransactionService {
       message: 'Deposit rejected',
       depositId,
       reason: data.reason,
-    };
-  }
-
-  // ==========================================
-  // ADMIN: BALANCE RECONCILIATION
-  // ==========================================
-
-  /**
-   * [ADMIN] Verify user balance integrity
-   */
-  async verifyUserBalance(userId: string) {
-    const fiatBalance = await this.prisma.fiatBalance.findUnique({
-      where: { userId },
-    });
-
-    if (!fiatBalance) {
-      return {
-        userId,
-        isValid: true,
-        cachedBalance: 0,
-        computedBalance: 0,
-        discrepancy: 0,
-        message: 'No balance record found',
-      };
-    }
-
-    // Compute balance from ledger entries
-    const entries = await this.prisma.fiatLedgerEntry.findMany({
-      where: {
-        fiatBalanceId: fiatBalance.id,
-        status: 'POSTED',
-      },
-    });
-
-    let computedBalance = 0;
-    for (const entry of entries) {
-      if (entry.direction === 'CREDIT') {
-        computedBalance += entry.amount.toNumber();
-      } else {
-        computedBalance -= entry.amount.toNumber();
-      }
-    }
-
-    const cachedBalance = fiatBalance.availableBalance.toNumber();
-    const discrepancy = cachedBalance - computedBalance;
-    const isValid = Math.abs(discrepancy) < 0.01; // 1 pesewa tolerance
-
-    // Update reconciliation status
-    await this.prisma.fiatBalance.update({
-      where: { id: fiatBalance.id },
-      data: {
-        lastReconciliation: new Date(),
-        computedBalance,
-        balanceDiscrepancy: discrepancy,
-      },
-    });
-
-    if (!isValid) {
-      this.logger.error(
-        `Balance discrepancy detected! User: ${userId}, Cached: ${cachedBalance}, Computed: ${computedBalance}, Diff: ${discrepancy}`,
-      );
-    }
-
-    return {
-      userId,
-      isValid,
-      cachedBalance,
-      computedBalance,
-      discrepancy,
-      message: isValid ? 'Balance is correct' : 'DISCREPANCY DETECTED!',
-    };
-  }
-
-  /**
-   * [ADMIN] Get ledger entries for a user
-   */
-  async getUserLedger(
-    userId: string,
-    options?: {
-      limit?: number;
-      offset?: number;
-      startDate?: Date;
-      endDate?: Date;
-    },
-  ) {
-    const where: Prisma.FiatLedgerEntryWhereInput = { userId };
-
-    if (options?.startDate || options?.endDate) {
-      where.createdAt = {};
-      if (options.startDate) {
-        where.createdAt.gte = options.startDate;
-      }
-      if (options.endDate) {
-        where.createdAt.lte = options.endDate;
-      }
-    }
-
-    const [entries, total] = await Promise.all([
-      this.prisma.fiatLedgerEntry.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        take: options?.limit || 100,
-        skip: options?.offset || 0,
-      }),
-      this.prisma.fiatLedgerEntry.count({ where }),
-    ]);
-
-    return {
-      entries: entries.map((e) => ({
-        id: e.id,
-        type: e.type,
-        amount: e.amount.toNumber(),
-        direction: e.direction,
-        balanceBefore: e.balanceBefore.toNumber(),
-        balanceAfter: e.balanceAfter.toNumber(),
-        description: e.description,
-        status: e.status,
-        referenceType: e.referenceType,
-        referenceId: e.referenceId,
-        createdAt: e.createdAt,
-        createdBy: e.createdBy,
-      })),
-      pagination: {
-        total,
-        limit: options?.limit || 100,
-        offset: options?.offset || 0,
-        hasMore: (options?.offset || 0) + (options?.limit || 100) < total,
-      },
+      mintRequestUpdated: result.updatedMintRequest.count > 0,
     };
   }
 }

@@ -31,12 +31,33 @@ export function formatCurrency(
 ) {
   const { currency = "USD", locale = "en-US", minimumFractionDigits, maximumFractionDigits, noDecimals } = opts ?? {};
 
-  const formatOptions: Intl.NumberFormatOptions = {
-    style: "currency",
-    currency,
+  const baseFractionOptions: Pick<
+    Intl.NumberFormatOptions,
+    "minimumFractionDigits" | "maximumFractionDigits"
+  > = {
     minimumFractionDigits: noDecimals ? 0 : minimumFractionDigits,
     maximumFractionDigits: noDecimals ? 0 : maximumFractionDigits,
   };
 
-  return new Intl.NumberFormat(locale, formatOptions).format(amount);
+  const normalizedCurrency = currency.toUpperCase();
+  const isIso4217Code = /^[A-Z]{3}$/.test(normalizedCurrency);
+
+  if (isIso4217Code) {
+    try {
+      return new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: normalizedCurrency,
+        ...baseFractionOptions,
+      }).format(amount);
+    } catch {
+      // Fallback handled below for unsupported runtime/locales
+    }
+  }
+
+  const formattedAmount = new Intl.NumberFormat(locale, {
+    style: "decimal",
+    ...baseFractionOptions,
+  }).format(amount);
+
+  return `${formattedAmount} ${currency}`;
 }

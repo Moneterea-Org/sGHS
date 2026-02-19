@@ -202,54 +202,19 @@ export class SessionStrategy
     securityPolicy: { maxSessionDuration: number; idleTimeout: number },
   ): Promise<void> {
     const currentTime = new Date();
-    
+
     // Extract real client IP from x-forwarded-for (critical for proxy/load balancer)
     const forwardedFor = request.headers['x-forwarded-for'];
     let clientIp = request.ip || 'unknown';
     if (forwardedFor) {
-      const forwardedIp = Array.isArray(forwardedFor) 
-        ? forwardedFor[0] 
+      const forwardedIp = Array.isArray(forwardedFor)
+        ? forwardedFor[0]
         : forwardedFor.split(',')[0].trim();
       if (forwardedIp) clientIp = forwardedIp;
     }
-    
+
     const requestIp = this.normalizeIp(clientIp);
     const requestUserAgent = request.headers['user-agent'] || 'unknown';
-
-    // DEBUG: Log session validation details
-    console.log('=== SESSION VALIDATION DEBUG ===', {
-      sessionId: session.id.substring(0, 15) + '...',
-      staffId: session.staffId,
-      currentTime: currentTime.toISOString(),
-      request: {
-        rawIp: request.ip,
-        forwardedFor: forwardedFor,
-        extractedClientIp: clientIp,
-        normalizedRequestIp: requestIp,
-        userAgent: requestUserAgent.substring(0, 80),
-        isServerRequest: requestUserAgent.includes('node') || requestUserAgent.includes('undici') || !requestUserAgent.includes('Mozilla'),
-      },
-      session: {
-        ipAddress: session.ipAddress,
-        normalizedSessionIp: this.normalizeIp(session.ipAddress),
-        userAgent: session.userAgent.substring(0, 80),
-        isActive: session.isActive,
-        lastActivityAt: session.lastActivityAt?.toISOString(),
-        expiresAt: session.expiresAt?.toISOString(),
-        createdAt: session.createdAt?.toISOString(),
-      },
-      policy: {
-        idleTimeoutMs: securityPolicy.idleTimeout,
-        idleTimeoutHrs: (securityPolicy.idleTimeout / (1000 * 60 * 60)).toFixed(2),
-        maxSessionDurationMs: securityPolicy.maxSessionDuration,
-      },
-      checks: {
-        ipMatch: this.normalizeIp(session.ipAddress) === requestIp,
-        inactivityMs: currentTime.getTime() - (session.lastActivityAt || session.createdAt).getTime(),
-        inactivityHrs: ((currentTime.getTime() - (session.lastActivityAt || session.createdAt).getTime()) / (1000 * 60 * 60)).toFixed(2),
-        isExpired: session.expiresAt < currentTime,
-      },
-    });
 
     // Check 1: Session inactive (check this FIRST before expiry)
     // IMPORTANT: If session was previously invalidated, we could either:
@@ -287,7 +252,9 @@ export class SessionStrategy
       console.log('Session idle timeout exceeded (not blocking)', {
         sessionId: session.id.substring(0, 15),
         inactivityHrs: (inactivityDuration / (1000 * 60 * 60)).toFixed(2),
-        idleTimeoutHrs: (securityPolicy.idleTimeout / (1000 * 60 * 60)).toFixed(2),
+        idleTimeoutHrs: (securityPolicy.idleTimeout / (1000 * 60 * 60)).toFixed(
+          2,
+        ),
       });
       // Don't invalidate - just extend the session below
     }
@@ -403,10 +370,11 @@ export class SessionStrategy
       // Log-only: SSR requests from Next.js will have different User-Agent
       // This is expected behavior, not a security violation
       // Only log if it looks like a real browser change (not node/server)
-      const isServerRequest = requestUserAgent.includes('node') || 
-                               requestUserAgent.includes('undici') ||
-                               !requestUserAgent.includes('Mozilla');
-      
+      const isServerRequest =
+        requestUserAgent.includes('node') ||
+        requestUserAgent.includes('undici') ||
+        !requestUserAgent.includes('Mozilla');
+
       if (!isServerRequest) {
         await this.logSuspiciousActivity(
           session.staffId,

@@ -24,7 +24,11 @@ import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard'
 import { TokenTransactionService } from './token-transactions.service';
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import express from 'express';
-import { TransactionStatus, TransactionType } from '@prisma/client';
+import {
+  PaymentMethod,
+  TransactionStatus,
+  TransactionType,
+} from '@prisma/client';
 import { MintSGHSDto } from './dto/token-tx.dto';
 
 @ApiTags('Token')
@@ -40,14 +44,14 @@ export class TransactionController {
   // MINTING ENDPOINTS
   // ==========================================
 
-  @Post('mint')
+  @Post('initiate-mint')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Mint sGHS tokens',
+    summary: 'Initiate minting of sGHS tokens',
     description:
       'Convert your GHS balance to sGHS tokens on blockchain. Requires idempotency key to prevent duplicate mints.',
   })
-  @ApiResponse({ status: 200, description: 'sGHS minted successfully' })
+  @ApiResponse({ status: 200, description: 'sGHS mint initiated successfully' })
   @ApiResponse({
     status: 400,
     description: 'Insufficient balance or invalid parameters',
@@ -58,7 +62,7 @@ export class TransactionController {
     description: 'Transaction already being processed or duplicate detected',
   })
   @ApiBody({ type: MintSGHSDto })
-  async mintSGHS(
+  async initiateMintSGHS(
     @CurrentUserId() userId: string,
     @Body() body: MintSGHSDto,
     @Req() req: express.Request,
@@ -68,11 +72,15 @@ export class TransactionController {
       throw new BadRequestException('Idempotency key is required');
     }
 
-    return this.tokenTransactionService.mintSGHS(
+    return this.tokenTransactionService.initiateMintSGHS(
       userId,
       body.walletId,
       body.chainId,
       Number(body.amount),
+      body.fiatAccountId,
+      body.paymentMethod as PaymentMethod,
+      String(body.paymentAccountId),
+      body.depositReference,
       {
         ipAddress: req.ip || 'unknown',
         userAgent: req.get('user-agent') || 'unknown',

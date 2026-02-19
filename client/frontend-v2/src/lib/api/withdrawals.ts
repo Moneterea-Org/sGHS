@@ -9,10 +9,8 @@ import { MOCK_COMPLETED_WITHDRAWALS } from "@/lib/mock/completed-withdrawals";
 
 /** Statuses that indicate a withdrawal is still being processed (not completed/failed/cancelled) */
 export const PENDING_WITHDRAWAL_STATUSES = [
-  "PENDING",
   "AWAITING_SGHS",
   "SGHS_RECEIVED",
-  "PENDING_APPROVAL",
   "APPROVED",
   "BURNING",
   "BURNED",
@@ -40,7 +38,8 @@ export interface PendingWithdrawal {
 }
 
 export interface PendingWithdrawalsResponse {
-  withdrawals: PendingWithdrawal[];
+  withdrawals?: PendingWithdrawal[];
+  redemptions?: PendingWithdrawal[];
   total: number;
 }
 
@@ -49,10 +48,8 @@ export const pendingWithdrawalSchema = z.object({
   cryptoAmount: z.union([z.number(), z.string()]),
   fiatAmount: z.number().optional(),
   status: z.enum([
-    "PENDING",
     "AWAITING_SGHS",
     "SGHS_RECEIVED",
-    "PENDING_APPROVAL",
     "APPROVED",
     "BURNING",
     "BURNED",

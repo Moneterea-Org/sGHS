@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { EllipsisVertical, CheckCircle, XCircle, Archive } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
 
 import {
   AlertDialog,
@@ -32,13 +33,21 @@ const formatSghs = (value: number) =>
   new Intl.NumberFormat("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 
 export function InitiatedMintActionsCell({ mint }: { mint: InitiatedMint }) {
-  const approveMint = useApproveMint(mint.id);
+  const approveMint = useApproveMint();
   const archiveMint = useArchiveMint(mint.id);
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [approveNotes, setApproveNotes] = useState("");
   const [rejectNotes, setRejectNotes] = useState("");
+
+  const idempotencyKeys = useMemo(
+    () => ({
+      approve: `mint-approve-${mint.id}-${uuidv4()}`,
+      reject: `mint-reject-${mint.id}-${uuidv4()}`,
+    }),
+    [mint.id]
+  );
 
   const isMutating = approveMint.isPending || archiveMint.isPending;
 
@@ -89,10 +98,14 @@ export function InitiatedMintActionsCell({ mint }: { mint: InitiatedMint }) {
             <AlertDialogCancel disabled={isMutating}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               disabled={isMutating}
-              onClick={(e) => {
+                onClick={(e) => {
                 e.preventDefault();
                 approveMint.mutate(
-                  { approved: true, notes: approveNotes || undefined },
+                  {
+                    mintId: mint.id,
+                    idempotencyKey: idempotencyKeys.approve,
+                    notes: approveNotes || undefined,
+                  },
                   { onSuccess: () => setApproveOpen(false) }
                 );
               }}
@@ -141,7 +154,11 @@ export function InitiatedMintActionsCell({ mint }: { mint: InitiatedMint }) {
               onClick={(e) => {
                 e.preventDefault();
                 approveMint.mutate(
-                  { approved: false, notes: rejectNotes || undefined },
+                  {
+                    mintId: mint.id,
+                    idempotencyKey: idempotencyKeys.reject,
+                    notes: rejectNotes || undefined,
+                  },
                   { onSuccess: () => setRejectOpen(false) }
                 );
               }}

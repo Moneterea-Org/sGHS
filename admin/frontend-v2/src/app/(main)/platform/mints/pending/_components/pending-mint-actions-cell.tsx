@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { EllipsisVertical } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
 
 import {
   AlertDialog,
@@ -31,11 +32,21 @@ const formatSghs = (value: number) =>
   new Intl.NumberFormat("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 
 export function PendingMintActionsCell({ mint }: { mint: PendingMint }) {
-  const approveMint = useApproveMint(mint.id);
+  const approveMint = useApproveMint();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [confirmNotes, setConfirmNotes] = useState("");
   const [rejectNotes, setRejectNotes] = useState("");
+
+  // Generate stable idempotency keys for this mint (one per action)
+  // These remain constant for retries but change when componet remounts
+  const idempotencyKeys = useMemo(
+    () => ({
+      approve: `mint-approve-${mint.id}-${uuidv4()}`,
+      reject: `mint-reject-${mint.id}-${uuidv4()}`,
+    }),
+    [mint.id]
+  );
 
   const isMutating = approveMint.isPending;
 
@@ -87,7 +98,11 @@ export function PendingMintActionsCell({ mint }: { mint: PendingMint }) {
               onClick={(e) => {
                 e.preventDefault();
                 approveMint.mutate(
-                  { approved: true, notes: confirmNotes || undefined },
+                  {
+                    mintId: mint.id,
+                    idempotencyKey: idempotencyKeys.approve,
+                    notes: confirmNotes || undefined,
+                  },
                   { onSuccess: () => setConfirmOpen(false) }
                 );
               }}
@@ -135,7 +150,11 @@ export function PendingMintActionsCell({ mint }: { mint: PendingMint }) {
               onClick={(e) => {
                 e.preventDefault();
                 approveMint.mutate(
-                  { approved: false, notes: rejectNotes || undefined },
+                  {
+                    mintId: mint.id,
+                    idempotencyKey: idempotencyKeys.reject,
+                    notes: rejectNotes || undefined,
+                  },
                   { onSuccess: () => setRejectOpen(false) }
                 );
               }}

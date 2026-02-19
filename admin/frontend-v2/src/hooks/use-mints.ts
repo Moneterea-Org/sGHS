@@ -11,12 +11,6 @@ import type {
   MintsListResponse,
 } from "@/lib/api/mints";
 import { mintsApi } from "@/lib/api/mints";
-import {
-  getMockMintsInitiated,
-  getMockMintsPending,
-  getMockMintsFailed,
-  getMockMintsCompleted,
-} from "@/lib/api/mints.mock";
 import { ErrorHandler } from "@/lib/errors/handler";
 
 const params = { limit: 20, offset: 0 };
@@ -35,7 +29,7 @@ function useMintsInitiated(
 ) {
   return useQuery({
     queryKey: mintsQueryKeys.initiated(),
-    queryFn: () => getMockMintsInitiated(),
+    queryFn: () => mintsApi.getInitiated(params),
     initialData,
     initialDataUpdatedAt,
     staleTime: 60 * 1000,
@@ -49,7 +43,7 @@ function useMintsPending(
 ) {
   return useQuery({
     queryKey: mintsQueryKeys.pending(),
-    queryFn: () => getMockMintsPending(),
+    queryFn: () => mintsApi.getPending(params),
     initialData,
     initialDataUpdatedAt,
     staleTime: 60 * 1000,
@@ -63,7 +57,7 @@ function useMintsFailed(
 ) {
   return useQuery({
     queryKey: mintsQueryKeys.failed(),
-    queryFn: () => getMockMintsFailed(),
+    queryFn: () => mintsApi.getFailed(params),
     initialData,
     initialDataUpdatedAt,
     staleTime: 60 * 1000,
@@ -77,7 +71,7 @@ function useMintsCompleted(
 ) {
   return useQuery({
     queryKey: mintsQueryKeys.completed(),
-    queryFn: () => getMockMintsCompleted(),
+    queryFn: () => mintsApi.getCompleted(params),
     initialData,
     initialDataUpdatedAt,
     staleTime: 60 * 1000,
@@ -85,11 +79,11 @@ function useMintsCompleted(
   });
 }
 
-export function useApproveMint(mintId: string) {
+export function useApproveMint() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { approved: boolean; notes?: string }) =>
-      mintsApi.approveMint(mintId, body),
+    mutationFn: (body: { mintId: string; idempotencyKey: string; notes?: string }) =>
+      mintsApi.approveMint(body),
     onSuccess: () => {
       toast.success("Mint updated");
       queryClient.invalidateQueries({ queryKey: mintsQueryKeys.all });

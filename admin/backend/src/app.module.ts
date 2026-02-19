@@ -17,6 +17,7 @@ import { CleanupModule } from './cleanup/cleanup.module';
 import { ApiKeyModule } from './api-key/api-key.module';
 import { PaymentAccountsModule } from './payment-accounts/payment-accounts.module';
 import { FiatTransactionsModule } from './fiat-transactions/fiat-transactions.module';
+import { TokenTransactionModule } from './token-transactions/token-transactions.module';
 import { KycModule } from './kyc/kyc.module';
 import { LimitsModule } from './limits/limits.module';
 import { RedeemModule } from './redeem/redeem.module';
@@ -25,6 +26,8 @@ import { AuthPolicyModule } from './auth-policy/auth-policy.module';
 import { EmailSettingsModule } from './email-settings/email-settings.module';
 import { BlockchainSettingsModule } from './blockchain-settings/blockchain-settings.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { ReconciliationModule } from './reconciliation/reconciliation.module';
+import { TokenMintModule } from './blockchain-config/token-mint/token-mint.module';
 
 @Module({
   imports: [
@@ -56,12 +59,15 @@ import { DashboardModule } from './dashboard/dashboard.module';
     ApiKeyModule,
     PaymentAccountsModule,
     FiatTransactionsModule,
+    TokenTransactionModule,
     KycModule,
     LimitsModule,
     RedeemModule,
     ClientModule,
     AuthPolicyModule,
     DashboardModule,
+    ReconciliationModule,
+    TokenMintModule,
   ],
   providers: [CleanupService],
 })

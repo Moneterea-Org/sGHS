@@ -10,7 +10,17 @@ import { PrismaModule } from 'src/prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [BlockchainConfigController],
-  providers: [ChainConfigService, TokenConfigService, BurnWalletReadService, AbiService],
-  exports: [ChainConfigService, TokenConfigService, BurnWalletReadService, AbiService],
+  providers: [
+    ChainConfigService,
+    TokenConfigService,
+    BurnWalletReadService,
+    AbiService,
+  ],
+  exports: [
+    ChainConfigService,
+    TokenConfigService,
+    BurnWalletReadService,
+    AbiService,
+  ],
 })
 export class BlockchainConfigModule {}

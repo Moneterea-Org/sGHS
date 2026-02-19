@@ -8,21 +8,13 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Install dependencies (skip postinstall since scripts aren't copied yet)
+# Install dependencies (skip postinstall to control generate order)
 COPY package.json package-lock.json* ./
-# Copy shared-database (synced copy) for Prisma client generation
-COPY shared-database ./shared-database/
 RUN npm install --ignore-scripts
-
-# Generate shared Prisma client
-RUN cd shared-database && npm install && npm run prisma:generate
 
 # Copy source and build
 COPY . .
-# Link Prisma client manually (script expects different path structure)
-RUN rm -rf node_modules/@prisma/client && \
-    mkdir -p node_modules/@prisma && \
-    ln -sf ../../shared-database/prisma/generated/client node_modules/@prisma/client
+RUN npm run prisma:generate
 RUN npm run build
 
 # ============================================================================
@@ -39,20 +31,15 @@ WORKDIR /app
 # Create non-root user
 RUN addgroup -g 1001 -S nodejs && adduser -S nestjs -u 1001
 
-# Install production dependencies (skip postinstall since we copy generated client)
+# Install production dependencies (skip postinstall to control generate order)
 COPY package.json ./
 RUN npm install --prod --no-frozen-lockfile --ignore-scripts
 
-# Copy built application and shared-database
+# Copy built application and Prisma schema
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/shared-database ./shared-database
-
-# Create symlink for @prisma/client to resolve at runtime
-# This allows Node.js to find the Prisma client when importing @prisma/client
-# Link to the shared-database generated client
-RUN rm -rf node_modules/@prisma/client && \
-    mkdir -p node_modules/@prisma && \
-    ln -sf ../../shared-database/prisma/generated/client node_modules/@prisma/client
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 
 # Change ownership
 RUN chown -R nestjs:nodejs /app

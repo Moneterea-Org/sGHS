@@ -41,7 +41,7 @@ export const MOCK_PENDING_WITHDRAWALS: PendingWithdrawal[] = [
     id: "wd-pending-003",
     cryptoAmount: "75.25",
     fiatAmount: 75.25,
-    status: "PENDING_APPROVAL",
+    status: "AWAITING_SGHS",
     description: "Withdrawal to Vodafone Cash",
     fiatAccount: {
       accountName: "Kofi Mensah",

@@ -92,7 +92,7 @@ export class RedemptionArchivingService {
         `Found ${totalFound} old initiated redemptions to archive`,
       );
 
-      // Archive the redemptions using raw SQL (Prisma client not updated with ARCHIVED enum)
+      // Archive the redemptions using raw SQL
       const archiveResult = await tx.$executeRaw`
         UPDATE "redeem_transactions"
         SET "status" = 'ARCHIVED',

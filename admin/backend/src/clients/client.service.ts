@@ -4,11 +4,11 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { Request } from 'express';
 // Ensure usersMapper is typed correctly
 import { PrismaService } from 'src/prisma/prisma.service';
 import { MailService } from 'src/mail/mail.service';
 import { AuditLogger } from 'src/sucurity-guards/helpers/audit-logger.helper';
-import { Request } from 'express';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import {
   AuditAction,
@@ -56,18 +56,6 @@ export class ClientService {
         createdAt: true,
         updatedAt: true,
         createdBy: true,
-        tokenBalance: {
-          select: {
-            netPlatformBalance: true,
-            lastTransactionAt: true,
-          },
-        },
-        fiatBalance: {
-          select: {
-            availableBalance: true,
-            lastTransactionAt: true,
-          },
-        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -75,17 +63,21 @@ export class ClientService {
     // Get transaction counts for each user
     const usersWithDetails = await Promise.all(
       users.map(async (user) => {
-        const [tokenTxCount, fiatTxCount, flaggedCount] = await Promise.all([
-          this.prisma.tokenTransaction.count({
-            where: { userId: user.id, status: 'COMPLETED' },
-          }),
-          this.prisma.fiatLedgerEntry.count({
-            where: { userId: user.id, status: 'POSTED' },
-          }),
-          this.prisma.tokenTransaction.count({
-            where: { userId: user.id, status: 'FAILED' },
-          }),
-        ]);
+        const [tokenTxCount, depositTxCount, redeemTxCount, flaggedCount] =
+          await Promise.all([
+            this.prisma.tokenTransaction.count({
+              where: { userId: user.id, status: 'COMPLETED' },
+            }),
+            this.prisma.depositTransaction.count({
+              where: { userId: user.id, status: 'COMPLETED' },
+            }),
+            this.prisma.redeemTransaction.count({
+              where: { userId: user.id, status: 'COMPLETED' },
+            }),
+            this.prisma.tokenTransaction.count({
+              where: { userId: user.id, status: 'FAILED' },
+            }),
+          ]);
 
         // Map verification status
         const verificationStatus =
@@ -127,28 +119,14 @@ export class ClientService {
           city: user.lastLocationCity || '',
           address: '', // Address not stored directly in User model
           tokenDetails: {
-            balance:
-              user.tokenBalance?.netPlatformBalance
-                .toNumber()
-                .toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }) || '0.00',
-            lastTransaction:
-              user.tokenBalance?.lastTransactionAt?.toISOString() || null,
+            balance: '0.00',
+            lastTransaction: null,
             transactionCount: tokenTxCount,
           },
           fiatDetails: {
-            balance:
-              user.fiatBalance?.availableBalance
-                .toNumber()
-                .toLocaleString('en-US', {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }) || '0.00',
-            lastTransaction:
-              user.fiatBalance?.lastTransactionAt?.toISOString() || null,
-            transactionCount: fiatTxCount,
+            balance: '0.00',
+            lastTransaction: null,
+            transactionCount: depositTxCount + redeemTxCount,
           },
           complianceInfo: {
             amlRiskScore,
@@ -177,21 +155,12 @@ export class ClientService {
     const user = await this.prisma.user.findUnique({
       where: { id },
       include: {
-        tokenBalance: {
+        transactionLimits: {
           select: {
-            netPlatformBalance: true,
-            platformMinted: true,
-            platformBurned: true,
-            lastTransactionAt: true,
-          },
-        },
-        fiatBalance: {
-          select: {
-            availableBalance: true,
-            pendingBalance: true,
-            lifetimeDeposits: true,
-            lifetimeConverted: true,
-            lastTransactionAt: true,
+            dailyMinted: true,
+            monthlyMinted: true,
+            dailyRedeemed: true,
+            monthlyRedeemed: true,
           },
         },
         businessProfile: {
@@ -203,16 +172,6 @@ export class ClientService {
             kycStatus: true,
           },
         },
-        kycTierLimit: {
-          select: {
-            dailyMint: true,
-            monthlyMint: true,
-            singleMint: true,
-            singleRedemption: true,
-            dailyRedemption: true,
-            monthlyRedemption: true,
-          },
-        },
       },
     });
 
@@ -221,29 +180,23 @@ export class ClientService {
     }
 
     // Get transaction counts
-    const [
-      tokenTxCount,
-      fiatTxCount,
-      flaggedCount,
-      totalDeposits,
-      totalRedemptions,
-    ] = await Promise.all([
-      this.prisma.tokenTransaction.count({
-        where: { userId: id, status: 'COMPLETED' },
-      }),
-      this.prisma.fiatLedgerEntry.count({
-        where: { userId: id, status: 'POSTED' },
-      }),
-      this.prisma.tokenTransaction.count({
-        where: { userId: id, status: 'FAILED' },
-      }),
-      this.prisma.depositTransaction.count({
-        where: { userId: id, status: 'COMPLETED' },
-      }),
-      this.prisma.redeemTransaction.count({
-        where: { userId: id, status: 'COMPLETED' },
-      }),
-    ]);
+    const [tokenTxCount, flaggedCount, totalDeposits, totalRedemptions] =
+      await Promise.all([
+        this.prisma.tokenTransaction.count({
+          where: { userId: id, status: 'COMPLETED' },
+        }),
+        this.prisma.tokenTransaction.count({
+          where: { userId: id, status: 'FAILED' },
+        }),
+        this.prisma.depositTransaction.count({
+          where: { userId: id, status: 'COMPLETED' },
+        }),
+        this.prisma.redeemTransaction.count({
+          where: { userId: id, status: 'COMPLETED' },
+        }),
+      ]);
+
+    const fiatTxCount = totalDeposits + totalRedemptions;
 
     // Map verification status
     const verificationStatus =
@@ -307,46 +260,31 @@ export class ClientService {
         : null,
 
       tokenDetails: {
-        balance:
-          user.tokenBalance?.netPlatformBalance
-            .toNumber()
-            .toLocaleString('en-US', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            }) || '0.00',
-        balanceRaw: user.tokenBalance?.netPlatformBalance.toNumber() || 0,
-        lifetimeMinted: user.tokenBalance?.platformMinted.toNumber() || 0,
-        lifetimeBurned: user.tokenBalance?.platformBurned.toNumber() || 0,
-        lastTransaction:
-          user.tokenBalance?.lastTransactionAt?.toISOString() || null,
+        balance: '0.00',
+        balanceRaw: 0,
+        lifetimeMinted: 0,
+        lifetimeBurned: 0,
+        lastTransaction: null,
         transactionCount: tokenTxCount,
       },
 
       fiatDetails: {
-        balance:
-          user.fiatBalance?.availableBalance
-            .toNumber()
-            .toLocaleString('en-US', {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            }) || '0.00',
-        balanceRaw: user.fiatBalance?.availableBalance.toNumber() || 0,
-        pendingBalance: user.fiatBalance?.pendingBalance.toNumber() || 0,
-        lifetimeDeposits: user.fiatBalance?.lifetimeDeposits.toNumber() || 0,
-        lifetimeConverted: user.fiatBalance?.lifetimeConverted.toNumber() || 0,
-        lastTransaction:
-          user.fiatBalance?.lastTransactionAt?.toISOString() || null,
+        balance: '0.00',
+        balanceRaw: 0,
+        pendingBalance: 0,
+        lifetimeDeposits: 0,
+        lifetimeConverted: 0,
+        lastTransaction: null,
         transactionCount: fiatTxCount,
       },
 
       transactionLimits: {
-        dailyMint: user.kycTierLimit?.dailyMint.toNumber() || 0,
-        monthlyMint: user.kycTierLimit?.monthlyMint.toNumber() || 0,
-        singleMint: user.kycTierLimit?.singleMint.toNumber() || 0,
-
-        singleRedemption: user.kycTierLimit?.singleRedemption.toNumber() || 0,
-        dailyRedemption: user.kycTierLimit?.dailyRedemption.toNumber() || 0,
-        monthlyRedemption: user.kycTierLimit?.monthlyRedemption.toNumber() || 0,
+        dailyMint: 0,
+        monthlyMint: 0,
+        singleMint: 0,
+        singleRedemption: 0,
+        dailyRedemption: 0,
+        monthlyRedemption: 0,
       },
 
       complianceInfo: {

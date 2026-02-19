@@ -1,5 +1,5 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckCircle2, Clock, XCircle, Ban, Flame, AlertTriangle } from "lucide-react";
+import { CheckCircle2, Clock, XCircle, Ban, Flame, ExternalLink } from "lucide-react";
 import type { z } from "zod";
 
 import { Badge } from "@/components/ui/badge";
@@ -21,10 +21,8 @@ import type { sectionSchema } from "./schema";
 import { TableCellViewer } from "./table-cell-viewer";
 
 const statusConfig = {
-  PENDING: { icon: Clock, variant: "secondary" as const, label: "Pending" },
   AWAITING_SGHS: { icon: Clock, variant: "secondary" as const, label: "Awaiting sGHS" },
-  SGHS_RECEIVED: { icon: Clock, variant: "secondary" as const, label: "sGHS Received" },
-  PENDING_APPROVAL: { icon: Clock, variant: "secondary" as const, label: "Pending Approval" },
+  SGHS_RECEIVED: { icon: CheckCircle2, variant: "default" as const, label: "sGHS Received" },
   APPROVED: { icon: CheckCircle2, variant: "default" as const, label: "Approved" },
   BURNING: { icon: Flame, variant: "secondary" as const, label: "Burning" },
   BURNED: { icon: Flame, variant: "default" as const, label: "Burned" },
@@ -34,6 +32,72 @@ const statusConfig = {
   REJECTED: { icon: XCircle, variant: "destructive" as const, label: "Rejected" },
   CANCELLED: { icon: Ban, variant: "outline" as const, label: "Cancelled" },
 } as const;
+
+function ActionsCell({ item }: { item: z.infer<typeof sectionSchema> }) {
+  const isAwaiting = item.status === "AWAITING_SGHS";
+  
+  const handleContinue = () => {
+    window.location.href = `/platform/redeem/success?redemptionId=${item.id}`;
+  };
+
+  const handleViewDetails = () => {
+    window.location.href = `/platform/stats/redemptions-history/${item.id}`;
+  };
+
+  const handleCancel = async () => {
+    if (confirm("Are you sure you want to cancel this redemption?")) {
+      try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/transactions/redeem/redemptions/${item.id}/cancel`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+        if (response.ok) {
+          window.location.reload();
+        } else {
+          alert('Failed to cancel redemption');
+        }
+      } catch {
+        alert('Failed to cancel redemption');
+      }
+    }
+  };
+  
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" className="flex size-8 text-muted-foreground data-[state=open]:bg-muted" size="icon">
+          <EllipsisVertical />
+          <span className="sr-only">Open menu</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        {isAwaiting && (
+          <>
+            <DropdownMenuItem 
+              onClick={handleContinue}
+              className="text-amber-600 dark:text-amber-400"
+            >
+              <ExternalLink className="mr-2 size-4" />
+              Continue Redemption
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuItem onClick={handleViewDetails}>
+          View Details
+        </DropdownMenuItem>
+        {isAwaiting && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleCancel} className="text-destructive">
+              Cancel Redemption
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export const redemptionColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
   {
@@ -114,7 +178,7 @@ export const redemptionColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
     header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
     cell: ({ row }) => {
       const status = row.original.status;
-      const config = statusConfig[status];
+      const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.AWAITING_SGHS;
       const Icon = config.icon;
 
       return (
@@ -144,21 +208,7 @@ export const redemptionColumns: ColumnDef<z.infer<typeof sectionSchema>>[] = [
   },
   {
     id: "actions",
-    cell: () => (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="flex size-8 text-muted-foreground data-[state=open]:bg-muted" size="icon">
-            <EllipsisVertical />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem>View Details</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="text-destructive">Cancel</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
+    cell: ({ row }) => <ActionsCell item={row.original} />,
     enableSorting: false,
   },
 ];

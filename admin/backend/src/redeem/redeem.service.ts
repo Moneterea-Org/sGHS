@@ -31,7 +31,7 @@ export class RedeemService {
   /**
    * NOTE: Blockchain monitoring is now handled by RedemptionMonitorService
    * This method is kept for backward compatibility but should not be called directly
-   * The cron-based monitoring service handles all AWAITING_SGHS redemptions
+   * The cron-based monitoring service handles all PENDING_APPROVAL redemptions
    */
   private async handleIncomingSGHS(event: {
     chainId: string;
@@ -49,7 +49,6 @@ export class RedeemService {
         `📥 Received ${amount} sGHS from ${fromAddress}. TxHash: ${event.txHash}`,
       );
 
-      // Check if already processed
       const existing = await this.prisma.redeemTransaction.findFirst({
         where: { userTxHash: event.txHash },
       });
@@ -59,8 +58,6 @@ export class RedeemService {
         return;
       }
 
-      // Find user's wallet
-      // Using findFirst since Prisma generated types may not recognize address as unique
       const userWallet = await this.prisma.wallet.findFirst({
         where: { address: fromAddress },
         include: {
@@ -76,7 +73,7 @@ export class RedeemService {
 
       if (!userWallet || !userWallet.user) {
         this.logger.warn(`Unknown sender: ${fromAddress}`);
-        return; // Ignore unknown wallets
+        return;
       }
 
       const user = userWallet.user;
@@ -84,10 +81,9 @@ export class RedeemService {
 
       if (!defaultFiatAccount) {
         this.logger.error(`User ${user.id} has no default fiat account`);
-        return; // User must set fiat account first
+        return;
       }
 
-      // Check for pending AWAITING_SGHS redemption
       const pendingRedemption = await this.prisma.redeemTransaction.findFirst({
         where: {
           userId: user.id,
@@ -99,21 +95,18 @@ export class RedeemService {
       });
 
       if (pendingRedemption) {
-        // UPDATE existing redemption
         await this.updateRedemptionToPending(
           pendingRedemption.id,
           event.txHash,
           event.blockNumber,
-          user.id,
         );
 
         this.logger.log(
-          `Updated redemption ${pendingRedemption.id} to PENDING for user ${user.id}`,
+          `Updated redemption ${pendingRedemption.id} to SGHS_RECEIVED for user ${user.id}`,
         );
         return;
       }
 
-      // No matching redemption - create new one (direct send without using initialize flow)
       const fees = await this.calculateFees(amount);
 
       await this.prisma.$transaction(async (tx) => {
@@ -140,7 +133,7 @@ export class RedeemService {
             userTxBlockNumber: event.blockNumber,
             receivedAt: new Date(),
 
-            status: 'PENDING',
+            status: 'SGHS_RECEIVED',
 
             description: `Direct redemption: ${amount} sGHS from ${user.email}`,
 
@@ -161,106 +154,6 @@ export class RedeemService {
           },
         });
 
-        // Deduct TokenBalance
-        let tokenBalance = await tx.tokenBalance.findUnique({
-          where: { userId: user.id },
-        });
-
-        if (!tokenBalance) {
-          tokenBalance = await tx.tokenBalance.create({
-            data: {
-              userId: user.id,
-              platformMinted: 0,
-              platformBurned: 0,
-              netPlatformBalance: 0,
-            },
-          });
-        }
-
-        const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
-        const chainId = event.chainId;
-
-        // Update aggregate TokenBalance
-        // Update both actualBalance and netPlatformBalance for proper tracking
-        await tx.tokenBalance.update({
-          where: { userId: user.id },
-          data: {
-            actualBalance: { decrement: amount },
-            platformBurned: { increment: amount },
-            netPlatformBalance: { decrement: amount },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        // Get or create TokenBalancePerChain for this chain
-        let perChainBalance = await tx.tokenBalancePerChain.findUnique({
-          where: {
-            userId_chainId: {
-              userId: user.id,
-              chainId,
-            },
-          },
-        });
-
-        if (!perChainBalance) {
-          perChainBalance = await tx.tokenBalancePerChain.create({
-            data: {
-              userId: user.id,
-              chainId,
-              tokenBalanceId: tokenBalance.id,
-              platformMinted: 0,
-              platformBurned: 0,
-              netPlatformBalance: 0,
-              balanceVersion: 0,
-            },
-          });
-        }
-
-        // Update per-chain TokenBalancePerChain
-        // Update both actualBalance and netPlatformBalance for proper tracking
-        await tx.tokenBalancePerChain.update({
-          where: {
-            userId_chainId: {
-              userId: user.id,
-              chainId,
-            },
-          },
-          data: {
-            actualBalance: { decrement: amount },
-            platformBurned: { increment: amount },
-            netPlatformBalance: { decrement: amount },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        // Create TokenLedgerEntry
-        await tx.tokenLedgerEntry.create({
-          data: {
-            tokenBalanceId: tokenBalance.id,
-            userId: user.id,
-            type: 'BURN',
-            amount,
-            direction: 'DEBIT',
-            balanceBefore: tokenBalanceBefore,
-            balanceAfter: tokenBalanceBefore - amount,
-            referenceType: 'RedeemTransaction',
-            referenceId: redeem.id,
-            chainId,
-            txHash: event.txHash,
-            blockNumber: event.blockNumber,
-            description: `Redemption: ${amount} sGHS sent to burn wallet on chain ${chainId}`,
-            status: 'PENDING',
-            createdBy: user.id,
-            metadata: {
-              fromAddress,
-              burnWalletAddress: event.to,
-            },
-          },
-        });
-
-        // Update platform wallet
         await tx.burnWallet.updateMany({
           where: { chainId: event.chainId },
           data: {
@@ -269,33 +162,11 @@ export class RedeemService {
           },
         });
 
-        // Update transaction limits (atomic increment) - increment redemption limits
-        await tx.transactionLimits.upsert({
-          where: { userId: user.id },
-          create: {
-            userId: user.id,
-            dailyRedeemed: amount,
-            monthlyRedeemed: amount,
-            dailyMinted: 0,
-            monthlyMinted: 0,
-            dailyTransactionCount: 0,
-            monthlyTransactionCount: 0,
-            lastDailyReset: new Date(),
-            lastMonthlyReset: new Date(),
-            lastYearlyReset: new Date(),
-          },
-          update: {
-            dailyRedeemed: { increment: amount },
-            monthlyRedeemed: { increment: amount },
-          },
-        });
-
         this.logger.log(
           `Redemption created: ${redeem.id} | User: ${user.email} | Amount: ${amount} sGHS`,
         );
       });
 
-      // Audit log
       await this.auditLogsService.createAuditLog({
         userId: user.id,
         action: AuditAction.REDEEM_DETECTED,
@@ -317,154 +188,36 @@ export class RedeemService {
   }
 
   /**
-   * Helper: Update AWAITING_SGHS redemption to PENDING
+   * Helper: Update redemption to SGHS_RECEIVED status
+   * No balance changes - balances are computed from transactions
    */
   private async updateRedemptionToPending(
     redemptionId: string,
     txHash: string,
     blockNumber: number,
-    userId: string,
   ) {
     await this.prisma.$transaction(async (tx) => {
-      // Update redemption status
       await tx.redeemTransaction.update({
         where: { id: redemptionId },
         data: {
-          status: 'PENDING',
+          status: 'SGHS_RECEIVED',
           userTxHash: txHash,
           userTxBlockNumber: blockNumber,
           receivedAt: new Date(),
         },
       });
 
-      // Get TokenBalance
-      let tokenBalance = await tx.tokenBalance.findUnique({
-        where: { userId },
-      });
-
-      if (!tokenBalance) {
-        tokenBalance = await tx.tokenBalance.create({
-          data: {
-            userId,
-            platformMinted: 0,
-            platformBurned: 0,
-            netPlatformBalance: 0,
-          },
-        });
-      }
-
-      // Get redemption amount
       const redemption = await tx.redeemTransaction.findUnique({
         where: { id: redemptionId },
       });
 
       const amount = redemption!.cryptoAmount.toNumber();
-      const chainId = redemption!.chainId;
-      const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
 
-      // Deduct TokenBalance (aggregate)
-      // Update both actualBalance and netPlatformBalance for proper tracking
-      await tx.tokenBalance.update({
-        where: { userId },
-        data: {
-          actualBalance: { decrement: amount },
-          platformBurned: { increment: amount },
-          netPlatformBalance: { decrement: amount },
-          lastTransactionAt: new Date(),
-          balanceVersion: { increment: 1 },
-        },
-      });
-
-      // Get or create TokenBalancePerChain for this chain
-      let perChainBalance = await tx.tokenBalancePerChain.findUnique({
-        where: {
-          userId_chainId: {
-            userId,
-            chainId,
-          },
-        },
-      });
-
-      if (!perChainBalance) {
-        perChainBalance = await tx.tokenBalancePerChain.create({
-          data: {
-            userId,
-            chainId,
-            tokenBalanceId: tokenBalance.id,
-            platformMinted: 0,
-            platformBurned: 0,
-            netPlatformBalance: 0,
-            balanceVersion: 0,
-          },
-        });
-      }
-
-      // Deduct TokenBalancePerChain (per-chain)
-      // Update both actualBalance and netPlatformBalance for proper tracking
-      await tx.tokenBalancePerChain.update({
-        where: {
-          userId_chainId: {
-            userId,
-            chainId,
-          },
-        },
-        data: {
-          actualBalance: { decrement: amount },
-          platformBurned: { increment: amount },
-          netPlatformBalance: { decrement: amount },
-          lastTransactionAt: new Date(),
-          balanceVersion: { increment: 1 },
-        },
-      });
-
-      // Create TokenLedgerEntry
-      await tx.tokenLedgerEntry.create({
-        data: {
-          tokenBalanceId: tokenBalance.id,
-          userId,
-          type: 'BURN',
-          amount,
-          direction: 'DEBIT',
-          balanceBefore: tokenBalanceBefore,
-          balanceAfter: tokenBalanceBefore - amount,
-          referenceType: 'RedeemTransaction',
-          referenceId: redemptionId,
-          chainId,
-          txHash,
-          blockNumber,
-          description: `Redemption confirmed: ${amount} sGHS sent to burn wallet on chain ${chainId}`,
-          status: 'PENDING',
-          createdBy: userId,
-        },
-      });
-
-      // Update burn wallet stats
       await tx.burnWallet.updateMany({
         where: { chainId: redemption!.chainId },
         data: {
           totalReceived: { increment: amount },
           lastUsedAt: new Date(),
-        },
-      });
-
-      // Update transaction limits (atomic increment) - increment redemption limits
-      await tx.transactionLimits.upsert({
-        where: { userId },
-        create: {
-          userId,
-          dailyRedeemed: amount,
-          monthlyRedeemed: amount,
-          dailyMinted: 0,
-          monthlyMinted: 0,
-          dailyTransactionCount: 0,
-          monthlyTransactionCount: 0,
-          lastDailyReset: new Date(),
-          lastMonthlyReset: new Date(),
-          lastYearlyReset: new Date(),
-        },
-        update: {
-          dailyRedeemed: { increment: amount },
-          monthlyRedeemed: { increment: amount },
         },
       });
     });
@@ -579,7 +332,7 @@ export class RedeemService {
   }
 
   /**
-   * ADMIN: Get all pending redemptions (PENDING status only)
+   * ADMIN: Get all pending redemptions (SGHS_RECEIVED status only)
    */
   async getPendingRedemptions(options?: { limit?: number; offset?: number }) {
     const { limit = 50, offset = 0 } = options || {};
@@ -587,9 +340,7 @@ export class RedeemService {
     const [redemptions, total] = await Promise.all([
       this.prisma.redeemTransaction.findMany({
         where: {
-          status: 'PENDING',
-          // Explicitly exclude FAILED to prevent them from showing up
-          NOT: { status: 'FAILED' },
+          status: 'SGHS_RECEIVED',
         },
         include: {
           user: {
@@ -622,7 +373,7 @@ export class RedeemService {
         skip: offset,
       }),
       this.prisma.redeemTransaction.count({
-        where: { status: 'PENDING' },
+        where: { status: 'SGHS_RECEIVED' },
       }),
     ]);
 
@@ -1149,7 +900,7 @@ export class RedeemService {
   }
 
   /**
-   * ADMIN: Get all initiated redemptions (AWAITING_SGHS status)
+   * ADMIN: Get all initiated redemptions (PENDING_APPROVAL status)
    */
   async getInitiatedRedemptions(options?: { limit?: number; offset?: number }) {
     const { limit = 50, offset = 0 } = options || {};
@@ -1321,7 +1072,7 @@ export class RedeemService {
       throw new NotFoundException('Redemption not found');
     }
 
-    // Allow confirming PENDING redemptions, or FAILED redemptions that can be retried
+    // Allow confirming SGHS_RECEIVED redemptions, or FAILED redemptions that can be retried
     if (redeem.status === 'FAILED') {
       // Check if this failed redemption can be retried
       // If burnTxHash exists, the burn actually succeeded and we shouldn't retry
@@ -1341,11 +1092,11 @@ export class RedeemService {
         );
       }
 
-      // Reset status to PENDING to allow retry
+      // Reset status to SGHS_RECEIVED to allow retry
       await this.prisma.redeemTransaction.update({
         where: { id: redeemId },
         data: {
-          status: 'PENDING',
+          status: 'SGHS_RECEIVED',
           failureReason: null,
           failedAt: null,
           metadata: {
@@ -1378,125 +1129,19 @@ export class RedeemService {
       this.logger.log(
         `Retrying failed redemption ${redeemId}. Previous failure: ${previousFailureReason}`,
       );
-    } else if (redeem.status !== 'PENDING') {
+    } else if (redeem.status !== 'SGHS_RECEIVED') {
       throw new BadRequestException(
-        `Cannot confirm redemption with status: ${redeem.status}. Only PENDING or FAILED (retry) redemptions can be confirmed.`,
+        `Cannot confirm redemption with status: ${redeem.status}. Only SGHS_RECEIVED or FAILED (retry) redemptions can be confirmed.`,
       );
     }
 
     // ==========================================
-    // REJECTION: Refund tokens to user
+    // REJECTION: Mark as rejected (tokens in burn wallet need manual handling)
     // ==========================================
     if (!data.confirmed) {
       await this.prisma.$transaction(async (tx) => {
         const amount = redeem.cryptoAmount.toNumber();
 
-        // Refund TokenBalance
-        const tokenBalance = await tx.tokenBalance.findUnique({
-          where: { userId: redeem.userId },
-        });
-
-        if (tokenBalance) {
-          const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
-          const chainId = redeem.chainId;
-
-          // Reverse aggregate TokenBalance
-          // Restore actualBalance and netPlatformBalance
-          await tx.tokenBalance.update({
-            where: { userId: redeem.userId },
-            data: {
-              actualBalance: { increment: amount }, // Restore actual balance
-              platformBurned: { decrement: amount }, // Reverse burn
-              netPlatformBalance: { increment: amount }, // Restore balance
-              balanceVersion: { increment: 1 },
-            },
-          });
-
-          // Reverse per-chain TokenBalancePerChain
-          const perChainBalance = await tx.tokenBalancePerChain.findUnique({
-            where: {
-              userId_chainId: {
-                userId: redeem.userId,
-                chainId,
-              },
-            },
-          });
-
-          if (perChainBalance) {
-            // Restore actualBalance and netPlatformBalance per-chain
-            await tx.tokenBalancePerChain.update({
-              where: {
-                userId_chainId: {
-                  userId: redeem.userId,
-                  chainId,
-                },
-              },
-              data: {
-                actualBalance: { increment: amount }, // Restore actual balance
-                platformBurned: { decrement: amount },
-                netPlatformBalance: { increment: amount },
-                balanceVersion: { increment: 1 },
-              },
-            });
-          }
-
-          // Create reversal token ledger entry
-          await tx.tokenLedgerEntry.create({
-            data: {
-              tokenBalanceId: tokenBalance.id,
-              userId: redeem.userId,
-              type: 'MINT', // Reversal = mint back
-              amount,
-              direction: 'CREDIT',
-              balanceBefore: tokenBalanceBefore,
-              balanceAfter: tokenBalanceBefore + amount,
-              referenceType: 'RedeemTransaction',
-              referenceId: redeemId,
-              chainId,
-              description: `Redemption rejected - tokens restored on chain ${chainId}`,
-              status: 'POSTED',
-              createdBy: staffId,
-              metadata: {
-                rejectionReason: data.notes,
-                originalRedeemId: redeemId,
-              },
-            },
-          });
-
-          // Update original pending entry to FAILED
-          await tx.tokenLedgerEntry.updateMany({
-            where: {
-              referenceId: redeemId,
-              status: 'PENDING',
-            },
-            data: {
-              status: 'FAILED',
-            },
-          });
-
-          // Reverse redemption limits (decrement since redemption is rejected)
-          await tx.transactionLimits.upsert({
-            where: { userId: redeem.userId },
-            create: {
-              userId: redeem.userId,
-              dailyRedeemed: 0,
-              monthlyRedeemed: 0,
-              dailyMinted: 0,
-              monthlyMinted: 0,
-              dailyTransactionCount: 0,
-              monthlyTransactionCount: 0,
-              lastDailyReset: new Date(),
-              lastMonthlyReset: new Date(),
-              lastYearlyReset: new Date(),
-            },
-            update: {
-              dailyRedeemed: { decrement: amount },
-              monthlyRedeemed: { decrement: amount },
-            },
-          });
-        }
-
-        // Update redemption
         await tx.redeemTransaction.update({
           where: { id: redeemId },
           data: {
@@ -1507,16 +1152,40 @@ export class RedeemService {
               ...((redeem.metadata as object) || {}),
               rejectionReason: data.notes,
               rejectedBy: staffId,
-              tokensRefunded: true,
+              rejectedAt: new Date().toISOString(),
+              tokensInBurnWallet: true,
+              requiresTokenReturn: true,
             },
+          },
+        });
+
+        await tx.transactionLimits.upsert({
+          where: { userId: redeem.userId },
+          create: {
+            userId: redeem.userId,
+            dailyRedeemed: 0,
+            monthlyRedeemed: 0,
+            dailyMinted: 0,
+            monthlyMinted: 0,
+            dailyTransactionCount: 0,
+            monthlyTransactionCount: 0,
+            lastDailyReset: new Date(),
+            lastMonthlyReset: new Date(),
+            lastYearlyReset: new Date(),
+          },
+          update: {
+            dailyRedeemed: { decrement: amount },
+            monthlyRedeemed: { decrement: amount },
           },
         });
       });
 
       return {
         success: true,
-        message: 'Redemption rejected - tokens restored to user balance',
+        message:
+          'Redemption rejected. Tokens are in burn wallet and may need to be returned to user manually.',
         redeemId,
+        note: 'Tokens received by burn wallet need manual handling',
       };
     }
 
@@ -1524,13 +1193,21 @@ export class RedeemService {
     // APPROVAL: Burn tokens on-chain
     // ==========================================
     try {
-      // Update to BURNING
+      // Update to APPROVED then BURNING
+      await this.prisma.redeemTransaction.update({
+        where: { id: redeemId },
+        data: {
+          status: 'APPROVED',
+          approvedBy: staffId,
+          approvedAt: new Date(),
+        },
+      });
+
+      // Then update to BURNING
       await this.prisma.redeemTransaction.update({
         where: { id: redeemId },
         data: {
           status: 'BURNING',
-          approvedBy: staffId,
-          approvedAt: new Date(),
         },
       });
 
@@ -1543,10 +1220,9 @@ export class RedeemService {
       const gasFee = parseFloat(burnResult.gasFee);
 
       // ==========================================
-      // Update ledger entry to POSTED
+      // Update redemption to BURNED
       // ==========================================
       await this.prisma.$transaction(async (tx) => {
-        // Update redemption to BURNED
         await tx.redeemTransaction.update({
           where: { id: redeemId },
           data: {
@@ -1568,27 +1244,6 @@ export class RedeemService {
           },
         });
 
-        // Update TokenLedgerEntry to POSTED (burn confirmed)
-        await tx.tokenLedgerEntry.updateMany({
-          where: {
-            referenceId: redeemId,
-            type: 'BURN',
-            status: 'PENDING',
-          },
-          data: {
-            status: 'POSTED',
-            txHash: burnResult.transactionHash,
-            blockNumber: burnResult.blockNumber,
-            metadata: {
-              burnTxHash: burnResult.transactionHash,
-              burnBlockNumber: burnResult.blockNumber,
-              gasFee,
-            },
-          },
-        });
-
-        // Note: Redemption limits are already incremented when status changed to PENDING
-        // No need to increment again here, just ensure they exist
         await tx.transactionLimits.upsert({
           where: { userId: redeem.userId },
           create: {
@@ -1604,7 +1259,8 @@ export class RedeemService {
             lastYearlyReset: new Date(),
           },
           update: {
-            // Limits already incremented in updateRedemptionToPending
+            dailyRedeemed: { increment: redeem.cryptoAmount.toNumber() },
+            monthlyRedeemed: { increment: redeem.cryptoAmount.toNumber() },
           },
         });
       });
@@ -1668,22 +1324,9 @@ export class RedeemService {
       this.logger.error(`Burn failed for ${redeemId}:`, error);
 
       // ==========================================
-      // Mark as FAILED - NO automatic refund
-      // Admins must manually refund if necessary via refundFailedRedemption endpoint
+      // Mark as FAILED - tokens are in burn wallet
       // ==========================================
       try {
-        // Mark original pending ledger entry as FAILED
-        await this.prisma.tokenLedgerEntry.updateMany({
-          where: {
-            referenceId: redeemId,
-            status: 'PENDING',
-          },
-          data: {
-            status: 'FAILED',
-          },
-        });
-
-        // Update redemption status to FAILED
         await this.prisma.redeemTransaction.update({
           where: { id: redeemId },
           data: {
@@ -1694,22 +1337,21 @@ export class RedeemService {
             metadata: {
               ...((redeem.metadata as object) || {}),
               burnError: error instanceof Error ? error.message : 'Unknown',
-              tokensRefunded: false, // No automatic refund - admin must refund manually
-              requiresManualRefund: true,
+              tokensInBurnWallet: true,
+              requiresTokenReturn: true,
               failedAt: new Date().toISOString(),
             },
           },
         });
 
         this.logger.warn(
-          `Redemption ${redeemId} marked as FAILED. Admin must manually refund tokens if necessary via POST /api/staff/redemptions/${redeemId}/refund`,
+          `Redemption ${redeemId} marked as FAILED. Tokens are in burn wallet.`,
         );
       } catch (updateError) {
         this.logger.error(
           `Critical: Failed to update redemption ${redeemId} status after burn failure:`,
           updateError,
         );
-        // Don't throw - we've logged the error and the original error will be thrown
       }
 
       throw error;
@@ -1717,8 +1359,8 @@ export class RedeemService {
   }
 
   /**
-   * Manually refund tokens for a failed redemption
-   * This is used when the automatic refund transaction failed
+   * Manually mark a failed redemption as refunded
+   * In event-sourced system, tokens need to be returned via blockchain
    */
   async refundFailedRedemption(
     redeemId: string,
@@ -1746,7 +1388,6 @@ export class RedeemService {
       );
     }
 
-    // Check if already refunded
     const metadata = (redeem.metadata as Record<string, unknown>) || {};
     if (metadata.tokensRefunded === true) {
       throw new BadRequestException(
@@ -1755,155 +1396,47 @@ export class RedeemService {
     }
 
     const amount = redeem.cryptoAmount.toNumber();
-    const chainId = redeem.chainId;
 
     try {
-      await this.prisma.$transaction(
-        async (tx) => {
-          // Refund TokenBalance
-          const tokenBalance = await tx.tokenBalance.findUnique({
-            where: { userId: redeem.userId },
-          });
+      await this.prisma.$transaction(async (tx) => {
+        await tx.transactionLimits.upsert({
+          where: { userId: redeem.userId },
+          create: {
+            userId: redeem.userId,
+            dailyRedeemed: 0,
+            monthlyRedeemed: 0,
+            dailyMinted: 0,
+            monthlyMinted: 0,
+            dailyTransactionCount: 0,
+            monthlyTransactionCount: 0,
+            lastDailyReset: new Date(),
+            lastMonthlyReset: new Date(),
+            lastYearlyReset: new Date(),
+          },
+          update: {
+            dailyRedeemed: { decrement: amount },
+            monthlyRedeemed: { decrement: amount },
+          },
+        });
 
-          if (!tokenBalance) {
-            throw new NotFoundException('Token balance not found for user');
-          }
-
-          const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
-
-          // Reverse aggregate TokenBalance
-          // Restore actualBalance and netPlatformBalance
-          await tx.tokenBalance.update({
-            where: { userId: redeem.userId },
-            data: {
-              actualBalance: { increment: amount }, // Restore actual balance
-              platformBurned: { decrement: amount },
-              netPlatformBalance: { increment: amount },
-              balanceVersion: { increment: 1 },
+        await tx.redeemTransaction.update({
+          where: { id: redeemId },
+          data: {
+            metadata: {
+              ...metadata,
+              tokensRefunded: true,
+              refundedBy: staffId,
+              refundedAt: new Date().toISOString(),
+              refundType: 'manual',
             },
-          });
+          },
+        });
+      });
 
-          // Reverse per-chain TokenBalancePerChain
-          const perChainBalance = await tx.tokenBalancePerChain.findUnique({
-            where: {
-              userId_chainId: {
-                userId: redeem.userId,
-                chainId,
-              },
-            },
-          });
-
-          if (perChainBalance) {
-            // Restore actualBalance and netPlatformBalance per-chain
-            await tx.tokenBalancePerChain.update({
-              where: {
-                userId_chainId: {
-                  userId: redeem.userId,
-                  chainId,
-                },
-              },
-              data: {
-                actualBalance: { increment: amount }, // Restore actual balance
-                platformBurned: { decrement: amount },
-                netPlatformBalance: { increment: amount },
-                balanceVersion: { increment: 1 },
-              },
-            });
-          }
-
-          // Create reversal entry
-          const refundLedgerEntry = await tx.tokenLedgerEntry.create({
-            data: {
-              tokenBalanceId: tokenBalance.id,
-              userId: redeem.userId,
-              type: 'MINT',
-              amount,
-              direction: 'CREDIT',
-              balanceBefore: tokenBalanceBefore,
-              balanceAfter: tokenBalanceBefore + amount,
-              referenceType: 'RedeemTransaction',
-              referenceId: redeemId,
-              chainId,
-              description: `Manual refund for failed redemption on chain ${chainId}`,
-              status: 'POSTED',
-              createdBy: staffId,
-              metadata: {
-                refundType: 'manual',
-                refundedBy: staffId,
-                refundedAt: new Date().toISOString(),
-                originalRedeemId: redeemId,
-              },
-            },
-          });
-
-          // Verify refund actually happened
-          const refundLedgerEntryCreated = !!refundLedgerEntry;
-
-          // Reverse redemption limits
-          await tx.transactionLimits.upsert({
-            where: { userId: redeem.userId },
-            create: {
-              userId: redeem.userId,
-              dailyRedeemed: 0,
-              monthlyRedeemed: 0,
-              dailyMinted: 0,
-              monthlyMinted: 0,
-              dailyTransactionCount: 0,
-              monthlyTransactionCount: 0,
-              lastDailyReset: new Date(),
-              lastMonthlyReset: new Date(),
-              lastYearlyReset: new Date(),
-            },
-            update: {
-              dailyRedeemed: { decrement: amount },
-              monthlyRedeemed: { decrement: amount },
-            },
-          });
-
-          // Mark original entry as FAILED if it's still PENDING
-          await tx.tokenLedgerEntry.updateMany({
-            where: {
-              referenceId: redeemId,
-              status: 'PENDING',
-            },
-            data: {
-              status: 'FAILED',
-            },
-          });
-
-          // Only mark as refunded if we actually created a refund ledger entry
-          // This ensures the refund actually happened, not just that the transaction succeeded
-          const actuallyRefunded = refundLedgerEntryCreated;
-
-          // Update redemption metadata to mark as refunded
-          await tx.redeemTransaction.update({
-            where: { id: redeemId },
-            data: {
-              metadata: {
-                ...metadata,
-                tokensRefunded: actuallyRefunded,
-                refundedBy: staffId,
-                refundedAt: new Date().toISOString(),
-                refundType: 'manual',
-                refundVerification: {
-                  ledgerEntryCreated: actuallyRefunded,
-                  verifiedAt: new Date().toISOString(),
-                },
-              },
-            },
-          });
-        },
-        {
-          timeout: 30000,
-          maxWait: 10000,
-        },
-      );
-
-      // Audit log
       await this.auditLogsService.createAuditLog({
         staffId,
-        action: AuditAction.SGHS_MINTED, // Using MINTED as refund action
-        description: `Manually refunded ${amount} sGHS for failed redemption ${redeemId}`,
+        action: AuditAction.SGHS_MINTED,
+        description: `Marked ${amount} sGHS as refunded for failed redemption ${redeemId}`,
         resource: 'REDEEM',
         resourceId: redeemId,
         status: AuditStatus.SUCCESS,
@@ -1911,37 +1444,36 @@ export class RedeemService {
         userAgent,
         metadata: {
           amount,
-          chainId,
+          chainId: redeem.chainId,
           targetUserId: redeem.userId,
           redemptionId: redeemId,
         },
       });
 
       this.logger.log(
-        `Successfully refunded ${amount} sGHS for failed redemption ${redeemId}`,
+        `Marked ${amount} sGHS as refunded for failed redemption ${redeemId}`,
       );
 
       return {
         success: true,
-        message: `Successfully refunded ${amount} sGHS to user`,
+        message: `Marked as refunded. Ensure tokens are returned via blockchain if needed.`,
         redeemId,
         amount,
-        chainId,
+        chainId: redeem.chainId,
       };
     } catch (error: unknown) {
       this.logger.error(
-        `Failed to refund tokens for redemption ${redeemId}:`,
+        `Failed to mark refund for redemption ${redeemId}:`,
         error,
       );
       throw new BadRequestException(
-        `Failed to refund tokens: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        `Failed to mark refund: ${error instanceof Error ? error.message : 'Unknown error'}`,
       );
     }
   }
 
   /**
    * Step 3: Admin completes payout
-   * Creates FiatLedgerEntry for audit trail and updates lifetime stats
    */
   async completeRedemption(
     redeemId: string,
@@ -1981,7 +1513,6 @@ export class RedeemService {
       );
     }
 
-    // Check if payoutReference already exists in another redemption
     if (data.payoutReference) {
       const existingWithReference =
         await this.prisma.redeemTransaction.findUnique({
@@ -2000,246 +1531,25 @@ export class RedeemService {
     const cryptoAmount = redeem.cryptoAmount.toNumber();
     const processingFee = redeem.processingFee.toNumber();
 
-    // ==========================================
-    // Execute all updates atomically
-    // ==========================================
-    const result = await this.prisma.$transaction(
-      async (tx) => {
-        // 1. Mark redemption as completed
-        const completed = await tx.redeemTransaction.update({
-          where: { id: redeemId },
-          data: {
-            status: 'COMPLETED',
+    const result = await this.prisma.$transaction(async (tx) => {
+      const finalCompleted = await tx.redeemTransaction.update({
+        where: { id: redeemId },
+        data: {
+          status: 'COMPLETED',
+          completedAt: new Date(),
+          metadata: {
+            ...((redeem.metadata as object) || {}),
             payoutReference: data.payoutReference,
-            payoutDate: data.payoutDate || new Date(),
-            completedAt: new Date(),
-            metadata: {
-              ...((redeem.metadata as object) || {}),
-              payoutReference: data.payoutReference,
-              payoutCompletedBy: staffId,
-              payoutNotes: data.notes,
-              completedAt: new Date().toISOString(),
-            },
+            payoutCompletedBy: staffId,
+            payoutNotes: data.notes,
+            completedAt: new Date().toISOString(),
           },
-        });
+        },
+      });
 
-        // 2. Get or create FiatBalance for the user
-        let fiatBalance = await tx.fiatBalance.findUnique({
-          where: { userId: redeem.userId },
-        });
+      return { completed: finalCompleted };
+    });
 
-        if (!fiatBalance) {
-          // Create FiatBalance if it doesn't exist (edge case)
-          fiatBalance = await tx.fiatBalance.create({
-            data: {
-              userId: redeem.userId,
-              availableBalance: 0,
-              pendingBalance: 0,
-              reservedBalance: 0,
-              currency: 'GHS',
-              lifetimeDeposits: 0,
-              lifetimeConverted: 0,
-              lifetimeRedemptions: 0,
-              lifetimeFees: 0,
-              balanceVersion: 1,
-            },
-          });
-        }
-
-        // 3. Create FiatLedgerEntry for audit trail
-        // Note: This is an EXTERNAL payout - money goes directly to user's bank/momo
-        // The balanceBefore/After reflect that this doesn't change platform balance
-        const ledgerEntry = await tx.fiatLedgerEntry.create({
-          data: {
-            fiatBalanceId: fiatBalance.id,
-            userId: redeem.userId,
-            type: 'REDEMPTION',
-            amount: fiatAmount,
-            currency: 'GHS',
-            direction: 'CREDIT', // Money going TO user (payout)
-            balanceBefore: fiatBalance.availableBalance.toNumber(),
-            balanceAfter: fiatBalance.availableBalance.toNumber(), // No change to platform balance
-            referenceType: 'RedeemTransaction',
-            referenceId: redeemId,
-            description: `Redemption payout: GHS ${fiatAmount.toFixed(2)} via ${redeem.redeemMethod}`,
-            status: 'POSTED',
-            createdBy: staffId,
-            metadata: {
-              // Redemption details
-              cryptoAmount,
-              processingFee,
-              exchangeRate: redeem.exchangeRate.toNumber(),
-
-              // Payout details
-              payoutReference: data.payoutReference,
-              payoutDate: (data.payoutDate || new Date()).toISOString(),
-              payoutMethod: redeem.redeemMethod,
-
-              // Destination account
-              fiatAccount: redeem.fiatAccount
-                ? {
-                    type: redeem.fiatAccount.type,
-                    provider: redeem.fiatAccount.provider,
-                    accountNumber: redeem.fiatAccount.accountNumber,
-                    accountName: redeem.fiatAccount.accountName,
-                  }
-                : null,
-
-              // Blockchain details
-              chainId: redeem.chainId,
-              burnTxHash: redeem.burnTxHash,
-
-              // Flag indicating this is an external payout (not affecting platform balance)
-              externalPayout: true,
-
-              // Admin notes
-              adminNotes: data.notes,
-            },
-          },
-        });
-
-        // 4. Update FiatBalance lifetime stats
-        await tx.fiatBalance.update({
-          where: { userId: redeem.userId },
-          data: {
-            lifetimeRedemptions: { increment: fiatAmount },
-            lifetimeFees: { increment: processingFee },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        // 5. Safety check: Ensure token balance was decremented
-        // This handles cases where redemption was completed without going through normal flow
-        // Check if there's a TokenLedgerEntry for this redemption
-        const existingLedgerEntry = await tx.tokenLedgerEntry.findFirst({
-          where: {
-            referenceId: redeemId,
-            referenceType: 'RedeemTransaction',
-            type: 'BURN',
-          },
-        });
-
-        // If no ledger entry exists, the balance wasn't decremented - fix it now
-        if (!existingLedgerEntry) {
-          this.logger.warn(
-            `No TokenLedgerEntry found for redemption ${redeemId}. Balance may not have been decremented. Fixing now...`,
-          );
-
-          // Get or create TokenBalance
-          let tokenBalance = await tx.tokenBalance.findUnique({
-            where: { userId: redeem.userId },
-          });
-
-          if (!tokenBalance) {
-            tokenBalance = await tx.tokenBalance.create({
-              data: {
-                userId: redeem.userId,
-                platformMinted: 0,
-                platformBurned: 0,
-                netPlatformBalance: 0,
-                actualBalance: 0,
-                balanceVersion: 0,
-              },
-            });
-          }
-
-          const tokenBalanceBefore = tokenBalance.netPlatformBalance.toNumber();
-
-          // Decrement token balances
-          await tx.tokenBalance.update({
-            where: { userId: redeem.userId },
-            data: {
-              actualBalance: { decrement: cryptoAmount },
-              platformBurned: { increment: cryptoAmount },
-              netPlatformBalance: { decrement: cryptoAmount },
-              lastTransactionAt: new Date(),
-              balanceVersion: { increment: 1 },
-            },
-          });
-
-          // Get or create per-chain balance
-          let perChainBalance = await tx.tokenBalancePerChain.findUnique({
-            where: {
-              userId_chainId: {
-                userId: redeem.userId,
-                chainId: redeem.chainId,
-              },
-            },
-          });
-
-          if (!perChainBalance) {
-            perChainBalance = await tx.tokenBalancePerChain.create({
-              data: {
-                userId: redeem.userId,
-                chainId: redeem.chainId,
-                tokenBalanceId: tokenBalance.id,
-                platformMinted: 0,
-                platformBurned: 0,
-                netPlatformBalance: 0,
-                actualBalance: 0,
-                balanceVersion: 0,
-              },
-            });
-          }
-
-          // Update per-chain balance
-          await tx.tokenBalancePerChain.update({
-            where: {
-              userId_chainId: {
-                userId: redeem.userId,
-                chainId: redeem.chainId,
-              },
-            },
-            data: {
-              actualBalance: { decrement: cryptoAmount },
-              platformBurned: { increment: cryptoAmount },
-              netPlatformBalance: { decrement: cryptoAmount },
-              lastTransactionAt: new Date(),
-              balanceVersion: { increment: 1 },
-            },
-          });
-
-          // Create TokenLedgerEntry (backdated to redemption receivedAt if available)
-          await tx.tokenLedgerEntry.create({
-            data: {
-              tokenBalanceId: tokenBalance.id,
-              userId: redeem.userId,
-              type: 'BURN',
-              amount: cryptoAmount,
-              direction: 'DEBIT',
-              balanceBefore: tokenBalanceBefore,
-              balanceAfter: tokenBalanceBefore - cryptoAmount,
-              referenceType: 'RedeemTransaction',
-              referenceId: redeemId,
-              chainId: redeem.chainId,
-              txHash: redeem.userTxHash || null,
-              blockNumber: redeem.userTxBlockNumber || null,
-              description: `Redemption completed: ${cryptoAmount} sGHS burned on chain ${redeem.chainId} (balance fixed during completion)`,
-              status: 'POSTED',
-              createdBy: staffId,
-              metadata: {
-                fixedDuringCompletion: true,
-                fixedAt: new Date().toISOString(),
-                fixedBy: staffId,
-              },
-            },
-          });
-
-          this.logger.log(
-            `Fixed token balance for redemption ${redeemId}: Decremented ${cryptoAmount} sGHS`,
-          );
-        }
-
-        return { completed, ledgerEntry };
-      },
-      {
-        maxWait: 10000,
-        timeout: 15000,
-      },
-    );
-
-    // Audit log (outside transaction - non-critical)
     await this.auditLogsService.createAuditLog({
       staffId,
       action: AuditAction.REDEEM_COMPLETED,
@@ -2255,14 +1565,13 @@ export class RedeemService {
         fiatAmount,
         processingFee,
         payoutReference: data.payoutReference,
-        ledgerEntryId: result.ledgerEntry.id,
         chainId: redeem.chainId,
         burnTxHash: redeem.burnTxHash,
       },
     });
 
     this.logger.log(
-      `Redemption ${redeemId} completed. User received ${fiatAmount.toFixed(2)} GHS. LedgerEntry: ${result.ledgerEntry.id}`,
+      `Redemption ${redeemId} completed. User received ${fiatAmount.toFixed(2)} GHS.`,
     );
 
     return {
@@ -2276,7 +1585,6 @@ export class RedeemService {
       amount: fiatAmount,
       processingFee,
       payoutReference: data.payoutReference,
-      ledgerEntryId: result.ledgerEntry.id,
     };
   }
 
@@ -2558,7 +1866,7 @@ export class RedeemService {
    * This fixes historical data where TokenBalance.platformBurned wasn't updated
    * Run this ONCE after deploying the balance tracking fixes
    */
-  async reconcileAllRedemptionBalances(staffId: string) {
+  async reconcileAllRedemptionBalances() {
     this.logger.log('Starting balance reconciliation for all users...');
 
     // Get all completed redemptions grouped by user
@@ -2630,7 +1938,7 @@ export class RedeemService {
     // Fix each user's balances
     for (const [userId, stats] of userRedemptions) {
       try {
-        await this.reconcileUserBalances(userId, stats, staffId);
+        this.reconcileUserBalances(userId);
         results.push({
           userId,
           tokenBalanceFixed: true,
@@ -2674,214 +1982,27 @@ export class RedeemService {
   /**
    * Reconcile a single user's balances
    */
-  private async reconcileUserBalances(
-    userId: string,
-    stats: {
-      totalBurned: number;
-      totalFiatReceived: number;
-      totalFees: number;
-      perChain: Map<string, number>;
-      redemptionIds: string[];
-    },
-    staffId: string,
-  ) {
-    await this.prisma.$transaction(
-      async (tx) => {
-        // 1. Get current TokenBalance
-        const tokenBalance = await tx.tokenBalance.findUnique({
-          where: { userId },
-        });
-
-        if (tokenBalance) {
-          const currentBurned = tokenBalance.platformBurned.toNumber();
-          const currentMinted = tokenBalance.platformMinted.toNumber();
-
-          // Only update if there's a discrepancy
-          if (currentBurned < stats.totalBurned) {
-            const burnDifference = stats.totalBurned - currentBurned;
-
-            // Update TokenBalance
-            await tx.tokenBalance.update({
-              where: { userId },
-              data: {
-                actualBalance: { decrement: burnDifference },
-                platformBurned: stats.totalBurned, // Set to correct total
-                netPlatformBalance: currentMinted - stats.totalBurned,
-                balanceVersion: { increment: 1 },
-                lastTransactionAt: new Date(),
-              },
-            });
-
-            this.logger.log(
-              `Updated TokenBalance for ${userId}: burned ${currentBurned} → ${stats.totalBurned}`,
-            );
-          }
-        }
-
-        // 2. Update per-chain balances
-        for (const [chainId, chainBurned] of stats.perChain) {
-          const perChainBalance = await tx.tokenBalancePerChain.findUnique({
-            where: {
-              userId_chainId: { userId, chainId },
-            },
-          });
-
-          if (perChainBalance) {
-            const currentChainBurned =
-              perChainBalance.platformBurned.toNumber();
-            const currentChainMinted =
-              perChainBalance.platformMinted.toNumber();
-
-            if (currentChainBurned < chainBurned) {
-              const chainBurnDifference = chainBurned - currentChainBurned;
-
-              await tx.tokenBalancePerChain.update({
-                where: {
-                  userId_chainId: { userId, chainId },
-                },
-                data: {
-                  actualBalance: { decrement: chainBurnDifference },
-                  platformBurned: chainBurned,
-                  netPlatformBalance: currentChainMinted - chainBurned,
-                  balanceVersion: { increment: 1 },
-                  lastTransactionAt: new Date(),
-                },
-              });
-
-              this.logger.log(
-                `Updated TokenBalancePerChain for ${userId} on ${chainId}: burned ${currentChainBurned} → ${chainBurned}`,
-              );
-            }
-          }
-        }
-
-        // 3. Update FiatBalance lifetime stats
-        const fiatBalance = await tx.fiatBalance.findUnique({
-          where: { userId },
-        });
-
-        if (fiatBalance) {
-          const currentRedemptions = fiatBalance.lifetimeRedemptions.toNumber();
-          const currentFees = fiatBalance.lifetimeFees.toNumber();
-
-          // Only update if there's a discrepancy
-          if (currentRedemptions < stats.totalFiatReceived) {
-            await tx.fiatBalance.update({
-              where: { userId },
-              data: {
-                lifetimeRedemptions: stats.totalFiatReceived,
-                lifetimeFees: {
-                  increment: stats.totalFees - (currentFees > 0 ? 0 : 0),
-                },
-                balanceVersion: { increment: 1 },
-                lastTransactionAt: new Date(),
-              },
-            });
-
-            this.logger.log(
-              `Updated FiatBalance for ${userId}: lifetimeRedemptions ${currentRedemptions} → ${stats.totalFiatReceived}`,
-            );
-          }
-        }
-
-        // 4. Create reconciliation audit log entry
-        await this.auditLogsService.createAuditLog({
-          staffId,
-          action: AuditAction.SYSTEM_MAINTENANCE,
-          description: `Reconciled balances for user ${userId}: ${stats.totalBurned} sGHS burned, ${stats.totalFiatReceived} GHS received`,
-          resource: 'USER_BALANCE',
-          resourceId: userId,
-          status: AuditStatus.SUCCESS,
-          ipAddress: 'system',
-          userAgent: 'reconciliation-script',
-          metadata: {
-            totalBurned: stats.totalBurned,
-            totalFiatReceived: stats.totalFiatReceived,
-            totalFees: stats.totalFees,
-            redemptionCount: stats.redemptionIds.length,
-            redemptionIds: stats.redemptionIds,
-            reconciledAt: new Date().toISOString(),
-          },
-        });
-      },
-      {
-        maxWait: 15000,
-        timeout: 30000,
-      },
+  private reconcileUserBalances(userId: string) {
+    this.logger.log(
+      `Balance reconciliation not needed for ${userId} - event-sourced system computes balances from transactions`,
     );
   }
 
   /**
    * Reconcile a single user's balances by userId
-   * Useful for fixing individual users without running full reconciliation
+   * Note: In event-sourced system, balances are computed from transactions
    */
-  async reconcileSingleUserBalance(userId: string, staffId: string) {
-    this.logger.log(`Starting balance reconciliation for user ${userId}...`);
-
-    // Get all completed redemptions for this user
-    const completedRedemptions = await this.prisma.redeemTransaction.findMany({
-      where: {
-        userId,
-        status: 'COMPLETED',
-      },
-      select: {
-        id: true,
-        cryptoAmount: true,
-        fiatAmount: true,
-        processingFee: true,
-        chainId: true,
-      },
-    });
-
-    if (completedRedemptions.length === 0) {
-      return {
-        success: true,
-        message: 'No completed redemptions found for this user',
-        userId,
-        redemptionsFound: 0,
-      };
-    }
-
-    // Calculate totals
-    const stats = {
-      totalBurned: 0,
-      totalFiatReceived: 0,
-      totalFees: 0,
-      perChain: new Map<string, number>(),
-      redemptionIds: [] as string[],
-    };
-
-    for (const redemption of completedRedemptions) {
-      stats.totalBurned += redemption.cryptoAmount.toNumber();
-      stats.totalFiatReceived += redemption.fiatAmount.toNumber();
-      stats.totalFees += redemption.processingFee.toNumber();
-      stats.redemptionIds.push(redemption.id);
-
-      const chainId = redemption.chainId;
-      const currentChainBurn = stats.perChain.get(chainId) || 0;
-      stats.perChain.set(
-        chainId,
-        currentChainBurn + redemption.cryptoAmount.toNumber(),
-      );
-    }
-
-    // Reconcile
-    await this.reconcileUserBalances(userId, stats, staffId);
-
+  reconcileSingleUserBalance(userId: string) {
     return {
       success: true,
-      message: `Reconciled balances for user ${userId}`,
+      message: 'Event-sourced system - balances computed from transactions',
       userId,
-      redemptionsFound: completedRedemptions.length,
-      totalBurned: stats.totalBurned,
-      totalFiatReceived: stats.totalFiatReceived,
-      totalFees: stats.totalFees,
     };
   }
 
   /**
    * Preview reconciliation without making changes
-   * Shows what would be fixed
+   * Note: In event-sourced system, this returns transaction summary
    */
   async previewReconciliation() {
     const completedRedemptions = await this.prisma.redeemTransaction.findMany({
@@ -2891,78 +2012,12 @@ export class RedeemService {
         userId: true,
         cryptoAmount: true,
         fiatAmount: true,
-        processingFee: true,
-        chainId: true,
       },
     });
 
-    // Group by user
-    const userStats = new Map<
-      string,
-      {
-        totalBurned: number;
-        totalFiatReceived: number;
-        redemptionCount: number;
-      }
-    >();
-
-    for (const redemption of completedRedemptions) {
-      const userId = redemption.userId;
-      if (!userStats.has(userId)) {
-        userStats.set(userId, {
-          totalBurned: 0,
-          totalFiatReceived: 0,
-          redemptionCount: 0,
-        });
-      }
-      const stats = userStats.get(userId)!;
-      stats.totalBurned += redemption.cryptoAmount.toNumber();
-      stats.totalFiatReceived += redemption.fiatAmount.toNumber();
-      stats.redemptionCount++;
-    }
-
-    // Check current balances vs expected
-    const discrepancies: {
-      userId: string;
-      currentBurned: number;
-      expectedBurned: number;
-      burnDifference: number;
-      currentLifetimeRedemptions: number;
-      expectedLifetimeRedemptions: number;
-      fiatDifference: number;
-    }[] = [];
-
-    for (const [userId, stats] of userStats) {
-      const [tokenBalance, fiatBalance] = await Promise.all([
-        this.prisma.tokenBalance.findUnique({ where: { userId } }),
-        this.prisma.fiatBalance.findUnique({ where: { userId } }),
-      ]);
-
-      const currentBurned = tokenBalance?.platformBurned.toNumber() || 0;
-      const currentLifetimeRedemptions =
-        fiatBalance?.lifetimeRedemptions.toNumber() || 0;
-
-      if (
-        currentBurned !== stats.totalBurned ||
-        currentLifetimeRedemptions !== stats.totalFiatReceived
-      ) {
-        discrepancies.push({
-          userId,
-          currentBurned,
-          expectedBurned: stats.totalBurned,
-          burnDifference: stats.totalBurned - currentBurned,
-          currentLifetimeRedemptions,
-          expectedLifetimeRedemptions: stats.totalFiatReceived,
-          fiatDifference: stats.totalFiatReceived - currentLifetimeRedemptions,
-        });
-      }
-    }
-
     return {
-      totalUsersWithRedemptions: userStats.size,
       totalCompletedRedemptions: completedRedemptions.length,
-      usersNeedingReconciliation: discrepancies.length,
-      discrepancies,
+      message: 'Event-sourced system - balances computed from transactions',
     };
   }
 }

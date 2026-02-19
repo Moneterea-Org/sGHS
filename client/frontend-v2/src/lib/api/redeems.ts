@@ -67,6 +67,8 @@ export interface BurnAddress {
   chainId: string;
   chainName: string;
   network: string;
+  blockExplorerUrl?: string | null;
+  isUnique?: boolean;
 }
 
 export interface AmountToSend {
@@ -100,10 +102,8 @@ export interface ConfirmRedeemResponse {
 }
 
 export type RedemptionStatus =
-   | "PENDING"
    | "AWAITING_SGHS"
    | "SGHS_RECEIVED"
-   | "PENDING_APPROVAL"
    | "APPROVED"
    | "BURNING"
    | "BURNED"
@@ -144,7 +144,7 @@ export const redemptionSchema = z.object({
   id: z.string(),
   cryptoAmount: z.union([z.number(), z.string()]),
   fiatAmount: z.number().optional(),
-  status: z.enum(["PENDING", "AWAITING_SGHS", "SGHS_RECEIVED", "PENDING_APPROVAL", "APPROVED", "BURNING", "BURNED", "PAYOUT_INITIATED", "COMPLETED", "FAILED", "REJECTED", "CANCELLED"]),
+  status: z.enum(["AWAITING_SGHS", "SGHS_RECEIVED", "APPROVED", "BURNING", "BURNED", "PAYOUT_INITIATED", "COMPLETED", "FAILED", "REJECTED", "CANCELLED"]),
   payoutReference: z.string().optional(),
   description: z.string().optional(),
   fiatAccount: z.object({
@@ -176,6 +176,14 @@ export const redeemsApi = {
   },
 
   /**
+   * Get redemption status with burn address
+   */
+  async getStatus(redemptionId: string): Promise<RedemptionStatusResponse> {
+    const response = await apiClient.get<RedemptionStatusResponse>(`/transactions/redeem/redemptions/${redemptionId}/status`);
+    return response.data;
+  },
+
+  /**
    * Get redemption history
    */
   async getAll(params?: GetRedemptionsParams): Promise<Redemption[]> {
@@ -193,4 +201,60 @@ export const redeemsApi = {
     return response.data;
   },
 };
+
+export interface RedemptionStatusResponse {
+  redemptionId: string;
+  status: RedemptionStatus;
+  statusDetails: {
+    step: number;
+    message: string;
+    progress: number;
+    icon: string;
+    canCancel: boolean;
+  };
+  amounts: {
+    cryptoAmount: number;
+    fiatAmount: number;
+    processingFee: number;
+    currency: string;
+  };
+  burnAddress: {
+    address: string;
+    chainId: string;
+  } | null;
+  transactions: {
+    userTxHash: string | null;
+    burnTxHash: string | null;
+    userBlockNumber: number | null;
+    burnBlockNumber: number | null;
+  };
+  timeline: {
+    initiated: string;
+    userConfirmed: string | null;
+    tokensReceived: string | null;
+    approved: string | null;
+    burned: string | null;
+    completed: string | null;
+    failed: string | null;
+  };
+  wallet: {
+    address: string;
+    label: string;
+  } | null;
+  fiatAccount: {
+    type: string;
+    provider: string;
+    accountNumber: string;
+    accountName: string;
+  } | null;
+  payout: {
+    amount: number;
+    currency: string;
+    reference: string;
+    date: string;
+  } | null;
+  shouldPoll: boolean;
+  pollInterval: number;
+  nextAction: string;
+}
 

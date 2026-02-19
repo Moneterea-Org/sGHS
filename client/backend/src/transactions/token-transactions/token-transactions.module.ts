@@ -6,10 +6,10 @@ import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { WalletModule } from 'src/accounts/wallet/wallet.module';
 import { AuditLogsModule } from 'src/auditlogs/auditlogs.module';
 import { PrismaModule } from 'src/prisma/prisma.module';
-import { tokenMintService } from 'src/token-mint/token-mint.service';
 import { FiatAccountService } from 'src/accounts/fiat-account/fiat-account.service';
 import { LimitsService } from 'src/limits/limits.service';
 import { MailService } from 'src/mail/mail.service';
+import { FiatTransactionService } from '../fiat-transactions/fiat-transactions.service';
 
 @Module({
   imports: [PrismaModule, AuditLogsModule, WalletModule],
@@ -17,10 +17,10 @@ import { MailService } from 'src/mail/mail.service';
   providers: [
     TokenTransactionService,
     AuditLogsService,
-    tokenMintService,
     FiatAccountService,
     LimitsService,
     MailService,
+    FiatTransactionService,
   ],
   exports: [TokenTransactionService],
 })

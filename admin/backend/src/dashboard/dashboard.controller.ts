@@ -62,6 +62,7 @@ export class DashboardController {
     try {
       return await this.dashboardService.getDashboardData();
     } catch (error) {
+      this.logger.error('Dashboard error:', error);
       // Handle database connection errors
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&

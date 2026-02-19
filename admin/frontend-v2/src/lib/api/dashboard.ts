@@ -102,6 +102,35 @@ export interface RegionData {
 }
 
 // ============================================================================
+// ONCHAIN CHAIN METRICS
+// ============================================================================
+
+export interface OnchainChainStats {
+  circulatingSupply: number;
+  totalMinted: number;
+  totalBurned: number;
+  mintVolume24h: number;
+  burnVolume24h: number;
+  mintVolume7d: number;
+  burnVolume7d: number;
+  remainingMintAllowance: number;
+  paused: boolean;
+  lastMintAt: string | null;
+  lastBurnAt: string | null;
+  parity: string;
+  driftPercent: string;
+  driftThresholdPercent: string;
+  lastSnapshot: string;
+}
+
+export interface OnchainChainMetrics {
+  chainId: string;
+  chainName: string;
+  chainShortName: string;
+  stats: OnchainChainStats;
+}
+
+// ============================================================================
 // MAIN DASHBOARD RESPONSE
 // ============================================================================
 
@@ -114,6 +143,7 @@ export interface DashboardDataResponse {
   userGrowth: UserGrowthData[];
   userDemographics: UserDemographics[];
   regionsData: RegionData[];
+  onchainChains: OnchainChainMetrics[];
   lastUpdated: string;
 }
 

@@ -74,7 +74,7 @@ export function DashboardPageClient({
         </div>
 
         <TabsContent value="overview" className="mt-0 flex flex-col gap-4 md:gap-6">
-          <MetricsCards metrics={dashboardData.metrics} />
+          <MetricsCards metrics={dashboardData.metrics} onchainChains={dashboardData.onchainChains} />
           <div className="grid gap-4 grid-cols-1 md:grid-cols-[2fr_1fr]">
             <TransactionVolumeChart data={dashboardData.transactionData} />
             <ReserveBreakdown data={dashboardData.reserveBreakdown} />

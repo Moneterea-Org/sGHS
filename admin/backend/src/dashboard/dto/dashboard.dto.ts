@@ -178,6 +178,71 @@ export class RegionDataDto {
 }
 
 // ============================================================================
+// ONCHAIN METRICS
+// ============================================================================
+
+export class OnchainChainStatsDto {
+  @ApiProperty({ description: 'Circulating supply for the chain' })
+  circulatingSupply: number;
+
+  @ApiProperty({ description: 'Total minted amount for the chain' })
+  totalMinted: number;
+
+  @ApiProperty({ description: 'Total burned amount for the chain' })
+  totalBurned: number;
+
+  @ApiProperty({ description: 'Mint volume for the last 24 hours' })
+  mintVolume24h: number;
+
+  @ApiProperty({ description: 'Burn volume for the last 24 hours' })
+  burnVolume24h: number;
+
+  @ApiProperty({ description: 'Mint volume for the last 7 days' })
+  mintVolume7d: number;
+
+  @ApiProperty({ description: 'Burn volume for the last 7 days' })
+  burnVolume7d: number;
+
+  @ApiProperty({ description: 'Remaining mint allowance for the chain' })
+  remainingMintAllowance: number;
+
+  @ApiProperty({ description: 'Whether token operations are paused on chain' })
+  paused: boolean;
+
+  @ApiProperty({ description: 'ISO timestamp of most recent mint', required: false, nullable: true })
+  lastMintAt: string | null;
+
+  @ApiProperty({ description: 'ISO timestamp of most recent burn', required: false, nullable: true })
+  lastBurnAt: string | null;
+
+  @ApiProperty({ description: 'Parity ratio' })
+  parity: string;
+
+  @ApiProperty({ description: 'Current drift percentage' })
+  driftPercent: string;
+
+  @ApiProperty({ description: 'Configured drift threshold percentage' })
+  driftThresholdPercent: string;
+
+  @ApiProperty({ description: 'Snapshot timestamp (ISO)' })
+  lastSnapshot: string;
+}
+
+export class OnchainChainMetricsDto {
+  @ApiProperty({ description: 'Chain ID' })
+  chainId: string;
+
+  @ApiProperty({ description: 'Chain display name' })
+  chainName: string;
+
+  @ApiProperty({ description: 'Chain short name' })
+  chainShortName: string;
+
+  @ApiProperty({ description: 'Per-chain onchain stats', type: OnchainChainStatsDto })
+  stats: OnchainChainStatsDto;
+}
+
+// ============================================================================
 // MAIN DASHBOARD RESPONSE
 // ============================================================================
 
@@ -229,4 +294,10 @@ export class DashboardDataDto {
 
   @ApiProperty({ description: 'Last updated timestamp' })
   lastUpdated: string;
+
+  @ApiProperty({
+    description: 'Onchain metrics grouped by chain',
+    type: [OnchainChainMetricsDto],
+  })
+  onchainChains: OnchainChainMetricsDto[];
 }

@@ -25,7 +25,6 @@ import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.d
 import { PERMISSIONS } from 'src/permissions/permission-registry';
 import {
   ConfirmDepositDto,
-  LedgerQueryDto,
   PendingTransactionsQueryDto,
   RejectDepositDto,
 } from './dto/fiat-transactions.dto';
@@ -143,78 +142,4 @@ export class AdminFiatTransactionController {
       userId: query.userId,
     });
   }
-
-  // ==========================================
-  // USER BALANCE & HISTORY
-  // ==========================================
-  @Get('user/:userId/ledger')
-  @Permissions(PERMISSIONS.READ_USER_LEDGER)
-  @ApiOperation({
-    summary: '[ADMIN] Get user ledger entries (complete transaction history)',
-  })
-  @ApiResponse({ status: 200, description: 'User ledger retrieved' })
-  @ApiParam({ name: 'userId', description: 'User ID' })
-  @ApiQuery({ name: 'limit', required: false, type: Number })
-  @ApiQuery({ name: 'offset', required: false, type: Number })
-  @ApiQuery({ name: 'startDate', required: false, type: String })
-  @ApiQuery({ name: 'endDate', required: false, type: String })
-  async getUserLedger(
-    @Param('userId') userId: string,
-    @Req() request: Request & { user: { sub: string } },
-    @Query() query: LedgerQueryDto,
-  ) {
-    this.logger.log(
-      `Staff ${request.user.sub} requesting ledger for user ${userId}`,
-    );
-
-    return this.adminFiatService.getUserLedger(userId, {
-      limit: query.limit ? Number(query.limit) : undefined,
-      offset: query.offset ? Number(query.offset) : undefined,
-      startDate: query.startDate ? new Date(query.startDate) : undefined,
-      endDate: query.endDate ? new Date(query.endDate) : undefined,
-    });
-  }
-
-  // ==========================================
-  // RECONCILIATION & VERIFICATION
-  // ==========================================
-
-  @Get('user/:userId/verify-balance')
-  @Permissions(PERMISSIONS.VERIFY_BALANCE)
-  @ApiOperation({
-    summary: '[ADMIN] Verify user balance integrity (reconciliation)',
-  })
-  @ApiResponse({ status: 200, description: 'Balance verification complete' })
-  @ApiParam({ name: 'userId', description: 'User ID' })
-  async verifyUserBalance(
-    @Param('userId') userId: string,
-    @Req() request: Request & { user: { sub: string } },
-  ) {
-    const staffId = request.user.sub;
-    this.logger.log(`Staff ${staffId} verifying balance for user ${userId}`);
-
-    return this.adminFiatService.verifyUserBalance(userId);
-  }
-
-  @Post('user/:userId/reconcile-all')
-  @Permissions(PERMISSIONS.RECONCILE_BALANCES)
-  @ApiOperation({ summary: '[ADMIN] Run reconciliation for all user balances' })
-  @ApiResponse({ status: 200, description: 'Reconciliation complete' })
-  reconcileAllBalances(@Req() request: Request & { user: { sub: string } }) {
-    const staffId = request.user.sub;
-    this.logger.log(`Staff ${staffId} running full balance reconciliation`);
-
-    // This would be a separate method to reconcile all users
-    // For now, just return a message
-    return {
-      message: 'Full reconciliation not yet implemented',
-      suggestion: 'Use /verify-balance for individual users',
-    };
-  }
-
-  // Note: Reversal endpoint would require additional implementation
-  // When implementing, add REVERSE_LEDGER_ENTRY to permission-registry.ts first
-  // @Post('ledger-entry/:ledgerEntryId/reverse')
-  // @Permissions(PERMISSIONS.REVERSE_LEDGER_ENTRY) // TODO: Add this permission to registry
-  // This should be very restricted and require approval workflow
 }

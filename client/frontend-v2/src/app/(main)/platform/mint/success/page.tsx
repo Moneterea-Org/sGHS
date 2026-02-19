@@ -7,9 +7,9 @@ export default function MintSuccessPage() {
     <div className="@container/main flex flex-col gap-4 md:gap-6 items-center justify-center min-h-[60vh]">
       <Card className="w-full max-w-md text-center">
         <CardHeader className="flex flex-col items-center justify-center space-y-4 pt-8">
-          <CardTitle className="text-2xl">Mint Successful!</CardTitle>
+          <CardTitle className="text-2xl">Mint Initiated!</CardTitle>
           <CardDescription>
-            Your sGHS tokens have been successfully minted and sent to your wallet.
+            Your sGHS mint request has been successfully initiated and is being processed. The tokens will be sent to your wallet once the minting is complete.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

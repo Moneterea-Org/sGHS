@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Decimal } from '@prisma/client/runtime/library';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { KycTier, KycTierLimit } from '@prisma/client';
 
@@ -44,254 +45,6 @@ export class LimitsService {
   }
 
   /**
-   * Set custom limits for a user
-   */
-  // async setCustomLimits(
-  //   userId: string,
-  //   customLimits: {
-  //     singleMint?: number;
-  //     dailyMint?: number;
-  //     monthlyMint?: number;
-  //     singleTransaction?: number;
-  //     dailyTransaction?: number;
-  //     monthlyTransaction?: number;
-  //     singleRedemption?: number;
-  //     dailyRedemption?: number;
-  //     monthlyRedemption?: number;
-  //   },
-  //   staffId: string,
-  //   reason: string,
-  //   expiresAt?: Date,
-  // ) {
-  //   const updateData: Partial<{
-  //     limitsType: LimitsType;
-  //     basedOnKycTier: boolean;
-  //     customReason: string;
-  //     setBy: string;
-  //     setAt: Date;
-  //     expiresAt: Date;
-  //     singleMintLimit: number;
-  //     dailyMintLimit: number;
-  //     monthlyMintLimit: number;
-  //     singleTransactionLimit: number;
-  //     dailyTransactionLimit: number;
-  //     monthlyTransactionLimit: number;
-  //     singleRedemptionLimit: number;
-  //     dailyRedemptionLimit: number;
-  //     monthlyRedemptionLimit: number;
-  //   }> = {
-  //     limitsType: 'CUSTOM',
-  //     basedOnKycTier: false,
-  //     customReason: reason,
-  //     setBy: staffId,
-  //     setAt: new Date(),
-  //   };
-
-  //   // Only update provided limits
-  //   if (customLimits.singleMint)
-  //     updateData.singleMintLimit = customLimits.singleMint;
-  //   if (customLimits.dailyMint)
-  //     updateData.dailyMintLimit = customLimits.dailyMint;
-  //   if (customLimits.monthlyMint)
-  //     updateData.monthlyMintLimit = customLimits.monthlyMint;
-  //   if (customLimits.singleTransaction)
-  //     updateData.singleTransactionLimit = customLimits.singleTransaction;
-  //   if (customLimits.dailyTransaction)
-  //     updateData.dailyTransactionLimit = customLimits.dailyTransaction;
-  //   if (customLimits.monthlyTransaction)
-  //     updateData.monthlyTransactionLimit = customLimits.monthlyTransaction;
-  //   if (customLimits.singleRedemption)
-  //     updateData.singleRedemptionLimit = customLimits.singleRedemption;
-  //   if (customLimits.dailyRedemption)
-  //     updateData.dailyRedemptionLimit = customLimits.dailyRedemption;
-  //   if (customLimits.monthlyRedemption)
-  //     updateData.monthlyRedemptionLimit = customLimits.monthlyRedemption;
-  //   if (expiresAt) {
-  //     updateData.expiresAt = expiresAt;
-  //   }
-
-  //   return this.prisma.transactionLimits.upsert({
-  //     where: { userId },
-  //     update: updateData,
-  //     create: {
-  //       userId,
-  //       ...updateData,
-  //       // Initialize tracking
-  //       dailyMinted: 0,
-  //       monthlyMinted: 0,
-  //       dailyTransactionSpent: 0,
-  //       monthlyTransactionSpent: 0,
-  //       dailyWithdrawn: 0,
-  //       monthlyWithdrawn: 0,
-  //       singleTransactionLimit: updateData.singleTransactionLimit || 0,
-  //       dailyTransactionLimit: updateData.dailyTransactionLimit || 0,
-  //       monthlyTransactionLimit: updateData.monthlyTransactionLimit || 0,
-  //       singleMintLimit: updateData.singleMintLimit || 0,
-  //       dailyMintLimit: updateData.dailyMintLimit || 0,
-  //       monthlyMintLimit: updateData.monthlyMintLimit || 0,
-  //       singleRedemptionLimit: updateData.singleRedemptionLimit || 0,
-  //       dailyRedemptionLimit: updateData.dailyRedemptionLimit || 0,
-  //       monthlyRedemptionLimit: updateData.monthlyRedemptionLimit || 0,
-  //     },
-  //   });
-  // }
-
-  /**
-   * Temporarily increase limits (for verified need)
-   */
-  // async temporarilyIncreaseLimits(
-  //   userId: string,
-  //   multiplier: number, // e.g., 2 for 2x limits
-  //   durationDays: number,
-  //   staffId: string,
-  //   reason: string,
-  // ) {
-  //   const current = await this.getUserLimits(userId);
-
-  //   const expiresAt = new Date();
-  //   expiresAt.setDate(expiresAt.getDate() + durationDays);
-
-  //   return this.setCustomLimits(
-  //     userId,
-  //     {
-  //       dailyMint: Number(current.dailyMintLimit) * multiplier,
-  //       monthlyMint: Number(current.monthlyMintLimit) * multiplier,
-  //       dailyTransaction: Number(current.dailyTransactionLimit) * multiplier,
-  //       monthlyTransaction:
-  //         Number(current.monthlyTransactionLimit) * multiplier,
-  //     },
-  //     staffId,
-  //     `Temporary increase: ${reason}`,
-  //     expiresAt,
-  //   );
-  // }
-
-  /**
-   * Reduce limits based on risk (suspicious activity)
-   */
-  // async reduceLimitsForRisk(
-  //   userId: string,
-  //   reductionPercentage: number, // e.g., 50 for 50% reduction
-  //   staffId: string,
-  //   reason: string,
-  // ) {
-  //   const current = await this.getUserLimits(userId);
-  //   const factor = (100 - reductionPercentage) / 100;
-
-  //   return this.prisma.transactionLimits.update({
-  //     where: { userId },
-  //     data: {
-  //       limitsType: 'RESTRICTED',
-  //       riskAdjustment: 'REDUCED',
-  //       adjustmentNotes: reason,
-  //       setBy: staffId,
-  //       setAt: new Date(),
-
-  //       // Reduce all limits
-  //       dailyMintLimit: Number(current.dailyMintLimit) * factor,
-  //       monthlyMintLimit: Number(current.monthlyMintLimit) * factor,
-  //       dailyTransactionLimit: Number(current.dailyTransactionLimit) * factor,
-  //       monthlyTransactionLimit:
-  //         Number(current.monthlyTransactionLimit) * factor,
-  //     },
-  //   });
-  // }
-
-  /**
-   * Reset to tier defaults
-   */
-  // async resetToTierDefaults(userId: string, staffId: string) {
-  //   const user = await this.prisma.user.findUnique({
-  //     where: { id: userId },
-  //   });
-
-  //   if (!user) {
-  //     throw new Error('User not found');
-  //   }
-
-  //   const tierDefaults = await this.getTierLimits(user.kycTier);
-
-  //   return this.prisma.transactionLimits.update({
-  //     where: { userId },
-  //     data: {
-  //       limitsType: 'DEFAULT',
-  //       basedOnKycTier: true,
-  //       riskAdjustment: 'NONE',
-  //       setBy: staffId,
-  //       setAt: new Date(),
-  //       expiresAt: null,
-  //       customReason: null,
-  //       adjustmentNotes: null,
-
-  //       // Reset to tier defaults
-  //       ...tierDefaults,
-  //     },
-  //   });
-  // }
-
-  /**
-   * Check if limits have expired and need reset
-   */
-  // async checkAndResetExpiredLimits(userId: string) {
-  //   const limits = await this.prisma.transactionLimits.findUnique({
-  //     where: { userId },
-  //   });
-
-  //   if (!limits) return;
-
-  //   // Check if custom limits expired
-  //   if (limits.expiresAt && limits.expiresAt < new Date()) {
-  //     // Reset to tier defaults
-  //     const user = await this.prisma.user.findUnique({
-  //       where: { id: userId },
-  //     });
-
-  //     if (!user) {
-  //       throw new Error('User not found');
-  //     }
-
-  //     const tierDefaults = await this.getTierLimits(user.kycTier);
-
-  //     await this.prisma.transactionLimits.update({
-  //       where: { userId },
-  //       data: {
-  //         limitsType: 'DEFAULT',
-  //         basedOnKycTier: true,
-  //         expiresAt: null,
-  //         customReason: 'Temporary limits expired',
-  //         ...tierDefaults,
-  //       },
-  //     });
-  //   }
-  // }
-
-  /**
-   * Get user's current limits
-   */
-  // async getUserLimits(userId: string) {
-  //   // Check for expired limits first
-  //   await this.checkAndResetExpiredLimits(userId);
-
-  //   const limits = await this.prisma.transactionLimits.findUnique({
-  //     where: { userId },
-  //   });
-
-  //   if (!limits) {
-  //     // Initialize with tier defaults
-  //     const user = await this.prisma.user.findUnique({
-  //       where: { id: userId },
-  //     });
-
-  //     if (!user) {
-  //       throw new Error('User not found');
-  //     }
-  //     return this.initializeLimits(userId, user.kycTier);
-  //   }
-
-  //   return limits;
-  // }
-
-  /**
    * Update tier limits configuration
    */
   async updateTierLimits(tier: KycTier, data: Partial<KycTierLimit>) {
@@ -321,13 +74,13 @@ export class LimitsService {
         data: {
           tier,
           isActive: true,
-          minimumDeposit: validFields.minimumDeposit ?? 0,
-          singleMint: validFields.singleMint ?? 0,
-          dailyMint: validFields.dailyMint ?? 0,
-          monthlyMint: validFields.monthlyMint ?? 0,
-          singleRedemption: validFields.singleRedemption ?? 0,
-          dailyRedemption: validFields.dailyRedemption ?? 0,
-          monthlyRedemption: validFields.monthlyRedemption ?? 0,
+          minimumDeposit: new Decimal(validFields.minimumDeposit ?? 0),
+          singleMint: new Decimal(validFields.singleMint ?? 0),
+          dailyMint: new Decimal(validFields.dailyMint ?? 0),
+          monthlyMint: new Decimal(validFields.monthlyMint ?? 0),
+          singleRedemption: new Decimal(validFields.singleRedemption ?? 0),
+          dailyRedemption: new Decimal(validFields.dailyRedemption ?? 0),
+          monthlyRedemption: new Decimal(validFields.monthlyRedemption ?? 0),
         },
       });
     }
@@ -394,16 +147,224 @@ export class LimitsService {
       },
     });
 
+    if (!limits) {
+      return {
+        id: '',
+        tier,
+        minimumDeposit: 0,
+        singleMint: 0,
+        dailyMint: 0,
+        monthlyMint: 0,
+        singleRedemption: 0,
+        dailyRedemption: 0,
+        monthlyRedemption: 0,
+      };
+    }
+
     return {
-      id: limits?.id || '',
-      tier: limits?.tier || tier,
-      minimumDeposit: Number(limits?.minimumDeposit) || 0,
-      singleMint: Number(limits?.singleMint) || 0,
-      dailyMint: Number(limits?.dailyMint) || 0,
-      monthlyMint: Number(limits?.monthlyMint) || 0,
-      singleRedemption: Number(limits?.singleRedemption) || 0,
-      dailyRedemption: Number(limits?.dailyRedemption) || 0,
-      monthlyRedemption: Number(limits?.monthlyRedemption) || 0,
+      id: limits.id,
+      tier: limits.tier,
+      minimumDeposit: Number(limits.minimumDeposit) || 0,
+      singleMint: Number(limits.singleMint) || 0,
+      dailyMint: Number(limits.dailyMint) || 0,
+      monthlyMint: Number(limits.monthlyMint) || 0,
+      singleRedemption: Number(limits.singleRedemption) || 0,
+      dailyRedemption: Number(limits.dailyRedemption) || 0,
+      monthlyRedemption: Number(limits.monthlyRedemption) || 0,
     };
+  }
+
+  /**
+   * Get user's current limits
+   */
+  async getUserLimits(userId: string) {
+    // Get user with KYC tier and assigned limits
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        kycTier: true,
+        kycTierLimit: {
+          select: {
+            singleMint: true,
+            dailyMint: true,
+            monthlyMint: true,
+            singleRedemption: true,
+            dailyRedemption: true,
+            monthlyRedemption: true,
+            minimumDeposit: true,
+            isActive: true,
+          },
+        },
+        kycStatus: true,
+      },
+    });
+
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    // Return zero limits if KYC tier not set or not verified
+    if (!user.kycTier || user.kycStatus !== 'VERIFIED') {
+      return {
+        singleMintLimit: 0,
+        dailyMintLimit: 0,
+        monthlyMintLimit: 0,
+        singleRedemptionLimit: 0,
+        dailyRedemptionLimit: 0,
+        monthlyRedemptionLimit: 0,
+        minimumDeposit: 0,
+        dailyMintUsed: 0,
+        monthlyMintUsed: 0,
+        dailyRedemptionUsed: 0,
+        monthlyRedemptionUsed: 0,
+        dailyMintRemaining: 0,
+        monthlyMintRemaining: 0,
+        dailyRedemptionRemaining: 0,
+        monthlyRedemptionRemaining: 0,
+      };
+    }
+
+    // Check if transaction limits tracking exists
+    let limitsTracking = await this.prisma.transactionLimits.findUnique({
+      where: { userId },
+    });
+
+    // If no tracking record exists, initialize limits
+    if (!limitsTracking) {
+      await this.initializeLimits(userId, user.kycTier);
+
+      // Create transaction limits tracking record
+      limitsTracking = await this.prisma.transactionLimits.create({
+        data: {
+          userId,
+          dailyMinted: 0,
+          monthlyMinted: 0,
+          dailyRedeemed: 0,
+          monthlyRedeemed: 0,
+        },
+      });
+
+      // Refetch user to get updated kycTierLimit (same fields as original query)
+      const updatedUser = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          kycTierLimit: {
+            select: {
+              singleMint: true,
+              dailyMint: true,
+              monthlyMint: true,
+              singleRedemption: true,
+              dailyRedemption: true,
+              monthlyRedemption: true,
+              minimumDeposit: true,
+              isActive: true,
+            },
+          },
+        },
+      });
+
+      if (updatedUser?.kycTierLimit) {
+        user.kycTierLimit = updatedUser.kycTierLimit;
+      }
+    }
+
+    // CRITICAL: Check and reset limits if needed BEFORE calculating remaining
+    if (limitsTracking) {
+      const now = new Date();
+      const needsDailyReset =
+        now.getTime() - limitsTracking.lastDailyReset.getTime() >
+        24 * 60 * 60 * 1000;
+      const needsMonthlyReset =
+        now.getMonth() !== limitsTracking.lastMonthlyReset.getMonth() ||
+        now.getFullYear() !== limitsTracking.lastMonthlyReset.getFullYear();
+
+      if (needsDailyReset || needsMonthlyReset) {
+        limitsTracking = await this.prisma.transactionLimits.update({
+          where: { userId },
+          data: {
+            ...(needsDailyReset && {
+              dailyMinted: 0,
+              dailyRedeemed: 0,
+              dailyTransactionCount: 0,
+              lastDailyReset: now,
+            }),
+            ...(needsMonthlyReset && {
+              monthlyMinted: 0,
+              monthlyRedeemed: 0,
+              monthlyTransactionCount: 0,
+              lastMonthlyReset: now,
+            }),
+          },
+        });
+      }
+    }
+
+    // Get tier limits - use relation if available, otherwise fetch directly
+    let limitsAssigned = user.kycTierLimit;
+
+    // If relation is null, fetch tier limits directly from database
+    if (!limitsAssigned && user.kycTier) {
+      const tierLimits = await this.getTierLimits(user.kycTier);
+
+      // Convert to the format expected by the relation with proper Decimal conversion
+      limitsAssigned = {
+        isActive: true,
+        singleMint: new Decimal(tierLimits.singleMint),
+        dailyMint: new Decimal(tierLimits.dailyMint),
+        monthlyMint: new Decimal(tierLimits.monthlyMint),
+        singleRedemption: new Decimal(tierLimits.singleRedemption),
+        dailyRedemption: new Decimal(tierLimits.dailyRedemption),
+        monthlyRedemption: new Decimal(tierLimits.monthlyRedemption),
+        minimumDeposit: new Decimal(tierLimits.minimumDeposit),
+      };
+    } else if (!limitsAssigned) {
+      console.warn(
+        `[LimitsService] User ${userId} has no kycTier set. Returning zero limits.`,
+      );
+    }
+
+    const dailyMintLimitValue = Number(limitsAssigned?.dailyMint) || 0;
+    const monthlyMintLimitValue = Number(limitsAssigned?.monthlyMint) || 0;
+    const dailyMintedValue = Number(limitsTracking.dailyMinted) || 0;
+    const monthlyMintedValue = Number(limitsTracking.monthlyMinted) || 0;
+    const dailyMintRemainingValue = Math.max(
+      0,
+      dailyMintLimitValue - dailyMintedValue,
+    );
+    const monthlyMintRemainingValue = Math.max(
+      0,
+      monthlyMintLimitValue - monthlyMintedValue,
+    );
+
+    const result = {
+      // Kyc limits
+      singleMintLimit: Number(limitsAssigned?.singleMint) || 0,
+      dailyMintLimit: dailyMintLimitValue,
+      monthlyMintLimit: monthlyMintLimitValue,
+      singleRedemptionLimit: Number(limitsAssigned?.singleRedemption) || 0,
+      dailyRedemptionLimit: Number(limitsAssigned?.dailyRedemption) || 0,
+      monthlyRedemptionLimit: Number(limitsAssigned?.monthlyRedemption) || 0,
+
+      minimumDeposit: Number(limitsAssigned?.minimumDeposit) || 0,
+
+      // Used amounts
+      dailyMintUsed: dailyMintedValue,
+      monthlyMintUsed: monthlyMintedValue,
+      dailyRedemptionUsed: Number(limitsTracking.dailyRedeemed) || 0,
+      monthlyRedemptionUsed: Number(limitsTracking.monthlyRedeemed) || 0,
+
+      // Remaining amounts
+      dailyMintRemaining: dailyMintRemainingValue,
+      monthlyMintRemaining: monthlyMintRemainingValue,
+      dailyRedemptionRemaining:
+        (Number(limitsAssigned?.dailyRedemption) || 0) -
+        (Number(limitsTracking.dailyRedeemed) || 0),
+      monthlyRedemptionRemaining:
+        (Number(limitsAssigned?.monthlyRedemption) || 0) -
+        (Number(limitsTracking.monthlyRedeemed) || 0),
+    };
+
+    return result;
   }
 }

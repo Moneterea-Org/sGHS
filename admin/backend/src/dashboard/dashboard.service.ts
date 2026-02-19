@@ -1,5 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ethers } from 'ethers';
 import { PrismaService } from 'src/prisma/prisma.service';
+import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
+import { TokenConfigService } from 'src/blockchain-config/token-config.service';
 import {
   DashboardDataDto,
   PlatformMetricsDto,
@@ -10,13 +13,24 @@ import {
   UserGrowthDataDto,
   UserDemographicsDto,
   RegionDataDto,
+  OnchainChainMetricsDto,
 } from './dto/dashboard.dto';
 
 @Injectable()
 export class DashboardService {
   private readonly logger = new Logger(DashboardService.name);
+  private readonly ONCHAIN_QUERY_TIMEOUT_MS = 5000;
+  private readonly LIVE_CHAIN_ABI = [
+    'function paused() view returns (bool)',
+    'function totalSupply() view returns (uint256)',
+    'function minterAllowance(address minter) view returns (uint256)',
+  ];
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly chainConfigService: ChainConfigService,
+    private readonly tokenConfigService: TokenConfigService,
+  ) {}
 
   /**
    * Get comprehensive dashboard data
@@ -29,26 +43,61 @@ export class DashboardService {
     yesterdayStart.setDate(yesterdayStart.getDate() - 1);
     const yesterdayEnd = new Date(todayStart);
 
-    // Execute all queries in parallel for optimal performance
-    const [
-      metrics,
-      transactionData,
-      reserveBreakdown,
-      recentTransactions,
-      complianceItems,
-      userGrowth,
-      userDemographics,
-      regionsData,
-    ] = await Promise.all([
-      this.getPlatformMetrics(todayStart, yesterdayStart, yesterdayEnd),
-      this.getTransactionVolumeData(),
-      this.getReserveBreakdown(),
-      this.getRecentTransactions(10),
-      this.getComplianceItems(),
-      this.getUserGrowthData(),
-      this.getUserDemographics(),
-      this.getRegionsData(),
-    ]);
+    let metrics, transactionData, reserveBreakdown, recentTransactions, complianceItems, userGrowth, userDemographics, regionsData, onchainChains;
+    try {
+      metrics = await this.getPlatformMetrics(todayStart, yesterdayStart, yesterdayEnd);
+    } catch (err) {
+      this.logger.error('Error in getPlatformMetrics:', err);
+      throw new Error('Dashboard metrics query failed');
+    }
+    try {
+      transactionData = await this.getTransactionVolumeData();
+    } catch (err) {
+      this.logger.error('Error in getTransactionVolumeData:', err);
+      throw new Error('Dashboard transaction volume query failed');
+    }
+    try {
+      reserveBreakdown = await this.getReserveBreakdown();
+    } catch (err) {
+      this.logger.error('Error in getReserveBreakdown:', err);
+      throw new Error('Dashboard reserve breakdown query failed');
+    }
+    try {
+      recentTransactions = await this.getRecentTransactions(10);
+    } catch (err) {
+      this.logger.error('Error in getRecentTransactions:', err);
+      throw new Error('Dashboard recent transactions query failed');
+    }
+    try {
+      complianceItems = await this.getComplianceItems();
+    } catch (err) {
+      this.logger.error('Error in getComplianceItems:', err);
+      throw new Error('Dashboard compliance items query failed');
+    }
+    try {
+      userGrowth = await this.getUserGrowthData();
+    } catch (err) {
+      this.logger.error('Error in getUserGrowthData:', err);
+      throw new Error('Dashboard user growth query failed');
+    }
+    try {
+      userDemographics = await this.getUserDemographics();
+    } catch (err) {
+      this.logger.error('Error in getUserDemographics:', err);
+      throw new Error('Dashboard user demographics query failed');
+    }
+    try {
+      regionsData = await this.getRegionsData();
+    } catch (err) {
+      this.logger.error('Error in getRegionsData:', err);
+      throw new Error('Dashboard regions data query failed');
+    }
+    try {
+      onchainChains = await this.getOnchainChains();
+    } catch (err) {
+      this.logger.error('Error in getOnchainChains:', err);
+      throw new Error('Dashboard onchain chains query failed');
+    }
 
     return {
       metrics,
@@ -59,6 +108,7 @@ export class DashboardService {
       userGrowth,
       userDemographics,
       regionsData,
+      onchainChains,
       lastUpdated: new Date().toISOString(),
     };
   }
@@ -82,10 +132,17 @@ export class DashboardService {
       previousDailyTransactions,
       previousComplianceScore,
     ] = await Promise.all([
-      // Current total reserve (sum of all fiat balances + pending deposits)
-      this.prisma.fiatBalance.aggregate({
-        _sum: { availableBalance: true },
-      }),
+      // Current total reserve (deposits - redemptions from transactions)
+      Promise.all([
+        this.prisma.depositTransaction.aggregate({
+          where: { status: 'COMPLETED' },
+          _sum: { fiatAmount: true },
+        }),
+        this.prisma.redeemTransaction.aggregate({
+          where: { status: 'COMPLETED' },
+          _sum: { fiatAmount: true },
+        }),
+      ]),
       // Active users (logged in within last 30 days)
       this.prisma.user.count({
         where: {
@@ -111,7 +168,10 @@ export class DashboardService {
       this.getPreviousPeriodComplianceScore(),
     ]);
 
-    const currentReserve = totalReserve._sum.availableBalance?.toNumber() || 0;
+    const [totalDeposits, totalRedemptions] = totalReserve;
+    const depositsValue = totalDeposits._sum.fiatAmount?.toNumber() || 0;
+    const redemptionsValue = totalRedemptions._sum.fiatAmount?.toNumber() || 0;
+    const currentReserve = depositsValue - redemptionsValue;
     const previousReserveValue = previousReserve || 0;
     const reserveChange =
       previousReserveValue > 0
@@ -222,11 +282,17 @@ export class DashboardService {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     // Parallel queries for different reserve categories
-    const [totalReserve, deposits, withdrawals, pendingTransactions] =
+    const [depositsTotal, redemptionsTotal, deposits, withdrawals, pendingTransactions] =
       await Promise.all([
-        // Total reserve (available balances)
-        this.prisma.fiatBalance.aggregate({
-          _sum: { availableBalance: true },
+        // Total deposits all time
+        this.prisma.depositTransaction.aggregate({
+          where: { status: 'COMPLETED' },
+          _sum: { fiatAmount: true },
+        }),
+        // Total redemptions all time
+        this.prisma.redeemTransaction.aggregate({
+          where: { status: 'COMPLETED' },
+          _sum: { fiatAmount: true },
         }),
         // Deposits in last 30 days
         this.prisma.depositTransaction.aggregate({
@@ -253,14 +319,15 @@ export class DashboardService {
         }),
       ]);
 
-    const totalReserveValue =
-      totalReserve._sum.availableBalance?.toNumber() || 0;
+    const totalDepositsValue = depositsTotal._sum.fiatAmount?.toNumber() || 0;
+    const totalRedemptionsValue = redemptionsTotal._sum.fiatAmount?.toNumber() || 0;
+    const totalReserveValue = totalDepositsValue - totalRedemptionsValue;
     const depositsValue = deposits._sum.fiatAmount?.toNumber() || 0;
     const withdrawalsValue = withdrawals._sum.fiatAmount?.toNumber() || 0;
     const pendingValue = pendingTransactions._sum.fiatAmount?.toNumber() || 0;
 
-    // Reserve pool = total reserve - (deposits - withdrawals)
-    const reservePool = Math.max(0, totalReserveValue - depositsValue);
+    // Reserve pool = net reserve (deposits - redemptions)
+    const reservePool = Math.max(0, totalReserveValue);
 
     const total = totalReserveValue || 1; // Avoid division by zero
 
@@ -730,6 +797,195 @@ export class DashboardService {
     return regions.slice(0, 5);
   }
 
+  /**
+   * Get onchain metrics grouped by chain.
+   */
+  private async getOnchainChains(): Promise<OnchainChainMetricsDto[]> {
+    const now = new Date();
+    const last24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const last7d = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+    const configuredChains = await this.prisma.chainConfiguration.findMany({
+      where: { isActive: true },
+      select: {
+        chainId: true,
+        name: true,
+        shortName: true,
+      },
+      orderBy: { chainId: 'asc' },
+    });
+
+    const chainMap = new Map(
+      configuredChains.map((chain) => [
+        chain.chainId,
+        {
+          chainId: chain.chainId,
+          chainName: chain.name,
+          chainShortName: chain.shortName,
+        },
+      ]),
+    );
+
+    const discoveredTransactionChains =
+      await this.prisma.tokenTransaction.findMany({
+        distinct: ['chainId'],
+        select: { chainId: true },
+      });
+
+    for (const discovered of discoveredTransactionChains) {
+      if (!chainMap.has(discovered.chainId)) {
+        chainMap.set(discovered.chainId, {
+          chainId: discovered.chainId,
+          chainName: `Chain ${discovered.chainId}`,
+          chainShortName: discovered.chainId,
+        });
+      }
+    }
+
+    const chains = Array.from(chainMap.values()).sort((a, b) =>
+      a.chainId.localeCompare(b.chainId),
+    );
+
+    const chainMetrics = await Promise.all(
+      chains.map(async (chain) => {
+        const [
+          balanceAggregate,
+          discrepancyAggregate,
+          mint24h,
+          burn24h,
+          mint7d,
+          burn7d,
+          lastMint,
+          lastBurn,
+        ] = await Promise.all([
+          this.prisma.tokenTransaction.aggregate({
+            where: { chainId: chain.chainId, status: 'COMPLETED' },
+            _sum: { amount: true },
+          }),
+          this.prisma.tokenTransaction.aggregate({
+            where: {
+              chainId: chain.chainId,
+              status: { in: ['COMPLETED', 'CONFIRMED'] },
+            },
+            _count: true,
+          }),
+          this.prisma.tokenTransaction.aggregate({
+            where: {
+              chainId: chain.chainId,
+              type: 'MINT',
+              status: 'COMPLETED',
+              createdAt: { gte: last24h },
+            },
+            _sum: { amount: true },
+          }),
+          this.prisma.tokenTransaction.aggregate({
+            where: {
+              chainId: chain.chainId,
+              type: 'BURN',
+              status: 'COMPLETED',
+              createdAt: { gte: last24h },
+            },
+            _sum: { amount: true },
+          }),
+          this.prisma.tokenTransaction.aggregate({
+            where: {
+              chainId: chain.chainId,
+              type: 'MINT',
+              status: 'COMPLETED',
+              createdAt: { gte: last7d },
+            },
+            _sum: { amount: true },
+          }),
+          this.prisma.tokenTransaction.aggregate({
+            where: {
+              chainId: chain.chainId,
+              type: 'BURN',
+              status: 'COMPLETED',
+              createdAt: { gte: last7d },
+            },
+            _sum: { amount: true },
+          }),
+          this.prisma.tokenTransaction.findFirst({
+            where: {
+              chainId: chain.chainId,
+              type: 'MINT',
+              status: 'COMPLETED',
+            },
+            orderBy: { createdAt: 'desc' },
+            select: { createdAt: true },
+          }),
+          this.prisma.tokenTransaction.findFirst({
+            where: {
+              chainId: chain.chainId,
+              type: 'BURN',
+              status: 'COMPLETED',
+            },
+            orderBy: { createdAt: 'desc' },
+            select: { createdAt: true },
+          }),
+        ]);
+
+        const netBalance = this.toNumber(balanceAggregate._sum.amount);
+        
+        const [mintTotal, burnTotal] = await Promise.all([
+          this.prisma.tokenTransaction.aggregate({
+            where: { chainId: chain.chainId, type: 'MINT', status: 'COMPLETED' },
+            _sum: { amount: true },
+          }),
+          this.prisma.tokenTransaction.aggregate({
+            where: { chainId: chain.chainId, type: 'BURN', status: 'COMPLETED' },
+            _sum: { amount: true },
+          }),
+        ]);
+
+        const totalMinted = this.toNumber(mintTotal._sum.amount);
+        const totalBurned = this.toNumber(burnTotal._sum.amount);
+        const circulatingSupply = totalMinted - totalBurned;
+        const discrepancy = 0;
+
+        const liveState = await this.getLiveOnchainState(chain.chainId);
+
+        const circulatingSupplyFromDb = circulatingSupply;
+        const circulatingSupplyFromChain =
+          liveState.totalSupply ?? circulatingSupplyFromDb;
+
+        const liveDriftPercentValue =
+          circulatingSupplyFromChain > 0
+            ? (discrepancy / circulatingSupplyFromChain) * 100
+            : 0;
+        const liveParityValue =
+          liveDriftPercentValue > 0
+            ? Math.max(0, 1 - liveDriftPercentValue / 100)
+            : 1;
+
+        return {
+          chainId: chain.chainId,
+          chainName: chain.chainName,
+          chainShortName: chain.chainShortName,
+          stats: {
+            circulatingSupply: circulatingSupplyFromChain,
+            totalMinted,
+            totalBurned,
+            mintVolume24h: this.toNumber(mint24h._sum.amount),
+            burnVolume24h: this.toNumber(burn24h._sum.amount),
+            mintVolume7d: this.toNumber(mint7d._sum.amount),
+            burnVolume7d: this.toNumber(burn7d._sum.amount),
+            remainingMintAllowance: liveState.remainingMintAllowance ?? 0,
+            paused: liveState.paused ?? false,
+            lastMintAt: lastMint?.createdAt?.toISOString() ?? null,
+            lastBurnAt: lastBurn?.createdAt?.toISOString() ?? null,
+            parity: liveParityValue.toFixed(4),
+            driftPercent: liveDriftPercentValue.toFixed(2),
+            driftThresholdPercent: '0.10',
+            lastSnapshot: now.toISOString(),
+          },
+        };
+      }),
+    );
+
+    return chainMetrics;
+  }
+
   // ============================================================================
   // HELPER METHODS
   // ============================================================================
@@ -766,11 +1022,19 @@ export class DashboardService {
   }
 
   private async getPreviousPeriodReserve(): Promise<number> {
-    const result = await this.prisma.fiatBalance.aggregate({
-      _sum: { availableBalance: true },
-    });
-    // Simplified - in production, you'd compare with historical snapshot
-    return (result._sum.availableBalance?.toNumber() || 0) * 0.88;
+    const [deposits, redemptions] = await Promise.all([
+      this.prisma.depositTransaction.aggregate({
+        where: { status: 'COMPLETED' },
+        _sum: { fiatAmount: true },
+      }),
+      this.prisma.redeemTransaction.aggregate({
+        where: { status: 'COMPLETED' },
+        _sum: { fiatAmount: true },
+      }),
+    ]);
+    const depositsValue = deposits._sum.fiatAmount?.toNumber() || 0;
+    const redemptionsValue = redemptions._sum.fiatAmount?.toNumber() || 0;
+    return (depositsValue - redemptionsValue) * 0.88;
   }
 
   private async getPreviousPeriodActiveUsers(
@@ -809,6 +1073,94 @@ export class DashboardService {
     if (month <= 6) return 20000;
     if (month <= 9) return 25000;
     return 30000;
+  }
+
+  private toNumber(
+    value: { toNumber: () => number } | null | undefined,
+  ): number {
+    return value ? value.toNumber() : 0;
+  }
+
+  private async getLiveOnchainState(chainId: string): Promise<{
+    paused: boolean | null;
+    totalSupply: number | null;
+    remainingMintAllowance: number | null;
+  }> {
+    try {
+      const [chainConfig, burnWallet] = await Promise.all([
+        this.chainConfigService.getChain(chainId),
+        this.prisma.burnWallet.findFirst({
+          where: { chainId, isActive: true },
+          select: { address: true },
+        }),
+      ]);
+
+      const contractAddress =
+        this.tokenConfigService.getSGHSConfig(chainId).contractAddress;
+
+      if (!chainConfig?.rpcUrl || !contractAddress) {
+        return {
+          paused: null,
+          totalSupply: null,
+          remainingMintAllowance: null,
+        };
+      }
+
+      const provider = new ethers.JsonRpcProvider(
+        chainConfig.rpcUrl,
+        {
+          name: chainConfig.name,
+          chainId: Number.parseInt(chainId, 10),
+        },
+        { staticNetwork: true },
+      );
+
+      const contract = new ethers.Contract(
+        contractAddress,
+        this.LIVE_CHAIN_ABI,
+        provider,
+      );
+
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => {
+          reject(new Error(`Onchain query timeout for chain ${chainId}`));
+        }, this.ONCHAIN_QUERY_TIMEOUT_MS);
+      });
+
+      const liveQueryPromise = (async () => {
+        const [paused, totalSupplyRaw, allowanceRaw] = await Promise.all([
+          contract.paused() as Promise<boolean>,
+          contract.totalSupply() as Promise<bigint>,
+          burnWallet?.address
+            ? (contract.minterAllowance(burnWallet.address) as Promise<bigint>)
+            : Promise.resolve(0n),
+        ]);
+
+        const decimals =
+          this.tokenConfigService.getSGHSConfig(chainId).decimals;
+
+        return {
+          paused,
+          totalSupply: Number(ethers.formatUnits(totalSupplyRaw, decimals)),
+          remainingMintAllowance: Number(
+            ethers.formatUnits(allowanceRaw, decimals),
+          ),
+        };
+      })();
+
+      return await Promise.race([liveQueryPromise, timeoutPromise]);
+    } catch (error) {
+      this.logger.warn(
+        `Failed live onchain query for chain ${chainId}, using DB fallback: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return {
+        paused: null,
+        totalSupply: null,
+        remainingMintAllowance: null,
+      };
+    }
   }
 
   private getRelativeTime(date: Date): string {

@@ -22,7 +22,13 @@ import { usersListItemDto, UsersResponseDto } from './dto/users.dto';
 import { UploadApiResponse } from 'cloudinary';
 import { UsersMapper } from './user.mapper';
 import { DocumentsService } from 'src/documents/documents.service';
-import { User, TokenBalancePerChain } from '@prisma/client';
+import {
+  Prisma,
+  TransactionDirection,
+  TransactionStatus,
+  TransactionType,
+  User,
+} from '@prisma/client';
 import { LimitsService } from 'src/limits/limits.service';
 
 @Injectable()
@@ -819,107 +825,136 @@ export class UsersService {
   }
 
   async getUserBalances(userId: string) {
-    const [fiatBalance, tokenBalance, chainConfigs] = await Promise.all([
-      this.prisma.fiatBalance.findUnique({ where: { userId } }),
-      this.prisma.tokenBalance.findUnique({ where: { userId } }),
-      this.prisma.chainConfiguration.findMany({ where: { isActive: true } }),
-    ]);
+    const completedStatuses = [TransactionStatus.COMPLETED];
 
-    // Try to fetch per-chain balances (gracefully handle if table doesn't exist yet)
-    let perChainBalances: TokenBalancePerChain[] = [];
-    try {
-      perChainBalances = await this.prisma.tokenBalancePerChain.findMany({
-        where: { userId },
-      });
-    } catch (error: unknown) {
-      // Table might not exist if migration hasn't been run
-      // Log error but don't fail the entire request
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      console.warn(
-        'Could not fetch per-chain balances (table may not exist):',
-        errorMessage,
-      );
-      perChainBalances = [];
-    }
+    const [chainConfigs, depositGroups, tokenByChain, tokenByType] =
+      await Promise.all([
+        this.prisma.chainConfiguration.findMany({ where: { isActive: true } }),
+        this.prisma.depositTransaction.groupBy({
+          by: ['status'],
+          where: { userId },
+          _sum: { fiatAmount: true },
+        }),
+        this.prisma.tokenTransaction.groupBy({
+          by: ['chainId', 'direction'],
+          where: { userId, status: { in: completedStatuses } },
+          _sum: { amount: true },
+        }),
+        this.prisma.tokenTransaction.groupBy({
+          by: ['type'],
+          where: {
+            userId,
+            status: { in: completedStatuses },
+            type: { in: [TransactionType.MINT, TransactionType.BURN] },
+          },
+          _sum: { amount: true },
+        }),
+      ]);
 
     // Create a map of chainId to chain name for quick lookup
     const chainMap = new Map(
       chainConfigs.map((chain) => [chain.chainId, chain.name]),
     );
 
-    // Build per-chain balance array
-    // Use actualBalance if it's positive and valid, otherwise fall back to netPlatformBalance
-    // This handles cases where actualBalance wasn't properly initialized during minting
-    const perChain = perChainBalances.map((chainBalance) => {
-      const actualBalance = chainBalance.actualBalance?.toNumber() || 0;
-      const netBalance = chainBalance.netPlatformBalance?.toNumber() || 0;
-      // Use actualBalance only if it's positive, otherwise use netPlatformBalance
-      const balance = actualBalance > 0 ? actualBalance : netBalance;
-      
-      return {
-        chainId: chainBalance.chainId,
-        chainName: chainMap.get(chainBalance.chainId) || chainBalance.chainId,
+    const toNumber = (value?: Prisma.Decimal | number | null) =>
+      value ? Number(value) : 0;
+
+    const completedDeposits = depositGroups
+      .filter((group) => group.status === TransactionStatus.COMPLETED)
+      .reduce((total, group) => total + toNumber(group._sum.fiatAmount), 0);
+    const pendingDeposits = depositGroups
+      .filter((group) => {
+        const status = group.status;
+        return (
+          status === TransactionStatus.INITIATED ||
+          status === TransactionStatus.PENDING ||
+          status === TransactionStatus.AWAITING_PAYMENT ||
+          status === TransactionStatus.PROCESSING
+        );
+      })
+      .reduce((total, group) => total + toNumber(group._sum.fiatAmount), 0);
+
+    const perChainTotals = new Map<string, number>();
+    for (const entry of tokenByChain) {
+      const amount = toNumber(entry._sum.amount);
+      const signedAmount =
+        entry.direction === TransactionDirection.INBOUND
+          ? amount
+          : entry.direction === TransactionDirection.OUTBOUND
+            ? -amount
+            : 0;
+      const current = perChainTotals.get(entry.chainId) ?? 0;
+      perChainTotals.set(entry.chainId, current + signedAmount);
+    }
+
+    const perChain = Array.from(perChainTotals.entries()).map(
+      ([chainId, balance]) => ({
+        chainId,
+        chainName: chainMap.get(chainId) || chainId,
         balance,
         platformTracked: {
-          minted: chainBalance.platformMinted?.toNumber() || 0,
-          burned: chainBalance.platformBurned?.toNumber() || 0,
-          net: chainBalance.netPlatformBalance?.toNumber() || 0,
+          minted: 0,
+          burned: 0,
+          net: 0,
         },
         externalActivity: {
-          detected: (chainBalance.balanceDiscrepancy?.toNumber() || 0) !== 0,
-          difference: chainBalance.balanceDiscrepancy?.toNumber() || 0,
-          explanation: this.getDiscrepancyExplanation(
-            chainBalance.balanceDiscrepancy?.toNumber() || 0,
-          ),
+          detected: false,
+          difference: 0,
+          explanation: 'Not tracked',
         },
-        lastSynced: chainBalance.lastSyncedAt,
-      };
-    });
+        lastSynced: null,
+      }),
+    );
+
+    const totalMinted = tokenByType
+      .filter((group) => group.type === TransactionType.MINT)
+      .reduce((total, group) => total + toNumber(group._sum.amount), 0);
+    const totalBurned = tokenByType
+      .filter((group) => group.type === TransactionType.BURN)
+      .reduce((total, group) => total + toNumber(group._sum.amount), 0);
+    const netTokenBalance =
+      Array.from(perChainTotals.values()).reduce(
+        (total, value) => total + value,
+        0,
+      ) || 0;
 
     return {
       fiat: {
-        available: fiatBalance?.availableBalance.toNumber() || 0,
-        pending: fiatBalance?.pendingBalance.toNumber() || 0,
-        reserved: fiatBalance?.reservedBalance.toNumber() || 0,
+        available: completedDeposits,
+        pending: pendingDeposits,
+        reserved: 0,
         currency: 'GHS',
         // Lifetime tracking for user transparency
         lifetime: {
-          deposits: fiatBalance?.lifetimeDeposits.toNumber() || 0,
-          converted: fiatBalance?.lifetimeConverted.toNumber() || 0,
-          redemptions: fiatBalance?.lifetimeRedemptions.toNumber() || 0,
-          fees: fiatBalance?.lifetimeFees.toNumber() || 0,
+          deposits: completedDeposits,
+          converted: totalMinted,
+          redemptions: totalBurned,
+          fees: 0,
         },
       },
       token: {
-        // Show actual blockchain balance (most accurate) - total across all chains
-        // Use actualBalance if positive, otherwise use netPlatformBalance to handle initialization issues
-        balance:
-          (tokenBalance?.actualBalance.toNumber() || 0) > 0
-            ? tokenBalance?.actualBalance.toNumber() || 0
-            : tokenBalance?.netPlatformBalance.toNumber() || 0,
+        // Total across all chains
+        balance: netTokenBalance,
 
         // Per-chain breakdown
         perChain: perChain,
 
         // Platform tracking (for reconciliation) - aggregate
         platformTracked: {
-          minted: tokenBalance?.platformMinted.toNumber() || 0,
-          burned: tokenBalance?.platformBurned.toNumber() || 0,
-          net: tokenBalance?.netPlatformBalance.toNumber() || 0,
+          minted: totalMinted,
+          burned: totalBurned,
+          net: totalMinted - totalBurned,
         },
 
         // External activity detection - aggregate
         externalActivity: {
-          detected: (tokenBalance?.balanceDiscrepancy.toNumber() || 0) !== 0,
-          difference: tokenBalance?.balanceDiscrepancy.toNumber() || 0,
-          explanation: this.getDiscrepancyExplanation(
-            tokenBalance?.balanceDiscrepancy.toNumber() || 0,
-          ),
+          detected: false,
+          difference: 0,
+          explanation: 'Not tracked',
         },
 
         currency: 'sGHS',
-        lastSynced: tokenBalance?.lastSyncedAt,
+        lastSynced: null,
       },
     };
   }

@@ -9,17 +9,14 @@ import type { DashboardDataResponse } from "@/lib/api/dashboard";
 import { TransactionVolumeChart } from "./transaction-volume-chart";
 import { RecentTransactions } from "./recent-transactions";
 
-/** Supported chains for onchain view (UI only — backend will connect). */
-const CHAINS = [
-  { id: "all", chainId: "all", name: "All chains", shortName: "All" },
-  { id: "84532", chainId: "84532", name: "Base Sepolia", shortName: "Base" },
-  { id: "421614", chainId: "421614", name: "Arbitrum Sepolia", shortName: "Arbitrum" },
-] as const;
+type ChainOption = {
+  id: string;
+  chainId: string;
+  name: string;
+  shortName: string;
+};
 
-type ChainId = (typeof CHAINS)[number]["chainId"];
-
-/** Mock per-chain onchain stats (contract-derived: totalSupply, mint/burn events, allowance, paused). */
-const MOCK_ONCHAIN_BY_CHAIN: Record<string, {
+type OnchainStats = {
   circulatingSupply: number;
   totalMinted: number;
   totalBurned: number;
@@ -29,69 +26,66 @@ const MOCK_ONCHAIN_BY_CHAIN: Record<string, {
   burnVolume7d: number;
   remainingMintAllowance: number;
   paused: boolean;
-  lastMintAt: string;
-  lastBurnAt: string;
+  lastMintAt: string | null;
+  lastBurnAt: string | null;
   parity: string;
   driftPercent: string;
   driftThresholdPercent: string;
   lastSnapshot: string;
-}> = {
-  "84532": {
-    circulatingSupply: 620_000,
-    totalMinted: 650_000,
-    totalBurned: 30_000,
-    mintVolume24h: 12_500,
-    burnVolume24h: 2_100,
-    mintVolume7d: 48_000,
-    burnVolume7d: 8_200,
-    remainingMintAllowance: 5_000_000,
-    paused: false,
-    lastMintAt: "2026-01-30T14:02:00Z",
-    lastBurnAt: "2026-01-30T11:45:00Z",
-    parity: "1.0000",
-    driftPercent: "0.00",
-    driftThresholdPercent: "0.10",
-    lastSnapshot: "2026-01-30 14:03",
-  },
-  "421614": {
-    circulatingSupply: 380_000,
-    totalMinted: 470_000,
-    totalBurned: 90_000,
-    mintVolume24h: 8_200,
-    burnVolume24h: 3_400,
-    mintVolume7d: 32_000,
-    burnVolume7d: 14_000,
-    remainingMintAllowance: 4_200_000,
-    paused: false,
-    lastMintAt: "2026-01-30T13:58:00Z",
-    lastBurnAt: "2026-01-30T12:10:00Z",
-    parity: "1.0000",
-    driftPercent: "0.00",
-    driftThresholdPercent: "0.10",
-    lastSnapshot: "2026-01-30 14:03",
-  },
 };
 
-/** Aggregate "All chains" from per-chain mock (sum supplies and volumes). */
-function getAggregateMock() {
-  const base = MOCK_ONCHAIN_BY_CHAIN["84532"];
-  const arb = MOCK_ONCHAIN_BY_CHAIN["421614"];
+function getAggregateStats(statsByChain: Record<string, OnchainStats>): OnchainStats {
+  const chains = Object.values(statsByChain);
+  if (chains.length === 0) {
+    return {
+      circulatingSupply: 0,
+      totalMinted: 0,
+      totalBurned: 0,
+      mintVolume24h: 0,
+      burnVolume24h: 0,
+      mintVolume7d: 0,
+      burnVolume7d: 0,
+      remainingMintAllowance: 0,
+      paused: false,
+      lastMintAt: null,
+      lastBurnAt: null,
+      parity: "1.0000",
+      driftPercent: "0.00",
+      driftThresholdPercent: "0.10",
+      lastSnapshot: new Date().toISOString(),
+    };
+  }
+
+  const lastMintAt = chains
+    .map((stat) => stat.lastMintAt)
+    .filter((value): value is string => Boolean(value))
+    .sort()
+    .at(-1) ?? null;
+
+  const lastBurnAt = chains
+    .map((stat) => stat.lastBurnAt)
+    .filter((value): value is string => Boolean(value))
+    .sort()
+    .at(-1) ?? null;
+
+  const latestSnapshot = chains.map((stat) => stat.lastSnapshot).sort().at(-1) ?? new Date().toISOString();
+
   return {
-    circulatingSupply: base.circulatingSupply + arb.circulatingSupply,
-    totalMinted: base.totalMinted + arb.totalMinted,
-    totalBurned: base.totalBurned + arb.totalBurned,
-    mintVolume24h: base.mintVolume24h + arb.mintVolume24h,
-    burnVolume24h: base.burnVolume24h + arb.burnVolume24h,
-    mintVolume7d: base.mintVolume7d + arb.mintVolume7d,
-    burnVolume7d: base.burnVolume7d + arb.burnVolume7d,
-    remainingMintAllowance: base.remainingMintAllowance + arb.remainingMintAllowance,
-    paused: base.paused || arb.paused,
-    lastMintAt: base.lastMintAt > arb.lastMintAt ? base.lastMintAt : arb.lastMintAt,
-    lastBurnAt: base.lastBurnAt > arb.lastBurnAt ? base.lastBurnAt : arb.lastBurnAt,
+    circulatingSupply: chains.reduce((sum, stat) => sum + stat.circulatingSupply, 0),
+    totalMinted: chains.reduce((sum, stat) => sum + stat.totalMinted, 0),
+    totalBurned: chains.reduce((sum, stat) => sum + stat.totalBurned, 0),
+    mintVolume24h: chains.reduce((sum, stat) => sum + stat.mintVolume24h, 0),
+    burnVolume24h: chains.reduce((sum, stat) => sum + stat.burnVolume24h, 0),
+    mintVolume7d: chains.reduce((sum, stat) => sum + stat.mintVolume7d, 0),
+    burnVolume7d: chains.reduce((sum, stat) => sum + stat.burnVolume7d, 0),
+    remainingMintAllowance: chains.reduce((sum, stat) => sum + stat.remainingMintAllowance, 0),
+    paused: chains.some((stat) => stat.paused),
+    lastMintAt,
+    lastBurnAt,
     parity: "1.0000",
     driftPercent: "0.00",
     driftThresholdPercent: "0.10",
-    lastSnapshot: "2026-01-30 14:03",
+    lastSnapshot: latestSnapshot,
   };
 }
 
@@ -101,8 +95,10 @@ function formatSghs(value: number): string {
   return value.toLocaleString("en-GH");
 }
 
-function formatRelativeTime(iso: string): string {
+function formatRelativeTime(iso: string | null): string {
+  if (!iso) return "N/A";
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "N/A";
   const now = new Date();
   const diffMs = now.getTime() - d.getTime();
   const diffM = Math.floor(diffMs / 60_000);
@@ -115,32 +111,52 @@ function formatRelativeTime(iso: string): string {
 }
 
 export function OnchainDashboard({ data }: { data: DashboardDataResponse }) {
-  const [selectedChainId, setSelectedChainId] = useState<ChainId>("all");
+  const [selectedChainId, setSelectedChainId] = useState<string>("all");
+
+  const chainOptions = useMemo<ChainOption[]>(() => {
+    return [
+      { id: "all", chainId: "all", name: "All chains", shortName: "All" },
+      ...data.onchainChains.map((chain) => ({
+        id: chain.chainId,
+        chainId: chain.chainId,
+        name: chain.chainName,
+        shortName: chain.chainShortName || chain.chainId,
+      })),
+    ];
+  }, [data.onchainChains]);
+
+  const onchainByChain = useMemo<Record<string, OnchainStats>>(() => {
+    return data.onchainChains.reduce<Record<string, OnchainStats>>((acc, chain) => {
+      acc[chain.chainId] = chain.stats;
+      return acc;
+    }, {});
+  }, [data.onchainChains]);
 
   const chainStats = useMemo(() => {
-    if (selectedChainId === "all") return getAggregateMock();
-    return MOCK_ONCHAIN_BY_CHAIN[selectedChainId] ?? getAggregateMock();
-  }, [selectedChainId]);
+    const aggregate = getAggregateStats(onchainByChain);
+    if (selectedChainId === "all") return aggregate;
+    return onchainByChain[selectedChainId] ?? aggregate;
+  }, [onchainByChain, selectedChainId]);
 
   const selectedChainLabel = useMemo(() => {
-    const c = CHAINS.find((ch) => ch.chainId === selectedChainId);
+    const c = chainOptions.find((ch) => ch.chainId === selectedChainId);
     return c?.name ?? "All chains";
-  }, [selectedChainId]);
+  }, [chainOptions, selectedChainId]);
 
   return (
     <div className="flex flex-col gap-6 pt-1">
       {/* Chain selector */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-foreground">
-          View onchain metrics by chain. Data is mock until backend and indexer connect.
+          View onchain metrics by chain.
         </p>
         <Tabs
           value={selectedChainId}
-          onValueChange={(v) => setSelectedChainId(v as ChainId)}
+          onValueChange={(v) => setSelectedChainId(v)}
           className="w-full sm:w-auto"
         >
           <TabsList className="h-9 w-full sm:w-auto grid grid-cols-3 sm:inline-flex">
-            {CHAINS.map((ch) => (
+            {chainOptions.map((ch) => (
               <TabsTrigger key={ch.id} value={ch.chainId} className="text-xs sm:text-sm">
                 {ch.shortName}
               </TabsTrigger>
@@ -150,7 +166,7 @@ export function OnchainDashboard({ data }: { data: DashboardDataResponse }) {
       </div>
 
       {/* Supply Integrity Monitor — reflects selected chain */}
-      <Card className="border-primary/20 bg-gradient-to-b from-primary/5 to-card">
+      <Card className="border-primary/20 bg-linear-to-b from-primary/5 to-card">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -202,7 +218,7 @@ export function OnchainDashboard({ data }: { data: DashboardDataResponse }) {
 
       {/* Onchain KPI row — contract-derived + parity */}
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-emerald-500/20 bg-gradient-to-b from-emerald-500/10 to-card">
+        <Card className="border-emerald-500/20 bg-linear-to-b from-emerald-500/10 to-card">
           <CardHeader>
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -347,7 +363,7 @@ export function OnchainDashboard({ data }: { data: DashboardDataResponse }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0 text-xs text-muted-foreground">
-            {new Date(chainStats.lastMintAt).toLocaleString("en-GH")}
+            {chainStats.lastMintAt ? new Date(chainStats.lastMintAt).toLocaleString("en-GH") : "No mint transactions yet"}
           </CardContent>
         </Card>
         <Card>
@@ -361,7 +377,7 @@ export function OnchainDashboard({ data }: { data: DashboardDataResponse }) {
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0 text-xs text-muted-foreground">
-            {new Date(chainStats.lastBurnAt).toLocaleString("en-GH")}
+            {chainStats.lastBurnAt ? new Date(chainStats.lastBurnAt).toLocaleString("en-GH") : "No burn transactions yet"}
           </CardContent>
         </Card>
       </div>

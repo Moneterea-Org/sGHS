@@ -6,7 +6,7 @@ import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { CheckCircle2, Loader2, Copy, Radio } from "lucide-react";
+import { CircleCheck, Copy, Radio, Loader2 } from "lucide-react";
 import type { BurnAddress } from "@/lib/api/redeems";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,11 +52,12 @@ function RedeemSuccessContent() {
   const [burnAddress, setBurnAddress] = useState<BurnAddress | null>(null);
   const [copiedAddress, setCopiedAddress] = useState(false);
   const verifyMutation = useVerifyRedemption(redemptionId || "");
-  const { data: redemptionStatus } = useRedemptionStatus(redemptionId || undefined);
+  const { data: redemptionStatus, isLoading: statusLoading } = useRedemptionStatus(redemptionId || undefined);
 
-  // Load burn address from sessionStorage
+  // Load burn address - try sessionStorage first, then API response
   useEffect(() => {
     if (redemptionId) {
+      // Try sessionStorage first (set immediately after confirm)
       const stored = sessionStorage.getItem(`redeem_${redemptionId}_burnAddress`);
       if (stored) {
         try {
@@ -67,6 +68,20 @@ function RedeemSuccessContent() {
       }
     }
   }, [redemptionId]);
+
+  // Also set burn address from API response (for when user comes back later)
+  useEffect(() => {
+    if (redemptionStatus?.burnAddress && !burnAddress) {
+      setBurnAddress({
+        address: redemptionStatus.burnAddress.address,
+        chainId: redemptionStatus.burnAddress.chainId,
+        chainName: redemptionStatus.amounts?.currency || "Unknown",
+        network: "unknown",
+        blockExplorerUrl: null,
+        isUnique: true,
+      });
+    }
+  }, [redemptionStatus, burnAddress]);
 
   const handleCopyAddress = async () => {
     if (burnAddress?.address) {
@@ -124,15 +139,43 @@ function RedeemSuccessContent() {
           <TooltipTrigger asChild>
             <div className="absolute top-4 right-4 cursor-help">
               <div className="relative">
-                <div className="absolute inset-0 rounded-full bg-primary/40 dark:bg-primary/60 animate-ping" />
-                <div className="relative rounded-full bg-primary dark:bg-primary p-1.5 ring-2 ring-background">
-                  <Radio className="size-2.5 text-primary-foreground" />
+                <div
+                  className={`absolute inset-0 rounded-full ${
+                    redemptionStatus?.status === "SGHS_RECEIVED" ||
+                    redemptionStatus?.status === "COMPLETED" ||
+                    redemptionStatus?.status === "BURNED"
+                      ? "bg-green-500/40"
+                      : "bg-primary/40 dark:bg-primary/60"
+                  } animate-ping`}
+                />
+                <div
+                  className={`relative rounded-full p-1.5 ring-2 ring-background ${
+                    redemptionStatus?.status === "SGHS_RECEIVED" ||
+                    redemptionStatus?.status === "COMPLETED" ||
+                    redemptionStatus?.status === "BURNED"
+                      ? "bg-green-500"
+                      : "bg-primary dark:bg-primary"
+                  }`}
+                >
+                  {redemptionStatus?.status === "SGHS_RECEIVED" ||
+                  redemptionStatus?.status === "COMPLETED" ||
+                  redemptionStatus?.status === "BURNED" ? (
+                    <CircleCheck className="size-2.5 text-white" />
+                  ) : (
+                    <Radio className="size-2.5 text-primary-foreground" />
+                  )}
                 </div>
               </div>
             </div>
           </TooltipTrigger>
           <TooltipContent>
-            <p>Monitoring blockchain for your transaction</p>
+            <p>
+              {redemptionStatus?.status === "SGHS_RECEIVED" ||
+              redemptionStatus?.status === "COMPLETED" ||
+              redemptionStatus?.status === "BURNED"
+                ? "Tokens confirmed on-chain!"
+                : "Monitoring blockchain for your transaction"}
+            </p>
           </TooltipContent>
         </Tooltip>
       )}
@@ -152,9 +195,9 @@ function RedeemSuccessContent() {
                    onClick={handleCopyAddress}
                    className="h-6 w-6 p-0"
                  >
-                   {copiedAddress ? (
-                     <CheckCircle2 className="size-3.5 text-primary" />
-                   ) : (
+                  {copiedAddress ? (
+                      <CircleCheck className="size-3.5 text-primary" />
+                    ) : (
                      <Copy className="size-3.5" />
                    )}
                  </Button>
@@ -180,104 +223,113 @@ function RedeemSuccessContent() {
         </div>
 
         {redemptionId && redemptionStatus && (
-          <Alert>
-            <CheckCircle2 className="size-4" />
+          <Alert
+            variant={
+              redemptionStatus.status === "SGHS_RECEIVED" ||
+              redemptionStatus.status === "COMPLETED" ||
+              redemptionStatus.status === "BURNED"
+                ? "default"
+                : "default"
+            }
+            className={
+              redemptionStatus.status === "SGHS_RECEIVED" ||
+              redemptionStatus.status === "COMPLETED" ||
+              redemptionStatus.status === "BURNED"
+                ? "bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-800"
+                : "bg-muted"
+            }
+          >
+            {redemptionStatus.status === "SGHS_RECEIVED" ||
+            redemptionStatus.status === "COMPLETED" ||
+            redemptionStatus.status === "BURNED" ? (
+              <CircleCheck className="size-4 text-green-600 dark:text-green-400" />
+            ) : (
+              <Radio className="size-4 animate-pulse" />
+            )}
             <AlertDescription className="flex flex-col text-left gap-1">
               <span>
                 Status:{" "}
-                <span className="font-medium">
-                  {redemptionStatus.status === "PENDING" ? "Pending (on-chain confirmed)" : redemptionStatus.status}
+                <span
+                  className={`font-medium ${
+                    redemptionStatus.status === "SGHS_RECEIVED" ||
+                    redemptionStatus.status === "COMPLETED" ||
+                    redemptionStatus.status === "BURNED"
+                      ? "text-green-600 dark:text-green-400"
+                      : ""
+                  }`}
+                >
+                  {redemptionStatus.status === "AWAITING_SGHS" && "Awaiting sGHS Transfer"}
+                  {redemptionStatus.status === "SGHS_RECEIVED" && "Tokens Received - On-chain Confirmed ✓"}
+                  {redemptionStatus.status === "APPROVED" && "Approved ✓"}
+                  {redemptionStatus.status === "BURNING" && "Burning Tokens..."}
+                  {redemptionStatus.status === "BURNED" && "Tokens Burned ✓"}
+                  {redemptionStatus.status === "PAYOUT_INITIATED" && "Payout Initiated"}
+                  {redemptionStatus.status === "COMPLETED" && "Completed ✓"}
+                  {redemptionStatus.status === "REJECTED" && "Rejected"}
+                  {redemptionStatus.status === "FAILED" && "Failed"}
+                  {redemptionStatus.status === "CANCELLED" && "Cancelled"}
                 </span>
               </span>
-              {redemptionStatus.status === "PENDING" && (
+              {redemptionStatus.status === "AWAITING_SGHS" && (
                 <span className="text-xs text-muted-foreground">
-                  We&apos;ve confirmed your transaction on-chain and are finalizing the redemption.
+                  Send your sGHS tokens to the address above. We&apos;ll detect them automatically.
+                </span>
+              )}
+              {redemptionStatus.status === "SGHS_RECEIVED" && (
+                <span className="text-xs text-green-600 dark:text-green-400">
+                  Your tokens have been confirmed on-chain! We&apos;re processing your redemption.
+                </span>
+              )}
+              {redemptionStatus.status === "APPROVED" && (
+                <span className="text-xs text-muted-foreground">
+                  Your redemption has been approved. Preparing to burn tokens...
+                </span>
+              )}
+              {redemptionStatus.status === "BURNING" && (
+                <span className="text-xs text-muted-foreground">
+                  Your tokens are being burned. This may take a few minutes.
+                </span>
+              )}
+              {redemptionStatus.status === "BURNED" && (
+                <span className="text-xs text-green-600 dark:text-green-400">
+                  Tokens burned successfully! Your GHS will be credited shortly.
+                </span>
+              )}
+              {redemptionStatus.status === "PAYOUT_INITIATED" && (
+                <span className="text-xs text-muted-foreground">
+                  Payout has been initiated to your bank account.
+                </span>
+              )}
+              {redemptionStatus.status === "COMPLETED" && (
+                <span className="text-xs text-green-600 dark:text-green-400">
+                  Redemption complete! Funds have been credited to your account.
                 </span>
               )}
             </AlertDescription>
           </Alert>
         )}
 
-        {/* Verify Transaction Section */}
-        <div className="space-y-4 pt-4 border-t">
-          {!showVerifyForm ? (
-            <div className="space-y-3">
+        {/* Verify Transaction Section - only show when not yet confirmed on-chain */}
+        {redemptionStatus &&
+          !["SGHS_RECEIVED", "COMPLETED", "BURNED", "PAYOUT_INITIATED"].includes(redemptionStatus.status) && (
+            <div className="space-y-4 pt-4 border-t">
               <p className="text-sm text-muted-foreground">
-                Already sent your tokens? Verify your transaction to speed up the process.
+                Track your transaction on the block explorer.
               </p>
               <Button
                 type="button"
                 variant="outline"
                 className="w-full"
-                onClick={() => setShowVerifyForm(true)}
+                onClick={() => {
+                  if (burnAddress?.blockExplorerUrl) {
+                    window.open(burnAddress.blockExplorerUrl, '_blank');
+                  }
+                }}
               >
-                Verify Transaction Hash
+                View Burn Address on Explorer
               </Button>
             </div>
-          ) : (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="txHash"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Transaction Hash</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="0x..."
-                          disabled={verifyMutation.isPending}
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Enter the transaction hash from your wallet.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1"
-                    onClick={() => {
-                      setShowVerifyForm(false);
-                      form.reset();
-                    }}
-                    disabled={verifyMutation.isPending}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="flex-1"
-                    disabled={verifyMutation.isPending}
-                  >
-                    {verifyMutation.isPending ? (
-                      <>
-                        <Loader2 className="mr-2 size-4 animate-spin" />
-                        Verifying...
-                      </>
-                    ) : (
-                      "Verify"
-                    )}
-                  </Button>
-                </div>
-              </form>
-            </Form>
           )}
-
-          {verifyMutation.isSuccess && (
-            <Alert>
-              <CheckCircle2 className="size-4" />
-              <AlertDescription>
-                Transaction hash submitted successfully! The system will verify it shortly and update your redemption status.
-              </AlertDescription>
-            </Alert>
-          )}
-        </div>
       </CardContent>
       <CardFooter className="flex flex-col gap-3 pt-6">
         <Button asChild className="w-full">

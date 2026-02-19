@@ -19,7 +19,10 @@ export interface InitiateMintRequest {
   chainId: string;
   walletId: string;
   fiatAccountId: string;
-  idempotencyKey?: string;
+  paymentMethod: "BANK_TRANSFER" | "MOBILE_MONEY";
+  paymentAccountId: string | undefined;
+  depositReference: string;
+  idempotencyKey: string;
 }
 
 export type MintStatus = "PENDING" | "COMPLETED" | "FAILED" | "CANCELLED";
@@ -83,7 +86,7 @@ export const mintsApi = {
    * Mint sGHS tokens
    */
   async mint(data: InitiateMintRequest): Promise<MintResponse> {
-    const response = await apiClient.post<MintResponse>("/transactions/token/mint", data);
+    const response = await apiClient.post<MintResponse>("/transactions/token/initiate-mint", data);
     return response.data;
   },
 

@@ -3,7 +3,7 @@
 import { TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { PlatformMetrics } from "@/lib/api/dashboard";
+import type { PlatformMetrics, OnchainChainMetrics } from "@/lib/api/dashboard";
 
 function formatCurrency(value: number): string {
   if (value >= 1_000_000) {
@@ -45,16 +45,15 @@ function ChangeIndicator({ change }: { change: number }) {
   );
 }
 
-/** Mock data until backend connects circulating supply. */
-const MOCK_CIRCULATING = {
-  circulatingSupply: 1_000_000,
-  minted: 1_120_000,
-  burned: 120_000,
-  driftThresholdPercent: 0.1,
-};
+interface CirculatingSupplyData {
+  circulatingSupply: number;
+  minted: number;
+  burned: number;
+  driftThresholdPercent: number;
+}
 
-function CirculatingSupplyCard() {
-  const { circulatingSupply, minted, burned, driftThresholdPercent } = MOCK_CIRCULATING;
+function CirculatingSupplyCard({ data }: { data: CirculatingSupplyData }) {
+  const { circulatingSupply, minted, burned, driftThresholdPercent } = data;
   return (
     <Card className="@container/card">
       <CardHeader>
@@ -101,7 +100,15 @@ function CirculatingSupplyCard() {
   );
 }
 
-export function MetricsCards({ metrics }: { metrics: PlatformMetrics }) {
+export function MetricsCards({ metrics, onchainChains }: { metrics: PlatformMetrics; onchainChains: OnchainChainMetrics[] }) {
+  // Calculate aggregate circulating supply from all chains
+  const circulatingSupplyData = {
+    circulatingSupply: onchainChains.reduce((sum, chain) => sum + chain.stats.circulatingSupply, 0),
+    minted: onchainChains.reduce((sum, chain) => sum + chain.stats.totalMinted, 0),
+    burned: onchainChains.reduce((sum, chain) => sum + chain.stats.totalBurned, 0),
+    driftThresholdPercent: onchainChains[0]?.stats.driftThresholdPercent ? parseFloat(onchainChains[0].stats.driftThresholdPercent) : 0.1,
+  };
+
   return (
     <div className="grid @5xl/main:grid-cols-3 @xl/main:grid-cols-2 grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card">
       <Card className="@container/card">
@@ -123,7 +130,7 @@ export function MetricsCards({ metrics }: { metrics: PlatformMetrics }) {
         </CardFooter>
       </Card>
 
-      <CirculatingSupplyCard />
+      <CirculatingSupplyCard data={circulatingSupplyData} />
 
       <Card className="@container/card">
         <CardHeader>

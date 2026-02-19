@@ -25,10 +25,10 @@ export class AbiService implements OnModuleInit {
 
       for (const contract of contracts) {
         const key = `${contract.chainId}:${contract.contractAddress.toLowerCase()}`;
-        
+
         // Validate and normalize ABI format
         const normalizedAbi = this.normalizeAbi(contract.abi);
-        
+
         if (normalizedAbi) {
           this.abiCache.set(key, normalizedAbi);
         } else {
@@ -38,9 +38,14 @@ export class AbiService implements OnModuleInit {
         }
       }
 
-      this.logger.log(`Loaded ${this.abiCache.size} contract ABIs from database`);
+      this.logger.log(
+        `Loaded ${this.abiCache.size} contract ABIs from database`,
+      );
     } catch (error) {
-      this.logger.warn('Could not load ABIs from database, cache will be empty', error);
+      this.logger.warn(
+        'Could not load ABIs from database, cache will be empty',
+        error,
+      );
     }
   }
 
@@ -55,15 +60,15 @@ export class AbiService implements OnModuleInit {
 
     // If it's already an array, return it
     if (Array.isArray(abi)) {
-      return abi;
+      return abi as unknown[];
     }
 
     // If it's a string, try to parse it
     if (typeof abi === 'string') {
       try {
-        const parsed = JSON.parse(abi);
+        const parsed = JSON.parse(abi) as unknown;
         if (Array.isArray(parsed)) {
-          return parsed;
+          return parsed as unknown[];
         }
         this.logger.warn('Parsed ABI string is not an array');
         return null;
@@ -79,7 +84,7 @@ export class AbiService implements OnModuleInit {
       if ('abi' in abi && Array.isArray((abi as { abi: unknown }).abi)) {
         return (abi as { abi: unknown[] }).abi;
       }
-      
+
       // If it's an object but not an array, log warning
       this.logger.warn('ABI is an object but not in expected array format');
       return null;

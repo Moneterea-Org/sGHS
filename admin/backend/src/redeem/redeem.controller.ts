@@ -172,8 +172,8 @@ export class AdminRedeemController {
     status: 200,
     description: 'Reconciliation completed',
   })
-  async runReconciliation(@CurrentStaffId() staffId: string) {
-    return this.redeemService.reconcileAllRedemptionBalances(staffId);
+  async runReconciliation() {
+    return this.redeemService.reconcileAllRedemptionBalances();
   }
 
   @Post('reconciliation/user/:userId')
@@ -191,11 +191,8 @@ export class AdminRedeemController {
     status: 200,
     description: 'User balance reconciled',
   })
-  async reconcileSingleUser(
-    @Param('userId') userId: string,
-    @CurrentStaffId() staffId: string,
-  ) {
-    return this.redeemService.reconcileSingleUserBalance(userId, staffId);
+  reconcileSingleUser(@Param('userId') userId: string) {
+    return this.redeemService.reconcileSingleUserBalance(userId);
   }
 
   // ==========================================
@@ -388,9 +385,13 @@ export class AdminRedeemController {
         );
       }
       return this.redemptionMonitorService.checkRedemptionManually(redeemId);
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Handle rate limit errors gracefully
-      const isRateLimit = error?.message === 'Rate limit exceeded';
+      const isRateLimit =
+        typeof error === 'object' &&
+        error !== null &&
+        'message' in error &&
+        (error as { message?: string }).message === 'Rate limit exceeded';
 
       if (isRateLimit) {
         return {
@@ -437,10 +438,19 @@ export class AdminRedeemController {
         error: result.error,
       };
     } catch (error) {
+      let errorMessage = 'Error checking redemption';
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'message' in error &&
+        typeof (error as Record<string, unknown>).message === 'string'
+      ) {
+        errorMessage = (error as { message: string }).message;
+      }
       return {
         success: false,
         found: false,
-        error: error.message || 'Error checking redemption',
+        error: errorMessage,
       };
     }
   }

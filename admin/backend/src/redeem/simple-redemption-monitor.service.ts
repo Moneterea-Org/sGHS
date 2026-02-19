@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
 import { TokenConfigService } from 'src/blockchain-config/token-config.service';
@@ -24,12 +24,12 @@ export class SimpleRedemptionMonitorService {
 
   // Block time estimates per chain (blocks per minute)
   private readonly BLOCKS_PER_MINUTE: Record<string, number> = {
-    '84532': 30, // Base Sepolia: ~2 sec/block
-    '8453': 30, // Base Mainnet: ~2 sec/block
-    '56': 20, // BSC Mainnet: ~3 sec/block
-    '97': 20, // BSC Testnet: ~3 sec/block
-    '1': 5, // Ethereum: ~12 sec/block
-    '11155111': 5, // Sepolia: ~12 sec/block
+    '84532': 30,
+    '8453': 30,
+    '56': 20,
+    '97': 20,
+    '1': 5,
+    '11155111': 5,
   };
 
   constructor(
@@ -43,7 +43,7 @@ export class SimpleRedemptionMonitorService {
    * Check recent redemptions (0-30 minutes old) - most likely to have transactions
    * Extended to 30 minutes to catch more redemptions
    */
-  @Cron('*/30 * * * * *') // Every 30 seconds
+  @Cron(CronExpression.EVERY_30_SECONDS) // Every 30 seconds
   async checkRecentRedemptions() {
     await this.checkRedemptions({
       minAge: 0,
@@ -55,7 +55,7 @@ export class SimpleRedemptionMonitorService {
   /**
    * Check older redemptions (30-120 minutes old) - less frequent
    */
-  @Cron('0 */2 * * * *') // Every 2 minutes
+  @Cron('*/2 * * * *') // Every 2 minutes
   async checkOlderRedemptions() {
     await this.checkRedemptions({
       minAge: 30,
@@ -67,7 +67,7 @@ export class SimpleRedemptionMonitorService {
   /**
    * Check very old redemptions (60+ minutes) - just in case
    */
-  @Cron('0 */10 * * * *') // Every 10 minutes
+  @Cron(CronExpression.EVERY_10_MINUTES) // Every 10 minutes
   async checkVeryOldRedemptions() {
     await this.checkRedemptions({
       minAge: 60,
@@ -140,7 +140,16 @@ export class SimpleRedemptionMonitorService {
     }
   }
 
-  private async checkSingleRedemption(redemption: any) {
+  private async checkSingleRedemption(redemption: {
+    id: string;
+    chainId: string;
+    cryptoAmount: { toNumber: () => number };
+    wallet: { address: string };
+    user: { id: string; email: string };
+    status: string;
+    createdAt: Date;
+    userId?: string;
+  }) {
     const redemptionId = redemption.id;
 
     if (this.PROCESSING.has(redemptionId)) {
@@ -174,7 +183,7 @@ export class SimpleRedemptionMonitorService {
       // Validate that burn wallet and user wallet are different
       if (userWalletAddress === burnWalletAddressLower) {
         this.logger.error(
-          `❌ CRITICAL: Burn wallet address (${burnWalletAddressLower}) is the same as user wallet address (${userWalletAddress}) for redemption ${redemptionId} on chain ${chainId}. This is a configuration error!`,
+          `CRITICAL: Burn wallet address (${burnWalletAddressLower}) is the same as user wallet address (${userWalletAddress}) for redemption ${redemptionId} on chain ${chainId}. This is a configuration error!`,
         );
         this.logger.error(
           `   Please check the burn wallet configuration for chain ${chainId}. The burn wallet should be a different address from user wallets.`,
@@ -239,10 +248,12 @@ export class SimpleRedemptionMonitorService {
       try {
         currentBlock = await provider.getBlockNumber();
         // Retrieved current block number
-      } catch (error: any) {
+      } catch (error: unknown) {
         this.logger.error(
           `Failed to get current block number for chain ${chainId} using RPC ${rpcUrl}:`,
-          error?.message || error,
+          error && typeof error === 'object' && 'message' in error
+            ? (error as { message?: string }).message
+            : String(error),
         );
 
         // For BSC testnet, try alternative RPC if available
@@ -276,7 +287,11 @@ export class SimpleRedemptionMonitorService {
             } catch (altError) {
               this.logger.error(
                 `Alternative RPC also failed for chain ${chainId}:`,
-                altError,
+                altError &&
+                  typeof altError === 'object' &&
+                  'message' in altError
+                  ? (altError as { message?: string }).message
+                  : String(altError),
               );
               this.PROCESSING.delete(redemptionId);
               return;
@@ -309,7 +324,6 @@ export class SimpleRedemptionMonitorService {
       const bufferBeforeCreation = isRecentRedemption
         ? 10 * blocksPerMinute // 10 minutes buffer for recent redemptions
         : Math.min(120 * blocksPerMinute, redemptionAgeBlocks); // Up to 2 hours for older ones
-      const bufferAfterCreation = 10 * blocksPerMinute; // 10 minutes after (for delayed transactions)
 
       // Calculate the estimated block when redemption was created
       const estimatedRedemptionBlock = currentBlock - redemptionAgeBlocks;
@@ -326,10 +340,10 @@ export class SimpleRedemptionMonitorService {
 
       // Calculated block range for monitoring
       this.logger.log(
-        `🔍 Checking redemption ${redemptionId}: blocks ${fromBlock}-${currentBlock} (${totalBlocksToCheck} blocks, age: ${redemptionAgeMinutes.toFixed(1)}m). Looking for ${expectedAmount} sGHS from ${userWalletAddress} to ${burnWalletAddressLower}`,
+        `Checking redemption ${redemptionId}: blocks ${fromBlock}-${currentBlock} (${totalBlocksToCheck} blocks, age: ${redemptionAgeMinutes.toFixed(1)}m). Looking for ${expectedAmount} sGHS from ${userWalletAddress} to ${burnWalletAddressLower}`,
       );
       this.logger.log(
-        `📋 Details: Contract=${sghsConfig.contractAddress.slice(0, 8)}..., BurnWallet=${burnWalletAddressLower}, UserWallet=${userWalletAddress}, Chain=${chainId}`,
+        `Details: Contract=${sghsConfig.contractAddress.slice(0, 8)}..., BurnWallet=${burnWalletAddressLower}, UserWallet=${userWalletAddress}, Chain=${chainId}`,
       );
 
       // Query ALL Transfer events TO the burn wallet
@@ -370,15 +384,25 @@ export class SimpleRedemptionMonitorService {
           // Longer delay for BSC to avoid rate limits
           const delay = chainId === '97' ? 2000 : 1000; // 2 seconds for BSC, 1 second for others
           await new Promise((resolve) => setTimeout(resolve, delay));
-        } catch (error: any) {
+        } catch (error: unknown) {
           // Check if it's a rate limit error
           const isRateLimit =
-            error?.code === 'BAD_DATA' ||
-            error?.code === -32005 ||
-            error?.code === 'SERVER_ERROR' ||
-            error?.message?.includes('rate limit') ||
-            error?.message?.includes('too many requests') ||
-            error?.message?.includes('429');
+            typeof error === 'object' &&
+            error !== null &&
+            ('code' in error || 'message' in error) &&
+            ((typeof (error as { code?: unknown }).code === 'string' &&
+              ((error as { code?: string }).code === 'BAD_DATA' ||
+                (error as { code?: string }).code === 'SERVER_ERROR')) ||
+              (typeof (error as { code?: unknown }).code === 'number' &&
+                (error as { code?: number }).code === -32005) ||
+              (typeof (error as { message?: unknown }).message === 'string' &&
+                ((error as { message: string }).message.includes(
+                  'rate limit',
+                ) ||
+                  (error as { message: string }).message.includes(
+                    'too many requests',
+                  ) ||
+                  (error as { message: string }).message.includes('429'))));
 
           if (isRateLimit) {
             rateLimitRetries++;
@@ -448,7 +472,13 @@ export class SimpleRedemptionMonitorService {
           );
 
           // For BSC, some errors might be recoverable (network issues, etc.)
-          if (chainId === '97' && error?.code === 'NETWORK_ERROR') {
+          if (
+            chainId === '97' &&
+            typeof error === 'object' &&
+            error !== null &&
+            'code' in error &&
+            (error as { code?: unknown }).code === 'NETWORK_ERROR'
+          ) {
             this.logger.warn(
               `Network error for BSC testnet, will retry in next cycle`,
             );
@@ -460,16 +490,8 @@ export class SimpleRedemptionMonitorService {
         }
       }
 
-      this.logger.log(
-        `📊 Queried ${chunksQueried} chunks (${totalBlocksToCheck} blocks total), found ${allEvents.length} total Transfer event(s) to burn wallet ${burnWalletAddressLower} on chain ${chainId}`,
-      );
-
       // If we found 0 events, let's verify the contract and addresses are correct
       if (allEvents.length === 0) {
-        this.logger.warn(
-          `⚠️ No Transfer events found. Verifying setup: Contract=${sghsConfig.contractAddress}, BurnWallet=${burnWalletAddressLower}, Chain=${chainId}, BlockRange=${fromBlock}-${currentBlock}`,
-        );
-
         // Check if there are ANY transfers to the burn wallet in a wider range (last 100 blocks for Alchemy free tier)
         try {
           const widerFromBlock = Math.max(0, currentBlock - 100);
@@ -508,10 +530,70 @@ export class SimpleRedemptionMonitorService {
                 ) {
                   return false;
                 }
-                const from = event.args[0]?.toString().toLowerCase();
-                const to = event.args[1]?.toString().toLowerCase();
-                const value = event.args[2];
-                const amount = parseFloat(ethers.formatUnits(value, 2));
+                const from =
+                  typeof event.args[0] === 'string'
+                    ? event.args[0].toLowerCase()
+                    : typeof event.args[0] === 'object' &&
+                        event.args[0] !== null &&
+                        typeof (event.args[0] as { toString?: unknown })
+                          .toString === 'function'
+                      ? String(
+                          (
+                            event.args[0] as { toString: () => string }
+                          ).toString(),
+                        ).toLowerCase()
+                      : '';
+                let to: string = '';
+                if (event.args[1] !== undefined && event.args[1] !== null) {
+                  if (typeof event.args[1] === 'string') {
+                    to = event.args[1].toLowerCase();
+                  } else if (
+                    typeof event.args[1] === 'object' &&
+                    'toString' in event.args[1] &&
+                    typeof event.args[1] === 'object' &&
+                    event.args[1] !== null &&
+                    'toString' in event.args[1] &&
+                    event.args[1] !== null &&
+                    typeof event.args[1] === 'object' &&
+                    typeof (event.args[1] as { toString?: unknown })
+                      .toString === 'function'
+                  ) {
+                    if (
+                      event.args[1] !== undefined &&
+                      event.args[1] !== null &&
+                      event.args[1] !== null &&
+                      event.args[1] !== undefined &&
+                      typeof event.args[1] === 'object' &&
+                      typeof (event.args[1] as { toString?: unknown })
+                        .toString === 'function'
+                    ) {
+                      if (
+                        typeof event.args[1] === 'object' &&
+                        event.args[1] !== null &&
+                        'toString' in event.args[1] &&
+                        typeof (event.args[1] as { toString: unknown })
+                          .toString === 'function'
+                      ) {
+                        to = String(
+                          (
+                            event.args[1] as { toString: () => string }
+                          ).toString(),
+                        ).toLowerCase();
+                      }
+                    }
+                  }
+                }
+                const value = (event.args as unknown[])[2];
+                if (
+                  typeof value !== 'bigint' &&
+                  typeof value !== 'number' &&
+                  typeof value !== 'string'
+                ) {
+                  return false;
+                }
+                const amount = parseFloat(
+                  ethers.formatUnits(value as bigint, 2),
+                );
                 const amountDiff = Math.abs(amount - expectedAmount);
                 return (
                   from === userWalletAddress &&
@@ -523,14 +605,13 @@ export class SimpleRedemptionMonitorService {
 
             if (matchingInWiderRange) {
               this.logger.log(
-                `✅ Found matching transaction in wider range! Block ${matchingInWiderRange.blockNumber}, txHash: ${matchingInWiderRange.transactionHash}`,
+                `Found matching transaction in wider range! Block ${matchingInWiderRange.blockNumber}, txHash: ${matchingInWiderRange.transactionHash}`,
               );
               // Update redemption
               await this.updateRedemptionToPending(
                 redemptionId,
                 matchingInWiderRange.transactionHash,
                 matchingInWiderRange.blockNumber,
-                redemption.userId,
               );
               this.PROCESSING.delete(redemptionId);
               return;
@@ -566,9 +647,23 @@ export class SimpleRedemptionMonitorService {
             return false;
           }
 
-          const from = event.args[0]?.toString().toLowerCase();
-          const to = event.args[1]?.toString().toLowerCase();
-          const value = event.args[2];
+          let from = '';
+          const args = event.args as unknown[];
+          const fromArg = args[0];
+          if (typeof fromArg === 'string') {
+            from = fromArg.toLowerCase();
+          } else if (
+            typeof fromArg === 'object' &&
+            fromArg !== null &&
+            'toString' in fromArg &&
+            typeof (fromArg as { toString: unknown }).toString === 'function'
+          ) {
+            from = String(
+              (fromArg as { toString: () => string }).toString(),
+            ).toLowerCase();
+          }
+          const to = args[1]?.toString().toLowerCase();
+          const value = args[2];
 
           // Verify it's going to the burn wallet
           if (to !== burnWalletAddressLower) {
@@ -598,7 +693,9 @@ export class SimpleRedemptionMonitorService {
           }
 
           // Match by amount (with tolerance)
-          const amount = parseFloat(ethers.formatUnits(value, 2));
+          const amount = parseFloat(
+            ethers.formatUnits(value as ethers.BigNumberish, 2),
+          );
           const amountDiff = Math.abs(amount - expectedAmount);
 
           if (amountDiff > tolerance) {
@@ -619,12 +716,7 @@ export class SimpleRedemptionMonitorService {
         );
 
         // Update redemption
-        await this.updateRedemptionToPending(
-          redemptionId,
-          txHash,
-          blockNumber,
-          redemption.userId,
-        );
+        await this.updateRedemptionToPending(redemptionId, txHash, blockNumber);
       }
     } catch (error) {
       this.logger.error(`Error checking redemption ${redemptionId}:`, error);
@@ -637,7 +729,6 @@ export class SimpleRedemptionMonitorService {
     redemptionId: string,
     txHash: string,
     blockNumber: number,
-    userId: string,
   ) {
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -687,111 +778,14 @@ export class SimpleRedemptionMonitorService {
           );
         }
 
-        const amount = redemption.cryptoAmount.toNumber();
-
         // Update redemption
         await tx.redeemTransaction.update({
           where: { id: redemptionId },
           data: {
-            status: 'PENDING',
+            status: 'SGHS_RECEIVED',
             userTxHash: txHash,
             userTxBlockNumber: blockNumber,
             receivedAt: new Date(),
-          },
-        });
-
-        // Deduct token balances (both aggregate and per-chain)
-        // Get or create aggregate TokenBalance
-        let tokenBalance = await tx.tokenBalance.findUnique({
-          where: { userId: redemption.userId },
-        });
-
-        if (!tokenBalance) {
-          tokenBalance = await tx.tokenBalance.create({
-            data: {
-              userId: redemption.userId,
-              platformMinted: 0,
-              platformBurned: 0,
-              netPlatformBalance: 0,
-              actualBalance: 0,
-              balanceVersion: 0,
-            },
-          });
-        }
-
-        // Update aggregate TokenBalance
-        await tx.tokenBalance.update({
-          where: { userId: redemption.userId },
-          data: {
-            actualBalance: { decrement: amount },
-            platformBurned: { increment: amount },
-            netPlatformBalance: { decrement: amount },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        // Get or create per-chain balance
-        let perChainBalance = await tx.tokenBalancePerChain.findUnique({
-          where: {
-            userId_chainId: {
-              userId: redemption.userId,
-              chainId: redemption.chainId,
-            },
-          },
-        });
-
-        if (!perChainBalance) {
-          perChainBalance = await tx.tokenBalancePerChain.create({
-            data: {
-              userId: redemption.userId,
-              chainId: redemption.chainId,
-              tokenBalanceId: tokenBalance.id,
-              platformMinted: 0,
-              platformBurned: 0,
-              netPlatformBalance: 0,
-              actualBalance: 0,
-              balanceVersion: 0,
-            },
-          });
-        }
-
-        // Update per-chain TokenBalancePerChain
-        await tx.tokenBalancePerChain.update({
-          where: {
-            userId_chainId: {
-              userId: redemption.userId,
-              chainId: redemption.chainId,
-            },
-          },
-          data: {
-            actualBalance: { decrement: amount },
-            platformBurned: { increment: amount },
-            netPlatformBalance: { decrement: amount },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        // Create TokenLedgerEntry for audit trail
-        const balanceBefore = tokenBalance.netPlatformBalance.toNumber();
-        await tx.tokenLedgerEntry.create({
-          data: {
-            tokenBalanceId: tokenBalance.id,
-            userId: redemption.userId,
-            type: 'BURN',
-            amount,
-            direction: 'DEBIT',
-            balanceBefore,
-            balanceAfter: balanceBefore - amount,
-            referenceType: 'RedeemTransaction',
-            referenceId: redemptionId,
-            chainId: redemption.chainId,
-            txHash,
-            blockNumber,
-            description: `Redemption detected: ${amount} sGHS sent to burn wallet on chain ${redemption.chainId}`,
-            status: 'PENDING',
-            createdBy: userId,
           },
         });
 
@@ -799,39 +793,18 @@ export class SimpleRedemptionMonitorService {
         await tx.burnWallet.updateMany({
           where: { chainId: redemption.chainId },
           data: {
-            totalReceived: { increment: amount },
+            totalReceived: { increment: redemption.cryptoAmount.toNumber() },
             lastUsedAt: new Date(),
           },
         });
 
-        // Update transaction limits
-        await tx.transactionLimits.upsert({
-          where: { userId: redemption.userId },
-          create: {
-            userId: redemption.userId,
-            dailyRedeemed: amount,
-            monthlyRedeemed: amount,
-            dailyMinted: 0,
-            monthlyMinted: 0,
-            dailyTransactionCount: 0,
-            monthlyTransactionCount: 0,
-            lastDailyReset: new Date(),
-            lastMonthlyReset: new Date(),
-            lastYearlyReset: new Date(),
-          },
-          update: {
-            dailyRedeemed: { increment: amount },
-            monthlyRedeemed: { increment: amount },
-          },
-        });
-
         this.logger.log(
-          `Updated redemption ${redemptionId} to PENDING. Transaction: ${txHash}`,
+          `Updated redemption ${redemptionId} to SGHS_RECEIVED. Transaction: ${txHash}`,
         );
       });
     } catch (error) {
       this.logger.error(
-        `Error updating redemption ${redemptionId} to PENDING:`,
+        `Error updating redemption ${redemptionId} to SGHS_RECEIVED:`,
         error,
       );
       throw error;
@@ -863,7 +836,7 @@ export class SimpleRedemptionMonitorService {
       if (redemption.status !== 'AWAITING_SGHS') {
         return {
           found: false,
-          error: `Redemption status is ${redemption.status}, expected AWAITING_SGHS`,
+          error: `Redemption status is ${redemption.status}, expected PENDING_APPROVAL`,
         };
       }
 
@@ -876,7 +849,7 @@ export class SimpleRedemptionMonitorService {
         select: { status: true, userTxHash: true, userTxBlockNumber: true },
       });
 
-      if (updated?.status === 'PENDING' && updated.userTxHash) {
+      if (updated?.status === 'SGHS_RECEIVED' && updated.userTxHash) {
         return {
           found: true,
           txHash: updated.userTxHash,
@@ -885,11 +858,17 @@ export class SimpleRedemptionMonitorService {
       }
 
       return { found: false };
-    } catch (error: any) {
+    } catch (error: unknown) {
       this.logger.error(`Error in manual check for ${redemptionId}:`, error);
       return {
         found: false,
-        error: error.message || 'Error checking redemption',
+        error:
+          error &&
+          typeof error === 'object' &&
+          'message' in error &&
+          typeof (error as { message?: unknown }).message === 'string'
+            ? (error as { message: string }).message
+            : 'Error checking redemption',
       };
     }
   }

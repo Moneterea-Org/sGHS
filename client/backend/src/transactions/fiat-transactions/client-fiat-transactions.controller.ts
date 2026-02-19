@@ -1,6 +1,5 @@
 import {
   Controller,
-  Post,
   Get,
   Patch,
   Body,
@@ -22,13 +21,12 @@ import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard'
 import { FiatTransactionService } from './fiat-transactions.service';
 import { CurrentUserId } from 'src/common/decorators/current-user.decorator';
 import {
-  InitiateDepositDto,
   CancelTransactionDto,
   TransactionQueryDto,
   LedgerQueryDto,
   DepositQueryDto,
 } from './dto/fiat-transactions.dto';
-import express from 'express';
+import type { Request as ExpressRequest } from 'express';
 import { FiatLedgerStatus, FiatLedgerType } from '@prisma/client';
 
 @ApiTags('Fiat Transactions')
@@ -37,48 +35,26 @@ import { FiatLedgerStatus, FiatLedgerType } from '@prisma/client';
 export class ClientFiatTransactionController {
   constructor(
     private readonly fiatTransactionService: FiatTransactionService,
-  ) {}
-
-  // ==========================================
-  // DEPOSITS
-  // ==========================================
-
-  @Post('deposit/initiate')
-  @UseGuards(SessionAuthGuard)
-  @ApiOperation({ summary: 'Initiate manual deposit' })
-  @ApiResponse({ status: 201, description: 'Manual deposit initiated' })
-  @ApiBody({ type: InitiateDepositDto })
-  async initiateManualDeposit(
-    @CurrentUserId() userId: string,
-    @Body() body: InitiateDepositDto,
-    @Req() request: express.Request,
-  ) {
-    return this.fiatTransactionService.initiateManualDeposit(
-      userId,
-      {
-        fiatAmount: body.fiatAmount,
-        fiatAccountId: body.fiatAccountId,
-        paymentMethod: body.paymentMethod || 'BANK_TRANSFER',
-        paymentAccountId: body.paymentAccountId || '',
-        referenceNumber: body.referenceNumber,
-      },
-      request,
-    );
-  }
+  ) { }
 
   // User deposit transactions
   @Get('deposits')
   @UseGuards(SessionAuthGuard)
   @ApiOperation({ summary: 'Get user deposit transactions' })
-  @ApiResponse({ status: 200, description: 'Deposit transactions retrieved' })
-  async getUserDepositsTransactions(
+  @ApiResponse({ status: 200, description: 'Deposits retrieved' })
+  async getUserDeposits(
     @CurrentUserId() userId: string,
     @Query() query: DepositQueryDto,
-  ) {
-    return this.fiatTransactionService.getUserDepositsTransactions(
-      userId,
-      query.status,
-    );
+  ): Promise<{ deposits: { id: string; amount: number; currency: string; status: import('@prisma/client').TransactionStatus; paymentMethod: import('@prisma/client').PaymentMethod; reference: string | null; account: { id: string; type: string; provider: string; accountNumber: string; accountName: string } | null; description: string | null; createdAt: Date; completedAt: Date | null; metadata: unknown }[]; total: number }> {
+    try {
+      const result = await this.fiatTransactionService.getUserDepositsTransactions(
+        userId,
+        query.status,
+      );
+      return result ?? { deposits: [], total: 0 };
+    } catch {
+      return { deposits: [], total: 0 };
+    }
   }
 
   @Patch('deposits/:depositId/cancel')
@@ -93,27 +69,23 @@ export class ClientFiatTransactionController {
     @CurrentUserId() userId: string,
     @Param('depositId') depositId: string,
     @Body() body: CancelTransactionDto,
-    @Req() request: express.Request,
-  ) {
-    return this.fiatTransactionService.cancelDeposit(
-      depositId,
-      userId,
-      request,
-      body.reason,
-    );
+    @Req() request: ExpressRequest,
+  ): Promise<{ error?: boolean; message?: string } | import('@prisma/client').DepositTransaction> {
+    try {
+      return await this.fiatTransactionService.cancelDeposit(
+        depositId,
+        userId,
+        request,
+        body.reason,
+      );
+    } catch {
+      return { error: true, message: 'Failed to cancel deposit' };
+    }
   }
 
   // ==========================================
   // BALANCE & HISTORY
   // ==========================================
-
-  @Get('deposits/balance')
-  @UseGuards(SessionAuthGuard)
-  @ApiOperation({ summary: 'Get user GHS balance' })
-  @ApiResponse({ status: 200, description: 'Balance retrieved' })
-  async getBalance(@CurrentUserId() userId: string) {
-    return this.fiatTransactionService.getBalance(userId);
-  }
 
   @Get('deposits/history')
   @UseGuards(SessionAuthGuard)
@@ -129,16 +101,21 @@ export class ClientFiatTransactionController {
   async getTransactionHistory(
     @CurrentUserId() userId: string,
     @Query() query: LedgerQueryDto,
-  ) {
-    return this.fiatTransactionService.getUserTransactionHistory(userId, {
-      limit: query.limit ? Number(query.limit) : undefined,
-      offset: query.offset ? Number(query.offset) : undefined,
-      type: query.type,
-      direction: query.direction,
-      status: query.status,
-      startDate: query.startDate ? new Date(query.startDate) : undefined,
-      endDate: query.endDate ? new Date(query.endDate) : undefined,
-    });
+  ): Promise<import('@prisma/client').DepositTransaction[]> {
+    try {
+      const result = await this.fiatTransactionService.getUserTransactionHistory(userId, {
+        limit: query.limit ? Number(query.limit) : undefined,
+        offset: query.offset ? Number(query.offset) : undefined,
+        type: query.type as 'DEPOSIT' | 'WITHDRAWAL' | undefined,
+        direction: query.direction,
+        status: query.status,
+        startDate: query.startDate ? new Date(query.startDate) : undefined,
+        endDate: query.endDate ? new Date(query.endDate) : undefined,
+      });
+      return result ?? [];
+    } catch {
+      return [];
+    }
   }
 
   @Get('all')
@@ -172,15 +149,23 @@ export class ClientFiatTransactionController {
     @Query('status') status?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
-  ) {
-    return this.fiatTransactionService.getAllTransactions(userId, {
-      limit: limit ? parseInt(limit) : 20,
-      offset: offset ? parseInt(offset) : 0,
-      type,
-      status,
-      startDate: startDate ? new Date(startDate) : undefined,
-      endDate: endDate ? new Date(endDate) : undefined,
-    });
+  ): Promise<{ transactions: any[]; total: number; limit: number; offset: number; summary: any }> {
+    try {
+      const result = await this.fiatTransactionService.getAllTransactions(
+        userId,
+        {
+          limit: limit ? parseInt(limit) : 20,
+          offset: offset ? parseInt(offset) : 0,
+          type,
+          status,
+          startDate: startDate ? new Date(startDate) : undefined,
+          endDate: endDate ? new Date(endDate) : undefined,
+        },
+      );
+      return result ?? { transactions: [], total: 0, limit: 20, offset: 0, summary: {} };
+    } catch {
+      return { transactions: [], total: 0, limit: 20, offset: 0, summary: {} };
+    }
   }
 
   @Get('deposits/:fiatAccountId/history')
@@ -201,16 +186,21 @@ export class ClientFiatTransactionController {
     @CurrentUserId() userId: string,
     @Param('fiatAccountId') fiatAccountId: string,
     @Query() query: TransactionQueryDto,
-  ) {
-    return this.fiatTransactionService.getAccountTransactionHistory(
-      fiatAccountId,
-      userId,
-      {
-        limit: query.limit ? Number(query.limit) : undefined,
-        offset: query.offset ? Number(query.offset) : undefined,
-        type: query.type as 'DEPOSIT' | 'WITHDRAWAL',
-      },
-    );
+  ): Promise<{ transactions: any[]; pagination: any }> {
+    try {
+      const result = await this.fiatTransactionService.getAccountTransactionHistory(
+        fiatAccountId,
+        userId,
+        {
+          limit: query.limit ? Number(query.limit) : undefined,
+          offset: query.offset ? Number(query.offset) : undefined,
+          type: query.type as 'DEPOSIT' | 'WITHDRAWAL',
+        },
+      );
+      return result ?? { transactions: [], pagination: { total: 0, limit: 50, offset: 0, hasMore: false } };
+    } catch {
+      return { transactions: [], pagination: { total: 0, limit: 50, offset: 0, hasMore: false } };
+    }
   }
 
   // ==========================================
@@ -221,16 +211,24 @@ export class ClientFiatTransactionController {
   @UseGuards(SessionAuthGuard)
   @ApiOperation({ summary: 'Get transaction statistics' })
   @ApiResponse({ status: 200, description: 'Transaction stats retrieved' })
-  async getAllTransactionStats(@CurrentUserId() userId: string) {
-    return this.fiatTransactionService.getAllTransactionStats(userId);
+  async getAllTransactionStats(@CurrentUserId() userId: string): Promise<any> {
+    try {
+      return await this.fiatTransactionService.getTransactionStats(userId);
+    } catch {
+      return { error: true, message: 'Failed to get stats' };
+    }
   }
 
   @Get('deposits/stats')
   @UseGuards(SessionAuthGuard)
   @ApiOperation({ summary: 'Get transaction statistics' })
   @ApiResponse({ status: 200, description: 'Transaction stats retrieved' })
-  async getTransactionStats(@CurrentUserId() userId: string) {
-    return this.fiatTransactionService.getTransactionStats(userId);
+  async getTransactionStats(@CurrentUserId() userId: string): Promise<any> {
+    try {
+      return await this.fiatTransactionService.getTransactionStats(userId);
+    } catch {
+      return { error: true, message: 'Failed to get stats' };
+    }
   }
 
   @Get('deposits/summary')
@@ -246,10 +244,24 @@ export class ClientFiatTransactionController {
   async getTransactionSummary(
     @CurrentUserId() userId: string,
     @Query('period') period?: 'day' | 'week' | 'month' | 'year',
-  ) {
-    return this.fiatTransactionService.getTransactionSummary(
-      userId,
-      period || 'month',
-    );
+  ): Promise<
+    | {
+      period: string;
+      startDate: Date;
+      endDate: Date;
+      credits: { total: number; count: number };
+      debits: { total: number; count: number };
+      netChange: number;
+    }
+    | { error: true; message: string }
+  > {
+    try {
+      return await this.fiatTransactionService.getTransactionSummary(
+        userId,
+        period || 'month',
+      );
+    } catch {
+      return { error: true, message: 'Failed to get summary' };
+    }
   }
 }

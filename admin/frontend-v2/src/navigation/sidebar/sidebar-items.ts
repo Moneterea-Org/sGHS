@@ -1,16 +1,15 @@
 import {
-  Users,
+  Activity,
+  AlertTriangle,
+  Banknote,
+  FileText,
+  Gem,
   Lock,
   type LucideIcon,
-  FileText,
-  UserCheck,
-  Banknote,
-  Wallet,
   Settings,
-  Gem,
   Shield,
-  FileEdit,
-  AlertTriangle,
+  Users,
+  Wallet,
 } from "lucide-react";
 
 export interface NavSubItem {
@@ -229,6 +228,12 @@ export const sidebarItems: NavGroup[] = [
         icon: FileText,
         comingSoon: false,
       },
+      {
+        title: "Reconciliation",
+        url: "/platform/reconciliation",
+        icon: Activity,
+        comingSoon: false,
+      },
     ],
   },
   {
@@ -252,7 +257,7 @@ export const sidebarItems: NavGroup[] = [
         url: "/platform/incident-control",
         icon: AlertTriangle,
         comingSoon: false,
-      }
+      },
     ],
   },
 ];

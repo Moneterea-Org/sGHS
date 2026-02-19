@@ -12,7 +12,7 @@ export class DashboardService {
   async getSummary(userId: string) {
     const [balances, stats, depositsResult] = await Promise.all([
       this.usersService.getUserBalances(userId),
-      this.fiatTransactionService.getAllTransactionStats(userId),
+      this.fiatTransactionService.getTransactionStats(userId),
       this.fiatTransactionService.getUserDepositsTransactions(userId),
     ]);
 

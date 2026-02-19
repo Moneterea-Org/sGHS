@@ -41,6 +41,7 @@ import { useWallets } from "@/hooks/use-wallets";
 import { useFiatAccounts } from "@/hooks/use-fiat-accounts";
 import { useBurnAddresses } from "@/hooks/use-burn-addresses";
 import { useInitializeRedeem, useConfirmRedeem } from "@/hooks/use-redeem";
+import { useLimits, usePerChainRedemptionLimits } from "@/hooks/use-limits";
 import { formatCurrency } from "@/lib/utils";
 import { createRedeemFormSchema, type RedeemFormData } from "./schema";
 import type { BalancesResponse } from "@/lib/api/balances";
@@ -111,8 +112,18 @@ export function RedeemFormClient({
   const { data: wallets, isLoading: walletsLoading } = useWallets(initialWallets, initialDataUpdatedAt);
   const { data: fiatAccounts, isLoading: fiatAccountsLoading } = useFiatAccounts(undefined, initialFiatAccounts, initialDataUpdatedAt);
   const { data: burnAddresses, isLoading: burnAddressesLoading } = useBurnAddresses(initialBurnAddresses, initialDataUpdatedAt);
+  const { data: limits } = useLimits();
+  const { data: perChainRedemptionLimits } = usePerChainRedemptionLimits();
   const initializeMutation = useInitializeRedeem();
   const confirmMutation = useConfirmRedeem();
+
+  // Tier limits (defined early, before watched values)
+  const minimumRedemption = limits?.minimumSingleRedemption ?? 10;
+  const singleRedemptionLimit = limits?.singleRedemptionLimit ?? 1000000;
+  const dailyTierLimit = limits?.dailyRedemptionLimit ?? 1000000;
+  
+  // Preliminary max (will be recalculated after chain is selected)
+  const preliminaryMaxAmount = dailyTierLimit;
 
   const isBootstrapping =
     (balancesLoading && !balances) ||
@@ -131,7 +142,7 @@ export function RedeemFormClient({
   };
 
   const form = useForm<RedeemFormData>({
-    resolver: zodResolver(createRedeemFormSchema(1000000)), // Initial value, will validate against actual balance
+    resolver: zodResolver(createRedeemFormSchema(preliminaryMaxAmount)), // Max based on tier limits
     defaultValues: {
       chainId: "",
       cryptoAmount: "",
@@ -144,6 +155,14 @@ export function RedeemFormClient({
   const watchedCryptoAmount = form.watch("cryptoAmount");
   const watchedWalletId = form.watch("walletId");
   const watchedFiatAccountId = form.watch("fiatAccountId");
+
+  // Get per-chain availability for selected chain (after watchedChainId is defined)
+  const selectedChainLimit = perChainRedemptionLimits?.find(c => c.chainId === watchedChainId);
+  
+  // Per-chain availability (min of tier limit and net minted - redeemed)
+  const perChainAvailable = selectedChainLimit?.available ?? dailyTierLimit;
+  // Max is the lower of per-chain availability and daily tier limit
+  const maxRedemptionAmount = Math.min(perChainAvailable, dailyTierLimit);
 
   // Get available balance for selected chain
   const availableBalance = useMemo(() => {
@@ -179,18 +198,23 @@ export function RedeemFormClient({
     });
   }, [chains, balances]);
 
+  // Amount validation based on limits
+  const enteredAmount = watchedCryptoAmount ? parseFloat(watchedCryptoAmount) : 0;
+  const isRedemptionTooLow = enteredAmount > 0 && enteredAmount < minimumRedemption;
+  const isRedemptionTooHigh = enteredAmount > maxRedemptionAmount;
+  const exceedsSingleRedemptionLimit = enteredAmount > singleRedemptionLimit;
 
   const validateStep = async (step: number): Promise<boolean> => {
     switch (step) {
       case 1:
         return await form.trigger("chainId");
       case 2:
-        // Validate amount against actual available balance
+        // Validate amount against tier limits
         const amount = parseFloat(watchedCryptoAmount || "0");
-        if (amount > availableBalance) {
+        if (amount > maxRedemptionAmount) {
           form.setError("cryptoAmount", {
             type: "manual",
-            message: `Amount cannot exceed available balance of ${formatCurrency(availableBalance, { currency: "sGHS" })}`,
+            message: `Amount cannot exceed daily redemption limit of ${formatCurrency(maxRedemptionAmount, { currency: "sGHS" })}`,
           });
           return false;
         }
@@ -226,7 +250,9 @@ export function RedeemFormClient({
           form.formState.errors.cryptoAmount === undefined &&
           watchedCryptoAmount &&
           parseFloat(watchedCryptoAmount) > 0 &&
-          parseFloat(watchedCryptoAmount) <= availableBalance
+          parseFloat(watchedCryptoAmount) <= availableBalance &&
+          !isRedemptionTooLow &&
+          !isRedemptionTooHigh
         );
       case 3:
         return form.formState.errors.walletId === undefined && watchedWalletId !== "";
@@ -237,7 +263,7 @@ export function RedeemFormClient({
       default:
         return false;
     }
-  }, [currentStep, form.formState.errors, form.formState.isValid, watchedChainId, watchedCryptoAmount, watchedWalletId, watchedFiatAccountId, availableBalance]);
+  }, [currentStep, form.formState.errors, form.formState.isValid, watchedChainId, watchedCryptoAmount, watchedWalletId, watchedFiatAccountId, availableBalance, isRedemptionTooLow, isRedemptionTooHigh]);
 
   const nextStep = async (event?: MouseEvent<HTMLButtonElement>) => {
     event?.preventDefault();
@@ -288,6 +314,7 @@ export function RedeemFormClient({
 
   // Get selected chain, wallet, and fiat account
   const selectedChain = chains?.find((c) => c.chainId === watchedChainId);
+  const chainDisplayName = selectedChain ? `${selectedChain.name}${selectedChain.isTestnet ? ' (Testnet)' : ''}` : 'selected network';
   
   // Get burn address for selected chain
   const selectedBurnAddress = useMemo(() => {
@@ -540,18 +567,41 @@ export function RedeemFormClient({
                   <div>
                     <h3 className="text-lg font-semibold mb-2">Enter Amount to Redeem</h3>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Redeem from {selectedChain?.name || "selected network"} network
+                      Redeem from {chainDisplayName} network
                     </p>
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                       {/* Left Column */}
                       <div className="space-y-4">
                         <div className="rounded-lg border-2 border-primary/20 bg-primary/5 p-4">
                           <p className="text-sm font-medium text-muted-foreground mb-2">
-                            Available Balance on {selectedChain?.name}
+                            Your Redemption Limits (Tier-Based)
                           </p>
-                          <p className="text-3xl font-bold">
-                            {formatCurrency(availableBalance, { currency: "sGHS" })}
-                          </p>
+                          <div className="space-y-2">
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">Min per transaction</span>
+                              <span className="text-sm font-medium">{minimumRedemption.toLocaleString()} sGHS</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">Max per transaction</span>
+                              <span className="text-sm font-medium">{singleRedemptionLimit.toLocaleString()} sGHS</span>
+                            </div>
+                            {selectedChainLimit && (
+                              <>
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-muted-foreground">Minted on {selectedChainLimit.chainName}</span>
+                                  <span className="text-sm font-medium">{selectedChainLimit.minted.toLocaleString()} sGHS</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-sm text-muted-foreground">Redeemed on {selectedChainLimit.chainName}</span>
+                                  <span className="text-sm font-medium">{selectedChainLimit.redeemed.toLocaleString()} sGHS</span>
+                                </div>
+                                <div className="flex justify-between border-t pt-2 mt-2">
+                                  <span className="text-sm font-medium">Available on {selectedChainLimit.chainName}</span>
+                                  <span className="text-sm font-bold text-primary">{selectedChainLimit.available.toLocaleString()} sGHS</span>
+                                </div>
+                              </>
+                            )}
+                          </div>
                         </div>
 
                         <FormField
@@ -567,12 +617,12 @@ export function RedeemFormClient({
                                       type="number"
                                       placeholder="0.00"
                                       step="0.01"
-                                      min="0"
-                                      max={availableBalance}
+                                      min={minimumRedemption}
+                                      max={maxRedemptionAmount}
                                       {...field}
                                       onChange={(e) => {
                                         field.onChange(e);
-                                        // Re-validate with current available balance
+                                        // Re-validate with tier limits
                                         form.trigger("cryptoAmount");
                                       }}
                                       className="text-lg pr-20"
@@ -584,7 +634,7 @@ export function RedeemFormClient({
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => {
-                                          form.setValue("cryptoAmount", availableBalance.toString());
+                                          form.setValue("cryptoAmount", maxRedemptionAmount.toString());
                                           form.trigger("cryptoAmount");
                                         }}
                                         className="h-6 px-2 text-xs"
@@ -609,6 +659,22 @@ export function RedeemFormClient({
                                   </div>
                                 </div>
                               </FormControl>
+                              {watchedCryptoAmount && (
+                                <div className="space-y-1 mt-1">
+                                  {(isRedemptionTooLow || isRedemptionTooHigh) && (
+                                    <p className="text-sm text-destructive">
+                                      {isRedemptionTooLow && `Minimum: ${minimumRedemption.toLocaleString()} sGHS`}
+                                      {isRedemptionTooLow && isRedemptionTooHigh && " • "}
+                                      {isRedemptionTooHigh && `Maximum: ${maxRedemptionAmount.toLocaleString()} sGHS`}
+                                    </p>
+                                  )}
+                                  {exceedsSingleRedemptionLimit && !isRedemptionTooHigh && (
+                                    <p className="text-sm text-amber-600">
+                                      Warning: Max per transaction is {singleRedemptionLimit.toLocaleString()} sGHS. Amount above this will be rejected.
+                                    </p>
+                                  )}
+                                </div>
+                              )}
                               <FormMessage />
                             </FormItem>
                           )}
@@ -653,6 +719,12 @@ export function RedeemFormClient({
                                   Your sGHS tokens will be converted to GHS at a 1:1 ratio. A 1% processing fee applies to all redemptions.
                                 </p>
                               </div>
+                              <div className="pt-2">
+                                <p className="text-xs font-medium text-muted-foreground">Redemption Limits</p>
+                                <p className="text-xs text-muted-foreground">
+                                  Min: {minimumRedemption.toLocaleString()} sGHS • Max: {singleRedemptionLimit.toLocaleString()} sGHS per tx (Daily: {maxRedemptionAmount.toLocaleString()} sGHS available)
+                                </p>
+                              </div>
                             </div>
                           </CardContent>
                         </Card>
@@ -668,7 +740,7 @@ export function RedeemFormClient({
                   <div>
                     <h3 className="text-lg font-semibold mb-2">Select Wallet</h3>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Choose which wallet to send sGHS from on {selectedChain?.name}
+                      Choose which wallet to send sGHS from on {chainDisplayName}
                     </p>
                     {filteredWallets.length === 0 ? (
                       <Card>
@@ -676,7 +748,7 @@ export function RedeemFormClient({
                           <WalletIcon className="size-16 mx-auto mb-4 text-muted-foreground" />
                           <h3 className="text-lg font-semibold mb-2">No Wallet Linked</h3>
                           <p className="text-muted-foreground mb-6">
-                            You need to link a wallet on {selectedChain?.name} to redeem tokens.
+                            You need to link a wallet on {chainDisplayName} to redeem tokens.
                           </p>
                           <Button asChild>
                             <Link href="/platform/account/wallets">
@@ -769,7 +841,7 @@ export function RedeemFormClient({
                   <div>
                     <h3 className="text-lg font-semibold mb-2">Select Wallet</h3>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Choose which wallet to send sGHS from on {selectedChain?.name}
+                      Choose which wallet to send sGHS from on {chainDisplayName}
                     </p>
 
                     {filteredWallets.length === 0 ? (
@@ -778,7 +850,7 @@ export function RedeemFormClient({
                           <WalletIcon className="size-16 mx-auto mb-4 text-muted-foreground" />
                           <h3 className="text-lg font-semibold mb-2">No Wallet Linked</h3>
                           <p className="text-muted-foreground mb-6">
-                            You need to link a wallet on {selectedChain?.name} to redeem tokens.
+                            You need to link a wallet on {chainDisplayName} to redeem tokens.
                           </p>
                           <Button asChild>
                             <Link href="/platform/account/wallets">
@@ -839,108 +911,124 @@ export function RedeemFormClient({
 
               {/* Step 5: Review & Confirm */}
               {currentStep === 5 && previewData && (
-                <div className="space-y-3">
-                  <div>
-                    {selectedBurnAddress && (
-                      <Card className="border-2 border-primary/50 bg-primary/5">
-                        <CardHeader>
-                          <CardTitle className="text-base flex items-center gap-2">
-                            <Network className="size-5 text-primary" />
-                            Send sGHS to Burn Address {selectedBurnAddress.chainName}
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] gap-6">
-                            {/* Left Column: Burn Address Details */}
-                            <div className="space-y-4">
-                              <div className="rounded-lg border-2 border-primary/30 bg-background p-4">
-                                <div className="flex items-center justify-between gap-4">
-                                  <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-medium text-muted-foreground mb-1">
-                                      Burn Address
-                                    </p>
-                                    <p className="font-mono text-sm break-all text-foreground">
-                                      {selectedBurnAddress.address}
-                                    </p>
-                                  </div>
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={handleCopyAddress}
-                                    className="flex-shrink-0"
-                                  >
-                                    {copiedAddress ? (
-                                      <>
-                                        <CheckIcon className="size-4 mr-2" />
-                                        Copied!
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Copy className="size-4 mr-2" />
-                                        Copy
-                                      </>
-                                    )}
-                                  </Button>
-                                </div>
-                              </div>
-                              {selectedBurnAddress.instructions && selectedBurnAddress.instructions.length > 0 && (
-                                <div className="space-y-2">
-                                  <p className="text-xs font-semibold text-muted-foreground">Instructions:</p>
-                                  <ul className="space-y-1.5">
-                                    {selectedBurnAddress.instructions.map((instruction, idx) => (
-                                      <li key={idx} className="text-xs text-muted-foreground flex items-start gap-2">
-                                        <span className="text-primary mt-0.5">•</span>
-                                        <span>{instruction}</span>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
+                <div className="space-y-6">
+                  <div className="text-center mb-4">
+                    <p className="text-muted-foreground">
+                      Review your redemption details. After confirming, you&apos;ll receive a unique burn address to send your sGHS tokens.
+                    </p>
+                  </div>
+                  
+                  {/* Redemption Details Card */}
+                  <Card className="border-2 border-primary/50 bg-primary/5">
+                    <CardHeader>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <Coins className="size-5 text-primary" />
+                        Redemption Details
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* Left Column: Details */}
+                        <div className="space-y-4">
+                          <div className="space-y-3">
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">From Network</span>
+                              <span className="text-sm font-medium">{previewData.details?.chain?.name || selectedChain?.name}</span>
                             </div>
-
-                            {/* Right Column: Amount Card */}
-                            <div className="lg:w-[320px]">
-                              <Card className="bg-background">
-                                <CardHeader>
-                                  <CardTitle className="text-base">Amount</CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-3">
-                                  <div className="flex justify-between">
-                                    <span className="text-sm text-muted-foreground">Redeeming</span>
-                                    <span className="text-sm font-semibold">
-                                      {formatCurrency(previewData.preview.cryptoAmount, { currency: "sGHS" })}
-                                    </span>
-                                  </div>
-                                  <Separator />
-                                  <div className="flex justify-between">
-                                    <span className="text-sm text-muted-foreground">You'll Receive</span>
-                                    <span className="text-lg font-bold">
-                                      {formatCurrency(previewData.preview.fiatAmount, { currency: "GHS" })}
-                                    </span>
-                                  </div>
-                                  <Separator />
-                                  <div className="flex justify-between">
-                                    <span className="text-sm text-muted-foreground">Processing Fee (1%)</span>
-                                    <span className="text-sm font-medium text-destructive">
-                                      -{formatCurrency(previewData.preview.processingFee, { currency: "GHS" })}
-                                    </span>
-                                  </div>
-                                  <Separator />
-                                  <div className="flex justify-between">
-                                    <span className="text-sm text-muted-foreground">Exchange Rate</span>
-                                    <span className="text-sm font-medium">
-                                      1 sGHS = {previewData.preview.exchangeRate} GHS
-                                    </span>
-                                  </div>
-                                </CardContent>
-                              </Card>
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">From Wallet</span>
+                              <span className="text-sm font-mono truncate max-w-[200px]">
+                                {previewData.details?.fromWallet?.address?.slice(0, 6)}...{previewData.details?.fromWallet?.address?.slice(-4)}
+                              </span>
+                            </div>
+                            <Separator />
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">To Account</span>
+                              <span className="text-sm font-medium">
+                                {previewData.details?.toAccount?.provider}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">Account Number</span>
+                              <span className="text-sm font-mono">
+                                {previewData.details?.toAccount?.accountNumber}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">Account Name</span>
+                              <span className="text-sm">
+                                {previewData.details?.toAccount?.accountName}
+                              </span>
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
-                    )}
-                  </div>
+                        </div>
+
+                        {/* Right Column: Amount */}
+                        <Card className="bg-background">
+                          <CardHeader className="pb-2">
+                            <CardTitle className="text-base">Amount</CardTitle>
+                          </CardHeader>
+                          <CardContent className="space-y-3">
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">Redeeming</span>
+                              <span className="text-sm font-semibold">
+                                {formatCurrency(previewData.preview.cryptoAmount, { currency: "sGHS" })}
+                              </span>
+                            </div>
+                            <Separator />
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">You&apos;ll Receive</span>
+                              <span className="text-lg font-bold text-primary">
+                                {formatCurrency(previewData.preview.fiatAmount, { currency: "GHS" })}
+                              </span>
+                            </div>
+                            <Separator />
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">Processing Fee (1%)</span>
+                              <span className="text-sm font-medium text-destructive">
+                                -{formatCurrency(previewData.preview.processingFee, { currency: "GHS" })}
+                              </span>
+                            </div>
+                            <Separator />
+                            <div className="flex justify-between">
+                              <span className="text-sm text-muted-foreground">Exchange Rate</span>
+                              <span className="text-sm font-medium">
+                                1 sGHS = 1 GHS
+                              </span>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Timeline Info */}
+                  <Card className="border-2 border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30">
+                    <CardContent className="pt-4">
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center">
+                          <span className="text-white font-bold text-sm">!</span>
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-base font-semibold text-amber-900 dark:text-amber-100 mb-3">What happens next?</p>
+                          <ol className="space-y-2.5 text-sm text-amber-800 dark:text-amber-200">
+                            <li className="flex items-start gap-2">
+                              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center font-medium">1</span>
+                              <span>Click <strong>&quot;Confirm Redeem&quot;</strong> to get your unique burn address</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center font-medium">2</span>
+                              <span>Send your sGHS tokens to that address</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                              <span className="flex-shrink-0 w-5 h-5 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center font-medium">3</span>
+                              <span>We&apos;ll process your redemption within 1-24 hours</span>
+                            </li>
+                          </ol>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
               )}
 

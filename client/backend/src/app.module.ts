@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
 import { PrismaModule } from './prisma/prisma.module';
 import { MailModule } from './mail/mail.module';
 import { DocumentsModule } from './documents/documents.module';
@@ -29,6 +30,9 @@ import { DashboardModule } from './dashboard/dashboard.module';
 
     // Event emitter for event-driven architecture
     EventEmitterModule.forRoot(),
+
+    // Schedule module for cron jobs
+    ScheduleModule.forRoot(),
 
     // Application modules
     PrismaModule,

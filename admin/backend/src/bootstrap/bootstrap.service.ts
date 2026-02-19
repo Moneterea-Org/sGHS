@@ -14,7 +14,7 @@ import { AuditResource } from 'src/auditlogs/constants/audit-resources';
 import { AuditStatus } from 'src/auditlogs/constants/audit-severity';
 import { AuthService } from 'src/auth/auth.service';
 import * as crypto from 'crypto';
-import { Role, KycTier } from '@prisma/client/client';
+import { Prisma, Role } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -452,9 +452,10 @@ export class BootstrapService {
 
     try {
       const abiFileContent = fs.readFileSync(abiPath, 'utf-8');
-      const parsedAbi = JSON.parse(abiFileContent);
-      sghsAbi = (parsedAbi.abi || parsedAbi) as Record<string, unknown>[];
-    } catch (error) {
+      const parsedAbi: unknown = JSON.parse(abiFileContent);
+      sghsAbi = ((parsedAbi as Record<string, unknown>).abi ||
+        parsedAbi) as Record<string, unknown>[];
+    } catch {
       console.warn('Could not load sGHS ABI file, using empty ABI array');
     }
 
@@ -463,7 +464,7 @@ export class BootstrapService {
         chainId: '8453',
         chainName: 'Base',
         contractAddress: '0x0000000000000000000000000000000000000000',
-        abi: sghsAbi as unknown as Record<string, unknown>,
+        abi: sghsAbi as Prisma.InputJsonValue,
         isTestnet: false,
         isActive: false,
         createdBy: 'system',
@@ -471,7 +472,7 @@ export class BootstrapService {
     ];
 
     await this.prisma.smartContract.createMany({
-      data: defaultSmartContracts as any,
+      data: defaultSmartContracts,
       skipDuplicates: true,
     });
   }
@@ -550,11 +551,11 @@ export class BootstrapService {
           permissions: permissionsCount,
           superAdminRole: superAdminRole
             ? {
-                id: superAdminRole.id,
-                name: superAdminRole.name,
-                permissionsCount: superAdminRole._count.permissions,
-                staffCount: superAdminRole._count.staff,
-              }
+              id: superAdminRole.id,
+              name: superAdminRole.name,
+              permissionsCount: superAdminRole._count.permissions,
+              staffCount: superAdminRole._count.staff,
+            }
             : null,
         },
         message: isInitialized

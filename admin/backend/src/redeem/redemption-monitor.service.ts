@@ -1,11 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
 import { TokenConfigService } from 'src/blockchain-config/token-config.service';
 import { TokenBurnService } from 'src/blockchain-config/token-burn.service';
 import { ethers } from 'ethers';
-import { Prisma } from '@prisma/client/client';
+import { Prisma } from '@prisma/client';
 
 // ERC-20 Transfer event ABI (minimal ABI for event queries)
 const ERC20_TRANSFER_ABI = [
@@ -29,7 +29,7 @@ export class RedemptionMonitorService {
     private readonly tokenBurnService: TokenBurnService,
   ) {}
 
-  @Cron('*/30 * * * * *')
+  @Cron(CronExpression.EVERY_30_SECONDS) // Every 30 seconds
   async checkPendingRedemptions() {
     try {
       const pendingRedemptions = await this.prisma.redeemTransaction.findMany({
@@ -60,7 +60,7 @@ export class RedemptionMonitorService {
       }
 
       this.logger.log(
-        `Checking ${pendingRedemptions.length} AWAITING_SGHS redemptions`,
+        `Checking ${pendingRedemptions.length} PENDING_APPROVAL redemptions`,
       );
 
       for (const redemption of pendingRedemptions) {
@@ -434,7 +434,7 @@ export class RedemptionMonitorService {
       );
 
       if (Array.isArray(events) && events.length > 0) {
-        events.forEach((event, index) => {
+        events.forEach((event) => {
           if (
             'args' in event &&
             event.args &&
@@ -665,7 +665,7 @@ export class RedemptionMonitorService {
 
         if (redemption.status !== 'AWAITING_SGHS') {
           this.logger.warn(
-            `Redemption ${redemptionId} status is ${redemption.status}, not AWAITING_SGHS. Skipping update.`,
+            `Redemption ${redemptionId} status is ${redemption.status}, not PENDING_APPROVAL. Skipping update.`,
           );
           return;
         }
@@ -684,7 +684,7 @@ export class RedemptionMonitorService {
         await tx.redeemTransaction.update({
           where: { id: redemptionId },
           data: {
-            status: 'PENDING',
+            status: 'SGHS_RECEIVED',
             userTxHash: txHash,
             userTxBlockNumber: blockNumber,
             receivedAt: new Date(),
@@ -697,108 +697,21 @@ export class RedemptionMonitorService {
           },
         });
 
-        const amount = redemption.cryptoAmount.toNumber();
-        const chainId = redemption.chainId;
-
-        let tokenBalance = await tx.tokenBalance.findUnique({
-          where: { userId: redemption.userId },
-        });
-
-        if (!tokenBalance) {
-          tokenBalance = await tx.tokenBalance.create({
-            data: {
-              userId: redemption.userId,
-              platformMinted: 0,
-              platformBurned: 0,
-              netPlatformBalance: 0,
-            },
-          });
-        }
-
-        await tx.tokenBalance.update({
-          where: { userId: redemption.userId },
-          data: {
-            platformBurned: { increment: amount },
-            netPlatformBalance: { decrement: amount },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        let perChainBalance = await tx.tokenBalancePerChain.findUnique({
-          where: {
-            userId_chainId: {
-              userId: redemption.userId,
-              chainId,
-            },
-          },
-        });
-
-        if (!perChainBalance) {
-          perChainBalance = await tx.tokenBalancePerChain.create({
-            data: {
-              userId: redemption.userId,
-              chainId,
-              tokenBalanceId: tokenBalance.id,
-              platformMinted: 0,
-              platformBurned: 0,
-              netPlatformBalance: 0,
-              balanceVersion: 0,
-            },
-          });
-        }
-
-        await tx.tokenBalancePerChain.update({
-          where: {
-            userId_chainId: {
-              userId: redemption.userId,
-              chainId,
-            },
-          },
-          data: {
-            platformBurned: { increment: amount },
-            netPlatformBalance: { decrement: amount },
-            lastTransactionAt: new Date(),
-            balanceVersion: { increment: 1 },
-          },
-        });
-
-        const balanceBefore = tokenBalance.netPlatformBalance.toNumber();
-        await tx.tokenLedgerEntry.create({
-          data: {
-            tokenBalanceId: tokenBalance.id,
-            userId: redemption.userId,
-            type: 'BURN',
-            amount,
-            direction: 'DEBIT',
-            balanceBefore,
-            balanceAfter: balanceBefore - amount,
-            referenceType: 'RedeemTransaction',
-            referenceId: redemptionId,
-            chainId,
-            txHash,
-            blockNumber,
-            description: `Redemption detected: ${amount} sGHS sent to burn wallet`,
-            status: 'POSTED',
-            createdBy: userId,
-          },
-        });
-
         await tx.burnWallet.updateMany({
-          where: { chainId },
+          where: { chainId: redemption.chainId },
           data: {
-            totalReceived: { increment: amount },
+            totalReceived: { increment: redemption.cryptoAmount.toNumber() },
             lastUsedAt: new Date(),
           },
         });
 
         this.logger.log(
-          `Updated redemption ${redemptionId} to PENDING. Transaction: ${txHash}`,
+          `Updated redemption ${redemptionId} to SGHS_RECEIVED. Transaction: ${txHash}`,
         );
       });
     } catch (error) {
       this.logger.error(
-        `Error updating redemption ${redemptionId} to PENDING:`,
+        `Error updating redemption ${redemptionId} to SGHS_RECEIVED:`,
         error,
       );
       throw error;
@@ -1188,7 +1101,7 @@ export class RedemptionMonitorService {
       return {
         found: false,
         matches: false,
-        error: `Redemption status is ${redemption.status}, expected AWAITING_SGHS`,
+        error: `Redemption status is ${redemption.status}, expected PENDING_APPROVAL`,
       };
     }
 

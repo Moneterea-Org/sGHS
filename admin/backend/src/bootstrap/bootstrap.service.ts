@@ -103,10 +103,14 @@ export class BootstrapService {
 
     // Seed permissions OUTSIDE transaction first (faster and no atomicity needed)
     await this.seedPermissions();
-    // Skip initializeBlockchainSettings during bootstrap - it requires a staff member to exist
-    // It will be created lazily by BlockchainSettingsService when first accessed
-    // await this.initializeBlockchainSettings();
+    // Platform defaults (createdBy optional for bootstrap - no staff yet)
+    await this.initializeBlockchainSettings();
+    await this.initializeBurnWallets();
+    await this.initializeCleanupSettings();
+    await this.seedSecurityPolicies(null);
     await this.initializeKycTierLimits();
+    await this.initializeSupportedBanks();
+    await this.initializePaymentAccounts();
 
     // Use transaction for the critical operations only
     const result = await this.prisma.$transaction(
@@ -269,9 +273,9 @@ export class BootstrapService {
 
   /**
    * Seed security policies for SUPER_ADMIN and NORMAL_STAFF
-   * @param createdBy - The staff ID of the creator (usually the super admin)
+   * @param createdBy - The staff ID of the creator, or null for bootstrap (system)
    */
-  private async seedSecurityPolicies(createdBy: string): Promise<void> {
+  private async seedSecurityPolicies(createdBy: string | null): Promise<void> {
     // Create NORMAL_STAFF security policy if it doesn't exist
     const normalStaffPolicy = await this.prisma.securityPolicy.findUnique({
       where: { type: 'NORMAL_STAFF' },
@@ -281,7 +285,6 @@ export class BootstrapService {
       await this.prisma.securityPolicy.create({
         data: {
           type: 'NORMAL_STAFF',
-          // Use defaults from schema
           mfaRequired: false,
           requireHardwareKey: false,
           ipWhitelistEnabled: false,
@@ -311,7 +314,7 @@ export class BootstrapService {
           allowedHoursEnd: null,
           allowedDays: [1, 2, 3, 4, 5], // Monday-Friday
           timezone: 'Africa/Accra',
-          createdBy: createdBy,
+          createdBy,
         },
       });
     }
@@ -325,7 +328,6 @@ export class BootstrapService {
       await this.prisma.securityPolicy.create({
         data: {
           type: 'SUPER_ADMIN',
-          // Use defaults from schema
           mfaRequired: false,
           requireHardwareKey: false,
           ipWhitelistEnabled: false,
@@ -355,7 +357,7 @@ export class BootstrapService {
           allowedHoursEnd: null,
           allowedDays: [],
           timezone: null,
-          createdBy: createdBy,
+          createdBy,
         },
       });
     }
@@ -381,93 +383,182 @@ export class BootstrapService {
     });
   }
 
+  /** Resolve bootstrap data directory (bootstrap/data, copied to dist by Nest assets). */
+  private getBootstrapDataDir(): string {
+    return path.join(__dirname, 'data');
+  }
+
+  /** Load and parse a JSON file from bootstrap data dir. Returns null if missing or invalid. */
+  private loadBootstrapJson<T>(filename: string): T | null {
+    const filePath = path.join(this.getBootstrapDataDir(), filename);
+    try {
+      const content = fs.readFileSync(filePath, 'utf-8');
+      return JSON.parse(content) as T;
+    } catch {
+      return null;
+    }
+  }
+
+  private getDefaultChainId(): string {
+    return (process.env.BOOTSTRAP_DEFAULT_CHAIN ?? '8453').trim();
+  }
+
+  private static readonly CHAIN_STR = (v: unknown) =>
+    typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+
+  /** Normalize raw chain objects (from env or file) to typed chain config. Supports any number of chains. */
+  private normalizeChains(parsed: Array<Record<string, unknown>>): Array<{
+    chainId: string;
+    chainIdHex: string;
+    name: string;
+    shortName: string;
+    rpcUrl: string;
+    rpcUrls: string[];
+    nativeCurrencyName: string;
+    nativeCurrencySymbol: string;
+    nativeCurrencyDecimals: number;
+    blockExplorer: string;
+    blockExplorerApi: string;
+    isTestnet: boolean;
+    isActive: boolean;
+    gasPriceMin: string;
+    gasPriceMax: string;
+  }> {
+    const str = BootstrapService.CHAIN_STR;
+    return parsed.map((c) => ({
+      chainId: str(c.chainId),
+      chainIdHex: str(c.chainIdHex),
+      name: str(c.name),
+      shortName: str(c.shortName),
+      rpcUrl: str(c.rpcUrl),
+      rpcUrls: Array.isArray(c.rpcUrls) ? c.rpcUrls.map((u) => str(u)) : [],
+      nativeCurrencyName: str(c.nativeCurrencyName),
+      nativeCurrencySymbol: str(c.nativeCurrencySymbol),
+      nativeCurrencyDecimals: Number(c.nativeCurrencyDecimals ?? 18),
+      blockExplorer: str(c.blockExplorer),
+      blockExplorerApi: str(c.blockExplorerApi),
+      isTestnet: Boolean(c.isTestnet),
+      isActive: c.isActive !== false,
+      gasPriceMin: str(c.gasPriceMin),
+      gasPriceMax: str(c.gasPriceMax),
+    }));
+  }
+
+  /** Single default chain used only when no env and no data/chains.json. Number of chains is otherwise unbounded. */
+  private static readonly FALLBACK_CHAIN = {
+    chainId: '8453',
+    chainIdHex: '0x2105',
+    name: 'Base',
+    shortName: 'base',
+    rpcUrl: 'https://mainnet.base.org',
+    rpcUrls: ['https://mainnet.base.org', 'https://base.llamarpc.com'],
+    nativeCurrencyName: 'Ether',
+    nativeCurrencySymbol: 'ETH',
+    nativeCurrencyDecimals: 18,
+    blockExplorer: 'https://basescan.org',
+    blockExplorerApi: 'https://api.basescan.org/api',
+    isTestnet: false,
+    isActive: true,
+    gasPriceMin: '0.01',
+    gasPriceMax: '5',
+  } as const;
+
+  /**
+   * Resolve chain configs from data/chains.json only. Fallback to single default chain if file missing/invalid.
+   * File can contain any number of chains.
+   */
+  private getDefaultChains(): Array<{
+    chainId: string;
+    chainIdHex: string;
+    name: string;
+    shortName: string;
+    rpcUrl: string;
+    rpcUrls: string[];
+    nativeCurrencyName: string;
+    nativeCurrencySymbol: string;
+    nativeCurrencyDecimals: number;
+    blockExplorer: string;
+    blockExplorerApi: string;
+    isTestnet: boolean;
+    isActive: boolean;
+    gasPriceMin: string;
+    gasPriceMax: string;
+  }> {
+    const fromFile =
+      this.loadBootstrapJson<Array<Record<string, unknown>>>('chains.json');
+    if (Array.isArray(fromFile) && fromFile.length > 0) {
+      return this.normalizeChains(fromFile);
+    }
+    const fallback = BootstrapService.FALLBACK_CHAIN;
+    return [
+      {
+        ...fallback,
+        rpcUrls: [...fallback.rpcUrls],
+      },
+    ];
+  }
+
   private async initializeBlockchainSettings(): Promise<void> {
     const existingSettings = await this.prisma.blockchainSettings.findFirst();
     if (existingSettings) {
       return;
     }
 
+    const defaultChainId = this.getDefaultChainId();
     await this.prisma.blockchainSettings.create({
       data: {
-        defaultChain: '8453',
-        createdBy: 'system',
+        defaultChain: defaultChainId,
+        createdBy: null, // bootstrap (system)
       },
     });
 
-    const defaultChains = [
-      {
-        chainId: '8453',
-        chainIdHex: '0x2105',
-        name: 'Base',
-        shortName: 'base',
-        rpcUrl: 'https://mainnet.base.org',
-        rpcUrls: ['https://mainnet.base.org', 'https://base.llamarpc.com'],
-        nativeCurrencyName: 'Ether',
-        nativeCurrencySymbol: 'ETH',
-        nativeCurrencyDecimals: 18,
-        blockExplorer: 'https://basescan.org',
-        blockExplorerApi: 'https://api.basescan.org/api',
-        isTestnet: false,
-        isActive: true,
-        gasPriceMin: '0.01',
-        gasPriceMax: '5',
-      },
-      {
-        chainId: '56',
-        chainIdHex: '0x38',
-        name: 'BNB Smart Chain',
-        shortName: 'bsc',
-        rpcUrl: 'https://bsc-dataseed.binance.org',
-        rpcUrls: [
-          'https://bsc-dataseed.binance.org',
-          'https://bsc.publicnode.com',
-        ],
-        nativeCurrencyName: 'BNB',
-        nativeCurrencySymbol: 'BNB',
-        nativeCurrencyDecimals: 18,
-        blockExplorer: 'https://bscscan.com',
-        blockExplorerApi: 'https://api.bscscan.com/api',
-        isTestnet: false,
-        isActive: true,
-        gasPriceMin: '3',
-        gasPriceMax: '50',
-      },
-    ];
-
+    const defaultChains = this.getDefaultChains();
     await this.prisma.chainConfiguration.createMany({
       data: defaultChains.map((chain) => ({
         ...chain,
-        createdBy: 'system',
+        createdBy: null, // bootstrap (system)
       })),
       skipDuplicates: true,
     });
 
-    const abiPath = path.join(
-      __dirname,
-      '..',
-      'blockchain-config',
-      'StableGhanaCedis.json.json',
-    );
     let sghsAbi: Record<string, unknown>[] = [];
 
-    try {
-      const abiFileContent = fs.readFileSync(abiPath, 'utf-8');
-      const parsedAbi: unknown = JSON.parse(abiFileContent);
-      sghsAbi = ((parsedAbi as Record<string, unknown>).abi ||
-        parsedAbi) as Record<string, unknown>[];
-    } catch {
-      console.warn('Could not load sGHS ABI file, using empty ABI array');
+    const abiData = this.loadBootstrapJson<{ abi?: unknown } | unknown[]>(
+      'StableGhanaCedis.json',
+    );
+    if (abiData && typeof abiData === 'object') {
+      if (Array.isArray(abiData)) {
+        sghsAbi = abiData as Record<string, unknown>[];
+      } else {
+        const withAbi = abiData as { abi?: unknown };
+        sghsAbi = Array.isArray(withAbi.abi)
+          ? (withAbi.abi as Record<string, unknown>[])
+          : [];
+      }
     }
+    if (sghsAbi.length === 0) {
+      console.warn(
+        'Could not load sGHS ABI from data/StableGhanaCedis.json, using empty ABI array',
+      );
+    }
+
+    const contractAddress = (
+      process.env.SGHS_CONTRACT_ADDRESS ??
+      '0x0000000000000000000000000000000000000000'
+    ).trim();
+    const defaultChainForContract =
+      defaultChains.find((c) => c.chainId === defaultChainId) ??
+      defaultChains[0];
 
     const defaultSmartContracts = [
       {
-        chainId: '8453',
-        chainName: 'Base',
-        contractAddress: '0x0000000000000000000000000000000000000000',
+        chainId: defaultChainId,
+        chainName: defaultChainForContract.name,
+        contractAddress,
         abi: sghsAbi as Prisma.InputJsonValue,
-        isTestnet: false,
+        isTestnet: defaultChainForContract.isTestnet,
         isActive: false,
-        createdBy: 'system',
+        createdBy: null, // bootstrap (system)
       },
     ];
 
@@ -478,34 +569,302 @@ export class BootstrapService {
   }
 
   /**
-   * Initialize KYC tier limits
-   * This ensures that at least TIER_1 exists for new user signups
+   * Create one burn wallet per chain representing the redemption vault.
+   * Uses REDEMPTION_VAULT_ADDRESS from env (same address on all chains). Tokens are swept here
+   * by the client; admin burns from this address. Set BURN_WALLET_PRIVATE_KEY_{CHAIN_ID} to the
+   * vault key for each chain.
+   */
+  private async initializeBurnWallets(): Promise<void> {
+    const rawVault = (
+      process.env.REDEMPTION_VAULT_ADDRESS ??
+      process.env.MAIN_VAULT_ADDRESS ??
+      ''
+    ).trim();
+    if (!rawVault) {
+      return;
+    }
+    const address = rawVault.toLowerCase();
+    const defaultChains = this.getDefaultChains();
+    for (const chain of defaultChains) {
+      const existing = await this.prisma.burnWallet.findFirst({
+        where: { chainId: chain.chainId, address },
+      });
+      if (existing) continue;
+      await this.prisma.burnWallet.create({
+        data: {
+          chainId: chain.chainId,
+          chainName: chain.name,
+          address,
+          isActive: true,
+          purpose: `Vault for ${chain.name} – redemption funds swept here; burns from this address`,
+          totalReceived: 0,
+          totalBurned: 0,
+        },
+      });
+    }
+  }
+
+  /** Default KYC tier limits for TIER_1–TIER_4 (GHS). Tiers 5–10 use zero limits. */
+  private static readonly KYC_TIER_DEFAULTS: Partial<
+    Record<
+      'TIER_1' | 'TIER_2' | 'TIER_3' | 'TIER_4',
+      {
+        singleMint: number;
+        dailyMint: number;
+        monthlyMint: number;
+        minimumSingleMint: number;
+        singleRedemption: number;
+        dailyRedemption: number;
+        monthlyRedemption: number;
+        minimumSingleRedemption: number;
+        minimumDeposit: number;
+      }
+    >
+  > = {
+    TIER_1: {
+      singleMint: 100000, // should be the lowest single mint limit
+      dailyMint: 500000, // should be the lowest daily mint limit
+      monthlyMint: 2500000, // should be the lowest monthly mint limit
+      minimumSingleMint: 100000, // should be the lowest minimum single mint limit
+      singleRedemption: 100000, // should be the lowest single redemption limit
+      dailyRedemption: 500000, // should be the lowest daily redemption limit
+      monthlyRedemption: 2500000, // should be the lowest monthly redemption limit
+      minimumSingleRedemption: 100000, // should be the lowest minimum single redemption limit
+      minimumDeposit: 100000, // should be the lowest minimum deposit limit
+    },
+    TIER_2: {
+      singleMint: 150000, // should be higher than tier 1
+      dailyMint: 750000,
+      monthlyMint: 3750000,
+      minimumSingleMint: 150000,
+      singleRedemption: 150000,
+      dailyRedemption: 750000,
+      monthlyRedemption: 3750000,
+      minimumSingleRedemption: 150000,
+      minimumDeposit: 150000,
+    },
+    TIER_3: {
+      singleMint: 200000, // should be higher than tier 2
+      dailyMint: 2000000,
+      monthlyMint: 10000000,
+      minimumSingleMint: 200000,
+      singleRedemption: 200000,
+      dailyRedemption: 1000000,
+      monthlyRedemption: 5000000,
+      minimumSingleRedemption: 200000,
+      minimumDeposit: 200000,
+    },
+    TIER_4: {
+      singleMint: 300000, // should be higher than tier 3
+      dailyMint: 3000000,
+      monthlyMint: 15000000,
+      minimumSingleMint: 300000,
+      singleRedemption: 300000,
+      dailyRedemption: 1500000,
+      monthlyRedemption: 7500000,
+      minimumSingleRedemption: 300000,
+      minimumDeposit: 300000,
+    },
+  };
+
+  /**
+   * Initialize KYC tier limits for TIER_1–TIER_10. TIER_1–TIER_4 get default GHS limits; TIER_5–TIER_10 get zero limits.
    */
   private async initializeKycTierLimits(): Promise<void> {
-    // Check if TIER_1 already exists
-    const existingTier1 = await this.prisma.kycTierLimit.findFirst({
-      where: { tier: 'TIER_1' },
-    });
+    const tiers: Array<
+      | 'TIER_1'
+      | 'TIER_2'
+      | 'TIER_3'
+      | 'TIER_4'
+      | 'TIER_5'
+      | 'TIER_6'
+      | 'TIER_7'
+      | 'TIER_8'
+      | 'TIER_9'
+      | 'TIER_10'
+    > = [
+      'TIER_1',
+      'TIER_2',
+      'TIER_3',
+      'TIER_4',
+      'TIER_5',
+      'TIER_6',
+      'TIER_7',
+      'TIER_8',
+      'TIER_9',
+      'TIER_10',
+    ];
 
-    if (existingTier1) {
-      return; // Already initialized
+    const zeroLimits = {
+      singleMint: 0,
+      dailyMint: 0,
+      monthlyMint: 0,
+      minimumSingleMint: 10,
+      singleRedemption: 0,
+      dailyRedemption: 0,
+      monthlyRedemption: 0,
+      minimumSingleRedemption: 10,
+      minimumDeposit: 0,
+      isActive: true,
+    };
+
+    for (const tier of tiers) {
+      const existing = await this.prisma.kycTierLimit.findUnique({
+        where: { tier },
+      });
+      if (!existing) {
+        const tierDefaults =
+          BootstrapService.KYC_TIER_DEFAULTS[
+            tier as keyof typeof BootstrapService.KYC_TIER_DEFAULTS
+          ];
+        const limits = tierDefaults
+          ? { ...tierDefaults, isActive: true }
+          : zeroLimits;
+        await this.prisma.kycTierLimit.create({
+          data: {
+            tier,
+            ...limits,
+          },
+        });
+      }
     }
+  }
 
-    // Create TIER_1 with default minimal limits
-    // These can be updated later by admins through the tier management interface
-    await this.prisma.kycTierLimit.create({
+  /**
+   * Initialize default cleanup settings (cron schedules). One row id='default'.
+   */
+  private async initializeCleanupSettings(): Promise<void> {
+    const existing = await this.prisma.cleanupSettings.findUnique({
+      where: { id: 'default' },
+    });
+    if (existing) {
+      return;
+    }
+    await this.prisma.cleanupSettings.create({
       data: {
-        tier: 'TIER_1',
-        singleMint: 0,
-        dailyMint: 0,
-        monthlyMint: 0,
-        singleRedemption: 0,
-        dailyRedemption: 0,
-        monthlyRedemption: 0,
-        minimumDeposit: 0,
-        isActive: true,
+        id: 'default',
+        createdBy: null, // bootstrap (system)
       },
     });
+  }
+
+  private loadBanksFromDataOrFallback(): Array<{
+    name: string;
+    value: string;
+  }> {
+    const fromFile = this.loadBootstrapJson<
+      Array<{ name?: string; value?: string }>
+    >('supported-banks.json');
+    if (Array.isArray(fromFile) && fromFile.length > 0) {
+      return fromFile
+        .filter((b) => b.name != null && b.value != null)
+        .map((b) => ({ name: String(b.name), value: String(b.value) }));
+    }
+    return [...BootstrapService.SUPPORTED_BANKS_SEED];
+  }
+
+  /** Default list of supported banks (Ghana) for deposit/redemption. */
+  private static readonly SUPPORTED_BANKS_SEED = [
+    { name: 'Absa Bank Ghana', value: 'absa' },
+    { name: 'Access Bank Ghana', value: 'access-bank-ghana' },
+    { name: 'CalBank', value: 'calbank' },
+    { name: 'Ecobank Ghana', value: 'ecobank-ghana' },
+    { name: 'Fidelity Bank Ghana', value: 'fidelity-bank-ghana' },
+    { name: 'GCB Bank', value: 'gcb-bank' },
+    { name: 'Republic Bank Ghana', value: 'republic-bank-ghana' },
+    { name: 'Société Générale Ghana', value: 'societe-generale-ghana' },
+    {
+      name: 'Standard Chartered Bank Ghana',
+      value: 'standard-chartered-ghana',
+    },
+    { name: 'Stanbic Bank Ghana', value: 'stanbic-bank-ghana' },
+    { name: 'United Bank for Africa Ghana', value: 'uba-ghana' },
+    { name: 'Zenith Bank Ghana', value: 'zenith-bank-ghana' },
+  ] as const;
+
+  /**
+   * Seed supported banks from data/supported-banks.json only. Falls back to built-in list if file missing/invalid.
+   */
+  private async initializeSupportedBanks(): Promise<void> {
+    const banks = this.loadBanksFromDataOrFallback();
+    await this.prisma.supportedBank.createMany({
+      data: banks.map((b) => ({ name: b.name, value: b.value })),
+      skipDuplicates: true,
+    });
+  }
+
+  /** Valid PaymentMethod values for bootstrap payment accounts */
+  private static readonly PAYMENT_METHODS = new Set<string>([
+    'BANK_TRANSFER',
+    'MOBILE_MONEY',
+    'CARD',
+  ]);
+
+  private loadPaymentAccountsFromData(): Array<{
+    type: string;
+    provider: string;
+    accountName: string;
+    accountNumber: string;
+    currency?: string;
+    instructions?: string;
+  }> {
+    const fromFile = this.loadBootstrapJson<unknown>('payment-accounts.json');
+    if (Array.isArray(fromFile) && fromFile.length > 0) {
+      return fromFile as Array<{
+        type: string;
+        provider: string;
+        accountName: string;
+        accountNumber: string;
+        currency?: string;
+        instructions?: string;
+      }>;
+    }
+    return [];
+  }
+
+  /**
+   * Seed payment accounts from data/payment-accounts.json only. Skips if file missing or empty.
+   * type must be BANK_TRANSFER | MOBILE_MONEY | CARD. Skips duplicates by type+accountName+accountNumber.
+   */
+  private async initializePaymentAccounts(): Promise<void> {
+    const items = this.loadPaymentAccountsFromData();
+    if (!Array.isArray(items) || items.length === 0) {
+      return;
+    }
+    for (const item of items) {
+      if (
+        !item.type ||
+        !item.provider ||
+        !item.accountName ||
+        !item.accountNumber
+      ) {
+        continue;
+      }
+      if (!BootstrapService.PAYMENT_METHODS.has(item.type)) {
+        continue;
+      }
+      const existing = await this.prisma.paymentAccount.findFirst({
+        where: {
+          type: item.type as 'BANK_TRANSFER' | 'MOBILE_MONEY' | 'CARD',
+          accountName: item.accountName,
+          accountNumber: item.accountNumber,
+        },
+      });
+      if (existing) {
+        continue;
+      }
+      await this.prisma.paymentAccount.create({
+        data: {
+          type: item.type as 'BANK_TRANSFER' | 'MOBILE_MONEY' | 'CARD',
+          provider: item.provider,
+          accountName: item.accountName,
+          accountNumber: item.accountNumber,
+          currency: item.currency ?? 'GHS',
+          instructions: item.instructions ?? null,
+          isActive: true,
+        },
+      });
+    }
   }
 
   /**
@@ -551,11 +910,11 @@ export class BootstrapService {
           permissions: permissionsCount,
           superAdminRole: superAdminRole
             ? {
-              id: superAdminRole.id,
-              name: superAdminRole.name,
-              permissionsCount: superAdminRole._count.permissions,
-              staffCount: superAdminRole._count.staff,
-            }
+                id: superAdminRole.id,
+                name: superAdminRole.name,
+                permissionsCount: superAdminRole._count.permissions,
+                staffCount: superAdminRole._count.staff,
+              }
             : null,
         },
         message: isInitialized

@@ -30,14 +30,12 @@ import {
 } from "@/components/ui/sidebar";
 import { activeChainsQueryKeys } from "@/hooks/use-active-chains";
 import { balancesQueryKeys } from "@/hooks/use-balances";
-import { burnAddressesQueryKeys } from "@/hooks/use-burn-addresses";
 import { depositsQueryKeys } from "@/hooks/use-deposits";
 import { fiatAccountsQueryKeys } from "@/hooks/use-fiat-accounts";
 import { mintsQueryKeys } from "@/hooks/use-mints";
 import { redemptionsQueryKeys } from "@/hooks/use-redemptions";
 import { walletsQueryKeys } from "@/hooks/use-wallets";
 import { balancesApi } from "@/lib/api/balances";
-import { blockchainConfigApi } from "@/lib/api/blockchain-config";
 import { depositsApi } from "@/lib/api/deposits";
 import { fiatAccountsApi } from "@/lib/api/fiat-accounts";
 import { mintsApi } from "@/lib/api/mints";
@@ -199,11 +197,6 @@ export function NavMain({ items }: NavMainProps) {
     return response.chains.filter((chain) => chain.isActive);
   }, []);
 
-  const fetchActiveBurnAddresses = useCallback(async () => {
-    const addresses = await blockchainConfigApi.getBurnAddresses();
-    return addresses.filter((addr) => addr.isActive);
-  }, []);
-
   const prefetchDepositsHistory = useCallback(() => {
     void queryClient.prefetchQuery({
       queryKey: depositsQueryKeys.list(),
@@ -264,12 +257,8 @@ export function NavMain({ items }: NavMainProps) {
         queryKey: fiatAccountsQueryKeys.list(),
         queryFn: () => fiatAccountsApi.getAll(),
       }),
-      queryClient.prefetchQuery({
-        queryKey: burnAddressesQueryKeys.lists(),
-        queryFn: fetchActiveBurnAddresses,
-      }),
     ]);
-  }, [fetchActiveBurnAddresses, fetchActiveChains, queryClient]);
+  }, [fetchActiveChains, queryClient]);
 
   const prefetchBankDepositPage = useCallback(() => {
     void Promise.all([

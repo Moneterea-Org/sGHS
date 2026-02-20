@@ -275,7 +275,7 @@ model SecurityPolicy {
   timezone                   String?  @default("Africa/Accra")
   createdAt                  DateTime @default(now())
   updatedAt                  DateTime @updatedAt
-  createdBy                  String
+  createdBy                  String?  // Optional for bootstrap-created records (system)
   accountLockDurationMinutes Int      @default(30)
   autoUnlockAfterLockout     Boolean  @default(true)
   maxFailedLoginAttempts     Int      @default(5)
@@ -286,7 +286,7 @@ model SecurityPolicy {
   requireNumber              Boolean  @default(true)
   requireSpecialChar         Boolean  @default(true)
   requireUppercase           Boolean  @default(true)
-  creator                    Staff    @relation(fields: [createdBy], references: [id])
+  creator                    Staff?   @relation(fields: [createdBy], references: [id])
 
   @@index([type])
 }
@@ -565,7 +565,7 @@ model BurnWallet {
   id            String    @id @default(uuid())
   chainId       String
   chainName     String
-  address       String    @unique
+  address       String
   isActive      Boolean   @default(true)
   purpose       String
   totalReceived Decimal   @default(0) @db.Decimal(30, 2)
@@ -574,6 +574,7 @@ model BurnWallet {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
+  @@unique([chainId, address])
   @@index([address])
   @@map("burn_wallets")
 }
@@ -648,11 +649,11 @@ model TokenTransaction {
   failedAt           DateTime?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
-  depositId          String               @unique
+  depositId          String?              @unique
   businessProfileId  String?
   fromAddress        String?
   BusinessProfile    BusinessProfile?     @relation(fields: [businessProfileId], references: [id])
-  deposit            DepositTransaction   @relation(fields: [depositId], references: [id])
+  deposit            DepositTransaction?  @relation(fields: [depositId], references: [id])
   user               User?                @relation(fields: [userId], references: [id])
   wallet             Wallet               @relation(fields: [walletId], references: [id])
 
@@ -1152,9 +1153,9 @@ model BlockchainSettings {
   defaultChain String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  createdBy    String
+  createdBy    String?  // Optional for bootstrap-created records (system)
   updatedBy    String?
-  creator      Staff    @relation("BlockchainSettingsCreator", fields: [createdBy], references: [id])
+  creator      Staff?   @relation("BlockchainSettingsCreator", fields: [createdBy], references: [id])
   updater      Staff?   @relation("BlockchainSettingsUpdater", fields: [updatedBy], references: [id])
 
   @@map("blockchain_settings")
@@ -1169,10 +1170,10 @@ model SmartContract {
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  createdBy       String
+  createdBy       String?  // Optional for bootstrap-created records (system)
   updatedBy       String?
   abi             Json
-  creator         Staff    @relation("SmartContractCreator", fields: [createdBy], references: [id])
+  creator         Staff?   @relation("SmartContractCreator", fields: [createdBy], references: [id])
   updater         Staff?   @relation("SmartContractUpdater", fields: [updatedBy], references: [id])
 
   @@index([chainId])
@@ -1200,9 +1201,9 @@ model ChainConfiguration {
   gasPriceMax            String?
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
-  createdBy              String
+  createdBy              String?  // Optional for bootstrap-created records (system)
   updatedBy              String?
-  creator                Staff    @relation("ChainConfigurationCreator", fields: [createdBy], references: [id])
+  creator                Staff?   @relation("ChainConfigurationCreator", fields: [createdBy], references: [id])
   updater                Staff?   @relation("ChainConfigurationUpdater", fields: [updatedBy], references: [id])
 
   @@index([chainId])
@@ -1225,9 +1226,9 @@ model CleanupSettings {
   anonymizeStaffCron    String   @default("0 4 1 * *")
   createdAt             DateTime @default(now())
   updatedAt             DateTime @default(now()) @updatedAt
-  createdBy             String
+  createdBy             String?  // Optional for bootstrap-created records (system)
   updatedBy             String?
-  creator               Staff    @relation("CleanupSettingsCreator", fields: [createdBy], references: [id])
+  creator               Staff?   @relation("CleanupSettingsCreator", fields: [createdBy], references: [id])
   updater               Staff?   @relation("CleanupSettingsUpdater", fields: [updatedBy], references: [id])
 
   @@map("cleanup_settings")

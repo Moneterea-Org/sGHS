@@ -85,13 +85,12 @@ export class BlockchainSettingsService {
           select: { id: true },
         });
 
-        const creatorId = superAdmin?.id || 'system';
-
         settings = await this.prisma.blockchainSettings.create({
           data: {
-            defaultChain: '8453',
-            createdBy: creatorId,
-          },
+            defaultChain:
+              process.env.BOOTSTRAP_DEFAULT_CHAIN?.trim() ?? '8453',
+            createdBy: superAdmin?.id ?? null,
+          } as Prisma.BlockchainSettingsUncheckedCreateInput,
         });
       }
 

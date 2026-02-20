@@ -686,16 +686,17 @@ export class TokenBurnService implements OnModuleInit {
         );
       }
 
-      // 6. Check if this address is already registered
+      // 6. Check if this (chainId, address) is already registered
       const duplicateAddress = await this.prisma.burnWallet.findFirst({
         where: {
+          chainId: data.chainId,
           address: data.address.toLowerCase(),
         },
       });
 
       if (duplicateAddress) {
         throw new BadRequestException(
-          `This wallet address is already registered as a burn wallet`,
+          `This wallet address is already registered as a burn wallet for this chain`,
         );
       }
 

@@ -39,7 +39,6 @@ import { useBalances } from "@/hooks/use-balances";
 import { useActiveChains } from "@/hooks/use-active-chains";
 import { useWallets } from "@/hooks/use-wallets";
 import { useFiatAccounts } from "@/hooks/use-fiat-accounts";
-import { useBurnAddresses } from "@/hooks/use-burn-addresses";
 import { useInitializeRedeem, useConfirmRedeem } from "@/hooks/use-redeem";
 import { useLimits, usePerChainRedemptionLimits } from "@/hooks/use-limits";
 import { formatCurrency } from "@/lib/utils";
@@ -48,10 +47,9 @@ import type { BalancesResponse } from "@/lib/api/balances";
 import type { Chain } from "@/lib/api/wallets";
 import type { Wallet } from "@/lib/api/wallets";
 import type { FiatAccount } from "@/lib/api/fiat-accounts";
-import type { BurnAddress } from "@/lib/api/blockchain-config";
 import { ScrollableWalletSelector } from "@/components/ui/scroll-selector";
 import { ScrollableFiatAccountSelector } from "@/components/ui/scroll-fiat-account-selector";
-import { Copy, CheckCircle2 as CheckIcon } from "lucide-react";
+import { CheckCircle2 as CheckIcon } from "lucide-react";
 
 const STEPS = [
   {
@@ -91,7 +89,6 @@ interface RedeemFormClientProps {
   initialChains?: Chain[];
   initialWallets?: Wallet[];
   initialFiatAccounts?: FiatAccount[];
-  initialBurnAddresses?: BurnAddress[];
   initialDataUpdatedAt?: number;
 }
 
@@ -100,18 +97,15 @@ export function RedeemFormClient({
   initialChains,
   initialWallets,
   initialFiatAccounts,
-  initialBurnAddresses,
   initialDataUpdatedAt,
 }: RedeemFormClientProps) {
   const [currentStep, setCurrentStep] = useState(1);
   const [previewData, setPreviewData] = useState<any>(null);
-  const [copiedAddress, setCopiedAddress] = useState(false);
 
   const { data: balances, isLoading: balancesLoading } = useBalances(initialBalances, initialDataUpdatedAt);
   const { data: chains, isLoading: chainsLoading } = useActiveChains(initialChains);
   const { data: wallets, isLoading: walletsLoading } = useWallets(initialWallets, initialDataUpdatedAt);
   const { data: fiatAccounts, isLoading: fiatAccountsLoading } = useFiatAccounts(undefined, initialFiatAccounts, initialDataUpdatedAt);
-  const { data: burnAddresses, isLoading: burnAddressesLoading } = useBurnAddresses(initialBurnAddresses, initialDataUpdatedAt);
   const { data: limits } = useLimits();
   const { data: perChainRedemptionLimits } = usePerChainRedemptionLimits();
   const initializeMutation = useInitializeRedeem();
@@ -129,8 +123,7 @@ export function RedeemFormClient({
     (balancesLoading && !balances) ||
     (chainsLoading && !chains) ||
     (walletsLoading && !wallets) ||
-    (fiatAccountsLoading && !fiatAccounts) ||
-    (burnAddressesLoading && !burnAddresses);
+    (fiatAccountsLoading && !fiatAccounts);
 
   // Get available balance for selected chain (will be updated after form is created)
   const getAvailableBalance = (chainId: string) => {
@@ -316,21 +309,7 @@ export function RedeemFormClient({
   const selectedChain = chains?.find((c) => c.chainId === watchedChainId);
   const chainDisplayName = selectedChain ? `${selectedChain.name}${selectedChain.isTestnet ? ' (Testnet)' : ''}` : 'selected network';
   
-  // Get burn address for selected chain
-  const selectedBurnAddress = useMemo(() => {
-    if (!watchedChainId || !burnAddresses) return null;
-    return burnAddresses.find((addr) => addr.chainId === watchedChainId) || null;
-  }, [watchedChainId, burnAddresses]);
-
   const showNoBalance = !isBootstrapping && chainsWithBalances.length === 0;
-
-  const handleCopyAddress = async () => {
-    if (selectedBurnAddress?.address) {
-      await navigator.clipboard.writeText(selectedBurnAddress.address);
-      setCopiedAddress(true);
-      setTimeout(() => setCopiedAddress(false), 2000);
-    }
-  };
 
   // Render the form card content
   const renderFormCard = () => (

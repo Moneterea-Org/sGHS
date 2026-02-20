@@ -1,0 +1,19 @@
+[
+  {
+    "chainId": "421614",
+    "chainIdHex": "0x66EEE",
+    "name": "Arbitrum Sepolia",
+    "shortName": "arb-sepolia",
+    "rpcUrl": "https://sepolia-rollup.arbitrum.io/rpc",
+    "rpcUrls": ["https://sepolia-rollup.arbitrum.io/rpc", "https://arbitrum-sepolia-rpc.publicnode.com"],
+    "nativeCurrencyName": "Ether",
+    "nativeCurrencySymbol": "ETH",
+    "nativeCurrencyDecimals": 18,
+    "blockExplorer": "https://sepolia.arbiscan.io",
+    "blockExplorerApi": "https://api-sepolia.arbiscan.io/api",
+    "isTestnet": true,
+    "isActive": true,
+    "gasPriceMin": "0.01",
+    "gasPriceMax": "5"
+  }
+]

@@ -61,8 +61,8 @@ export class RedeemController {
   @Post('confirm')
   @UseGuards(SessionAuthGuard)
   @ApiOperation({
-    summary: 'Confirm redemption - get burn address',
-    description: 'Step 2: User confirms and receives burn wallet address',
+    summary: 'Confirm redemption - get unique send address',
+    description: 'Step 2: User confirms and receives a unique redemption address to send sGHS to',
   })
   @ApiResponse({ status: 200, description: 'Burn address provided' })
   @ApiBody({
@@ -129,7 +129,7 @@ export class RedeemController {
   @ApiOperation({
     summary: 'Verify transaction hash for redemption',
     description:
-      'Manually verify that user has sent sGHS to burn wallet by providing transaction hash',
+      'Manually verify that user has sent sGHS to the redemption address by providing transaction hash',
   })
   @ApiResponse({
     status: 200,

@@ -154,14 +154,6 @@ export class RedeemService {
           },
         });
 
-        await tx.burnWallet.updateMany({
-          where: { chainId: event.chainId },
-          data: {
-            totalReceived: { increment: amount },
-            lastUsedAt: new Date(),
-          },
-        });
-
         this.logger.log(
           `Redemption created: ${redeem.id} | User: ${user.email} | Amount: ${amount} sGHS`,
         );
@@ -207,19 +199,7 @@ export class RedeemService {
         },
       });
 
-      const redemption = await tx.redeemTransaction.findUnique({
-        where: { id: redemptionId },
-      });
-
-      const amount = redemption!.cryptoAmount.toNumber();
-
-      await tx.burnWallet.updateMany({
-        where: { chainId: redemption!.chainId },
-        data: {
-          totalReceived: { increment: amount },
-          lastUsedAt: new Date(),
-        },
-      });
+      // Vault (burn wallet) stats are updated when admin burns via TokenBurnService
     });
   }
 

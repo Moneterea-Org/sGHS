@@ -19,7 +19,8 @@ import {
 @Injectable()
 export class DashboardService {
   private readonly logger = new Logger(DashboardService.name);
-  private readonly ONCHAIN_QUERY_TIMEOUT_MS = 5000;
+  /** Time to wait for live onchain RPC (paused, totalSupply, minterAllowance) before falling back to null. */
+  private readonly ONCHAIN_QUERY_TIMEOUT_MS = 15000;
   private readonly LIVE_CHAIN_ABI = [
     'function paused() view returns (bool)',
     'function totalSupply() view returns (uint256)',
@@ -32,13 +33,29 @@ export class DashboardService {
     private readonly tokenConfigService: TokenConfigService,
   ) {}
 
+  /** Default metrics when a section fails so the dashboard still returns 200 with partial data. */
+  private getDefaultMetrics(): PlatformMetricsDto {
+    return {
+      totalReserveValue: 0,
+      reserveChange: 0,
+      activeUsers: 0,
+      userChange: 0,
+      dailyTransactions: 0,
+      transactionChange: 0,
+      complianceScore: 0,
+      complianceChange: 0,
+    };
+  }
+
   /**
    * Get comprehensive dashboard data
-   * Optimized with parallel queries and efficient aggregations
+   * Optimized with parallel queries and efficient aggregations.
+   * On section failure, returns empty/zero data for that section so the dashboard still loads (no 500).
    */
   async getDashboardData(): Promise<DashboardDataDto> {
     const now = new Date();
-    const todayStart = new Date(now.setHours(0, 0, 0, 0));
+    const todayStart = new Date(now.getTime());
+    todayStart.setHours(0, 0, 0, 0);
     const yesterdayStart = new Date(todayStart);
     yesterdayStart.setDate(yesterdayStart.getDate() - 1);
     const yesterdayEnd = new Date(todayStart);
@@ -52,6 +69,7 @@ export class DashboardService {
       userDemographics: UserDemographicsDto[],
       regionsData: RegionDataDto[],
       onchainChains: OnchainChainMetricsDto[];
+
     try {
       metrics = await this.getPlatformMetrics(
         todayStart,
@@ -60,55 +78,55 @@ export class DashboardService {
       );
     } catch (err) {
       this.logger.error('Error in getPlatformMetrics:', err);
-      throw new Error('Dashboard metrics query failed');
+      metrics = this.getDefaultMetrics();
     }
     try {
       transactionData = await this.getTransactionVolumeData();
     } catch (err) {
       this.logger.error('Error in getTransactionVolumeData:', err);
-      throw new Error('Dashboard transaction volume query failed');
+      transactionData = [];
     }
     try {
       reserveBreakdown = await this.getReserveBreakdown();
     } catch (err) {
       this.logger.error('Error in getReserveBreakdown:', err);
-      throw new Error('Dashboard reserve breakdown query failed');
+      reserveBreakdown = [];
     }
     try {
       recentTransactions = await this.getRecentTransactions(10);
     } catch (err) {
       this.logger.error('Error in getRecentTransactions:', err);
-      throw new Error('Dashboard recent transactions query failed');
+      recentTransactions = [];
     }
     try {
       complianceItems = await this.getComplianceItems();
     } catch (err) {
       this.logger.error('Error in getComplianceItems:', err);
-      throw new Error('Dashboard compliance items query failed');
+      complianceItems = [];
     }
     try {
       userGrowth = await this.getUserGrowthData();
     } catch (err) {
       this.logger.error('Error in getUserGrowthData:', err);
-      throw new Error('Dashboard user growth query failed');
+      userGrowth = [];
     }
     try {
       userDemographics = await this.getUserDemographics();
     } catch (err) {
       this.logger.error('Error in getUserDemographics:', err);
-      throw new Error('Dashboard user demographics query failed');
+      userDemographics = [];
     }
     try {
       regionsData = await this.getRegionsData();
     } catch (err) {
       this.logger.error('Error in getRegionsData:', err);
-      throw new Error('Dashboard regions data query failed');
+      regionsData = [];
     }
     try {
       onchainChains = await this.getOnchainChains();
     } catch (err) {
       this.logger.error('Error in getOnchainChains:', err);
-      throw new Error('Dashboard onchain chains query failed');
+      onchainChains = [];
     }
 
     return {

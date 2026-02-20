@@ -23,8 +23,8 @@ export interface CleanupSettingsData {
   anonymizeStaffCron: string;
   createdAt: Date;
   updatedAt: Date;
-  createdBy: string;
-  updatedBy?: string;
+  createdBy: string | null;
+  updatedBy?: string | null;
 }
 
 export interface UpdateCleanupSettingsDto {
@@ -53,29 +53,32 @@ export class CleanupSettingsService {
 
   /**
    * Ensure the default row exists in the cleanup_settings table.
+   * Uses Prisma so createdBy can be null when no staff exists (e.g. after bootstrap).
    */
   private async ensureDefaultRowExists(): Promise<void> {
     await this.initializeTable();
-    const result = await this.prisma.$queryRaw<CleanupSettingsData[]>`
-      SELECT * FROM "cleanup_settings" WHERE "id" = 'default'
-    `;
-    if (!result || result.length === 0) {
-      // Get super admin ID
-      const superAdmin = await this.prisma.staff.findFirst({
-        where: {
-          role: {
-            name: 'Super Administrator',
-            type: 'System',
-          },
-          deactivatedAt: null,
-        },
-        select: { id: true },
-      });
-      const creatorId = superAdmin?.id || 'system';
-      await this.prisma.$executeRaw`
-        INSERT INTO "cleanup_settings" ("id", "createdBy") VALUES ('default', ${creatorId});
-      `;
+    const existing = await this.prisma.cleanupSettings.findUnique({
+      where: { id: 'default' },
+    });
+    if (existing) {
+      return;
     }
+    const superAdmin = await this.prisma.staff.findFirst({
+      where: {
+        role: {
+          name: 'Super Administrator',
+          type: 'System',
+        },
+        deactivatedAt: null,
+      },
+      select: { id: true },
+    });
+    await this.prisma.cleanupSettings.create({
+      data: {
+        id: 'default',
+        createdBy: superAdmin?.id ?? null,
+      },
+    });
   }
 
   private async initializeTable() {
@@ -108,14 +111,14 @@ export class CleanupSettingsService {
             "anonymizeStaffCron" TEXT NOT NULL DEFAULT '0 4 1 * *',
             "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
             "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            "createdBy" TEXT NOT NULL,
+            "createdBy" TEXT,
             "updatedBy" TEXT,
 
             CONSTRAINT "cleanup_settings_pkey" PRIMARY KEY ("id")
           );
         `;
 
-        // Get super admin ID
+        // Insert default row (createdBy null when no staff)
         const superAdmin = await this.prisma.staff.findFirst({
           where: {
             role: {
@@ -126,14 +129,12 @@ export class CleanupSettingsService {
           },
           select: { id: true },
         });
-
-        const creatorId = superAdmin?.id || 'system';
-
-        // Insert default settings
-        await this.prisma.$executeRaw`
-          INSERT INTO "cleanup_settings" ("id", "createdBy")
-          VALUES ('default', ${creatorId});
-        `;
+        await this.prisma.cleanupSettings.create({
+          data: {
+            id: 'default',
+            createdBy: superAdmin?.id ?? null,
+          },
+        });
 
         console.log('Cleanup settings table created successfully');
       }

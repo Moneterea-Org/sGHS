@@ -1,6 +1,0 @@
-{
-  "StableGhanaCedisModule#SignatureChecker": "0x82B4d91A6C0998137fcCA296e6B10763De1Bee82",
-  "StableGhanaCedisModule#StableGhanaCedis_Implementation": "0x5Bb3E4183225ED1119e6495AF9866152114C51Fa",
-  "StableGhanaCedisModule#FiatTokenProxy": "0x2917A2306403F62321f594700a983f8B6a61C05C",
-  "StableGhanaCedisModule#StableGhanaCedis_Proxy": "0x2917A2306403F62321f594700a983f8B6a61C05C"
-}

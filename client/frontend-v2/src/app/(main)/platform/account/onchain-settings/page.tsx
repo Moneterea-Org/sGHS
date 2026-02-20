@@ -1,13 +1,11 @@
 import { getBalancesServer } from "@/lib/api/balances.server";
-import { getBurnAddressesServer } from "@/lib/api/blockchain-config.server";
 import { getActiveChainsServer } from "@/lib/api/wallets.server";
 import { OnchainSettingsClient } from "./_components/onchain-settings-client";
 
 export default async function OnchainSettingsPage() {
-  const [initialBalances, initialChains, initialBurnAddresses] = await Promise.all([
+  const [initialBalances, initialChains] = await Promise.all([
     getBalancesServer(),
     getActiveChainsServer(),
-    getBurnAddressesServer(),
   ]);
 
   return (
@@ -15,7 +13,6 @@ export default async function OnchainSettingsPage() {
       <OnchainSettingsClient
         initialBalances={initialBalances}
         initialChains={initialChains}
-        initialBurnAddresses={initialBurnAddresses}
         initialDataUpdatedAt={Date.now()}
       />
     </div>

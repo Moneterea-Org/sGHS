@@ -31,14 +31,14 @@ export class HdWalletService implements OnModuleInit {
     private readonly tokenConfigService: TokenConfigService,
   ) {}
 
-  async onModuleInit() {
-    await this.initializeWallet();
+  onModuleInit() {
+    this.initializeWallet();
   }
 
   /**
    * Initialize HD wallet from environment
    */
-  private async initializeWallet() {
+  private initializeWallet() {
     const mnemonicPhrase = this.configService.get<string>('HD_WALLET_MNEMONIC');
     const vaultAddress = this.configService.get<string>('MAIN_VAULT_ADDRESS');
 
@@ -61,7 +61,9 @@ export class HdWalletService implements OnModuleInit {
       // Create mnemonic object (not wallet) to derive addresses later
       this.mnemonic = Mnemonic.fromPhrase(mnemonicPhrase);
       this.logger.log('HD Wallet initialized successfully');
-      this.logger.log(`First address (index 0): ${ethers.HDNodeWallet.fromMnemonic(this.mnemonic, this.DERIVATION_PATH_BASE + '/0').address}`);
+      this.logger.log(
+        `First address (index 0): ${ethers.HDNodeWallet.fromMnemonic(this.mnemonic, this.DERIVATION_PATH_BASE + '/0').address}`,
+      );
     } catch (error) {
       this.logger.error('Failed to initialize HD wallet:', error);
     }
@@ -185,7 +187,7 @@ export class HdWalletService implements OnModuleInit {
         ['function balanceOf(address) view returns (uint256)'],
         provider,
       );
-      const tokenBalance = await tokenContract.balanceOf(address);
+      const tokenBalance = (await tokenContract.balanceOf(address)) as bigint;
 
       return { tokenBalance, nativeBalance };
     } catch (error) {
@@ -241,12 +243,17 @@ export class HdWalletService implements OnModuleInit {
         wallet,
       );
 
-      const tx = await tokenContract.transfer(this.mainVaultAddress, amount);
+      const tx = (await tokenContract.transfer(
+        this.mainVaultAddress,
+        amount,
+      )) as ethers.TransactionResponse;
       this.logger.log(`Sweep transaction submitted: ${tx.hash}`);
 
       // Wait for confirmation
       const receipt = await tx.wait();
-      this.logger.log(`Sweep transaction confirmed: ${tx.hash}`);
+      this.logger.log(
+        `Sweep transaction confirmed: ${receipt?.hash ?? tx.hash}`,
+      );
 
       return { txHash: tx.hash };
     } catch (error) {

@@ -91,7 +91,7 @@ This document provides a comprehensive analysis of the current burn wallet imple
 #### 11. **No Burn Wallet Rotation Strategy**
 - **Issue**: No mechanism to rotate wallets periodically
 - **Risk**: Long-lived keys increase compromise risk
-- **Impact**: Medium - Security best practice
+-  **Impact**: Medium - Security best practice
 
 #### 12. **Missing Audit Trail for Burns**
 - **Issue**: Burn operations not fully audited

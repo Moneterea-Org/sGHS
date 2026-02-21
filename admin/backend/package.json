@@ -26,6 +26,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "seed:permissions": "ts-node src/@database/seeds/permissions.seed.ts",
     "seed:all": "npm run seed:permissions",
+    "db:backup": "bash ./scripts/backup-database.sh",
     "validate:permissions": "node scripts/validate-permissions.js",
     "postinstall": "npm run prisma:generate"
   },

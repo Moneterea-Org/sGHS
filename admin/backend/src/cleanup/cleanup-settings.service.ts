@@ -157,8 +157,9 @@ export class CleanupSettingsService {
   }
 
   async getSettings(): Promise<CleanupSettingsData> {
-    // Ensure table exists
+    // Ensure table and default row exist (e.g. before bootstrap, no row exists yet)
     await this.initializeTable();
+    await this.ensureDefaultRowExists();
 
     const result = await this.prisma.$queryRaw<CleanupSettingsData[]>`
       SELECT * FROM "cleanup_settings" LIMIT 1

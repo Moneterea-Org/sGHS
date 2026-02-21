@@ -179,27 +179,27 @@ export const sidebarItems: NavGroup[] = [
     items: [
       {
         title: "KYC/KYB",
-        url: "/platform/compliance-risk/overview",
+        url: "/platform/kyc/overview",
         newTab: false,
         subItems: [
           {
             title: "Overview",
-            url: "/platform/compliance-risk/kyc-kyb/overview",
+            url: "/platform/kyc/overview",
             newTab: false,
           },
           {
             title: "Pending",
-            url: "/platform/compliance-risk/kyc-kyb/pending",
+            url: "/platform/kyc/pending",
             newTab: false,
           },
           {
             title: "Approved",
-            url: "/platform/compliance-risk/kyc-kyb/approved",
+            url: "/platform/kyc/approved",
             newTab: false,
           },
           {
             title: "Failed",
-            url: "/platform/compliance-risk/kyc-kyb/failed",
+            url: "/platform/kyc/failed",
             newTab: false,
           },
         ],

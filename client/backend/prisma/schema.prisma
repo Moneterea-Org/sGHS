@@ -275,7 +275,7 @@ model SecurityPolicy {
   timezone                   String?  @default("Africa/Accra")
   createdAt                  DateTime @default(now())
   updatedAt                  DateTime @updatedAt
-  createdBy                  String
+  createdBy                  String?
   accountLockDurationMinutes Int      @default(30)
   autoUnlockAfterLockout     Boolean  @default(true)
   maxFailedLoginAttempts     Int      @default(5)
@@ -286,7 +286,7 @@ model SecurityPolicy {
   requireNumber              Boolean  @default(true)
   requireSpecialChar         Boolean  @default(true)
   requireUppercase           Boolean  @default(true)
-  creator                    Staff    @relation(fields: [createdBy], references: [id])
+  creator                    Staff?   @relation(fields: [createdBy], references: [id])
 
   @@index([type])
 }
@@ -699,49 +699,49 @@ model DepositTransaction {
 }
 
 model RedeemTransaction {
-  id                String        @id @default(uuid())
+  id                String             @id @default(uuid())
   userId            String
   walletId          String
   fiatAccountId     String
-  cryptoAmount      Decimal       @db.Decimal(30, 2)
-  fiatAmount        Decimal       @db.Decimal(18, 2)
-  fiatCurrency      String        @default("GHS")
-  exchangeRate      Decimal       @db.Decimal(18, 8)
-  processingFee     Decimal       @default(0) @db.Decimal(18, 2)
-  gasFee            Decimal?      @db.Decimal(18, 8)
-  totalFee          Decimal       @db.Decimal(18, 2)
+  cryptoAmount      Decimal            @db.Decimal(30, 2)
+  fiatAmount        Decimal            @db.Decimal(18, 2)
+  fiatCurrency      String             @default("GHS")
+  exchangeRate      Decimal            @db.Decimal(18, 8)
+  processingFee     Decimal            @default(0) @db.Decimal(18, 2)
+  gasFee            Decimal?           @db.Decimal(18, 8)
+  totalFee          Decimal            @db.Decimal(18, 2)
   redeemMethod      PaymentMethod
-  userTxHash        String?       @unique
+  userTxHash        String?            @unique
   userTxBlockNumber Int?
   userTxConfirmedAt DateTime?
-  burnTxHash        String?       @unique
+  burnTxHash        String?            @unique
   burnBlockNumber   Int?
   burnBlockHash     String?
   chainId           String
-  status            RedeemStatus  @default(AWAITING_SGHS)
+  status            RedeemStatus       @default(AWAITING_SGHS)
   failureReason     String?
-  payoutReference   String?       @unique
+  payoutReference   String?            @unique
   payoutProvider    String?
   payoutDate        DateTime?
-  requiresApproval  Boolean       @default(false)
+  requiresApproval  Boolean            @default(false)
   approvedBy        String?
   approvedAt        DateTime?
   rejectedBy        String?
   rejectedAt        DateTime?
   metadata          Json?
   description       String?
-  initiatedAt       DateTime      @default(now())
+  initiatedAt       DateTime           @default(now())
   receivedAt        DateTime?
   burnedAt          DateTime?
   payoutInitiatedAt DateTime?
   completedAt       DateTime?
   failedAt          DateTime?
   cancelledAt       DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
-  fiatAccount       FiatAccount   @relation(fields: [fiatAccountId], references: [id])
-  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  wallet            Wallet        @relation(fields: [walletId], references: [id])
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  fiatAccount       FiatAccount        @relation(fields: [fiatAccountId], references: [id])
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet            Wallet             @relation(fields: [walletId], references: [id])
   redemptionAddress RedemptionAddress?
 
   @@index([userId])
@@ -753,22 +753,22 @@ model RedeemTransaction {
 
 // Unique burn address for each redemption (HD Wallet system)
 model RedemptionAddress {
-  id               String        @id @default(uuid())
-  redemptionId     String        @unique
-  chainId          String
-  address          String        @unique
-  derivationPath   String
-  expectedAmount   Decimal       @db.Decimal(30, 2)
-  receivedAmount   Decimal?      @db.Decimal(30, 2)
-  status           AddressStatus @default(PENDING)
-  txHash           String?
-  blockNumber      Int?
-  receivedAt       DateTime?
-  sweptAt          DateTime?
-  sweepTxHash      String?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-  redemption       RedeemTransaction @relation(fields: [redemptionId], references: [id], onDelete: Cascade)
+  id             String            @id @default(uuid())
+  redemptionId   String            @unique
+  chainId        String
+  address        String            @unique
+  derivationPath String
+  expectedAmount Decimal           @db.Decimal(30, 2)
+  receivedAmount Decimal?          @db.Decimal(30, 2)
+  status         AddressStatus     @default(PENDING)
+  txHash         String?
+  blockNumber    Int?
+  receivedAt     DateTime?
+  sweptAt        DateTime?
+  sweepTxHash    String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  redemption     RedeemTransaction @relation(fields: [redemptionId], references: [id], onDelete: Cascade)
 
   @@index([address])
   @@index([status])
@@ -916,22 +916,22 @@ model BusinessKycRecord {
 }
 
 model KycTierLimit {
-  id                String            @id @default(uuid())
-  tier              KycTier           @unique
-  singleMint        Decimal           @db.Decimal(20, 2)
-  dailyMint         Decimal           @db.Decimal(20, 2)
-  monthlyMint       Decimal           @db.Decimal(20, 2)
-  minimumSingleMint Decimal           @default(10) @db.Decimal(20, 2)
-  isActive          Boolean           @default(true)
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
-  dailyRedemption   Decimal           @db.Decimal(20, 2)
-  singleRedemption  Decimal           @db.Decimal(20, 2)
-  monthlyRedemption Decimal           @db.Decimal(20, 2)
-  minimumSingleRedemption Decimal      @default(10) @db.Decimal(20, 2)
-  minimumDeposit    Decimal           @default(0) @db.Decimal(20, 2)
-  businessProfiles  BusinessProfile[]
-  users             User[]
+  id                      String            @id @default(uuid())
+  tier                    KycTier           @unique
+  singleMint              Decimal           @db.Decimal(20, 2)
+  dailyMint               Decimal           @db.Decimal(20, 2)
+  monthlyMint             Decimal           @db.Decimal(20, 2)
+  minimumSingleMint       Decimal           @default(10) @db.Decimal(20, 2)
+  isActive                Boolean           @default(true)
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  dailyRedemption         Decimal           @db.Decimal(20, 2)
+  singleRedemption        Decimal           @db.Decimal(20, 2)
+  monthlyRedemption       Decimal           @db.Decimal(20, 2)
+  minimumSingleRedemption Decimal           @default(10) @db.Decimal(20, 2)
+  minimumDeposit          Decimal           @default(0) @db.Decimal(20, 2)
+  businessProfiles        BusinessProfile[]
+  users                   User[]
 
   @@map("kyc_tier_limits")
 }
@@ -1152,9 +1152,9 @@ model BlockchainSettings {
   defaultChain String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  createdBy    String
+  createdBy    String?
   updatedBy    String?
-  creator      Staff    @relation("BlockchainSettingsCreator", fields: [createdBy], references: [id])
+  creator      Staff?   @relation("BlockchainSettingsCreator", fields: [createdBy], references: [id])
   updater      Staff?   @relation("BlockchainSettingsUpdater", fields: [updatedBy], references: [id])
 
   @@map("blockchain_settings")
@@ -1169,10 +1169,10 @@ model SmartContract {
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  createdBy       String
+  createdBy       String?
   updatedBy       String?
   abi             Json
-  creator         Staff    @relation("SmartContractCreator", fields: [createdBy], references: [id])
+  creator         Staff?   @relation("SmartContractCreator", fields: [createdBy], references: [id])
   updater         Staff?   @relation("SmartContractUpdater", fields: [updatedBy], references: [id])
 
   @@index([chainId])
@@ -1200,9 +1200,9 @@ model ChainConfiguration {
   gasPriceMax            String?
   createdAt              DateTime @default(now())
   updatedAt              DateTime @updatedAt
-  createdBy              String
+  createdBy              String?
   updatedBy              String?
-  creator                Staff    @relation("ChainConfigurationCreator", fields: [createdBy], references: [id])
+  creator                Staff?   @relation("ChainConfigurationCreator", fields: [createdBy], references: [id])
   updater                Staff?   @relation("ChainConfigurationUpdater", fields: [updatedBy], references: [id])
 
   @@index([chainId])
@@ -1225,9 +1225,9 @@ model CleanupSettings {
   anonymizeStaffCron    String   @default("0 4 1 * *")
   createdAt             DateTime @default(now())
   updatedAt             DateTime @default(now()) @updatedAt
-  createdBy             String
+  createdBy             String?
   updatedBy             String?
-  creator               Staff    @relation("CleanupSettingsCreator", fields: [createdBy], references: [id])
+  creator               Staff?   @relation("CleanupSettingsCreator", fields: [createdBy], references: [id])
   updater               Staff?   @relation("CleanupSettingsUpdater", fields: [updatedBy], references: [id])
 
   @@map("cleanup_settings")

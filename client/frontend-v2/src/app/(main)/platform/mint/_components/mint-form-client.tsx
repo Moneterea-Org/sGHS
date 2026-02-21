@@ -645,11 +645,11 @@ export function MintFormClient({
                 {/* Step 1: Deposit — channel selector + deposit form */}
                 {currentStep === 1 && (
                   <div className="space-y-6">
-                    <div className="rounded-lg border-l-4 border-primary bg-primary/10 p-4 mb-2">
+                    {/* <div className="rounded-lg border-l-4 border-primary bg-primary/10 p-4 mb-2">
                       <p className="text-sm text-primary font-medium">
                         Before clicking Next, you must deposit the exact amount you wish to mint into the payment account above and enter the <b>exact amount</b> and <b>transaction reference</b> from your payment here. This is required for your deposit to be matched and processed.
                       </p>
-                    </div>
+                    </div> */}
                     <div>
                       <FormField
                         control={form.control}

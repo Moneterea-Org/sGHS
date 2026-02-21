@@ -5,6 +5,7 @@ import {
   IsNumberString,
   Matches,
   IsEthereumAddress,
+  IsOptional,
 } from 'class-validator';
 
 export class SendSGHSDto {
@@ -77,6 +78,7 @@ export class MintSGHSDto {
     example: 'Verification complete, all documents verified',
     required: false,
   })
+  @IsOptional()
   @IsString({ message: 'Notes must be a string' })
   notes?: string;
 }

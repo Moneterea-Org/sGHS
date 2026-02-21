@@ -55,6 +55,8 @@ export interface ApproveMintRequest {
   notes?: string;
 }
 
+export type RetryMintRequest = ApproveMintRequest;
+
 export interface ApproveMintResponse {
   success: boolean;
   message?: string;
@@ -114,9 +116,7 @@ const normalizeAmount = (value: string | number | undefined | null) => {
 
 const normalizeMint = (transaction: BackendMintTransaction): MintSummary => {
   const amount = normalizeAmount(transaction.amount);
-  const fiatAmount = transaction.deposit?.fiatAmount
-    ? normalizeAmount(transaction.deposit.fiatAmount)
-    : amount;
+  const fiatAmount = transaction.deposit?.fiatAmount ? normalizeAmount(transaction.deposit.fiatAmount) : amount;
 
   return {
     id: transaction.id,
@@ -157,10 +157,7 @@ const getMintsByStatus = async (
   };
 
   try {
-    const response = await apiClient.get<BackendMintsResponse>(
-      "/transactions/token/mints",
-      { params: queryParams },
-    );
+    const response = await apiClient.get<BackendMintsResponse>("/transactions/token/mints", { params: queryParams });
 
     return {
       mints: response.data.transactions.map(normalizeMint),
@@ -208,8 +205,7 @@ export const mintsApi = {
     getMintsByStatus("COMPLETED", params) as Promise<MintsListResponse<CompletedMint>>,
   approveMint: (body: ApproveMintRequest) =>
     apiClient.post<ApproveMintResponse>(`/transactions/token/mint`, body).then((r) => r.data),
-  retryMint: (mintId: string, notes?: string) =>
-    apiClient.post<ApproveMintResponse>(`/mints/${mintId}/retry`, { notes }).then((r) => r.data),
-  archiveMint: (mintId: string) =>
-    apiClient.post<{ success: boolean }>(`/mints/${mintId}/archive`).then((r) => r.data),
+  retryMint: (body: RetryMintRequest) =>
+    apiClient.post<ApproveMintResponse>(`/transactions/token/mint`, body).then((r) => r.data),
+  archiveMint: (mintId: string) => apiClient.post<{ success: boolean }>(`/mints/${mintId}/archive`).then((r) => r.data),
 };

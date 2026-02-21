@@ -3,13 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import type {
-  InitiatedMint,
-  PendingMint,
-  FailedMint,
-  CompletedMint,
-  MintsListResponse,
-} from "@/lib/api/mints";
+import type { CompletedMint, FailedMint, InitiatedMint, MintsListResponse, PendingMint } from "@/lib/api/mints";
 import { mintsApi } from "@/lib/api/mints";
 import { ErrorHandler } from "@/lib/errors/handler";
 
@@ -23,10 +17,7 @@ export const mintsQueryKeys = {
   completed: () => [...mintsQueryKeys.all, "completed", params] as const,
 };
 
-function useMintsInitiated(
-  initialData?: MintsListResponse<InitiatedMint>,
-  initialDataUpdatedAt?: number
-) {
+function useMintsInitiated(initialData?: MintsListResponse<InitiatedMint>, initialDataUpdatedAt?: number) {
   return useQuery({
     queryKey: mintsQueryKeys.initiated(),
     queryFn: () => mintsApi.getInitiated(params),
@@ -37,10 +28,7 @@ function useMintsInitiated(
   });
 }
 
-function useMintsPending(
-  initialData?: MintsListResponse<PendingMint>,
-  initialDataUpdatedAt?: number
-) {
+function useMintsPending(initialData?: MintsListResponse<PendingMint>, initialDataUpdatedAt?: number) {
   return useQuery({
     queryKey: mintsQueryKeys.pending(),
     queryFn: () => mintsApi.getPending(params),
@@ -51,10 +39,7 @@ function useMintsPending(
   });
 }
 
-function useMintsFailed(
-  initialData?: MintsListResponse<FailedMint>,
-  initialDataUpdatedAt?: number
-) {
+function useMintsFailed(initialData?: MintsListResponse<FailedMint>, initialDataUpdatedAt?: number) {
   return useQuery({
     queryKey: mintsQueryKeys.failed(),
     queryFn: () => mintsApi.getFailed(params),
@@ -65,10 +50,7 @@ function useMintsFailed(
   });
 }
 
-function useMintsCompleted(
-  initialData?: MintsListResponse<CompletedMint>,
-  initialDataUpdatedAt?: number
-) {
+function useMintsCompleted(initialData?: MintsListResponse<CompletedMint>, initialDataUpdatedAt?: number) {
   return useQuery({
     queryKey: mintsQueryKeys.completed(),
     queryFn: () => mintsApi.getCompleted(params),
@@ -82,8 +64,7 @@ function useMintsCompleted(
 export function useApproveMint() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { mintId: string; idempotencyKey: string; notes?: string }) =>
-      mintsApi.approveMint(body),
+    mutationFn: (body: { mintId: string; idempotencyKey: string; notes?: string }) => mintsApi.approveMint(body),
     onSuccess: () => {
       toast.success("Mint updated");
       queryClient.invalidateQueries({ queryKey: mintsQueryKeys.all });
@@ -98,7 +79,12 @@ export function useApproveMint() {
 export function useRetryMint(mintId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (notes?: string) => mintsApi.retryMint(mintId, notes),
+    mutationFn: (body: { idempotencyKey: string; notes?: string }) =>
+      mintsApi.retryMint({
+        mintId,
+        idempotencyKey: body.idempotencyKey,
+        notes: body.notes,
+      }),
     onSuccess: () => {
       toast.success("Retry initiated");
       queryClient.invalidateQueries({ queryKey: mintsQueryKeys.all });
@@ -125,9 +111,4 @@ export function useArchiveMint(mintId: string) {
   });
 }
 
-export {
-  useMintsInitiated,
-  useMintsPending,
-  useMintsFailed,
-  useMintsCompleted,
-};
+export { useMintsInitiated, useMintsPending, useMintsFailed, useMintsCompleted };

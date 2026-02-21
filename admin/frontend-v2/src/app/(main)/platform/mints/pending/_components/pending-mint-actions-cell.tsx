@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+
 import { EllipsisVertical } from "lucide-react";
 import { v4 as uuidv4 } from "uuid";
 
@@ -22,8 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
-import type { PendingMint } from "@/lib/api/mints";
 import { useApproveMint } from "@/hooks/use-mints";
+import type { PendingMint } from "@/lib/api/mints";
 import { formatCurrency } from "@/lib/utils";
 
 import { PendingMintDetailsDialog } from "./pending-mint-details-dialog";
@@ -45,7 +46,7 @@ export function PendingMintActionsCell({ mint }: { mint: PendingMint }) {
       approve: `mint-approve-${mint.id}-${uuidv4()}`,
       reject: `mint-reject-${mint.id}-${uuidv4()}`,
     }),
-    [mint.id]
+    [mint.id],
   );
 
   const isMutating = approveMint.isPending;
@@ -66,7 +67,8 @@ export function PendingMintActionsCell({ mint }: { mint: PendingMint }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Confirm mint</AlertDialogTitle>
             <AlertDialogDescription>
-              Mint {formatSghs(mint.cryptoAmount)} sGHS for {formatCurrency(mint.fiatAmount, { currency: mint.currency })}.
+              Mint {formatSghs(mint.cryptoAmount)} sGHS for{" "}
+              {formatCurrency(mint.fiatAmount, { currency: mint.currency })}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="rounded-md border bg-muted/40 p-3 text-sm space-y-2">
@@ -101,9 +103,9 @@ export function PendingMintActionsCell({ mint }: { mint: PendingMint }) {
                   {
                     mintId: mint.id,
                     idempotencyKey: idempotencyKeys.approve,
-                    notes: confirmNotes || undefined,
+                    notes: confirmNotes.trim() || undefined,
                   },
-                  { onSuccess: () => setConfirmOpen(false) }
+                  { onSuccess: () => setConfirmOpen(false) },
                 );
               }}
             >
@@ -153,9 +155,9 @@ export function PendingMintActionsCell({ mint }: { mint: PendingMint }) {
                   {
                     mintId: mint.id,
                     idempotencyKey: idempotencyKeys.reject,
-                    notes: rejectNotes || undefined,
+                    notes: rejectNotes.trim() || undefined,
                   },
-                  { onSuccess: () => setRejectOpen(false) }
+                  { onSuccess: () => setRejectOpen(false) },
                 );
               }}
             >

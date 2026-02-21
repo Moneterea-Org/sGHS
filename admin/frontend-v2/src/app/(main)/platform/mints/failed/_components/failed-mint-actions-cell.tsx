@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+
 import { EllipsisVertical, RotateCcw } from "lucide-react";
+import { v4 as uuidv4 } from "uuid";
 
 import {
   AlertDialog,
@@ -21,8 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
-import type { FailedMint } from "@/lib/api/mints";
 import { useRetryMint } from "@/hooks/use-mints";
+import type { FailedMint } from "@/lib/api/mints";
 import { formatCurrency } from "@/lib/utils";
 
 import { FailedMintDetailsDialog } from "./failed-mint-details-dialog";
@@ -34,6 +36,7 @@ export function FailedMintActionsCell({ mint }: { mint: FailedMint }) {
   const retryMint = useRetryMint(mint.id);
   const [retryOpen, setRetryOpen] = useState(false);
   const [notes, setNotes] = useState("");
+  const retryIdempotencyKey = useMemo(() => `mint-retry-${mint.id}-${uuidv4()}`, [mint.id]);
 
   return (
     <div className="flex items-center gap-2">
@@ -59,9 +62,7 @@ export function FailedMintActionsCell({ mint }: { mint: FailedMint }) {
           {mint.failureReason && (
             <div className="rounded border border-rose-500/20 bg-rose-500/10 p-2 text-xs">
               <div className="font-medium text-rose-700 dark:text-rose-200">Last failure</div>
-              <div className="mt-0.5 break-all text-rose-700/80 dark:text-rose-200/80">
-                {mint.failureReason}
-              </div>
+              <div className="mt-0.5 break-all text-rose-700/80 dark:text-rose-200/80">{mint.failureReason}</div>
             </div>
           )}
           <div className="space-y-2">
@@ -82,7 +83,13 @@ export function FailedMintActionsCell({ mint }: { mint: FailedMint }) {
               disabled={retryMint.isPending}
               onClick={(e) => {
                 e.preventDefault();
-                retryMint.mutate(notes || undefined, { onSuccess: () => setRetryOpen(false) });
+                retryMint.mutate(
+                  {
+                    idempotencyKey: retryIdempotencyKey,
+                    notes: notes.trim() || undefined,
+                  },
+                  { onSuccess: () => setRetryOpen(false) },
+                );
               }}
             >
               {retryMint.isPending ? "Retrying..." : "Retry"}
@@ -92,20 +99,14 @@ export function FailedMintActionsCell({ mint }: { mint: FailedMint }) {
       </AlertDialog>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            className="flex size-8 text-muted-foreground data-[state=open]:bg-muted"
-            size="icon"
-          >
+          <Button variant="ghost" className="flex size-8 text-muted-foreground data-[state=open]:bg-muted" size="icon">
             <EllipsisVertical />
             <span className="sr-only">Open menu</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">
           <FailedMintDetailsDialog mint={mint}>
-            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-              View details
-            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={(e) => e.preventDefault()}>View details</DropdownMenuItem>
           </FailedMintDetailsDialog>
         </DropdownMenuContent>
       </DropdownMenu>

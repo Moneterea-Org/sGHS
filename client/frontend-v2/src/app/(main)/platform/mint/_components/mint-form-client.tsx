@@ -125,9 +125,168 @@ function getChainTheme(chainId: string): {
 
 /** Logo path for chain card (public path). Null = use Network icon. */
 function getChainLogo(chainId: string): string | null {
-  if (chainId === "42161" || chainId === "421614") return "/chains/arbitrum.svg";
+  if (chainId === "421614" || chainId === "42161") return "/chains/arbitrum.svg";
   if (chainId === "8453" || chainId === "84532") return "/chains/base.svg";
   return null;
+}
+
+interface ChainSelectorFieldProps {
+  chains?: Chain[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+function ChainSelectorField({ chains, value, onChange }: ChainSelectorFieldProps) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [showLeftArrow, setShowLeftArrow] = useState(false);
+  const [showRightArrow, setShowRightArrow] = useState(false);
+
+  const checkScrollButtons = () => {
+    if (!scrollContainerRef.current) return;
+    const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
+    setShowLeftArrow(scrollLeft > 0);
+    setShowRightArrow(scrollLeft < scrollWidth - clientWidth - 10);
+  };
+
+  useEffect(() => {
+    checkScrollButtons();
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    container.addEventListener("scroll", checkScrollButtons);
+    window.addEventListener("resize", checkScrollButtons);
+    return () => {
+      container.removeEventListener("scroll", checkScrollButtons);
+      window.removeEventListener("resize", checkScrollButtons);
+    };
+  }, [chains]);
+
+  const scroll = (direction: "left" | "right") => {
+    if (!scrollContainerRef.current) return;
+    const container = scrollContainerRef.current;
+    const scrollAmount = container.clientWidth;
+    container.scrollBy({
+      left: direction === "left" ? -scrollAmount : scrollAmount,
+      behavior: "smooth",
+    });
+  };
+
+  return (
+    <div className="relative">
+      {showLeftArrow && (
+        <button
+          type="button"
+          onClick={() => scroll("left")}
+          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm border rounded-full p-2 shadow-md hover:bg-background transition-colors"
+          aria-label="Scroll left"
+        >
+          <ChevronLeft className="size-5" />
+        </button>
+      )}
+
+      <div
+        ref={scrollContainerRef}
+        className="flex gap-4 overflow-x-auto scroll-smooth pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+      >
+        {chains?.map((chain) => {
+          const isSelected = value === chain.chainId;
+          const chainIdFormatted =
+            chain.chainId.padStart(16, "•").match(/.{1,4}/g)?.join(" ") || chain.chainId;
+          const theme = getChainTheme(chain.chainId);
+          const chainLogo = getChainLogo(chain.chainId);
+          const s = isSelected ? theme.selected : theme.unselected;
+          return (
+            <button
+              key={chain.chainId}
+              type="button"
+              onClick={() => {
+                onChange(chain.chainId);
+                toast.success(`${chain.name} selected`);
+              }}
+              className={`relative overflow-hidden rounded-xl border-2 transition-all flex-shrink-0 w-full md:w-[calc(50%-0.5rem)] shadow-sm hover:shadow-md ${
+                isSelected ? "ring-2 ring-white ring-offset-2 ring-offset-background shadow-lg" : ""
+              }`}
+              style={{ borderColor: s.border }}
+            >
+              <div
+                className="relative flex aspect-[8/5] w-full flex-col justify-between overflow-hidden rounded-xl p-6"
+                style={{ background: s.bg, color: s.text }}
+              >
+                <div className="flex items-start justify-between">
+                  {chainLogo ? (
+                    <img
+                      src={chainLogo}
+                      alt=""
+                      className={`object-contain object-left flex-shrink-0 ${
+                        chain.chainId === "8453" || chain.chainId === "84532"
+                          ? "h-5 w-auto sm:h-6 min-w-0 mt-1 ml-2 sm:mt-2 sm:ml-3"
+                          : "h-14 w-auto sm:h-20 min-w-[12rem] sm:min-w-[18rem] -mt-4 -ml-4 sm:-mt-5 sm:-ml-5"
+                      }`}
+                    />
+                  ) : (
+                    <Network className="size-5 sm:size-8 opacity-90" style={{ color: s.text }} />
+                  )}
+                  {isSelected && (
+                    <div className="absolute top-2 right-2" style={{ color: s.text }}>
+                      <CheckCircle2 className="size-5" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <p className="font-mono text-sm tracking-[0.15em] sm:text-lg" style={{ color: s.textMuted }}>
+                    {chainIdFormatted}
+                  </p>
+                </div>
+
+                <div className="flex items-end justify-between">
+                  <div className="space-y-2">
+                    <p className="font-medium font-mono text-sm uppercase tracking-wide" style={{ color: s.text }}>
+                      {chain.name}
+                    </p>
+                    <div className="flex gap-6">
+                      {chain.isTestnet && (
+                        <div>
+                          <p className="text-[10px] uppercase tracking-wider" style={{ color: s.textMuted }}>
+                            Type
+                          </p>
+                          <p className="font-mono text-xs" style={{ color: s.textMuted }}>
+                            Testnet
+                          </p>
+                        </div>
+                      )}
+                      {chain.shortName && (
+                        <div>
+                          <p className="text-[10px] uppercase tracking-wider" style={{ color: s.textMuted }}>
+                            Network
+                          </p>
+                          <p className="font-mono text-xs" style={{ color: s.textMuted }}>
+                            {chain.shortName}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <Network className="size-7 sm:size-10 opacity-70" style={{ color: s.textMuted }} />
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {showRightArrow && (
+        <button
+          type="button"
+          onClick={() => scroll("right")}
+          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm border rounded-full p-2 shadow-md hover:bg-background transition-colors"
+          aria-label="Scroll right"
+        >
+          <ChevronRight className="size-5" />
+        </button>
+      )}
+    </div>
+  );
 }
 
 const STEPS = [
@@ -761,163 +920,18 @@ export function MintFormClient({
                       <FormField
                         control={form.control}
                         name="chainId"
-                        render={({ field }) => {
-                          const scrollContainerRef = useRef<HTMLDivElement>(null);
-                          const [showLeftArrow, setShowLeftArrow] = useState(false);
-                          const [showRightArrow, setShowRightArrow] = useState(false);
-
-                          const checkScrollButtons = () => {
-                            if (!scrollContainerRef.current) return;
-                            const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
-                            setShowLeftArrow(scrollLeft > 0);
-                            setShowRightArrow(scrollLeft < scrollWidth - clientWidth - 10);
-                          };
-
-                          useEffect(() => {
-                            checkScrollButtons();
-                            const container = scrollContainerRef.current;
-                            if (container) {
-                              container.addEventListener("scroll", checkScrollButtons);
-                              window.addEventListener("resize", checkScrollButtons);
-                              return () => {
-                                container.removeEventListener("scroll", checkScrollButtons);
-                                window.removeEventListener("resize", checkScrollButtons);
-                              };
-                            }
-                          }, [chains]);
-
-                          const scroll = (direction: "left" | "right") => {
-                            if (!scrollContainerRef.current) return;
-                            const container = scrollContainerRef.current;
-                            const scrollAmount = container.clientWidth;
-                            container.scrollBy({
-                              left: direction === "left" ? -scrollAmount : scrollAmount,
-                              behavior: "smooth",
-                            });
-                          };
-
-                          return (
-                            <FormItem>
-                              <FormControl>
-                                <div className="relative">
-                                  {/* Left Scroll Button */}
-                                  {showLeftArrow && (
-                                    <button
-                                      type="button"
-                                      onClick={() => scroll("left")}
-                                      className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm border rounded-full p-2 shadow-md hover:bg-background transition-colors"
-                                      aria-label="Scroll left"
-                                    >
-                                      <ChevronLeft className="size-5" />
-                                    </button>
-                                  )}
-
-                                  {/* Scrollable Container */}
-                                  <div
-                                    ref={scrollContainerRef}
-                                    className="flex gap-4 overflow-x-auto scroll-smooth pb-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
-                                  >
-                                    {chains?.map((chain) => {
-                                      const isSelected = field.value === chain.chainId;
-                                      const chainIdFormatted = chain.chainId.padStart(16, "•").match(/.{1,4}/g)?.join(" ") || chain.chainId;
-                                      const theme = getChainTheme(chain.chainId);
-                                      const chainLogo = getChainLogo(chain.chainId);
-                                      const s = isSelected ? theme.selected : theme.unselected;
-                                      return (
-                                        <button
-                                          key={chain.chainId}
-                                          type="button"
-                                          onClick={() => {
-                                            field.onChange(chain.chainId);
-                                            toast.success(`${chain.name} selected`);
-                                          }}
-                                          className={`relative overflow-hidden rounded-xl border-2 transition-all flex-shrink-0 w-full md:w-[calc(50%-0.5rem)] shadow-sm hover:shadow-md ${isSelected ? "ring-2 ring-white ring-offset-2 ring-offset-background shadow-lg" : ""
-                                            }`}
-                                          style={{ borderColor: s.border }}
-                                        >
-                                          <div
-                                            className="relative flex aspect-[8/5] w-full flex-col justify-between overflow-hidden rounded-xl p-6"
-                                            style={{ background: s.bg, color: s.text }}
-                                          >
-                                            <div className="flex items-start justify-between">
-                                              {chainLogo ? (
-                                                <img
-                                                  src={chainLogo}
-                                                  alt=""
-                                                  className={`object-contain object-left flex-shrink-0 ${chain.chainId === "8453" || chain.chainId === "84532"
-                                                    ? "h-5 w-auto sm:h-6 min-w-0 mt-1 ml-2 sm:mt-2 sm:ml-3"
-                                                    : "h-14 w-auto sm:h-20 min-w-[12rem] sm:min-w-[18rem] -mt-4 -ml-4 sm:-mt-5 sm:-ml-5"
-                                                    }`}
-                                                />
-                                              ) : (
-                                                <Network className="size-5 sm:size-8 opacity-90" style={{ color: s.text }} />
-                                              )}
-                                              {isSelected && (
-                                                <div className="absolute top-2 right-2" style={{ color: s.text }}>
-                                                  <CheckCircle2 className="size-5" />
-                                                </div>
-                                              )}
-                                            </div>
-
-                                            <div className="space-y-1">
-                                              <p className="font-mono text-sm tracking-[0.15em] sm:text-lg" style={{ color: s.textMuted }}>
-                                                {chainIdFormatted}
-                                              </p>
-                                            </div>
-
-                                            <div className="flex items-end justify-between">
-                                              <div className="space-y-2">
-                                                {/* <p className="font-medium font-mono text-sm uppercase tracking-wide" style={{ color: s.text }}>
-                                                {chain.name}
-                                              </p> */}
-                                                <div className="flex gap-6">
-                                                  {chain.isTestnet && (
-                                                    <div>
-                                                      <p className="text-[10px] uppercase tracking-wider" style={{ color: s.textMuted }}>
-                                                        Type
-                                                      </p>
-                                                      <p className="font-mono text-xs" style={{ color: s.textMuted }}>
-                                                        Testnet
-                                                      </p>
-                                                    </div>
-                                                  )}
-                                                  {chain.shortName && (
-                                                    <div>
-                                                      <p className="text-[10px] uppercase tracking-wider" style={{ color: s.textMuted }}>
-                                                        Network
-                                                      </p>
-                                                      <p className="font-mono text-xs" style={{ color: s.textMuted }}>
-                                                        {chain.shortName}
-                                                      </p>
-                                                    </div>
-                                                  )}
-                                                </div>
-                                              </div>
-                                              <Network className="size-7 sm:size-10 opacity-70" style={{ color: s.textMuted }} />
-                                            </div>
-                                          </div>
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-
-                                  {/* Right Scroll Button */}
-                                  {showRightArrow && (
-                                    <button
-                                      type="button"
-                                      onClick={() => scroll("right")}
-                                      className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-background/80 backdrop-blur-sm border rounded-full p-2 shadow-md hover:bg-background transition-colors"
-                                      aria-label="Scroll right"
-                                    >
-                                      <ChevronRight className="size-5" />
-                                    </button>
-                                  )}
-                                </div>
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          );
-                        }}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <ChainSelectorField
+                                chains={chains}
+                                value={field.value}
+                                onChange={field.onChange}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
                       />
                     </div>
                   </div>

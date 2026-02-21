@@ -27,6 +27,13 @@ const paymentMethods: PaymentMethod[] = ["BANK_TRANSFER", "MOBILE_MONEY", "CARD"
 function BankSelect({ provider, setProvider, loading }: { provider: string; setProvider: (v: string) => void; loading: boolean }) {
   // Only fetch banks when this component is actually rendered (i.e., when type is BANK_TRANSFER)
   const { data: banks, isLoading: banksLoading, error: banksError } = useSupportedBanks(true);
+  const normalizedBanks = (banks ?? [])
+    .map((b) => ({
+      label: (b.name || b.value || "").trim(),
+      value: (b.value || b.name || "").trim(),
+    }))
+    .filter((b) => b.value.length > 0);
+
   return (
     <Select value={provider} onValueChange={(v) => setProvider(v)} disabled={loading || banksLoading}>
       <SelectTrigger className="w-full" id="provider-bank">
@@ -34,17 +41,17 @@ function BankSelect({ provider, setProvider, loading }: { provider: string; setP
       </SelectTrigger>
       <SelectContent>
         {banksLoading ? (
-          <SelectItem value="" disabled>Loading banks...</SelectItem>
+          <SelectItem value="__loading__" disabled>Loading banks...</SelectItem>
         ) : banksError ? (
-          <SelectItem value="" disabled>Unable to load banks - enter manually</SelectItem>
-        ) : banks && banks.length > 0 ? (
-          banks.map((b) => (
-            <SelectItem key={b.value} value={b.name}>
-              {b.name}
+          <SelectItem value="__error__" disabled>Unable to load banks - enter manually</SelectItem>
+        ) : normalizedBanks.length > 0 ? (
+          normalizedBanks.map((b) => (
+            <SelectItem key={b.value} value={b.value}>
+              {b.label}
             </SelectItem>
           ))
         ) : (
-          <SelectItem value="" disabled>No banks available</SelectItem>
+          <SelectItem value="__empty__" disabled>No banks available</SelectItem>
         )}
       </SelectContent>
     </Select>
@@ -118,28 +125,25 @@ export function AddPaymentAccountDialog({ trigger }: AddPaymentAccountDialogProp
                   <SelectValue placeholder="Select account type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {paymentMethods.map((method) => (
-                    <SelectItem key={method} value={method}>
-                      <div className="flex items-center gap-2">
-                        {method === "BANK_TRANSFER" ? (
-                          <>
-                            <Building2 className="size-4" />
-                            Bank Account
-                          </>
-                        ) : method === "MOBILE_MONEY" ? (
-                          <>
-                            <Smartphone className="size-4" />
-                            Mobile Money
-                          </>
-                        ) : (
-                          <>
-                            <Building2 className="size-4" />
-                            Card
-                          </>
-                        )}
-                      </div>
-                    </SelectItem>
-                  ))}
+                  {paymentMethods
+                    .filter((method) => method === "BANK_TRANSFER" || method === "MOBILE_MONEY")
+                    .map((method) => (
+                      <SelectItem key={method} value={method}>
+                        <div className="flex items-center gap-2">
+                          {method === "BANK_TRANSFER" ? (
+                            <>
+                              <Building2 className="size-4" />
+                              Bank Account
+                            </>
+                          ) : (
+                            <>
+                              <Smartphone className="size-4" />
+                              Mobile Money
+                            </>
+                          )}
+                        </div>
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>
@@ -180,7 +184,7 @@ export function AddPaymentAccountDialog({ trigger }: AddPaymentAccountDialogProp
               id="account-name"
               value={accountName}
               onChange={(event) => setAccountName(event.target.value)}
-              placeholder="e.g., HackerBoost Collections"
+              placeholder="e.g., Moneterea Ghana Limited"
               required
               disabled={isSubmitting}
             />

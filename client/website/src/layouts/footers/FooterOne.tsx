@@ -1,0 +1,148 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+// ✅ CTA slider items (data-driven)
+const ctaItems = [
+  "Empower Ghana's digital economy",
+  "Bridge traditional and digital finance",
+  "Safeguard monetary sovereignty",
+  "Enable programmable payments",
+  "Connect Ghana to global markets",
+  "Build with Ghana cedis",
+];
+
+export default function FooterOne() {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    // Clone content for infinite scroll effect
+    const clone = container.innerHTML;
+    container.innerHTML += clone;
+
+    let scrollAmount = 0;
+    let frameId: number;
+
+    const marqueeScroll = () => {
+      if (!isPaused && container) {
+        scrollAmount += 2; // speed
+        container.style.transform = `translateX(-${scrollAmount}px)`;
+
+        if (scrollAmount >= container.scrollWidth / 2) {
+          scrollAmount = 0;
+        }
+      }
+      frameId = requestAnimationFrame(marqueeScroll);
+    };
+
+    frameId = requestAnimationFrame(marqueeScroll);
+    return () => cancelAnimationFrame(frameId);
+  }, [isPaused]);
+
+  return (
+    <footer className="azzle-footer-section">
+      {/* Shape */}
+      <div className="azzle-footer-shape">
+        <img src="/assets/images/home1/footer-shape.png" alt="shape" />
+      </div>
+
+      {/* CTA Slider */}
+      <div
+        className="azzle-footer-top inner-mwrquee-wra overflow-hidden"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+      >
+        <div
+          className="azzle-cta-slider-init flex"
+          ref={containerRef}
+          style={{
+            display: "inline-flex",
+            whiteSpace: "nowrap",
+            willChange: "transform",
+          }}
+        >
+          {ctaItems.map((title, i) => (
+            <div key={i} className="azzle-cta-slider-item flex items-center px-6">
+              <img src="/assets/images/home1/star.svg" alt="Icon" />
+              <div className="azzle-cta-slider-title">{title}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Footer content */}
+      <div className="container">
+        <div className="azzle-footer-one">
+          <div className="row">
+            
+            <div className="col-xl-4 col-lg-12 col-md-12">
+              <div className="azzle-footer-textarea">
+                <Link href="/">
+                  <img src="/assets/images/logo-1-dark.svg" alt="Logo" />
+                </Link>
+                <p>
+                  sGHS (Stable Ghana Cedis) is a Ghana cedi-pegged, fiat-collateralized 
+                  token designed to enable fast, low-cost, and programmable GHS-denominated 
+                  payments while safeguarding Ghana's monetary sovereignty in the digital era.
+                </p>
+                <a href="mailto:info@sghs.so">
+                  <span>Email:</span> info@sghs.so
+                </a>
+              </div>
+            </div>
+
+            <div className="col-xl-2 col-lg-4 col-md-4">
+              <div className="azzle-footer-menu pl-30">
+                <h4>Platform</h4>
+                <ul>
+                  <li><Link href="#">Home</Link></li>
+                  <li><Link href="#">About sGHS</Link></li>
+                  <li><Link href="#">Features</Link></li>
+                  <li><Link href="#">Use Cases</Link></li>
+                  <li><Link href="#">Contact</Link></li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="col-xl-3 col-lg-4 col-md-4">
+              <div className="azzle-footer-menu pl-70">
+                <h4>Resources</h4>
+                <ul>
+                  <li><Link href="/faq">FAQ</Link></li>
+                  <li><Link href="#">Whitepaper</Link></li>
+                  <li><Link href="/fees">Fees</Link></li>
+                  <li><Link href="/transparency">Transparency</Link></li>
+                  <li><Link href="#">Support</Link></li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="col-xl-3 col-lg-4 col-md-4">
+              <div className="azzle-footer-menu mb-0">
+                <h4>Subscribe our newsletter</h4>
+                <div className="azzle-subscribe-field">
+                  <input type="email" placeholder="Enter your email" />
+                  <button className="sub-btn" type="submit">
+                    <img src="/assets/images/home1/arrow-white.svg" alt="Icon" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom */}
+        <div className="azzle-footer-bottom-text">
+          <p>
+            © Copyright {new Date().getFullYear()}, All Rights Reserved by
+            sGHS (Stable Ghana Cedis)
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}

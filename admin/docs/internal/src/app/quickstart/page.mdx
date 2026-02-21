@@ -1,0 +1,540 @@
+export const metadata = {
+  title: 'Quickstart',
+  description:
+    'Get started with the sGHS Internal API quickly. Learn how to authenticate and make your first API requests.',
+}
+
+# Quickstart
+
+This guide will help us get started with the sGHS Internal API. We'll cover authentication, making our first API requests, and testing endpoints using various tools. By the end of this guide, we'll be ready to interact with the API programmatically. {{ className: 'lead' }}
+
+<Note>
+  Before we can make requests to the sGHS Internal API, we'll need to create a super admin account or obtain login credentials. Check the backend setup documentation for creating the initial super admin user.
+</Note>
+
+## Authentication
+
+First, we need to authenticate to get our access token. The sGHS API uses JWT tokens stored in secure HTTP-only cookies.
+
+### Initial Login
+
+<CodeGroup title="Login Request">
+
+```bash {{ title: 'cURL' }}
+curl -X POST https://api.sghs.so/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "admin@sghs.so",
+    "password": "your_password"
+  }' \
+  -c cookies.txt
+```
+
+```javascript
+const response = await fetch('https://api.sghs.so/api/auth/login', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    email: 'admin@sghs.so',
+    password: 'your_password'
+  }),
+  credentials: 'include' // Important for cookies
+});
+
+const { staff } = await response.json();
+console.log('Logged in as:', staff.email);
+```
+
+```python
+import requests
+
+response = requests.post(
+    'https://api.sghs.so/api/auth/login',
+    json={
+        'email': 'admin@sghs.so',
+        'password': 'your_password'
+    }
+)
+
+session = requests.Session()
+session.cookies.update(response.cookies)
+
+print('Logged in as:', response.json()['staff']['email'])
+```
+
+```php
+$ch = curl_init();
+
+curl_setopt_array($ch, [
+    CURLOPT_URL => 'https://api.sghs.so/api/auth/login',
+    CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => json_encode([
+        'email' => 'admin@sghs.so',
+        'password' => 'your_password'
+    ]),
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+    CURLOPT_COOKIEFILE => 'cookies.txt',
+    CURLOPT_COOKIEJAR => 'cookies.txt'
+]);
+
+$result = curl_exec($ch);
+$response = json_decode($result, true);
+```
+
+</CodeGroup>
+
+The login response will contain staff information. Cookies will be automatically set for subsequent requests:
+
+```json
+{
+  "staff": {
+    "id": "staff_001",
+    "email": "admin@sghs.so",
+    "firstName": "Admin",
+    "lastName": "User",
+    "role": "super_admin",
+    "department": "operations",
+    "permissions": ["all_permissions"]
+  }
+}
+```
+
+---
+
+## Making Authenticated Requests
+
+After logging in, we can make authenticated requests using the cookies that were set. Here's how to retrieve all staff members:
+
+<CodeGroup tag="GET" label="/api/staff">
+
+```bash {{ title: 'cURL with cookies' }}
+curl -X GET https://api.sghs.so/api/staff \
+  --cookie "cookies.txt"
+```
+
+```javascript
+const response = await fetch('https://api.sghs.so/api/staff', {
+  method: 'GET',
+  credentials: 'include' // Sends cookies automatically
+});
+
+const data = await response.json();
+console.log('Staff members:', data);
+```
+
+```python
+# Using the session from login
+response = session.get('https://api.sghs.so/api/staff')
+data = response.json()
+
+for staff in data['data']:
+    print(f"{staff['firstName']} {staff['lastName']} - {staff['role']}")
+```
+
+</CodeGroup>
+
+---
+
+## Testing with Postman
+
+Postman is great for testing our API endpoints interactively. Here's how we set it up:
+
+### 1. Create a Postman Collection
+
+1. Open Postman and create a new Collection called "sGHS Internal API"
+2. Add a base URL variable: `{{baseUrl}}` = `https://api.sghs.so`
+
+### 2. Login Request
+
+Create a POST request to `/api/auth/login`:
+
+**Headers:**
+```
+Content-Type: application/json
+```
+
+**Body (raw JSON):**
+```json
+{
+  "email": "admin@sghs.so",
+  "password": "your_password"
+}
+```
+
+**Tests Tab (Postman):**
+```javascript
+pm.test("Login successful", function () {
+    pm.response.to.have.status(200);
+});
+
+pm.test("Cookies are set", function () {
+    pm.expect(pm.cookies.get("accessToken")).to.exist;
+    pm.expect(pm.cookies.get("refreshToken")).to.exist;
+});
+
+// Save staff info for use in other requests
+const response = pm.response.json();
+pm.environment.set("staffId", response.staff.id);
+pm.environment.set("staffEmail", response.staff.email);
+pm.environment.set("staffRole", response.staff.role);
+```
+
+### 3. Get Current User
+
+Create a GET request to `/api/auth/me`:
+
+**Tests Tab:**
+```javascript
+pm.test("Status code is 200", function () {
+    pm.response.to.have.status(200);
+});
+
+pm.test("Response has user data", function () {
+    const response = pm.response.json();
+    pm.expect(response).to.have.property("email");
+    pm.expect(response).to.have.property("role");
+});
+```
+
+### 4. List All Staff
+
+Create a GET request to `/api/staff`:
+
+**Query Parameters:**
+- `limit`: 20
+- `role`: admin (optional)
+
+**Tests Tab:**
+```javascript
+pm.test("Status code is 200", function () {
+    pm.response.to.have.status(200);
+});
+
+pm.test("Response has pagination", function () {
+    const response = pm.response.json();
+    pm.expect(response).to.have.property("pagination");
+    pm.expect(response.pagination).to.have.property("hasMore");
+});
+
+pm.test("Response has staff data", function () {
+    const response = pm.response.json();
+    pm.expect(response).to.have.property("data");
+    pm.expect(response.data).to.be.an("array");
+});
+```
+
+---
+
+## Role-Based Access Testing
+
+Our API uses role-based access control. Here's how to test different roles:
+
+### Available Roles (from schema.prisma)
+
+```typescript
+enum StaffRole {
+  SUPER_ADMIN   // Full system access
+  ADMIN         // Administrative access
+  MANAGER       // Management access
+  OPERATOR      // Operational access
+  ANALYST       // Low-privilege analytical role
+}
+```
+
+### Available Permissions
+
+```typescript
+enum StaffPermission {
+  ALL_PERMISSIONS          // Super admin only
+  USER_MANAGEMENT          // Manage users
+  TRANSACTION_MONITORING   // Monitor transactions
+  COMPLIANCE_REVIEW        // Review compliance
+  FINANCIAL_OPERATIONS     // Financial access
+  SYSTEM_CONFIGURATION     // System settings
+  AUDIT_LOGS              // View audit logs
+  CUSTOMER_SUPPORT        // Support access
+}
+```
+
+### Testing Protected Endpoints
+
+Different endpoints require different roles. The `@Roles()` decorator enforces this:
+
+**Example: Super Admin Only Endpoint**
+```typescript
+// In controller
+@Get('admin-only')
+@Roles('SUPER_ADMIN')
+@UseGuards(JwtAuthGuard, RolesGuard)
+getAdminData() {
+  return { message: 'Super admin only' };
+}
+```
+
+**Testing in Postman:**
+1. Login as a regular `ADMIN` user
+2. Try to access the endpoint
+3. Expected: `403 Forbidden` with message "Access denied"
+4. Login as `SUPER_ADMIN`
+5. Try again
+6. Expected: `200 OK` with data
+
+---
+
+## Environment Variables
+
+Set up Postman environments for different stages:
+
+### Development Environment
+
+```json
+{
+  "baseUrl": "http://localhost:3000",
+  "email": "admin@dev.sghs.so",
+  "password": "dev_password",
+  "staffId": "",
+  "staffEmail": "",
+  "staffRole": ""
+}
+```
+
+### Staging Environment
+
+```json
+{
+  "baseUrl": "https://staging-api.sghs.so",
+  "email": "admin@staging.sghs.so",
+  "password": "staging_password",
+  "staffId": "",
+  "staffEmail": "",
+  "staffRole": ""
+}
+```
+
+### Production Environment
+
+```json
+{
+  "baseUrl": "https://api.sghs.so",
+  "email": "admin@sghs.so",
+  "password": "production_password",
+  "staffId": "",
+  "staffEmail": "",
+  "staffRole": ""
+}
+```
+
+---
+
+## Testing Endpoints
+
+Let's test the key endpoints we'll use most often:
+
+### Upload Document
+
+Test our document upload functionality:
+
+```bash
+curl -X POST https://api.sghs.so/api/documents/upload \
+  --cookie "cookies.txt" \
+  -F "file=@/path/to/test-image.jpg"
+```
+
+### Update Staff
+
+Update a staff member's information:
+
+```bash
+curl -X PATCH https://api.sghs.so/api/staff/staff_001 \
+  --cookie "cookies.txt" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "role": "manager",
+    "department": "compliance"
+  }'
+```
+
+---
+
+## Common Testing Scenarios
+
+### 1. Complete Authentication Flow
+
+```javascript
+// Login
+const loginRes = await fetch('https://api.sghs.so/api/auth/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  credentials: 'include',
+  body: JSON.stringify({ email, password })
+});
+
+// Get current user
+const meRes = await fetch('https://api.sghs.so/api/auth/me', {
+  credentials: 'include'
+});
+
+// Refresh token
+const refreshRes = await fetch('https://api.sghs.so/api/auth/refresh', {
+  method: 'POST',
+  credentials: 'include'
+});
+
+// Logout
+await fetch('https://api.sghs.so/api/auth/logout', {
+  method: 'POST',
+  credentials: 'include'
+});
+```
+
+### 2. Staff Management Flow
+
+```javascript
+// List all staff
+const listRes = await fetch('https://api.sghs.so/api/staff?limit=20', {
+  credentials: 'include'
+});
+
+// Get specific staff member
+const staffRes = await fetch('https://api.sghs.so/api/staff/staff_001', {
+  credentials: 'include'
+});
+
+// Update staff member
+const updateRes = await fetch('https://api.sghs.so/api/staff/staff_001', {
+  method: 'PATCH',
+  headers: { 'Content-Type': 'application/json' },
+  credentials: 'include',
+  body: JSON.stringify({
+    role: 'manager',
+    department: 'compliance',
+    status: 'active'
+  })
+});
+```
+
+### 3. Document Upload Flow
+
+```javascript
+// Upload document
+const formData = new FormData();
+formData.append('file', fileInput.files[0]);
+
+const uploadRes = await fetch('https://api.sghs.so/api/documents/upload', {
+  method: 'POST',
+  credentials: 'include',
+  body: formData
+});
+
+const { url } = await uploadRes.json();
+
+// Update staff with new profile image
+await fetch('https://api.sghs.so/api/staff/staff_001', {
+  method: 'PATCH',
+  headers: { 'Content-Type': 'application/json' },
+  credentials: 'include',
+  body: JSON.stringify({ profileImage: url })
+});
+```
+
+---
+
+## Troubleshooting
+
+### Authentication Issues
+
+**Issue:** Getting 401 Unauthorized
+
+**Solutions:**
+- Check if cookies are being sent (use browser DevTools Network \
+- Verify credentials are correct
+- Check if the access token has expired (they expire after 15 minutes)
+- Use the refresh endpoint to get a new access token
+
+**Issue:** Cookies not persisting
+
+**Solutions:**
+- Ensure `credentials: 'include'` is set in fetch requests
+- For cURL, use `-c cookies.txt` and `--cookie cookies.txt`
+- Check if the server URL uses HTTPS in production
+
+### CORS Issues
+
+If testing from a browser:
+
+```javascript
+// Ensure credentials are included
+fetch(url, {
+  credentials: 'include',
+  // ...
+});
+```
+
+For development, the backend should allow credentials:
+
+```typescript
+// In NestJS main.ts
+app.enableCors({
+  origin: 'http://localhost:3000', // Frontend URL
+  credentials: true
+});
+```
+
+### Rate Limiting
+
+If we hit rate limits:
+
+```javascript
+// Check rate limit headers
+const limit = response.headers.get('X-RateLimit-Limit');
+const remaining = response.headers.get('X-RateLimit-Remaining');
+const reset = response.headers.get('X-RateLimit-Reset');
+
+console.log(`Rate limit: ${remaining}/${limit}`);
+console.log(`Resets at: ${new Date(reset * 1000)}`);
+```
+
+---
+
+## What's Next?
+
+Now that we're set up, here are useful resources:
+
+- [Authentication Guide](/authentication) - Deep dive into JWT authentication
+- [Staff Management](/staff) - Complete staff API reference
+- [Document Management](/documents) - File upload documentation
+- [Error Handling](/errors) - Understanding error responses
+- [Pagination](/pagination) - Working with paginated results
+- [SDKs](/sdks) - Official SDKs for different languages
+
+---
+
+## Quick Reference Card
+
+### Base URL
+```
+https://api.sghs.so
+```
+
+### Authentication Endpoints
+- `POST /api/auth/login` - Login and get tokens
+- `GET /api/auth/me` - Get current user
+- `POST /api/auth/refresh` - Refresh access token
+- `POST /api/auth/logout` - Logout
+
+### Staff Endpoints
+- `GET /api/staff` - List all staff
+- `GET /api/staff/:id` - Get staff by ID
+- `PATCH /api/staff/:id` - Update staff
+
+### Document Endpoints
+- `POST /api/documents/upload` - Upload a file
+
+### Key Headers
+```
+Content-Type: application/json
+Cookie: accessToken=...; refreshToken=...
+```

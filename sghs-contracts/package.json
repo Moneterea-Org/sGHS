@@ -1,0 +1,40 @@
+{
+  "name": "stable-ghana-cedis",
+  "version": "1.0.0",
+  "description": "Ghana Cedis stablecoin smart contracts",
+  "scripts": {
+    "compile": "hardhat compile",
+    "clean": "hardhat clean",
+    "test": "hardhat test",
+    "deploy:arbitrum-sepolia": "hardhat ignition deploy ./ignition/modules/deploySGHS.ts --network arbitrum-sepolia",
+    "verify:arbitrum-sepolia": "hardhat ignition verify chain-421614",
+    "status:arbitrum-sepolia": "hardhat ignition status chain-421614",
+    "setup:wallets:arbitrum-sepolia": "hardhat run scripts/setupWallets.ts --network arbitrum-sepolia",
+    "deploy:base-sepolia": "hardhat ignition deploy ./ignition/modules/deploySGHS.ts --network base-sepolia",
+    "deploy:base": "hardhat ignition deploy ./ignition/modules/deploySGHS.ts --network base",
+    "deploy:bsc-testnet": "hardhat ignition deploy ./ignition/modules/deploySGHS.ts --network bsc-testnet",
+    "deploy:bsc": "hardhat ignition deploy ./ignition/modules/deploySGHS.ts --network bsc",
+    "verify:base-sepolia": "hardhat ignition verify chain-84532",
+    "verify:base": "hardhat ignition verify chain-8453",
+    "verify:bsc-testnet": "hardhat ignition verify chain-97",
+    "verify:bsc": "hardhat ignition verify chain-56",
+    "status:base-sepolia": "hardhat ignition status chain-84532",
+    "setup:wallets:bsc-testnet": "hardhat run scripts/setupWallets.ts --network bsc-testnet",
+    "setup:wallets:bsc": "hardhat run scripts/setupWallets.ts --network bsc",
+    "setup:wallets:base-sepolia": "hardhat run scripts/setupWallets.ts --network base-sepolia",
+    "setup:wallets:base": "hardhat run scripts/setupWallets.ts --network base"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ignition": "^0.15.0",
+    "@nomicfoundation/hardhat-ignition-ethers": "^0.15.0",
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@nomicfoundation/hardhat-verify": "^2.0.0",
+    "@types/node": "^20.0.0",
+    "hardhat": "^2.22.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^3.4.2",
+    "dotenv": "^16.0.0"
+  }
+}

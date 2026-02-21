@@ -1,0 +1,18 @@
+[
+  {
+    "type": "BANK_TRANSFER",
+    "provider": "GCB Bank",
+    "accountName": "sGHS Operations",
+    "accountNumber": "23294242952422",
+    "currency": "GHS",
+    "instructions": "Deposit to this account for sGHS minting. Use your registered email or user ID as reference."
+  },
+  {
+    "type": "MOBILE_MONEY",
+    "provider": "MTN Mobile Money",
+    "accountName": "sGHS Mobile Money",
+    "accountNumber": "0241234567",
+    "currency": "GHS",
+    "instructions": "Send to this number for sGHS minting. Include your registered phone number in the reference."
+  }
+]

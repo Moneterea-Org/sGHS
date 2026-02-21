@@ -1,0 +1,12 @@
+{
+  "GhanaCedisModule": {
+    "tokenName": "Ghana Cedis Stablecoin",
+    "tokenSymbol": "sGHS",
+    "tokenCurrency": "GHS",
+    "tokenDecimals": 2,
+    "masterMinter": "0xYourMasterMinterAddress",
+    "pauser": "0xYourPauserAddress",
+    "blacklister": "0xYourBlacklisterAddress",
+    "owner": "0xYourOwnerAddress"
+  }
+}

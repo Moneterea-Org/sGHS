@@ -1,0 +1,14 @@
+[
+  { "name": "Absa Bank Ghana", "value": "absa" },
+  { "name": "Access Bank Ghana", "value": "access-bank-ghana" },
+  { "name": "CalBank", "value": "calbank" },
+  { "name": "Ecobank Ghana", "value": "ecobank-ghana" },
+  { "name": "Fidelity Bank Ghana", "value": "fidelity-bank-ghana" },
+  { "name": "GCB Bank", "value": "gcb-bank" },
+  { "name": "Republic Bank Ghana", "value": "republic-bank-ghana" },
+  { "name": "Société Générale Ghana", "value": "societe-generale-ghana" },
+  { "name": "Standard Chartered Bank Ghana", "value": "standard-chartered-ghana" },
+  { "name": "Stanbic Bank Ghana", "value": "stanbic-bank-ghana" },
+  { "name": "United Bank for Africa Ghana", "value": "uba-ghana" },
+  { "name": "Zenith Bank Ghana", "value": "zenith-bank-ghana" }
+]

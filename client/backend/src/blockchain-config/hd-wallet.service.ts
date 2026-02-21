@@ -11,11 +11,15 @@ export interface DerivedAddress {
   index: number;
 }
 
+/** Default native token amount to send for one sweep tx (18 decimals, ~0.001 ETH/BNB) */
+const DEFAULT_REDEMPTION_GAS_WEI = ethers.parseEther('0.001');
+
 @Injectable()
 export class HdWalletService implements OnModuleInit {
   private readonly logger = new Logger(HdWalletService.name);
   private mnemonic: Mnemonic | null = null;
-  private mainVaultAddress: string | null = null;
+  private mainBurnAddress: string | null = null;
+  private gasFunderWallet: ethers.Wallet | null = null;
 
   // Derivation path base: m/44'/60'/0'/0
   // Full path: m/44'/60'/0'/0/{index}
@@ -40,7 +44,9 @@ export class HdWalletService implements OnModuleInit {
    */
   private initializeWallet() {
     const mnemonicPhrase = this.configService.get<string>('HD_WALLET_MNEMONIC');
-    const vaultAddress = this.configService.get<string>('MAIN_VAULT_ADDRESS');
+    const burnAddress = this.configService.get<string>(
+      'MAIN_ERC20_BURN_ADDRESS',
+    );
 
     if (!mnemonicPhrase) {
       this.logger.warn(
@@ -49,13 +55,33 @@ export class HdWalletService implements OnModuleInit {
       return;
     }
 
-    if (!vaultAddress) {
+    if (!burnAddress) {
       this.logger.warn(
-        'MAIN_VAULT_ADDRESS not set. Sweeper will not be able to move funds.',
+        'MAIN_ERC20_BURN_ADDRESS not set. Sweeper will not be able to move funds.',
       );
     }
 
-    this.mainVaultAddress = vaultAddress || null;
+    this.mainBurnAddress = burnAddress || null;
+
+    const gasFunderPk = this.configService.get<string>(
+      'REDEMPTION_GAS_FUNDER_PRIVATE_KEY',
+    );
+    if (gasFunderPk) {
+      try {
+        this.gasFunderWallet = new ethers.Wallet(gasFunderPk);
+        this.logger.log(
+          'Redemption gas funder wallet configured for sweep gas funding',
+        );
+      } catch {
+        this.logger.warn(
+          'Invalid REDEMPTION_GAS_FUNDER_PRIVATE_KEY; sweep may fail if redemption addresses have no native token.',
+        );
+      }
+    } else {
+      this.logger.warn(
+        'REDEMPTION_GAS_FUNDER_PRIVATE_KEY not set. Redemption addresses must have native token for gas or sweeps will fail.',
+      );
+    }
 
     try {
       // Create mnemonic object (not wallet) to derive addresses later
@@ -210,7 +236,7 @@ export class HdWalletService implements OnModuleInit {
       return null;
     }
 
-    if (!this.mainVaultAddress) {
+    if (!this.mainBurnAddress) {
       this.logger.error('Main vault address not configured');
       return null;
     }
@@ -244,7 +270,7 @@ export class HdWalletService implements OnModuleInit {
       );
 
       const tx = (await tokenContract.transfer(
-        this.mainVaultAddress,
+        this.mainBurnAddress,
         amount,
       )) as ethers.TransactionResponse;
       this.logger.log(`Sweep transaction submitted: ${tx.hash}`);
@@ -299,9 +325,70 @@ export class HdWalletService implements OnModuleInit {
   }
 
   /**
+   * Fund a redemption address with native token so it can pay gas for the sweep tx.
+   * Call this before sweepTokens when REDEMPTION_GAS_FUNDER_PRIVATE_KEY is set.
+   * Skips if address already has sufficient balance.
+   */
+  async fundRedemptionAddressForGas(
+    chainId: string,
+    toAddress: string,
+  ): Promise<boolean> {
+    if (!this.gasFunderWallet) {
+      return false;
+    }
+
+    const chain = this.chainConfigService.getChain(chainId);
+    if (!chain) {
+      this.logger.warn(`Chain ${chainId} not found for gas funding`);
+      return false;
+    }
+
+    const rpcUrl = chain.rpcUrls?.[0] || chain.rpcUrl;
+    if (!rpcUrl) {
+      return false;
+    }
+
+    try {
+      const provider = new ethers.JsonRpcProvider(rpcUrl);
+      const funder = this.gasFunderWallet.connect(provider);
+      const balance = await provider.getBalance(toAddress);
+
+      if (balance >= DEFAULT_REDEMPTION_GAS_WEI) {
+        this.logger.debug(
+          `Redemption address ${toAddress} already has sufficient native balance, skip funding`,
+        );
+        return true;
+      }
+
+      const tx = await funder.sendTransaction({
+        to: toAddress,
+        value: DEFAULT_REDEMPTION_GAS_WEI,
+        gasLimit: 21_000n,
+      });
+      this.logger.log(
+        `Funding redemption address ${toAddress} with gas: ${tx.hash}`,
+      );
+      await tx.wait();
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Failed to fund redemption address ${toAddress} for gas: ${error}`,
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Whether gas funder is configured (so redemption addresses can be funded before sweep).
+   */
+  hasGasFunder(): boolean {
+    return this.gasFunderWallet !== null;
+  }
+
+  /**
    * Get main vault address
    */
   getMainVaultAddress(): string | null {
-    return this.mainVaultAddress;
+    return this.mainBurnAddress;
   }
 }

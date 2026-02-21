@@ -399,10 +399,11 @@ export class FiatAccountService {
   }
 
   /**
-   * Get default account by type
+   * Get default account by type.
+   * Returns the account marked as default, or falls back to the first verified active account of that type.
    */
   async getDefaultAccount(userId: string, type: FiatAccountType) {
-    const account = await this.prisma.fiatAccount.findFirst({
+    let account = await this.prisma.fiatAccount.findFirst({
       where: {
         userId,
         type,
@@ -410,6 +411,18 @@ export class FiatAccountService {
         isActive: true,
       },
     });
+
+    if (!account) {
+      account = await this.prisma.fiatAccount.findFirst({
+        where: {
+          userId,
+          type,
+          isVerified: true,
+          isActive: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+    }
 
     if (!account) {
       throw new NotFoundException(`No default ${type} account found`);
@@ -478,6 +491,7 @@ export class FiatAccountService {
       accountName?: string;
       label?: string;
       description?: string;
+      isActive?: boolean;
     },
     request: Request,
   ) {
@@ -494,14 +508,45 @@ export class FiatAccountService {
       throw new NotFoundException('Account not found');
     }
 
+    const updateData: {
+      accountName?: string;
+      label?: string | null;
+      description?: string | null;
+      isActive?: boolean;
+      isDefault?: boolean;
+      updatedAt: Date;
+    } = {
+      accountName: data.accountName ?? account.accountName,
+      label: data.label !== undefined ? data.label : account.label,
+      description: data.description !== undefined ? data.description : account.description,
+      updatedAt: new Date(),
+    };
+
+    if (data.isActive !== undefined) {
+      updateData.isActive = data.isActive;
+      if (data.isActive === false && account.isDefault) {
+        updateData.isDefault = false;
+        const nextAccount = await this.prisma.fiatAccount.findFirst({
+          where: {
+            userId,
+            type: account.type,
+            isActive: true,
+            id: { not: accountId },
+          },
+          orderBy: { createdAt: 'asc' },
+        });
+        if (nextAccount) {
+          await this.prisma.fiatAccount.update({
+            where: { id: nextAccount.id },
+            data: { isDefault: true, updatedAt: new Date() },
+          });
+        }
+      }
+    }
+
     const updated = await this.prisma.fiatAccount.update({
       where: { id: accountId },
-      data: {
-        accountName: data.accountName || account.accountName,
-        label: data.label,
-        description: data.description,
-        updatedAt: new Date(),
-      },
+      data: updateData,
     });
 
     // Audit log

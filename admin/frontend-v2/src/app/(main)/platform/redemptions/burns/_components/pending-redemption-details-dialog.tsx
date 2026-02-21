@@ -1,6 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
+import { ExternalLink, CheckCircle2 } from "lucide-react";
 
 import {
   Dialog,
@@ -32,11 +33,20 @@ const formatSghs = (value: number) =>
   new Intl.NumberFormat("en-GH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
 
 export function PendingRedemptionDetailsDialog({ redemption, children }: PendingRedemptionDetailsDialogProps) {
+  const metadata = (redemption.metadata ?? {}) as Record<string, unknown>;
   const metadataEntries = Object.entries(redemption.metadata ?? {});
   const statusRaw = redemption.status?.toUpperCase() ?? "PENDING";
   const status = statusRaw === "BURNED" ? "BURNT" : statusRaw;
   const isBurned = redemption.status?.toLowerCase() === "burned";
   const burnedRedemption = isBurned && "burnedAt" in redemption ? redemption : null;
+
+  const sweepCompleted = metadata?.sweepCompleted === true;
+  const sweepTxHash = typeof metadata?.sweepTxHash === "string" ? metadata.sweepTxHash : null;
+  const sweepCompletedAt = typeof metadata?.sweepCompletedAt === "string" ? metadata.sweepCompletedAt : null;
+  // blockExplorer from API may be a full tx URL; derive base for sweep tx link
+  const blockExplorerBase =
+    redemption.blockExplorer?.replace(/\/tx\/[^/]*$/, "").trim().replace(/\/$/, "") ?? "";
+  const sweepTxUrl = blockExplorerBase && sweepTxHash ? `${blockExplorerBase}/tx/${sweepTxHash}` : null;
 
   return (
     <Dialog>
@@ -144,7 +154,48 @@ export function PendingRedemptionDetailsDialog({ redemption, children }: Pending
               </div>
             </div>
           </div>
-          
+
+          {sweepCompleted && (
+            <div className="mt-6 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4">
+              <p className="text-sm font-semibold uppercase text-muted-foreground flex items-center gap-2">
+                <CheckCircle2 className="size-4 text-emerald-600" />
+                Sweep to vault
+              </p>
+              <dl className="mt-3 space-y-3 text-sm">
+                <div className="space-y-1">
+                  <dt className="text-muted-foreground">Status</dt>
+                  <dd className="font-medium text-emerald-700 dark:text-emerald-400">Completed</dd>
+                </div>
+                {sweepCompletedAt && (
+                  <div className="space-y-1">
+                    <dt className="text-muted-foreground">Swept at</dt>
+                    <dd className="font-medium">{formatDate(sweepCompletedAt)}</dd>
+                  </div>
+                )}
+                {sweepTxHash && (
+                  <div className="space-y-1">
+                    <dt className="text-muted-foreground">Sweep Tx</dt>
+                    <dd className="font-medium font-mono break-all">
+                      {sweepTxUrl ? (
+                        <a
+                          href={sweepTxUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline inline-flex items-center gap-1"
+                        >
+                          {sweepTxHash.slice(0, 10)}…{sweepTxHash.slice(-8)}
+                          <ExternalLink className="size-3 shrink-0" />
+                        </a>
+                      ) : (
+                        sweepTxHash
+                      )}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          )}
+
           {redemption.toAccount && (
             <div className="mt-6 rounded-lg border bg-muted/30 p-4">
               <p className="text-sm font-semibold uppercase text-muted-foreground">Fiat account</p>

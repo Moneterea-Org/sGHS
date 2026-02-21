@@ -1,4 +1,4 @@
-import { IsString, IsEnum, IsOptional, IsNotEmpty } from 'class-validator';
+import { IsString, IsEnum, IsOptional, IsNotEmpty, IsBoolean } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { FiatAccountType } from '@prisma/client';
 
@@ -52,6 +52,11 @@ export class UpdateFiatAccountDto {
   @IsString()
   @IsOptional()
   description?: string;
+
+  @ApiProperty({ description: 'Enable or disable the account', required: false })
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
 }
 
 export class VerifyFiatAccountDto {

@@ -1506,15 +1506,8 @@ export class RedeemService {
 
     // Allow confirming SGHS_RECEIVED redemptions, or FAILED redemptions that can be retried
     if (redeem.status === 'FAILED') {
-      // Check if this failed redemption can be retried
-      // If burnTxHash exists, the burn actually succeeded and we shouldn't retry
-      if (redeem.burnTxHash) {
-        throw new BadRequestException(
-          `Cannot retry failed redemption: burn transaction already exists (${redeem.burnTxHash}). This redemption was already burned.`,
-        );
-      }
-
-      // Check if tokens were refunded (should be in metadata)
+      // If burnTxHash is set but tokens are still in vault (e.g. hash was sweep tx, not burn),
+      // allow retry by clearing burn fields so the real burn can run.
       const metadata = (redeem.metadata as Record<string, unknown>) || {};
       const previousFailureReason = redeem.failureReason;
 
@@ -1524,19 +1517,36 @@ export class RedeemService {
         );
       }
 
-      // Reset status to SGHS_RECEIVED to allow retry
+      if (redeem.burnTxHash) {
+        this.logger.log(
+          `Retrying failed redemption ${redeemId}: clearing burnTxHash (${redeem.burnTxHash}) so actual burn can run. Hash may have been sweep tx.`,
+        );
+      }
+
+      // Reset status to SGHS_RECEIVED and clear any burn fields (may be mistaken sweep tx hash)
       await this.prisma.redeemTransaction.update({
         where: { id: redeemId },
         data: {
           status: 'SGHS_RECEIVED',
           failureReason: null,
           failedAt: null,
+          burnTxHash: null,
+          burnBlockNumber: null,
+          burnBlockHash: null,
+          burnedAt: null,
           metadata: {
             ...metadata,
             retryAttempt: ((metadata.retryAttempt as number) || 0) + 1,
             previousFailureReason,
             retriedAt: new Date().toISOString(),
             retriedBy: staffId,
+            ...(redeem.burnTxHash
+              ? {
+                  clearedBurnTxHashOnRetry: redeem.burnTxHash,
+                  clearedAt: new Date().toISOString(),
+                  note: 'Cleared so actual burn can run (hash may have been sweep tx).',
+                }
+              : {}),
           },
         },
       });

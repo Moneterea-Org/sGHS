@@ -94,8 +94,6 @@ const PERMISSION_MAP = {
   "'confirm_redeemments'": 'PERMISSIONS.CONFIRM_REDEMPTIONS',
   "'complete_redeemments'": 'PERMISSIONS.COMPLETE_REDEMPTIONS',
   "'read_burn_wallets'": 'PERMISSIONS.READ_BURN_WALLETS',
-  "'add_burn_wallets'": 'PERMISSIONS.ADD_BURN_WALLETS',
-  "'toggle_burn_wallets'": 'PERMISSIONS.TOGGLE_BURN_WALLETS',
   "'manage_fees'": 'PERMISSIONS.MANAGE_FEES',
   "'read_fees'": 'PERMISSIONS.READ_FEES',
 

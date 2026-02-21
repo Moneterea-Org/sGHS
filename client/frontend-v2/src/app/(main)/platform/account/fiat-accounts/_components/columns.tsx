@@ -1,21 +1,14 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckCircle2, EllipsisVertical, XCircle, MoreHorizontal } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { format } from "date-fns";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import type { FiatAccount } from "@/lib/api/fiat-accounts";
 import { TableCellViewer } from "./table-cell-viewer";
+import { FiatAccountActionsCell } from "./fiat-account-actions-cell";
 
 export const fiatAccountColumns: ColumnDef<FiatAccount>[] = [
   {
@@ -127,24 +120,7 @@ export const fiatAccountColumns: ColumnDef<FiatAccount>[] = [
   },
   {
     id: "actions",
-    cell: ({ row }) => (
-      <div className="flex items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex size-8 text-muted-foreground data-[state=open]:bg-muted" size="icon">
-              <MoreHorizontal />
-              <span className="sr-only">Open menu</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40">
-            {!row.original.isDefault && <DropdownMenuItem>Set as Default</DropdownMenuItem>}
-            <DropdownMenuItem>
-              {row.original.isActive ? "Disable" : "Enable"}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    ),
+    cell: ({ row }) => <FiatAccountActionsCell account={row.original} />,
     enableSorting: false,
   },
 ];

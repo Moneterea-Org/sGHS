@@ -105,7 +105,6 @@ export class BootstrapService {
     await this.seedPermissions();
     // Platform defaults (createdBy optional for bootstrap - no staff yet)
     await this.initializeBlockchainSettings();
-    await this.initializeBurnWallets();
     await this.initializeCleanupSettings();
     await this.seedSecurityPolicies(null);
     await this.initializeKycTierLimits();
@@ -566,42 +565,6 @@ export class BootstrapService {
       data: defaultSmartContracts,
       skipDuplicates: true,
     });
-  }
-
-  /**
-   * Create one burn wallet per chain representing the redemption vault.
-   * Uses REDEMPTION_VAULT_ADDRESS from env (same address on all chains). Tokens are swept here
-   * by the client; admin burns from this address. Set BURN_WALLET_PRIVATE_KEY_{CHAIN_ID} to the
-   * vault key for each chain.
-   */
-  private async initializeBurnWallets(): Promise<void> {
-    const rawVault = (
-      process.env.REDEMPTION_VAULT_ADDRESS ??
-      process.env.MAIN_VAULT_ADDRESS ??
-      ''
-    ).trim();
-    if (!rawVault) {
-      return;
-    }
-    const address = rawVault.toLowerCase();
-    const defaultChains = this.getDefaultChains();
-    for (const chain of defaultChains) {
-      const existing = await this.prisma.burnWallet.findFirst({
-        where: { chainId: chain.chainId, address },
-      });
-      if (existing) continue;
-      await this.prisma.burnWallet.create({
-        data: {
-          chainId: chain.chainId,
-          chainName: chain.name,
-          address,
-          isActive: true,
-          purpose: `Vault for ${chain.name} – redemption funds swept here; burns from this address`,
-          totalReceived: 0,
-          totalBurned: 0,
-        },
-      });
-    }
   }
 
   /** Default KYC tier limits for TIER_1–TIER_4 (GHS). Tiers 5–10 use zero limits. */

@@ -90,9 +90,10 @@ export function AddWalletDialog({ open, onOpenChange, onSuccess }: AddWalletDial
   });
 
   const showVerification = linkMutation.isSuccess;
-  // Backend returns { message, wallet: { id, ... } } but interface expects { id, ... }
-  const responseData = linkMutation.data as any;
-  const walletId = responseData?.wallet?.id || responseData?.id;
+  // Backend returns { message, wallet: { id, ... }, verificationLink? (dev only) }
+  const responseData = linkMutation.data as { message?: string; wallet?: { id: string }; verificationLink?: string };
+  const walletId = responseData?.wallet?.id;
+  const verificationLink = responseData?.verificationLink;
 
   const handleClose = () => {
     linkForm.reset();
@@ -187,6 +188,23 @@ export function AddWalletDialog({ open, onOpenChange, onSuccess }: AddWalletDial
                   </FormItem>
                 )}
               />
+
+              {/* Verify link (when email is not received - dev or fallback) */}
+              {verificationLink && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+                  <p className="mb-2 text-amber-800 text-sm dark:text-amber-200">
+                    Email not arriving? Click below to verify now:
+                  </p>
+                  <a
+                    href={verificationLink}
+                    target="_self"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline break-all text-sm font-medium"
+                  >
+                    Verify wallet (one-click link)
+                  </a>
+                </div>
+              )}
 
               {/* Resend Code Section */}
               <div className="flex items-center justify-center">

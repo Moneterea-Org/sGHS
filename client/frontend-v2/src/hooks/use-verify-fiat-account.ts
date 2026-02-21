@@ -12,7 +12,7 @@ export function useVerifyFiatAccount() {
     mutationFn: ({ id, verificationCode }: { id: string; verificationCode: string }) =>
       fiatAccountsApi.verify(id, { verificationCode }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: fiatAccountsQueryKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: fiatAccountsQueryKeys.all });
       toast.success("Account Verified", {
         description: "Your fiat account has been verified successfully.",
       });

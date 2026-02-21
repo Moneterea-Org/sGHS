@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
 import { ethers } from 'ethers';
 import { Request } from 'express';
@@ -31,6 +32,7 @@ export class WalletService {
     private readonly auditLogsService: AuditLogsService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
+    private readonly configService: ConfigService,
   ) {
     // Initialize providers for supported chains
     this.initializeProviders();
@@ -84,12 +86,9 @@ export class WalletService {
       // Normalize address (checksum)
       const address = ethers.getAddress(data.address);
 
-      // Check if wallet address already exists
-      // Using findFirst since Prisma generated types may not recognize address as unique
-      const existingWallet = await this.prisma.wallet.findFirst({
-        where: {
-          address: address.toLowerCase(),
-        },
+      // Check if wallet address already exists (use same checksummed format as stored)
+      const existingWallet = await this.prisma.wallet.findUnique({
+        where: { address },
         include: { user: true },
       });
 
@@ -225,7 +224,22 @@ export class WalletService {
 
       this.logger.log(`Wallet linked for user ${userId}: ${address}`);
 
-      return {
+      const frontendUrl = this.configService.get<string>('FRONTEND_URL') || '';
+      const verificationUrl = `${frontendUrl}/platform/account/wallets/verify?walletId=${encodeURIComponent(wallet.id)}&token=${encodeURIComponent(verificationToken)}`;
+      const isDev = this.configService.get<string>('NODE_ENV') === 'development';
+
+      // In development, return the verification link so user can verify without email
+      if (isDev) {
+        this.logger.warn(
+          `[DEV] Email may not be delivered. Use this link to verify: ${verificationUrl}`,
+        );
+      }
+
+      const response: {
+        message: string;
+        wallet: { id: string; address: string; preferredChainId: string; isVerified: boolean };
+        verificationLink?: string;
+      } = {
         message:
           'Wallet linked successfully. Please check your email to verify ownership and activate.',
         wallet: {
@@ -235,6 +249,10 @@ export class WalletService {
           isVerified: wallet.isVerified,
         },
       };
+      if (isDev) {
+        response.verificationLink = verificationUrl;
+      }
+      return response;
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : String(error);

@@ -450,18 +450,18 @@ export class MailService {
               <tr>
                 <td style="padding: 30px 40px;">
                   <p style="margin: 0 0 20px; font-size: 16px; line-height: 1.6; color: #4a4a4a;">
-                    You've linked a new wallet to your sGHS account. Use the verification token below to complete the setup.
+                    You've linked a new wallet to your sGHS account. Use the verification code below in the app to complete setup.
                   </p>
                   <div style="background-color: #f8f9fa; border-radius: 6px; padding: 16px; margin: 20px 0;">
-                    <p style="margin: 0 0 8px; font-size: 14px; color: #6a6a6a; font-weight: 500;">Wallet Address:</p>
+                    <p style="margin: 0 0 8px; font-size: 14px; color: #6a6a6a; font-weight: 500;">Wallet:</p>
                     <p style="margin: 0; font-size: 15px; color: #1a1a1a; font-family: 'Courier New', monospace; word-break: break-all;">${wallet.address}</p>
                   </div>
-                  <div style="background-color: #fff9e6; border: 2px solid #ffd966; border-radius: 6px; padding: 20px; margin: 20px 0; text-align: center;">
-                    <p style="margin: 0 0 12px; font-size: 14px; color: #6a6a6a; font-weight: 500;">Your Verification Token:</p>
-                    <p style="margin: 0; font-size: 24px; color: #1a1a1a; font-family: 'Courier New', monospace; font-weight: 600; letter-spacing: 2px; word-break: break-all;">${verificationToken}</p>
+                  <div style="background-color: #fff9e6; border: 2px solid #ffd966; border-radius: 6px; padding: 24px; margin: 20px 0; text-align: center;">
+                    <p style="margin: 0 0 12px; font-size: 14px; color: #6a6a6a; font-weight: 500;">Your verification code</p>
+                    <p style="margin: 0; font-size: 28px; color: #1a1a1a; font-family: 'Courier New', monospace; font-weight: 600; letter-spacing: 4px;">${verificationToken}</p>
                   </div>
                   <p style="margin: 20px 0 0; font-size: 14px; line-height: 1.6; color: #6a6a6a;">
-                    Copy this token and paste it in the verification field on the sGHS platform. This token expires in 24 hours.
+                    Copy this code and paste it into the verification field in the wallet dialog in the sGHS app. This code expires in 15 minutes.
                   </p>
                   <p style="margin: 20px 0 0; font-size: 14px; line-height: 1.6; color: #d9534f; font-weight: 500;">
                     If you didn't link this wallet, please contact support immediately.
@@ -498,9 +498,17 @@ export class MailService {
         );
       }
 
+      const isDev = this.configService.get<string>('NODE_ENV') === 'development';
       console.log(
         `Wallet verification email sent to ${user.email}, id: ${data?.id}`,
       );
+      if (isDev) {
+        const frontendUrl = this.configService.get<string>('FRONTEND_URL') || '';
+        const verificationUrl = `${frontendUrl}/platform/account/wallets/verify?walletId=${encodeURIComponent(wallet.id)}&token=${encodeURIComponent(verificationToken)}`;
+        console.log(
+          `[DEV] If email is not received, use this link to verify: ${verificationUrl}`,
+        );
+      }
     } catch (error) {
       console.error('Error sending wallet verification email:', error);
       throw error;
@@ -588,17 +596,23 @@ export class MailService {
       });
 
       if (error) {
-        console.error('Error sending wallet verification email:', error);
+        console.error('Error sending fiat account verification email:', error);
         throw new Error(
-          `Failed to send wallet verification email: ${error.message}`,
+          `Failed to send fiat account verification email: ${error.message}`,
         );
       }
 
+      const isDev = this.configService.get<string>('NODE_ENV') === 'development';
       console.log(
-        `Wallet verification email sent to ${user.email}, id: ${data?.id}`,
+        `Fiat account verification email sent to ${user.email}, id: ${data?.id}`,
       );
+      if (isDev) {
+        console.log(
+          `[DEV] Fiat account verification code (copy to dialog): ${verificationToken}`,
+        );
+      }
     } catch (error) {
-      console.error('Error sending wallet verification email:', error);
+      console.error('Error sending fiat account verification email:', error);
       throw error;
     }
   }

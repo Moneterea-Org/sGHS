@@ -5,40 +5,6 @@ const prisma = new PrismaClient();
 async function cleanDuplicates() {
   console.log('🔍 Checking for duplicates...\n');
 
-  // Check burn_wallets duplicates
-  const burnWalletDuplicates = await prisma.$queryRaw<
-    Array<{ address: string; count: bigint }>
-  >`
-    SELECT address, COUNT(*) as count 
-    FROM burn_wallets 
-    GROUP BY address 
-    HAVING COUNT(*) > 1
-  `;
-
-  if (burnWalletDuplicates.length > 0) {
-    console.log('❌ Duplicate addresses in burn_wallets:');
-    burnWalletDuplicates.forEach((dup) => {
-      console.log(`   ${dup.address}: ${dup.count} occurrences`);
-    });
-
-    // Keep only the first occurrence of each duplicate
-    for (const dup of burnWalletDuplicates) {
-      const records = await prisma.burnWallet.findMany({
-        where: { address: dup.address },
-        orderBy: { createdAt: 'asc' },
-      });
-
-      // Delete all except the first one
-      const toDelete = records.slice(1);
-      for (const record of toDelete) {
-        await prisma.burnWallet.delete({ where: { id: record.id } });
-        console.log(`   ✓ Deleted duplicate burn_wallet: ${record.id}`);
-      }
-    }
-  } else {
-    console.log('✅ No duplicates in burn_wallets');
-  }
-
   // Check wallet duplicates
   const walletDuplicates = await prisma.$queryRaw<
     Array<{ address: string; count: bigint }>

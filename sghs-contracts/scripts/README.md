@@ -31,7 +31,18 @@ This will:
 - Configure **MINT WALLET** (can mint new tokens)
 - Configure **BURN WALLET** (can only burn tokens)
 
-### 3. Verify Configuration
+### 3. Grant burn role (optional)
+
+Grant burn ability to the address in `MAIN_ERC20_BURN_ADDRESS` (minter with 0 allowance, burn-only):
+
+```bash
+# Set in .env: MAIN_ERC20_BURN_ADDRESS, MASTER_MINTER_PRIVATE_KEY, and CONTRACT_ADDRESS (or SGHS_CONTRACT_*)
+npx hardhat run scripts/grantBurnRole.ts --network bsc-testnet
+```
+
+**Using a different wallet for burning:** If your current burn address is also the proxy admin (e.g. deployer), the proxy blocks it from calling `burn()`. Use a separate wallet: set `MAIN_ERC20_BURN_ADDRESS` to the **new** wallet’s address in `.env`, run `grantBurnRole.ts` above, then set `MAIN_ERC20_BURN_ADDRESS` and `MAIN_ERC20_BURN_ADDRESS_PK` to that new wallet in the admin and client backends. Sweep/vault should point to this new address.
+
+### 4. Verify Configuration
 
 ```bash
 CONTRACT_ADDRESS=0x... \
@@ -45,6 +56,7 @@ npx hardhat run scripts/verifyWallets.ts --network bsc-testnet
 | Script | Purpose | When to Use |
 |--------|---------|-------------|
 | `setupWallets.ts` | Configure mint & burn wallets | After deployment |
+| `grantBurnRole.ts` | Grant burn-only role to MAIN_ERC20_BURN_ADDRESS | When using the main burn wallet from .env |
 | `verifyWallets.ts` | Verify wallet configuration | Anytime to check status |
 
 ## Architecture
@@ -68,6 +80,7 @@ npx hardhat run scripts/verifyWallets.ts --network bsc-testnet
 ## Files
 
 - **`setupWallets.ts`** - Main script to configure both wallets
+- **`grantBurnRole.ts`** - Grant burn ability to `MAIN_ERC20_BURN_ADDRESS` (minter with 0 allowance)
 - **`verifyWallets.ts`** - Verify wallet configuration
 - **`README-wallet-setup.md`** - Detailed setup guide
 

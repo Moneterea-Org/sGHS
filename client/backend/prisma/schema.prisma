@@ -561,23 +561,6 @@ model Wallet {
   @@map("wallets")
 }
 
-model BurnWallet {
-  id            String    @id @default(uuid())
-  chainId       String
-  chainName     String
-  address       String    @unique
-  isActive      Boolean   @default(true)
-  purpose       String
-  totalReceived Decimal   @default(0) @db.Decimal(30, 2)
-  totalBurned   Decimal   @default(0) @db.Decimal(30, 2)
-  lastUsedAt    DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-
-  @@index([address])
-  @@map("burn_wallets")
-}
-
 model FiatAccount {
   id                      String               @id @default(uuid())
   userId                  String

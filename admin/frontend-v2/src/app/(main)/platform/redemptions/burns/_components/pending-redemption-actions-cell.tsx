@@ -38,8 +38,10 @@ export function PendingRedemptionActionsCell({ redemption }: { redemption: Pendi
   const isMutating = confirmRedemption.isPending || rejectRedemption.isPending;
   const status = redemption.status?.toLowerCase()?.trim();
   const isBurned = status === "burned";
-  // Allow Confirm/Reject only for PENDING or FAILED (not for burned)
-  const canTakeAction = !isBurned && (status === "pending" || status === "failed");
+  // Allow Confirm/Reject for pending burn: backend uses SGHS_RECEIVED for "pending" list, and PENDING/FAILED
+  const canTakeAction =
+    !isBurned &&
+    (status === "sghs_received" || status === "pending" || status === "failed");
   const disableActions = isMutating || !canTakeAction;
 
   return (

@@ -38,12 +38,14 @@ export function useLinkWallet() {
       return { previousQueries };
     },
     
-    onSuccess: (data) => {
+    onSuccess: (data: { message?: string; verificationLink?: string }) => {
       queryClient.invalidateQueries({ 
         queryKey: walletsQueryKeys.lists(),
       });
       toast.success("Wallet Linked", {
-        description: data.message || "Your wallet has been linked successfully.",
+        description: data.verificationLink
+          ? "Check your email or use the verify link in the dialog below."
+          : (data.message || "Your wallet has been linked successfully."),
       });
     },
     

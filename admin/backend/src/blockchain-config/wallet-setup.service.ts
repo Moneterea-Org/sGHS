@@ -10,6 +10,7 @@ import { ethers } from 'ethers';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChainConfigService } from './chain-config.service';
 import { TokenConfigService } from './token-config.service';
+import { TokenBurnService } from './token-burn.service';
 import { SetupWalletsDto, VerifyWalletsDto } from './dto/wallet-setup.dto';
 import { AuditLogsService } from 'src/auditlogs/auditlogs.service';
 import { AuditAction } from 'src/auditlogs/constants/audit-actions';
@@ -44,11 +45,9 @@ export interface SetupWalletsResult {
   message: string;
   chainId: string;
   burnWallet: {
-    id: string;
     address: string;
     isMinter: boolean;
     allowance: string;
-    isActive: boolean;
   };
 }
 
@@ -72,9 +71,10 @@ export class WalletSetupService {
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
+    private readonly tokenBurnService: TokenBurnService,
     private readonly auditLogsService: AuditLogsService,
     private readonly eventEmitter: EventEmitter2,
-  ) {}
+  ) { }
 
   private getAlchemyRpc(network: string): string | null {
     if (!this.alchemyApiKey) return null;
@@ -134,7 +134,7 @@ export class WalletSetupService {
     if (!defaultKey) {
       throw new BadRequestException(
         `Master minter private key not configured. ` +
-          `Set MASTER_MINTER_PRIVATE_KEY or DEPLOYER_PRIVATE_KEY_ONE in environment variables.`,
+        `Set MASTER_MINTER_PRIVATE_KEY or DEPLOYER_PRIVATE_KEY_ONE in environment variables.`,
       );
     }
 
@@ -205,27 +205,18 @@ export class WalletSetupService {
       masterMinter = (await contract.masterMinter()) as string;
     } catch (error) {
       this.logger.warn(
-        `Failed to get master minter for chain ${chainId}: ${
-          error instanceof Error ? error.message : String(error)
+        `Failed to get master minter for chain ${chainId}: ${error instanceof Error ? error.message : String(error)
         }`,
       );
     }
 
     let burnWallet: { address: string } | null = null;
     try {
-      burnWallet = await this.prisma.burnWallet.findFirst({
-        where: {
-          chainId,
-          isActive: true,
-        },
-        select: {
-          address: true,
-        },
-      });
+      const address = this.tokenBurnService.getBurnWalletAddress(chainId);
+      if (address) burnWallet = { address };
     } catch (error) {
       this.logger.warn(
-        `Failed to query burn wallet for chain ${chainId}: ${
-          error instanceof Error ? error.message : String(error)
+        `Failed to get burn wallet for chain ${chainId}: ${error instanceof Error ? error.message : String(error)
         }`,
       );
     }
@@ -241,8 +232,7 @@ export class WalletSetupService {
         );
       } catch (error) {
         this.logger.warn(
-          `Failed to get burn wallet status for chain ${chainId}: ${
-            error instanceof Error ? error.message : String(error)
+          `Failed to get burn wallet status for chain ${chainId}: ${error instanceof Error ? error.message : String(error)
           }`,
         );
       }
@@ -269,8 +259,7 @@ export class WalletSetupService {
         results.push(status);
       } catch (error) {
         this.logger.error(
-          `Failed to get wallet status for chain ${chain.chainId}: ${
-            error instanceof Error ? error.message : String(error)
+          `Failed to get wallet status for chain ${chain.chainId}: ${error instanceof Error ? error.message : String(error)
           }`,
         );
       }
@@ -314,10 +303,8 @@ export class WalletSetupService {
       );
 
       this.logger.log(
-        `Verified burn wallet for chain ${dto.chainId}: ${
-          dto.burnWalletAddress
-        } - isMinter: ${burnWallet.isMinter}, allowance: ${
-          burnWallet.allowance
+        `Verified burn wallet for chain ${dto.chainId}: ${dto.burnWalletAddress
+        } - isMinter: ${burnWallet.isMinter}, allowance: ${burnWallet.allowance
         } sGHS`,
       );
 
@@ -329,13 +316,11 @@ export class WalletSetupService {
       };
     } catch (error) {
       this.logger.error(
-        `Failed to verify burn wallet for chain ${dto.chainId}: ${
-          error instanceof Error ? error.message : String(error)
+        `Failed to verify burn wallet for chain ${dto.chainId}: ${error instanceof Error ? error.message : String(error)
         }`,
       );
       throw new BadRequestException(
-        `Failed to verify burn wallet: ${
-          error instanceof Error ? error.message : 'Unknown error'
+        `Failed to verify burn wallet: ${error instanceof Error ? error.message : 'Unknown error'
         }`,
       );
     }
@@ -381,8 +366,7 @@ export class WalletSetupService {
           }
         } catch (error: unknown) {
           throw new BadRequestException(
-            `Invalid private key format: ${
-              error instanceof Error ? error.message : 'Unknown error'
+            `Invalid private key format: ${error instanceof Error ? error.message : 'Unknown error'
             }`,
           );
         }
@@ -399,175 +383,28 @@ export class WalletSetupService {
         );
       }
 
-      // 5. Check if burn wallet already exists for this chain
-      const existingWallet = await this.prisma.burnWallet.findFirst({
-        where: {
-          chainId: dto.chainId,
-          isActive: true,
-        },
-      });
-
-      if (existingWallet) {
-        if (
-          existingWallet.address.toLowerCase() ===
-          dto.burnWalletAddress.toLowerCase()
-        ) {
-          this.logger.log(
-            `Burn wallet ${dto.burnWalletAddress} already exists for chain ${dto.chainId}, updating configuration`,
-          );
-        } else {
-          this.logger.log(
-            `Removing minter role from old burn wallet ${existingWallet.address} on chain ${dto.chainId}...`,
-          );
-
-          try {
-            const contractInstance = await this.getContractInstance(
-              dto.chainId,
-              contractAddress,
-            );
-            const isCurrentlyMinter = (await contractInstance.isMinter(
-              existingWallet.address,
-            )) as boolean;
-
-            if (isCurrentlyMinter) {
-              const removeTx = (await contractInstance.removeMinter(
-                existingWallet.address,
-              )) as ethers.TransactionResponse;
-
-              this.logger.log(
-                `Minter removal transaction sent for ${existingWallet.address}: ${removeTx.hash}`,
-              );
-
-              const removeReceipt =
-                (await removeTx.wait()) as ethers.TransactionReceipt;
-
-              if (!removeReceipt || removeReceipt.status !== 1) {
-                throw new BadRequestException(
-                  `Failed to remove minter role from old burn wallet ${existingWallet.address}`,
-                );
-              }
-
-              this.logger.log(
-                `Minter role removed from old burn wallet ${existingWallet.address}. Block: ${removeReceipt.blockNumber}, Gas: ${removeReceipt.gasUsed.toString()}`,
-              );
-
-              const isStillMinter = (await contractInstance.isMinter(
-                existingWallet.address,
-              )) as boolean;
-
-              if (isStillMinter) {
-                throw new BadRequestException(
-                  `Failed to verify minter role removal for ${existingWallet.address}`,
-                );
-              }
-
-              await this.auditLogsService.createAuditLog({
-                staffId,
-                action: AuditAction.BURN_WALLET_DEACTIVATED,
-                description: `Removed minter role from old burn wallet ${existingWallet.address} on ${chain.name}`,
-                resource: AuditResource.PLATFORM_WALLET,
-                resourceId: existingWallet.id,
-                status: AuditStatus.SUCCESS,
-                ipAddress,
-                userAgent,
-                severity: AuditSeverity.HIGH,
-                metadata: {
-                  chainId: dto.chainId,
-                  chainName: chain.name,
-                  oldAddress: existingWallet.address,
-                  newAddress: dto.burnWalletAddress,
-                  action: 'MINTER_ROLE_REMOVED',
-                  transactionHash: String(removeTx.hash),
-                  blockNumber: Number(removeReceipt.blockNumber),
-                } as AuditLogMetadata,
-              });
-            } else {
-              this.logger.log(
-                `Old burn wallet ${existingWallet.address} is not a minter, skipping on-chain removal`,
-              );
-            }
-          } catch (error) {
-            this.logger.error(
-              `Failed to remove minter role from old burn wallet ${
-                existingWallet.address
-              }: ${error instanceof Error ? error.message : String(error)}`,
-            );
-
-            await this.auditLogsService.createAuditLog({
-              staffId,
-              action: AuditAction.BURN_WALLET_DEACTIVATED,
-              description: `Failed to remove minter role from old burn wallet ${existingWallet.address}: ${
-                error instanceof Error ? error.message : 'Unknown error'
-              }`,
-              resource: AuditResource.PLATFORM_WALLET,
-              resourceId: existingWallet.id,
-              status: AuditStatus.FAILED,
-              ipAddress,
-              userAgent,
-              severity: AuditSeverity.HIGH,
-              metadata: {
-                chainId: dto.chainId,
-                chainName: chain.name,
-                oldAddress: existingWallet.address,
-                error: error instanceof Error ? error.message : 'Unknown error',
-              } as AuditLogMetadata,
-            });
-
-            throw new BadRequestException(
-              `Cannot configure new burn wallet: Failed to remove minter role from existing wallet ${existingWallet.address}. ` +
-                `Error: ${
-                  error instanceof Error ? error.message : 'Unknown error'
-                }. ` +
-                `This is a security requirement to prevent multiple active minter wallets.`,
-            );
-          }
-
-          await this.prisma.burnWallet.update({
-            where: { id: existingWallet.id },
-            data: { isActive: false },
-          });
-
-          this.logger.log(
-            `Deactivated old burn wallet ${existingWallet.address} in database for chain ${dto.chainId}`,
-          );
-        }
-      }
-
-      // 7. Verify private key is in environment variable
-      const envKeyName = `BURN_WALLET_PRIVATE_KEY_${dto.chainId}`;
-      const envPrivateKey = process.env[envKeyName];
-
-      if (!envPrivateKey) {
+      // 5. Burn wallet is env-only: address must match MAIN_ERC20_BURN_ADDRESS_PK (or BURN_WALLET_PRIVATE_KEY_{chainId})
+      await this.tokenBurnService.initializeSingleBurnWallet(dto.chainId);
+      const envBurnAddress = this.tokenBurnService.getBurnWalletAddress(
+        dto.chainId,
+      );
+      if (!envBurnAddress) {
         throw new BadRequestException(
-          `Private key not found in environment variable: ${envKeyName}. ` +
-            `Please add it to your .env file before configuring the burn wallet. ` +
-            `Format: ${envKeyName}=0x...`,
+          `Burn wallet not configured for chain ${dto.chainId}. ` +
+          `Set MAIN_ERC20_BURN_ADDRESS_PK (or BURN_WALLET_PRIVATE_KEY_${dto.chainId}) in .env and restart the server, then run setup again.`,
         );
       }
-
-      let envWallet: ethers.Wallet;
-      try {
-        envWallet = new ethers.Wallet(envPrivateKey);
-      } catch (error: unknown) {
-        throw new BadRequestException(
-          `Invalid private key format in environment variable ${envKeyName}. ` +
-            `Error: ${
-              error instanceof Error ? error.message : 'Unknown error'
-            }`,
-        );
-      }
-
       if (
-        envWallet.address.toLowerCase() !== dto.burnWalletAddress.toLowerCase()
+        envBurnAddress.toLowerCase() !== dto.burnWalletAddress.toLowerCase()
       ) {
         throw new BadRequestException(
-          `Private key in environment variable ${envKeyName} does not match the provided address. ` +
-            `Expected address: ${envWallet.address}, but got: ${dto.burnWalletAddress}. ` +
-            `Please verify the private key in your .env file matches the wallet address.`,
+          `Burn wallet address must match environment. ` +
+          `Expected: ${envBurnAddress}, got: ${dto.burnWalletAddress}. ` +
+          `Set MAIN_ERC20_BURN_ADDRESS_PK (or BURN_WALLET_PRIVATE_KEY_${dto.chainId}) to the key for ${dto.burnWalletAddress}.`,
         );
       }
 
-      // 8. Get contract instance and verify master minter
+      // 6. Get contract instance and verify master minter
       const contractInstance = await this.getContractInstance(
         dto.chainId,
         contractAddress,
@@ -587,12 +424,12 @@ export class WalletSetupService {
       ) {
         throw new BadRequestException(
           `Current account (${masterMinterWallet.address}) is not the master minter. ` +
-            `Master minter is ${currentMasterMinter}. ` +
-            `Please use the correct master minter private key.`,
+          `Master minter is ${currentMasterMinter}. ` +
+          `Please use the correct master minter private key.`,
         );
       }
 
-      // 9. Configure burn wallet as minter on-chain (with 0 allowance for burn-only)
+      // 7. Configure burn wallet as minter on-chain (with 0 allowance for burn-only)
       this.logger.log(
         `Configuring burn wallet ${dto.burnWalletAddress} as minter on chain ${dto.chainId}...`,
       );
@@ -618,7 +455,7 @@ export class WalletSetupService {
         `Burn wallet configured as minter on-chain. Block: ${burnReceipt.blockNumber}, Gas: ${burnReceipt.gasUsed.toString()}`,
       );
 
-      // 10. Verify on-chain configuration with retry logic
+      // 8. Verify on-chain configuration with retry logic
       let burnWalletStatus: WalletStatus | undefined = undefined;
       let verificationAttempts = 0;
       const maxVerificationAttempts = 5;
@@ -659,45 +496,19 @@ export class WalletSetupService {
           );
           throw new BadRequestException(
             `Failed to verify burn wallet as minter after ${maxVerificationAttempts} attempts. ` +
-              `The transaction was confirmed (${burnTx.hash}) but the RPC provider may have stale state. ` +
-              `Please wait a few moments and check the wallet status manually.`,
+            `The transaction was confirmed (${burnTx.hash}) but the RPC provider may have stale state. ` +
+            `Please wait a few moments and check the wallet status manually.`,
           );
         }
       }
 
-      // 11. Create or update burn wallet record in database
-      const burnWallet =
-        existingWallet &&
-        existingWallet.address.toLowerCase() ===
-          dto.burnWalletAddress.toLowerCase()
-          ? await this.prisma.burnWallet.update({
-              where: { id: existingWallet.id },
-              data: {
-                chainName: chain.name,
-                address: dto.burnWalletAddress.toLowerCase(),
-                isActive: true,
-                purpose: `Burn wallet for ${chain.name} - receives sGHS for redemptions`,
-              },
-            })
-          : await this.prisma.burnWallet.create({
-              data: {
-                chainId: dto.chainId,
-                chainName: chain.name,
-                address: dto.burnWalletAddress.toLowerCase(),
-                isActive: true,
-                purpose: `Burn wallet for ${chain.name} - receives sGHS for redemptions`,
-                totalReceived: 0,
-                totalBurned: 0,
-              },
-            });
-
-      // 12. Audit log
+      // 9. Audit log (burn wallet is env-only, no DB record)
       await this.auditLogsService.createAuditLog({
         staffId,
         action: AuditAction.BURN_WALLET_ADDED,
-        description: `Configured burn wallet for ${chain.name}: ${dto.burnWalletAddress} (on-chain + database)`,
+        description: `Configured burn wallet for ${chain.name}: ${dto.burnWalletAddress} (on-chain)`,
         resource: AuditResource.PLATFORM_WALLET,
-        resourceId: burnWallet.id,
+        resourceId: dto.chainId,
         status: AuditStatus.SUCCESS,
         ipAddress,
         userAgent,
@@ -716,13 +527,11 @@ export class WalletSetupService {
 
       const duration = Date.now() - startTime;
       this.logger.log(
-        `Burn wallet setup completed for ${chain.name} in ${duration}ms: ${burnWallet.address} by staff ${staffId}`,
+        `Burn wallet setup completed for ${chain.name} in ${duration}ms: ${dto.burnWalletAddress} by staff ${staffId}`,
       );
 
-      // 13. Emit event to trigger wallet initialization in TokenBurnService
       this.eventEmitter.emit('burn-wallet.configured', {
         chainId: dto.chainId,
-        walletId: burnWallet.id,
       });
 
       return {
@@ -730,27 +539,23 @@ export class WalletSetupService {
         message: `Burn wallet configured successfully for ${chain.name}`,
         chainId: dto.chainId,
         burnWallet: {
-          id: burnWallet.id,
-          address: burnWallet.address,
+          address: dto.burnWalletAddress,
           isMinter: burnWalletStatus?.isMinter ?? false,
           allowance: burnWalletStatus?.allowance ?? '0',
-          isActive: burnWallet.isActive,
         },
       };
     } catch (error) {
       const duration = Date.now() - startTime;
       this.logger.error(
-        `Failed to setup burn wallet for chain ${dto.chainId} after ${duration}ms: ${
-          error instanceof Error ? error.message : String(error)
+        `Failed to setup burn wallet for chain ${dto.chainId} after ${duration}ms: ${error instanceof Error ? error.message : String(error)
         }`,
       );
 
       await this.auditLogsService.createAuditLog({
         staffId,
         action: AuditAction.BURN_WALLET_ADDED,
-        description: `Failed to configure burn wallet: ${
-          error instanceof Error ? error.message : 'Unknown error'
-        }`,
+        description: `Failed to configure burn wallet: ${error instanceof Error ? error.message : 'Unknown error'
+          }`,
         resource: AuditResource.PLATFORM_WALLET,
         resourceId: '',
         status: AuditStatus.FAILED,

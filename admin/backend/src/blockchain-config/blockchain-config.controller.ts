@@ -23,7 +23,6 @@ import { Permissions } from 'src/sucurity-guards/guards/decorators/permissions.d
 import { CurrentStaffId } from 'src/sucurity-guards/guards/decorators/current-staff.decorator';
 import { SessionAuthGuard } from 'src/sucurity-guards/guards/session-auth.guard';
 import { PERMISSIONS } from 'src/permissions/permission-registry';
-import { AddBurnWalletDto } from '../redeem/dto/burn-wallet.dto';
 import { SetupWalletsDto, VerifyWalletsDto } from './dto/wallet-setup.dto';
 import express from 'express';
 
@@ -61,78 +60,17 @@ export class BlockchainConfigController {
     return this.tokenBurnService.getBurnWalletAddresses();
   }
 
-  // Add a burn wallet to accept redemptions
-  @Post('burn-wallets/add')
-  @Permissions(PERMISSIONS.ADD_BURN_WALLETS)
-  @ApiOperation({ summary: 'Add new burn wallet for a chain' })
-  @ApiResponse({ status: 201, description: 'Burn wallet added successfully' })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid data or wallet already exists',
-  })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['chainId', 'address', 'privateKey'],
-      properties: {
-        chainId: {
-          type: 'string',
-          example: '42161',
-          description: 'Chain ID (e.g., 1 for Ethereum, 42161 for Arbitrum)',
-        },
-        address: {
-          type: 'string',
-          example: '0x1234567890123456789012345678901234567890',
-          description: 'Burn wallet address',
-        },
-        privateKey: {
-          type: 'string',
-          example: '0xabcdef...',
-          description: 'Private key for the burn wallet (will be encrypted)',
-        },
-      },
-    },
-  })
-  async addBurnWallet(
-    @CurrentStaffId() staffId: string,
-    @Body() body: AddBurnWalletDto,
-    @Req() request: express.Request,
-  ) {
-    return this.tokenBurnService.addBurnWallet(body, staffId, request);
-  }
-
-  // Toggle burn wallet status (activate/deactivate)
-  @Post('burn-wallets/:walletId/toggle-status')
-  @Permissions(PERMISSIONS.TOGGLE_BURN_WALLETS)
-  @ApiOperation({ summary: 'Toggle burn wallet status' })
-  @ApiResponse({ status: 200, description: 'Burn wallet status toggled' })
-  @ApiParam({
-    name: 'walletId',
-    description: 'ID of the burn wallet to toggle status',
-  })
-  async toggleBurnWalletStatus(
-    @Param('walletId') walletId: string,
-    @CurrentStaffId() staffId: string,
-    @Req() request: express.Request,
-  ) {
-    return this.tokenBurnService.toggleBurnWalletStatus(
-      walletId,
-      staffId,
-      request,
-    );
-  }
-
-  // Get burn wallet balance
-  @Get('burn-wallets/:walletId/balance')
+  // Get burn wallet balance by chain ID (burn wallets are env-configured, no DB)
+  @Get('burn-wallets/balance/:chainId')
   @Permissions(PERMISSIONS.READ_BURN_WALLETS)
-  @ApiOperation({ summary: 'Get burn wallet balance' })
+  @ApiOperation({ summary: 'Get burn wallet balance for a chain' })
   @ApiResponse({ status: 200, description: 'Burn wallet balance retrieved' })
   @ApiParam({
-    name: 'walletId',
-    description: 'ID of the burn wallet to check balance',
+    name: 'chainId',
+    description: 'Chain ID (e.g. 421614 for Arbitrum Sepolia)',
   })
-  async getBurnWalletBalance(@Param('walletId') walletId: string) {
-    return this.tokenBurnService.getBurnWalletBalanceById(walletId);
+  async getBurnWalletBalance(@Param('chainId') chainId: string) {
+    return this.tokenBurnService.getBurnWalletBalance(chainId);
   }
 
   @Get('wallets/status')

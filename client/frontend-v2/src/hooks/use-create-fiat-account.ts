@@ -48,10 +48,8 @@ export function useCreateFiatAccount() {
     },
     
     onSuccess: (data) => {
-      // Invalidate and refetch all list queries to get the real data
-      queryClient.invalidateQueries({ 
-        queryKey: fiatAccountsQueryKeys.lists(),
-      });
+      // Invalidate list and default fiat account queries (mint/deposit use default)
+      queryClient.invalidateQueries({ queryKey: fiatAccountsQueryKeys.all });
       toast.success("Account Added", {
         description: data.message || "Your fiat account has been added successfully.",
       });

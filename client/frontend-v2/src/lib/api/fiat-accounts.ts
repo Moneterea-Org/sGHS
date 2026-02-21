@@ -70,6 +70,7 @@ export interface UpdateFiatAccountRequest {
   accountName?: string;
   label?: string;
   description?: string;
+  isActive?: boolean;
 }
 
 export interface VerifyFiatAccountRequest {

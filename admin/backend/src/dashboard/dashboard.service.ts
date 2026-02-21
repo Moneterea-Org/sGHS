@@ -3,6 +3,7 @@ import { ethers } from 'ethers';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ChainConfigService } from 'src/blockchain-config/chain-config.service';
 import { TokenConfigService } from 'src/blockchain-config/token-config.service';
+import { TokenBurnService } from 'src/blockchain-config/token-burn.service';
 import {
   DashboardDataDto,
   PlatformMetricsDto,
@@ -31,6 +32,7 @@ export class DashboardService {
     private readonly prisma: PrismaService,
     private readonly chainConfigService: ChainConfigService,
     private readonly tokenConfigService: TokenConfigService,
+    private readonly tokenBurnService: TokenBurnService,
   ) {}
 
   /** Default metrics when a section fails so the dashboard still returns 200 with partial data. */
@@ -1142,13 +1144,12 @@ export class DashboardService {
     remainingMintAllowance: number | null;
   }> {
     try {
-      const [chainConfig, burnWallet] = await Promise.all([
-        this.chainConfigService.getChain(chainId),
-        this.prisma.burnWallet.findFirst({
-          where: { chainId, isActive: true },
-          select: { address: true },
-        }),
-      ]);
+      const chainConfig = await this.chainConfigService.getChain(chainId);
+      const burnWalletAddress =
+        this.tokenBurnService.getBurnWalletAddress(chainId);
+      const burnWallet = burnWalletAddress
+        ? { address: burnWalletAddress }
+        : null;
 
       const contractAddress =
         this.tokenConfigService.getSGHSConfig(chainId).contractAddress;
@@ -1187,7 +1188,7 @@ export class DashboardService {
           contract.paused() as Promise<boolean>,
           contract.totalSupply() as Promise<bigint>,
           burnWallet?.address
-            ? (contract.minterAllowance(burnWallet.address) as Promise<bigint>)
+            ? (contract.minterAllowance(burnWalletAddress) as Promise<bigint>)
             : Promise.resolve(0n),
         ]);
 

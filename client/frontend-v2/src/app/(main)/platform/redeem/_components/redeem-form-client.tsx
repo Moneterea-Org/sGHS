@@ -42,7 +42,7 @@ import { useFiatAccounts } from "@/hooks/use-fiat-accounts";
 import { useInitializeRedeem, useConfirmRedeem } from "@/hooks/use-redeem";
 import { useLimits, usePerChainRedemptionLimits } from "@/hooks/use-limits";
 import { formatCurrency } from "@/lib/utils";
-import { createRedeemFormSchema, type RedeemFormData } from "./schema";
+import { createRedeemFormSchema, parseCryptoAmountString, type RedeemFormData } from "./schema";
 import type { BalancesResponse } from "@/lib/api/balances";
 import type { Chain } from "@/lib/api/wallets";
 import type { Wallet } from "@/lib/api/wallets";
@@ -191,8 +191,8 @@ export function RedeemFormClient({
     });
   }, [chains, balances]);
 
-  // Amount validation based on limits
-  const enteredAmount = watchedCryptoAmount ? parseFloat(watchedCryptoAmount) : 0;
+  // Amount validation based on limits (use parseCryptoAmountString so "100,000" → 100000)
+  const enteredAmount = watchedCryptoAmount ? parseCryptoAmountString(watchedCryptoAmount) : 0;
   const isRedemptionTooLow = enteredAmount > 0 && enteredAmount < minimumRedemption;
   const isRedemptionTooHigh = enteredAmount > maxRedemptionAmount;
   const exceedsSingleRedemptionLimit = enteredAmount > singleRedemptionLimit;
@@ -203,7 +203,7 @@ export function RedeemFormClient({
         return await form.trigger("chainId");
       case 2:
         // Validate amount against tier limits
-        const amount = parseFloat(watchedCryptoAmount || "0");
+        const amount = parseCryptoAmountString(watchedCryptoAmount || "0");
         if (amount > maxRedemptionAmount) {
           form.setError("cryptoAmount", {
             type: "manual",
@@ -242,8 +242,8 @@ export function RedeemFormClient({
         return (
           form.formState.errors.cryptoAmount === undefined &&
           watchedCryptoAmount &&
-          parseFloat(watchedCryptoAmount) > 0 &&
-          parseFloat(watchedCryptoAmount) <= availableBalance &&
+          parseCryptoAmountString(watchedCryptoAmount) > 0 &&
+          parseCryptoAmountString(watchedCryptoAmount) <= availableBalance &&
           !isRedemptionTooLow &&
           !isRedemptionTooHigh
         );
@@ -268,9 +268,10 @@ export function RedeemFormClient({
     // If moving from step 4 to step 5, fetch preview
     if (currentStep === 4 && watchedChainId && watchedCryptoAmount && watchedWalletId && watchedFiatAccountId) {
       try {
+        const amount = parseCryptoAmountString(watchedCryptoAmount);
         const preview = await initializeMutation.mutateAsync({
           chainId: watchedChainId,
-          cryptoAmount: parseFloat(watchedCryptoAmount),
+          cryptoAmount: amount,
           walletId: watchedWalletId,
           fiatAccountId: watchedFiatAccountId,
         });
@@ -291,9 +292,10 @@ export function RedeemFormClient({
   };
 
   const onSubmit = async (data: RedeemFormData) => {
+    const amount = parseCryptoAmountString(data.cryptoAmount);
     confirmMutation.mutate({
       chainId: data.chainId,
-      cryptoAmount: parseFloat(data.cryptoAmount),
+      cryptoAmount: amount,
       walletId: data.walletId,
       fiatAccountId: data.fiatAccountId,
     });
@@ -664,27 +666,27 @@ export function RedeemFormClient({
                       <div className="flex items-start">
                         <Card className="w-full">
                           <CardContent className="space-y-4">
-                            {watchedCryptoAmount && parseFloat(watchedCryptoAmount) > 0 ? (
+                            {watchedCryptoAmount && parseCryptoAmountString(watchedCryptoAmount) > 0 ? (
                               <>
                                 <div className="space-y-3">
                                   <div className="flex justify-between">
                                     <span className="text-sm text-muted-foreground">Amount to Redeem</span>
                                     <span className="text-sm font-medium">
-                                      {formatCurrency(parseFloat(watchedCryptoAmount), { currency: "sGHS" })}
+                                      {formatCurrency(parseCryptoAmountString(watchedCryptoAmount), { currency: "sGHS" })}
                                     </span>
                                   </div>
                                   <Separator />
                                   <div className="flex justify-between">
                                     <span className="text-sm text-muted-foreground">Processing Fee (1.0%)</span>
                                     <span className="text-sm font-medium text-destructive">
-                                      -{formatCurrency(parseFloat(watchedCryptoAmount) * 0.01, { currency: "GHS" })}
+                                      -{formatCurrency(parseCryptoAmountString(watchedCryptoAmount) * 0.01, { currency: "GHS" })}
                                     </span>
                                   </div>
                                   <Separator />
                                   <div className="flex justify-between pt-2">
                                     <span className="text-sm font-semibold">You'll Receive</span>
                                     <span className="text-lg font-bold">
-                                      {formatCurrency(parseFloat(watchedCryptoAmount) * 0.99, { currency: "GHS" })}
+                                      {formatCurrency(parseCryptoAmountString(watchedCryptoAmount) * 0.99, { currency: "GHS" })}
                                     </span>
                                   </div>
                                 </div>

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ethers } from 'ethers';
@@ -9,7 +9,7 @@ import { TokenConfigService } from 'src/blockchain-config/token-config.service';
 import { RedeemStatus, AddressStatus } from '@prisma/client';
 
 @Injectable()
-export class RedemptionSweeperService {
+export class RedemptionSweeperService implements OnModuleInit {
   private readonly logger = new Logger(RedemptionSweeperService.name);
   private readonly TRANSFER_EVENT_TOPIC = ethers.id(
     'Transfer(address,address,uint256)',
@@ -22,6 +22,15 @@ export class RedemptionSweeperService {
     private readonly tokenConfigService: TokenConfigService,
     private readonly configService: ConfigService,
   ) {}
+
+  onModuleInit() {
+    const available = this.hdWalletService.isAvailable();
+    const gasFunder = this.hdWalletService.hasGasFunder();
+    this.logger.log(
+      `Redemption sweeper initialized. HD wallet: ${available ? 'yes' : 'no (set HD_WALLET_MNEMONIC)'}, ` +
+        `gas funder: ${gasFunder ? 'yes' : 'no (set REDEMPTION_GAS_FUNDER_PRIVATE_KEY for automatic gas funding)'}`,
+    );
+  }
 
   /**
    * Monitor all pending redemption addresses
@@ -92,6 +101,7 @@ export class RedemptionSweeperService {
       }
 
       const receivedAmount = balance;
+      // expectedAmount comes from redemption_addresses.expected_amount (set at creation; can diverge from redeem_transactions.crypto_amount if that row was later updated)
       const expectedAmount = addr.expectedAmount;
 
       this.logger.log(
@@ -210,29 +220,35 @@ export class RedemptionSweeperService {
         `${(diffPercentage * 100).toFixed(2)}% ${isOverpayment ? 'over' : 'under'})`,
     );
 
-    // Update redemption address status
+    const receivedAmountStr = ethers.formatUnits(receivedAmount, decimals);
+
+    // Update redemption address: status, received amount, and align expectedAmount with actual
+    // so redemption_addresses.expected_amount stays in sync with what was really received
+    // (sweep and other logic use RedemptionAddress.expectedAmount from this table)
     await this.prisma.redemptionAddress.update({
       where: { id: addr.id },
       data: {
         status: AddressStatus.RECEIVED,
-        receivedAmount: ethers.formatUnits(receivedAmount, decimals),
+        receivedAmount: receivedAmountStr,
         receivedAt: new Date(),
         txHash: txHash,
+        expectedAmount: receivedAmountStr,
       },
     });
 
-    // Update redemption status to SGHS_RECEIVED but flag for admin review
+    // Update redemption status to SGHS_RECEIVED but flag for admin review.
+    // We set cryptoAmount to received so redeem_transactions.crypto_amount matches reality.
     await this.prisma.redeemTransaction.update({
       where: { id: addr.redemptionId },
       data: {
         status: RedeemStatus.SGHS_RECEIVED,
         receivedAt: new Date(),
         userTxHash: txHash,
-        cryptoAmount: ethers.formatUnits(receivedAmount, decimals),
+        cryptoAmount: receivedAmountStr,
         metadata: {
           detectedOnChain: true,
           detectedAt: new Date().toISOString(),
-          actualAmount: ethers.formatUnits(receivedAmount, decimals),
+          actualAmount: receivedAmountStr,
           expectedAmount: ethers.formatUnits(expectedAmount, decimals),
           difference: ethers.formatUnits(difference, decimals),
           differencePercentage: `${(diffPercentage * 100).toFixed(2)}%`,
@@ -328,8 +344,9 @@ export class RedemptionSweeperService {
    * Runs every 5 minutes
    * Only sweeps tokens that have passed amount validation
    */
-  @Cron(CronExpression.EVERY_5_MINUTES)
+  @Cron(CronExpression.EVERY_10_SECONDS)
   async sweepReceivedTokens() {
+    this.logger.log('🔍 Checking for redemptions ready for sweeping');
     if (!this.hdWalletService.isAvailable()) {
       return;
     }
@@ -338,7 +355,7 @@ export class RedemptionSweeperService {
     // Exclude those flagged for admin review due to amount mismatches
     const readyRedemptions = await this.prisma.redeemTransaction.findMany({
       where: {
-        status: RedeemStatus.SGHS_RECEIVED,
+        status: { in: [RedeemStatus.SGHS_RECEIVED, RedeemStatus.FAILED] },
         redemptionAddress: {
           status: AddressStatus.RECEIVED,
           receivedAmount: { not: null },
@@ -348,6 +365,10 @@ export class RedemptionSweeperService {
         redemptionAddress: true,
       },
     });
+
+    this.logger.log(
+      `🔍 Found ${readyRedemptions.length} redemptions ready for sweeping`,
+    );
 
     if (readyRedemptions.length === 0) {
       return;
@@ -359,6 +380,8 @@ export class RedemptionSweeperService {
 
     for (const redemption of readyRedemptions) {
       const metadata = (redemption.metadata as Record<string, any>) || {};
+
+      this.logger.log(`🔍 Metadata: ${JSON.stringify(metadata)}`);
 
       // Check if this redemption has an amount mismatch requiring admin review
       if (metadata.requiresAdminReview) {
@@ -377,6 +400,7 @@ export class RedemptionSweeperService {
 
   /**
    * Sweep tokens from a specific address to main vault
+   * receivedAmount in DB is stored in human form (e.g. "100000.00" sGHS); ERC20 expects smallest units (2 decimals).
    */
   private async sweepAddressTokens(addr: {
     id: string;
@@ -390,12 +414,41 @@ export class RedemptionSweeperService {
       return;
     }
 
-    const amount = BigInt(addr.receivedAmount.toString());
+    const tokenConfig = this.tokenConfigService.getSGHSConfig(addr.chainId);
+    const decimals = tokenConfig.decimals;
+    const receivedStr = addr.receivedAmount.toString().trim();
+    if (!receivedStr) {
+      return;
+    }
+
+    // Convert human amount (e.g. "100000.00") to token smallest units (e.g. 10000000n for 100000.00 sGHS with 2 decimals)
+    let amount: bigint;
+    try {
+      amount = ethers.parseUnits(receivedStr, decimals);
+    } catch {
+      this.logger.error(
+        `Invalid receivedAmount for redemption ${addr.redemptionId}: ${receivedStr}`,
+      );
+      return;
+    }
     if (amount <= 0n) {
       return;
     }
 
-    // Sweep tokens
+    // Fund redemption address with native token for gas if we have a gas funder
+    if (this.hdWalletService.hasGasFunder()) {
+      const funded = await this.hdWalletService.fundRedemptionAddressForGas(
+        addr.chainId,
+        addr.address,
+      );
+      if (!funded) {
+        this.logger.warn(
+          `Gas funding failed for redemption ${addr.redemptionId} (${addr.address}); sweep may still be attempted`,
+        );
+      }
+    }
+
+    // Sweep tokens (derived wallet must have native token to pay gas)
     const result = await this.hdWalletService.sweepTokens(
       addr.chainId,
       addr.address,
@@ -404,27 +457,45 @@ export class RedemptionSweeperService {
     );
 
     if (result) {
-      // Update address status
+      const sweptAt = new Date();
+
+      // Update address status (SWEPT + sweep tx hash)
       await this.prisma.redemptionAddress.update({
         where: { id: addr.id },
         data: {
           status: AddressStatus.SWEPT,
-          sweptAt: new Date(),
+          sweptAt,
           sweepTxHash: result.txHash,
         },
       });
 
-      // Update redemption status
+      // Record sweep success on the redemption so UIs can show "Sweep completed" (status stays SGHS_RECEIVED for admin to process)
+      const redemption = await this.prisma.redeemTransaction.findUnique({
+        where: { id: addr.redemptionId },
+        select: { metadata: true },
+      });
+      const existingMeta =
+        (redemption?.metadata as Record<string, unknown>) || {};
       await this.prisma.redeemTransaction.update({
         where: { id: addr.redemptionId },
         data: {
-          status: RedeemStatus.BURNING,
-          burnTxHash: result.txHash,
+          metadata: {
+            ...existingMeta,
+            sweepCompleted: true,
+            sweepTxHash: result.txHash,
+            sweepCompletedAt: sweptAt.toISOString(),
+          },
         },
       });
 
       this.logger.log(
-        `✅ Swept tokens from ${addr.address} to vault. Tx: ${result.txHash}`,
+        `✅ Swept tokens from ${addr.address} to vault. Tx: ${result.txHash}. Redemption ${addr.redemptionId} remains SGHS_RECEIVED for admin to process.`,
+      );
+    } else {
+      this.logger.warn(
+        `Sweep failed for redemption ${addr.redemptionId} (${addr.address}). ` +
+          `Check HdWalletService logs. If the error is "insufficient funds for gas", ` +
+          `set REDEMPTION_GAS_FUNDER_PRIVATE_KEY and ensure the funder wallet has native token, or pre-fund the redemption address.`,
       );
     }
   }

@@ -1,0 +1,3 @@
+-- No-op: drift_fix. The balance/ledger tables (fiat_balances, token_balances, etc.) were kept in this DB.
+-- Reconciliation, TransactionStatus INITIATED, transactions.depositId, and burn_wallets index
+-- are applied in later migrations (20260219200000–20260220000000).

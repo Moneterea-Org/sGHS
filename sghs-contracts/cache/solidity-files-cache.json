@@ -1,0 +1,1506 @@
+{
+  "_format": "hh-sol-cache-2",
+  "files": {
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/StableGhanaCedis.sol": {
+      "lastModificationDate": 1771687957959,
+      "contentHash": "d3d99547a6e02812ebc473d3d56fefb4",
+      "sourceName": "contracts/StableGhanaCedis.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./v2/FiatTokenV2_2.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "StableGhanaCedis"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/FiatTokenV2_2.sol": {
+      "lastModificationDate": 1771687957963,
+      "contentHash": "1f176e666de35d4f7bdd548dd8e8d98a",
+      "sourceName": "contracts/v2/FiatTokenV2_2.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./EIP712Domain.sol",
+        "../v1/Blacklistable.sol",
+        "../v1/FiatTokenV1.sol",
+        "./FiatTokenV2.sol",
+        "./FiatTokenV2_1.sol",
+        "../util/EIP712.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "FiatTokenV2_2"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v1/Blacklistable.sol": {
+      "lastModificationDate": 1771687957961,
+      "contentHash": "489719f2a9d7e2d6118629af66f02aa2",
+      "sourceName": "contracts/v1/Blacklistable.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./Ownable.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "Blacklistable"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v1/FiatTokenV1.sol": {
+      "lastModificationDate": 1771687957962,
+      "contentHash": "aaef7c87166464ae5fd99a3f30924557",
+      "sourceName": "contracts/v1/FiatTokenV1.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/math/SafeMath.sol",
+        "./AbstractFiatTokenV1.sol",
+        "./Ownable.sol",
+        "./Pausable.sol",
+        "./Blacklistable.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "FiatTokenV1"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/util/EIP712.sol": {
+      "lastModificationDate": 1771687957961,
+      "contentHash": "d5ab340096109e385fa014c7e746975d",
+      "sourceName": "contracts/util/EIP712.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "EIP712"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/EIP712Domain.sol": {
+      "lastModificationDate": 1771687957962,
+      "contentHash": "43744ded08459f3f177a655fca3e24e6",
+      "sourceName": "contracts/v2/EIP712Domain.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "EIP712Domain"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/FiatTokenV2.sol": {
+      "lastModificationDate": 1771687957962,
+      "contentHash": "96dc90d14e70a4d717126f8352e3a2d4",
+      "sourceName": "contracts/v2/FiatTokenV2.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../v1.1/FiatTokenV1_1.sol",
+        "../util/EIP712.sol",
+        "./EIP3009.sol",
+        "./EIP2612.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "FiatTokenV2"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/FiatTokenV2_1.sol": {
+      "lastModificationDate": 1771687957963,
+      "contentHash": "5ec1772618e3bd3c9714b33e2350cb44",
+      "sourceName": "contracts/v2/FiatTokenV2_1.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./FiatTokenV2.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "FiatTokenV2_1"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v1/Ownable.sol": {
+      "lastModificationDate": 1771687957962,
+      "contentHash": "3e2f04de08e2f09f90618cfe5ea4ab60",
+      "sourceName": "contracts/v1/Ownable.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "Ownable"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v1/AbstractFiatTokenV1.sol": {
+      "lastModificationDate": 1771687957961,
+      "contentHash": "de78bd9ac0d130f2e177ffb0287fad67",
+      "sourceName": "contracts/v1/AbstractFiatTokenV1.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/token/ERC20/IERC20.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "AbstractFiatTokenV1"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v1/Pausable.sol": {
+      "lastModificationDate": 1771687957962,
+      "contentHash": "1c6833a2be24ab8be3ecf32941ff22aa",
+      "sourceName": "contracts/v1/Pausable.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./Ownable.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "Pausable"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/node_modules/@openzeppelin/contracts/math/SafeMath.sol": {
+      "lastModificationDate": 1771687959972,
+      "contentHash": "e03e12206057e809eb76c5f681170c32",
+      "sourceName": "@openzeppelin/contracts/math/SafeMath.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "SafeMath"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/node_modules/@openzeppelin/contracts/token/ERC20/IERC20.sol": {
+      "lastModificationDate": 1771687959981,
+      "contentHash": "e0a41531d159d3a32f84b7a3ecf9fabb",
+      "sourceName": "@openzeppelin/contracts/token/ERC20/IERC20.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "IERC20"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v1.1/FiatTokenV1_1.sol": {
+      "lastModificationDate": 1771687957961,
+      "contentHash": "3f1c04631ddefab794552223086aebbd",
+      "sourceName": "contracts/v1.1/FiatTokenV1_1.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../v1/FiatTokenV1.sol",
+        "./Rescuable.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "FiatTokenV1_1"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/EIP3009.sol": {
+      "lastModificationDate": 1771687957962,
+      "contentHash": "08403381efc07fe22055a3d38332e251",
+      "sourceName": "contracts/v2/EIP3009.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./AbstractFiatTokenV2.sol",
+        "./EIP712Domain.sol",
+        "../util/SignatureChecker.sol",
+        "../util/MessageHashUtils.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "EIP3009"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/EIP2612.sol": {
+      "lastModificationDate": 1771687957962,
+      "contentHash": "1e6c9139ed5b97f3cfd4855aed7798f1",
+      "sourceName": "contracts/v2/EIP2612.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./AbstractFiatTokenV2.sol",
+        "./EIP712Domain.sol",
+        "../util/MessageHashUtils.sol",
+        "../util/SignatureChecker.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "EIP2612"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v1.1/Rescuable.sol": {
+      "lastModificationDate": 1771687957961,
+      "contentHash": "4eab55a9cef66eb7728ee2399b17891e",
+      "sourceName": "contracts/v1.1/Rescuable.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../v1/Ownable.sol",
+        "@openzeppelin/contracts/token/ERC20/IERC20.sol",
+        "@openzeppelin/contracts/token/ERC20/SafeERC20.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "Rescuable"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/node_modules/@openzeppelin/contracts/token/ERC20/SafeERC20.sol": {
+      "lastModificationDate": 1771687959981,
+      "contentHash": "33e22842646d746e5c4124c2fdc051aa",
+      "sourceName": "@openzeppelin/contracts/token/ERC20/SafeERC20.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./IERC20.sol",
+        "../../math/SafeMath.sol",
+        "../../utils/Address.sol"
+      ],
+      "versionPragmas": [
+        ">=0.6.0 <0.8.0"
+      ],
+      "artifacts": [
+        "SafeERC20"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/node_modules/@openzeppelin/contracts/utils/Address.sol": {
+      "lastModificationDate": 1771687959982,
+      "contentHash": "7aa46886ff5abe7515496208a5e2ce5a",
+      "sourceName": "@openzeppelin/contracts/utils/Address.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        ">=0.6.2 <0.8.0"
+      ],
+      "artifacts": [
+        "Address"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/util/SignatureChecker.sol": {
+      "lastModificationDate": 1771687957961,
+      "contentHash": "4c6bdf2cfa03cabfebef896ae99f2fa3",
+      "sourceName": "contracts/util/SignatureChecker.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./ECRecover.sol",
+        "../interface/IERC1271.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "SignatureChecker"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/util/MessageHashUtils.sol": {
+      "lastModificationDate": 1771687957961,
+      "contentHash": "1fa2505d8e9f718a79fb6f35551e0b0a",
+      "sourceName": "contracts/util/MessageHashUtils.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "MessageHashUtils"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/AbstractFiatTokenV2.sol": {
+      "lastModificationDate": 1771687957962,
+      "contentHash": "277ee1713ae2f2cc32cd13550c304cfc",
+      "sourceName": "contracts/v2/AbstractFiatTokenV2.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../v1/AbstractFiatTokenV1.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "AbstractFiatTokenV2"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/interface/IERC1271.sol": {
+      "lastModificationDate": 1771687957960,
+      "contentHash": "41b847fa78452df57d5f1cc347c934d8",
+      "sourceName": "contracts/interface/IERC1271.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "IERC1271"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/util/ECRecover.sol": {
+      "lastModificationDate": 1771687957961,
+      "contentHash": "db6f6a375fa080b333a4bc7c5a19aea7",
+      "sourceName": "contracts/util/ECRecover.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "ECRecover"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/upgrader/V2_2Upgrader.sol": {
+      "lastModificationDate": 1771687957963,
+      "contentHash": "227c7a58c2c764c661810907bfbf48fe",
+      "sourceName": "contracts/v2/upgrader/V2_2Upgrader.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/math/SafeMath.sol",
+        "../FiatTokenV2_2.sol",
+        "../../v1/FiatTokenProxy.sol",
+        "./helpers/V2_2UpgraderHelper.sol",
+        "./AbstractV2Upgrader.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "V2_2Upgrader"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v1/FiatTokenProxy.sol": {
+      "lastModificationDate": 1771687957961,
+      "contentHash": "f54620adcfcf35a1abd32b27cdc4baa8",
+      "sourceName": "contracts/v1/FiatTokenProxy.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../upgradeability/AdminUpgradeabilityProxy.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "FiatTokenProxy"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/upgrader/helpers/V2_2UpgraderHelper.sol": {
+      "lastModificationDate": 1771687957963,
+      "contentHash": "306030ce90c0ed6b852377729e8757a8",
+      "sourceName": "contracts/v2/upgrader/helpers/V2_2UpgraderHelper.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../../../v2/FiatTokenV2_1.sol",
+        "./V2UpgraderHelper.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "V2_2UpgraderHelper"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/upgrader/AbstractV2Upgrader.sol": {
+      "lastModificationDate": 1771687957963,
+      "contentHash": "000987b8f9ea7152f2908cc4f0160a3f",
+      "sourceName": "contracts/v2/upgrader/AbstractV2Upgrader.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/math/SafeMath.sol",
+        "@openzeppelin/contracts/token/ERC20/IERC20.sol",
+        "../../v1/Ownable.sol",
+        "../../v1/FiatTokenProxy.sol",
+        "./helpers/AbstractUpgraderHelper.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "AbstractV2Upgrader"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/upgradeability/AdminUpgradeabilityProxy.sol": {
+      "lastModificationDate": 1771687957960,
+      "contentHash": "96265040e1d6913381a7e5a988480533",
+      "sourceName": "contracts/upgradeability/AdminUpgradeabilityProxy.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./UpgradeabilityProxy.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "AdminUpgradeabilityProxy"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/upgradeability/UpgradeabilityProxy.sol": {
+      "lastModificationDate": 1771687957960,
+      "contentHash": "b4d2e2ca203b0d002c74e39b9973cedb",
+      "sourceName": "contracts/upgradeability/UpgradeabilityProxy.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./Proxy.sol",
+        "@openzeppelin/contracts/utils/Address.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "UpgradeabilityProxy"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/upgradeability/Proxy.sol": {
+      "lastModificationDate": 1771687957960,
+      "contentHash": "115b41deba5b616d5fd6bb0826528111",
+      "sourceName": "contracts/upgradeability/Proxy.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "Proxy"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/upgrader/helpers/V2UpgraderHelper.sol": {
+      "lastModificationDate": 1771687957963,
+      "contentHash": "4486b0008f11a8c964a3bfe38388bd85",
+      "sourceName": "contracts/v2/upgrader/helpers/V2UpgraderHelper.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../../../v1/FiatTokenV1.sol",
+        "./AbstractUpgraderHelper.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "V2UpgraderHelper"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/upgrader/helpers/AbstractUpgraderHelper.sol": {
+      "lastModificationDate": 1771687957963,
+      "contentHash": "6867a60b2d2c9f5a23f826215c116c2f",
+      "sourceName": "contracts/v2/upgrader/helpers/AbstractUpgraderHelper.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../../../v1/Ownable.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "AbstractUpgraderHelper"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/upgrader/V2_1Upgrader.sol": {
+      "lastModificationDate": 1771687957963,
+      "contentHash": "bd5c367186942864a698fcb9f12bc7ec",
+      "sourceName": "contracts/v2/upgrader/V2_1Upgrader.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/math/SafeMath.sol",
+        "../FiatTokenV2_1.sol",
+        "../../v1/FiatTokenProxy.sol",
+        "./helpers/V2UpgraderHelper.sol",
+        "./AbstractV2Upgrader.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "V2_1Upgrader"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/upgrader/V2Upgrader.sol": {
+      "lastModificationDate": 1771687957963,
+      "contentHash": "8914f026e44364b61281b61196ef76a8",
+      "sourceName": "contracts/v2/upgrader/V2Upgrader.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "@openzeppelin/contracts/math/SafeMath.sol",
+        "../FiatTokenV2.sol",
+        "../../v1/FiatTokenProxy.sol",
+        "./helpers/V2UpgraderHelper.sol",
+        "./AbstractV2Upgrader.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "V2Upgrader"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/minting/Controller.sol": {
+      "lastModificationDate": 1771687957960,
+      "contentHash": "bdadb1f51eed2be68855206e517003ea",
+      "sourceName": "contracts/minting/Controller.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "../v1/Ownable.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "Controller"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/minting/MintController.sol": {
+      "lastModificationDate": 1771687957960,
+      "contentHash": "53688fa2192cf29df9cc1cbd27764502",
+      "sourceName": "contracts/minting/MintController.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./Controller.sol",
+        "./MinterManagementInterface.sol",
+        "@openzeppelin/contracts/math/SafeMath.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "MintController"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/minting/MinterManagementInterface.sol": {
+      "lastModificationDate": 1771687957960,
+      "contentHash": "5726ceef6e6ede804c0457a0d75dc983",
+      "sourceName": "contracts/minting/MinterManagementInterface.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "MinterManagementInterface"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/minting/MasterMinter.sol": {
+      "lastModificationDate": 1771687957960,
+      "contentHash": "caecbbfb9e39afa9bda87168bc959821",
+      "sourceName": "contracts/minting/MasterMinter.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [
+        "./MintController.sol"
+      ],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "MasterMinter"
+      ]
+    },
+    "/Users/sahatech/Documents/sghs-new/sGHS/sghs-contracts/contracts/v2/FiatTokenUtil.sol": {
+      "lastModificationDate": 1771687957962,
+      "contentHash": "2edd3e5cdc2849e3696c5a05185ca1c9",
+      "sourceName": "contracts/v2/FiatTokenUtil.sol",
+      "solcConfig": {
+        "version": "0.6.12",
+        "settings": {
+          "optimizer": {
+            "enabled": true,
+            "runs": 10000000
+          },
+          "outputSelection": {
+            "*": {
+              "*": [
+                "abi",
+                "evm.bytecode",
+                "evm.deployedBytecode",
+                "evm.methodIdentifiers",
+                "metadata"
+              ],
+              "": [
+                "ast"
+              ]
+            }
+          }
+        }
+      },
+      "imports": [],
+      "versionPragmas": [
+        "0.6.12"
+      ],
+      "artifacts": [
+        "FiatTokenUtil"
+      ]
+    }
+  }
+}

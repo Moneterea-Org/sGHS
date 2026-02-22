@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🔍 Running permission validation..."
+npm run validate:permissions
+
+if [ $? -ne 0 ]; then
+  echo "❌ Permission validation failed. Please fix the errors before committing."
+  exit 1
+fi
+
+echo "✅ Permission validation passed!"

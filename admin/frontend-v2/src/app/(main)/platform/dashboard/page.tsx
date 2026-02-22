@@ -2,8 +2,21 @@ import { dashboardServerService } from "@/services/dashboard.server";
 import { DashboardPageClient } from "./_components/dashboard-page-client";
 
 export default async function Page() {
-  const initialData = await dashboardServerService.getDashboardData();
-  const initialDataUpdatedAt = Date.now();
+  let initialData: Awaited<ReturnType<typeof dashboardServerService.getDashboardData>> | undefined;
+  let initialDataUpdatedAt: number | undefined;
 
-  return <DashboardPageClient initialData={initialData} initialDataUpdatedAt={initialDataUpdatedAt} />;
+  try {
+    initialData = await dashboardServerService.getDashboardData();
+    initialDataUpdatedAt = Date.now();
+  } catch {
+    initialData = undefined;
+    initialDataUpdatedAt = undefined;
+  }
+
+  return (
+    <DashboardPageClient
+      initialData={initialData}
+      initialDataUpdatedAt={initialDataUpdatedAt}
+    />
+  );
 }

@@ -39,17 +39,17 @@ export function DashboardPageClient({
   initialData,
   initialDataUpdatedAt,
 }: {
-  initialData: DashboardDataResponse;
+  initialData?: DashboardDataResponse | null;
   initialDataUpdatedAt?: number;
 }) {
-  const { data, error, isLoading } = useDashboardData(initialData, initialDataUpdatedAt);
+  const { data, error, isLoading } = useDashboardData(initialData ?? undefined, initialDataUpdatedAt);
   const dashboardData = data ?? initialData;
 
-  if (isLoading && !initialData) {
+  if (isLoading && !dashboardData) {
     return <DashboardPageSkeleton />;
   }
 
-  if (error && !initialData) {
+  if (error && !dashboardData) {
     return (
       <div className="@container/main flex flex-col gap-4 md:gap-6">
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
@@ -57,6 +57,10 @@ export function DashboardPageClient({
         </div>
       </div>
     );
+  }
+
+  if (!dashboardData) {
+    return <DashboardPageSkeleton />;
   }
 
   return (

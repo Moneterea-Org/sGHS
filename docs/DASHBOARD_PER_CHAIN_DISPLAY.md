@@ -132,3 +132,15 @@ const perChainBalances = balances?.token?.perChain ?? [];
 - ✅ **Informative**: Shows percentage breakdown
 - ✅ **Consistent**: Total matches sum of per-chain balances
 
+
+
+
+
+
+
+
+
+NEXT_PUBLIC_API_URL="https://client-api.sghs.so/api"
+NEXT_PUBLIC_RECAPTCHA="false"
+NEXT_PUBLIC_RECAPTCHA_KEY="your-recaptcha-site-key"
+SECRET_KEY="6LdpdA0sAAAAAH822KcOa9nEsLxwCEeTlvYuS0IM"

@@ -92,7 +92,7 @@ function ApprovedRedemptionsPageClient() {
                       <span className="text-xs text-muted-foreground">{redemption.user.email}</span>
                     </div>
                   </TableCell>
-                  <TableCell>{formatCurrency(redemption.cryptoAmount, 'GHS')}</TableCell>
+                  <TableCell>{formatCurrency(redemption.cryptoAmount, { currency: 'GHS' })}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">{redemption.approvedBy.slice(0, 8)}...</Badge>
                   </TableCell>

@@ -94,7 +94,7 @@ function PayoutInitiatedRedemptionsPageClient() {
                       <span className="text-xs text-muted-foreground">{redemption.user.email}</span>
                     </div>
                   </TableCell>
-                  <TableCell>{formatCurrency(redemption.fiatAmount, 'GHS')}</TableCell>
+                  <TableCell>{formatCurrency(redemption.fiatAmount, { currency: 'GHS' })}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{redemption.payoutReference}</Badge>
                   </TableCell>

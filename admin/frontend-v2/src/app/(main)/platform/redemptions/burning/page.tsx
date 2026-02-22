@@ -90,7 +90,7 @@ function BurningRedemptionsPageClient() {
                       <span className="text-xs text-muted-foreground">{redemption.user.email}</span>
                     </div>
                   </TableCell>
-                  <TableCell>{formatCurrency(redemption.cryptoAmount, 'GHS')}</TableCell>
+                  <TableCell>{formatCurrency(redemption.cryptoAmount, { currency: 'GHS' })}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{redemption.chainId}</Badge>
                   </TableCell>

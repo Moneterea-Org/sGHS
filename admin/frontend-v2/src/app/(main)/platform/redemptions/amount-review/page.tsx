@@ -94,18 +94,18 @@ function AmountMismatchRedemptionsPageClient() {
                       <span className="text-xs text-muted-foreground">{redemption.user.email}</span>
                     </div>
                   </TableCell>
-                  <TableCell>{formatCurrency(redemption.expectedAmount, 'GHS')}</TableCell>
-                  <TableCell>{formatCurrency(redemption.receivedAmount, 'GHS')}</TableCell>
+                  <TableCell>{formatCurrency(redemption.expectedAmount, { currency: 'GHS' })}</TableCell>
+                  <TableCell>{formatCurrency(redemption.receivedAmount, { currency: 'GHS' })}</TableCell>
                   <TableCell>
                     <div className="flex flex-col">
                       <span className={redemption.difference > 0 ? "text-red-500" : "text-green-500"}>
-                        {redemption.difference > 0 ? "+" : ""}{formatCurrency(Math.abs(redemption.difference), 'GHS')}
+                        {redemption.difference > 0 ? "+" : ""}{formatCurrency(Math.abs(redemption.difference), { currency: 'GHS' })}
                       </span>
                       <span className="text-xs text-muted-foreground">{redemption.differencePercentage}</span>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={redemption.amountMatch === 'OVERPAYMENT' ? 'destructive' : 'warning'}>
+                    <Badge variant={redemption.amountMatch === 'OVERPAYMENT' ? 'destructive' : 'secondary'}>
                       {redemption.amountMatch}
                     </Badge>
                   </TableCell>
@@ -160,21 +160,21 @@ function ReviewDialog({ redemption, onReview }: { redemption: any; onReview: (ac
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
               <span className="text-muted-foreground">Expected Amount:</span>
-              <p className="font-medium">{formatCurrency(redemption.expectedAmount, 'GHS')}</p>
+              <p className="font-medium">{formatCurrency(redemption.expectedAmount, { currency: 'GHS' })}</p>
             </div>
             <div>
               <span className="text-muted-foreground">Received Amount:</span>
-              <p className="font-medium">{formatCurrency(redemption.receivedAmount, 'GHS')}</p>
+              <p className="font-medium">{formatCurrency(redemption.receivedAmount, { currency: 'GHS' })}</p>
             </div>
             <div>
               <span className="text-muted-foreground">Difference:</span>
               <p className={`font-medium ${redemption.difference > 0 ? 'text-red-500' : 'text-green-500'}`}>
-                {redemption.difference > 0 ? "+" : ""}{formatCurrency(Math.abs(redemption.difference), 'GHS')}
+                {redemption.difference > 0 ? "+" : ""}{formatCurrency(Math.abs(redemption.difference), { currency: 'GHS' })}
               </p>
             </div>
             <div>
               <span className="text-muted-foreground">Type:</span>
-              <Badge variant={redemption.amountMatch === 'OVERPAYMENT' ? 'destructive' : 'warning'} className="ml-2">
+              <Badge variant={redemption.amountMatch === 'OVERPAYMENT' ? 'destructive' : 'secondary'} className="ml-2">
                 {redemption.amountMatch}
               </Badge>
             </div>

@@ -1,11 +1,7 @@
 import { cookies } from "next/headers";
 import type { DashboardDataResponse } from "@/lib/api/dashboard";
 
-// Server-side only: use API_SERVER_URL (e.g. Railway internal URL) to avoid 502 via public proxy
-const API_BASE_URL =
-  process.env.API_SERVER_URL ??
-  process.env.NEXT_PUBLIC_API_URL ??
-  "http://localhost:40000/api";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:40000/api";
 
 /**
  * Server-side service for fetching dashboard data

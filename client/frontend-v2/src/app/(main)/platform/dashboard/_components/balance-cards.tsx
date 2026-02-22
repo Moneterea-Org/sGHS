@@ -86,6 +86,7 @@ export function BalanceCards({ initialData, initialDataUpdatedAt }: BalanceCards
       {/* <Card className="relative">
         <CardContent className="pt-6">
           <div className="flex items-start justify-between">
+          
             <div className="space-y-2">
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 UNCLEARED MINT

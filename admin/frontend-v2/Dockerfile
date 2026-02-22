@@ -26,7 +26,7 @@ ARG NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Set build-time environment variables (these get embedded in the Next.js build)
+# Set build-time environment variables (embedded in the Next.js build)
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 ENV NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}
 

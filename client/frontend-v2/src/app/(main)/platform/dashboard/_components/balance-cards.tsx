@@ -83,7 +83,7 @@ export function BalanceCards({ initialData, initialDataUpdatedAt }: BalanceCards
       </Card> */}
 
       {/* Uncleared Balance Card */}
-      <Card className="relative">
+      {/* <Card className="relative">
         <CardContent className="pt-6">
           <div className="flex items-start justify-between">
             <div className="space-y-2">
@@ -98,7 +98,7 @@ export function BalanceCards({ initialData, initialDataUpdatedAt }: BalanceCards
             <Clock className="size-5 text-muted-foreground" />
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   );
 }

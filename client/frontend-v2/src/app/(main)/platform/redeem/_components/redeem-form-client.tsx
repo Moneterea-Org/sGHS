@@ -51,6 +51,12 @@ import { ScrollableWalletSelector } from "@/components/ui/scroll-selector";
 import { ScrollableFiatAccountSelector } from "@/components/ui/scroll-fiat-account-selector";
 import { CheckCircle2 as CheckIcon } from "lucide-react";
 
+const REDEEM_LOG = "[Redeem]";
+
+function redeemLog(checkpoint: string, data: Record<string, unknown>) {
+  console.log(REDEEM_LOG, checkpoint, data);
+}
+
 const STEPS = [
   {
     id: 1,
@@ -111,13 +117,13 @@ export function RedeemFormClient({
   const initializeMutation = useInitializeRedeem();
   const confirmMutation = useConfirmRedeem();
 
-  // Tier limits (defined early, before watched values)
+  // Tier limits from API (defined early, before watched values)
   const minimumRedemption = limits?.minimumSingleRedemption ?? 10;
-  const singleRedemptionLimit = limits?.singleRedemptionLimit ?? 1000000;
-  const dailyTierLimit = limits?.dailyRedemptionLimit ?? 1000000;
-  
-  // Preliminary max (will be recalculated after chain is selected)
-  const preliminaryMaxAmount = dailyTierLimit;
+  const singleRedemptionLimit = limits?.singleRedemptionLimit ?? 0;
+  const dailyRedemptionLimit = limits?.dailyRedemptionLimit ?? 0;
+  const dailyRedemptionRemaining = limits?.dailyRedemptionRemaining ?? 0;
+  // Preliminary max for schema (use tier limit when remaining is 0 so schema has a valid upper bound)
+  const preliminaryMaxAmount = dailyRedemptionRemaining > 0 ? dailyRedemptionRemaining : (dailyRedemptionLimit > 0 ? dailyRedemptionLimit : 1000000);
 
   const isBootstrapping =
     (balancesLoading && !balances) ||
@@ -149,18 +155,26 @@ export function RedeemFormClient({
   const watchedWalletId = form.watch("walletId");
   const watchedFiatAccountId = form.watch("fiatAccountId");
 
-  // Get per-chain availability for selected chain (after watchedChainId is defined)
-  const selectedChainLimit = perChainRedemptionLimits?.find(c => c.chainId === watchedChainId);
-  
-  // Per-chain availability (min of tier limit and net minted - redeemed)
-  const perChainAvailable = selectedChainLimit?.available ?? dailyTierLimit;
-  // Max is the lower of per-chain availability and daily tier limit
-  const maxRedemptionAmount = Math.min(perChainAvailable, dailyTierLimit);
-
-  // Get available balance for selected chain
+  // Get available balance for selected chain (needed for effective max)
   const availableBalance = useMemo(() => {
     return getAvailableBalance(watchedChainId);
   }, [watchedChainId, balances]);
+
+  // Per-chain availability for selected chain (after watchedChainId is defined)
+  const selectedChainLimit = perChainRedemptionLimits?.find(c => c.chainId === watchedChainId);
+  // Per-chain availability (min of tier limit and net minted - redeemed)
+  const perChainAvailable = selectedChainLimit?.available ?? dailyRedemptionRemaining;
+  // Daily cap: use remaining for today, not the tier limit
+  const dailyCap = dailyRedemptionRemaining >= 0 ? dailyRedemptionRemaining : dailyRedemptionLimit;
+  // Max from limits = min(per-chain available, daily remaining); also cap by balance (can't redeem more than you have)
+  const limitBasedMax = Math.min(perChainAvailable, dailyCap);
+  const maxFromLimitOrBalance = limitBasedMax > 0
+    ? Math.min(limitBasedMax, availableBalance)
+    : (availableBalance > 0 ? availableBalance : 0);
+  // Effective max = min(single-tx limit, limit/balance-based max); fallback to single limit when no remaining
+  const maxRedemptionAmount = maxFromLimitOrBalance > 0
+    ? Math.min(singleRedemptionLimit, maxFromLimitOrBalance)
+    : singleRedemptionLimit;
 
   // Filter wallets by selected chain and only show verified wallets
   const filteredWallets = useMemo(() => {
@@ -194,17 +208,35 @@ export function RedeemFormClient({
   // Amount validation based on limits (use parseCryptoAmountString so "100,000" → 100000)
   const enteredAmount = watchedCryptoAmount ? parseCryptoAmountString(watchedCryptoAmount) : 0;
   const isRedemptionTooLow = enteredAmount > 0 && enteredAmount < minimumRedemption;
-  const isRedemptionTooHigh = enteredAmount > maxRedemptionAmount;
+  // Only treat as "too high" when we have a positive max; avoid blocking when max is 0
+  const isRedemptionTooHigh = maxRedemptionAmount > 0 && enteredAmount > maxRedemptionAmount;
   const exceedsSingleRedemptionLimit = enteredAmount > singleRedemptionLimit;
+
+  // Clear stale cryptoAmount error when amount is valid so Next can enable
+  useEffect(() => {
+    if (currentStep !== 2 || !form.formState.errors.cryptoAmount || enteredAmount <= 0) return;
+    const withinMax = maxRedemptionAmount <= 0 || enteredAmount <= maxRedemptionAmount;
+    if (enteredAmount >= minimumRedemption && withinMax) {
+      form.clearErrors("cryptoAmount");
+    }
+  }, [currentStep, enteredAmount, minimumRedemption, maxRedemptionAmount, form.formState.errors.cryptoAmount, form]);
 
   const validateStep = async (step: number): Promise<boolean> => {
     switch (step) {
       case 1:
         return await form.trigger("chainId");
-      case 2:
-        // Validate amount against tier limits
-        const amount = parseCryptoAmountString(watchedCryptoAmount || "0");
-        if (amount > maxRedemptionAmount) {
+      case 2: {
+        // Validate amount against tier limits (skip max check when max is 0 so we never block)
+        const raw = watchedCryptoAmount || "0";
+        const amount = parseCryptoAmountString(raw);
+        redeemLog("validateStep(2) amount", {
+          raw,
+          parsed: amount,
+          maxRedemptionAmount,
+          availableBalance,
+          isValid: !isNaN(amount) && amount > 0 && (maxRedemptionAmount <= 0 || amount <= maxRedemptionAmount),
+        });
+        if (maxRedemptionAmount > 0 && amount > maxRedemptionAmount) {
           form.setError("cryptoAmount", {
             type: "manual",
             message: `Amount cannot exceed daily redemption limit of ${formatCurrency(maxRedemptionAmount, { currency: "sGHS" })}`,
@@ -212,6 +244,7 @@ export function RedeemFormClient({
           return false;
         }
         return await form.trigger("cryptoAmount");
+      }
       case 3:
         // Validate wallet belongs to selected chain
         if (watchedWalletId && watchedChainId) {
@@ -238,15 +271,18 @@ export function RedeemFormClient({
     switch (currentStep) {
       case 1:
         return form.formState.errors.chainId === undefined && watchedChainId !== "";
-      case 2:
+      case 2: {
+        const amount = parseCryptoAmountString(watchedCryptoAmount);
+        const amountOk = amount > 0 && !isRedemptionTooLow && !isRedemptionTooHigh;
+        // When availableBalance is 0 (no chain selected, not loaded, or no balance), allow proceeding if amount is within min/max; backend will reject if insufficient
+        const balanceOk = availableBalance <= 0 || amount <= availableBalance;
         return (
           form.formState.errors.cryptoAmount === undefined &&
-          watchedCryptoAmount &&
-          parseCryptoAmountString(watchedCryptoAmount) > 0 &&
-          parseCryptoAmountString(watchedCryptoAmount) <= availableBalance &&
-          !isRedemptionTooLow &&
-          !isRedemptionTooHigh
+          !!watchedCryptoAmount &&
+          amountOk &&
+          balanceOk
         );
+      }
       case 3:
         return form.formState.errors.walletId === undefined && watchedWalletId !== "";
       case 4:
@@ -260,24 +296,35 @@ export function RedeemFormClient({
 
   const nextStep = async (event?: MouseEvent<HTMLButtonElement>) => {
     event?.preventDefault();
+    redeemLog("nextStep called", { currentStep, watchedCryptoAmount });
     const isValid = await validateStep(currentStep);
     if (!isValid) {
+      redeemLog("nextStep validation failed", { currentStep });
       return;
     }
 
     // If moving from step 4 to step 5, fetch preview
     if (currentStep === 4 && watchedChainId && watchedCryptoAmount && watchedWalletId && watchedFiatAccountId) {
+      const amount = parseCryptoAmountString(watchedCryptoAmount);
+      redeemLog("initialize (step 4→5) payload", {
+        raw: watchedCryptoAmount,
+        parsedCryptoAmount: amount,
+        chainId: watchedChainId,
+        walletId: watchedWalletId,
+        fiatAccountId: watchedFiatAccountId,
+      });
       try {
-        const amount = parseCryptoAmountString(watchedCryptoAmount);
         const preview = await initializeMutation.mutateAsync({
           chainId: watchedChainId,
           cryptoAmount: amount,
           walletId: watchedWalletId,
           fiatAccountId: watchedFiatAccountId,
         });
+        redeemLog("initialize response", { previewCryptoAmount: preview?.preview?.cryptoAmount });
         setPreviewData(preview);
         setCurrentStep(currentStep + 1);
       } catch (error) {
+        redeemLog("initialize error", { error: error instanceof Error ? error.message : String(error) });
         // Error is handled by mutation
       }
     } else if (currentStep < STEPS.length) {
@@ -303,6 +350,11 @@ export function RedeemFormClient({
 
   const setQuickAmount = (percentage: number) => {
     const amount = (availableBalance * percentage).toFixed(2);
+    redeemLog("setQuickAmount", {
+      percentage,
+      availableBalance,
+      amountSet: amount,
+    });
     form.setValue("cryptoAmount", amount);
     form.trigger("cryptoAmount");
   };
@@ -595,15 +647,27 @@ export function RedeemFormClient({
                                 <div className="space-y-3">
                                   <div className="relative">
                                     <Input
-                                      type="number"
+                                      type="text"
+                                      inputMode="decimal"
+                                      autoComplete="off"
                                       placeholder="0.00"
-                                      step="0.01"
-                                      min={minimumRedemption}
-                                      max={maxRedemptionAmount}
                                       {...field}
+                                      value={field.value ?? ""}
+                                      onBlur={() => {
+                                        field.onBlur();
+                                        const raw = field.value ?? "";
+                                        if (raw) {
+                                          redeemLog("amount input blur", {
+                                            raw,
+                                            parsed: parseCryptoAmountString(raw),
+                                          });
+                                        }
+                                      }}
                                       onChange={(e) => {
-                                        field.onChange(e);
-                                        // Re-validate with tier limits
+                                        const raw = e.target.value;
+                                        // Allow digits, one decimal point, and commas/spaces for formatting
+                                        if (raw !== "" && !/^[\d.,\s]*$/.test(raw)) return;
+                                        field.onChange(raw);
                                         form.trigger("cryptoAmount");
                                       }}
                                       className="text-lg pr-20"
@@ -615,7 +679,12 @@ export function RedeemFormClient({
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => {
-                                          form.setValue("cryptoAmount", maxRedemptionAmount.toString());
+                                          const amount = maxRedemptionAmount.toString();
+                                          redeemLog("Max button clicked", {
+                                            maxRedemptionAmount,
+                                            amountSet: amount,
+                                          });
+                                          form.setValue("cryptoAmount", amount);
                                           form.trigger("cryptoAmount");
                                         }}
                                         className="h-6 px-2 text-xs"
@@ -646,7 +715,7 @@ export function RedeemFormClient({
                                     <p className="text-sm text-destructive">
                                       {isRedemptionTooLow && `Minimum: ${minimumRedemption.toLocaleString()} sGHS`}
                                       {isRedemptionTooLow && isRedemptionTooHigh && " • "}
-                                      {isRedemptionTooHigh && `Maximum: ${maxRedemptionAmount.toLocaleString()} sGHS`}
+                                      {isRedemptionTooHigh && maxRedemptionAmount > 0 && `Maximum: ${maxRedemptionAmount.toLocaleString()} sGHS`}
                                     </p>
                                   )}
                                   {exceedsSingleRedemptionLimit && !isRedemptionTooHigh && (

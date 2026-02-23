@@ -67,7 +67,7 @@ export class RedemptionSweeperService implements OnModuleInit {
     chainId: string;
     address: string;
     derivationPath: string;
-    expectedAmount: bigint;
+    expectedAmount: string;
   }) {
     const chain = this.chainConfigService.getChain(addr.chainId);
     if (!chain) {
@@ -101,8 +101,9 @@ export class RedemptionSweeperService implements OnModuleInit {
       }
 
       const receivedAmount = balance;
-      // expectedAmount comes from redemption_addresses.expected_amount (set at creation; can diverge from redeem_transactions.crypto_amount if that row was later updated)
-      const expectedAmount = addr.expectedAmount;
+      // expectedAmount is stored in DB as a human-readable decimal amount (e.g. "100000.00").
+      // Convert to on-chain smallest units before comparing with token balanceOf result.
+      const expectedAmount = ethers.parseUnits(addr.expectedAmount, decimals);
 
       this.logger.log(
         `Detected ${ethers.formatUnits(receivedAmount, decimals)} sGHS at address ${addr.address} ` +

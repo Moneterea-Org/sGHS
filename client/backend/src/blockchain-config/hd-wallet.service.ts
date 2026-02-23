@@ -298,7 +298,7 @@ export class HdWalletService implements OnModuleInit {
       chainId: string;
       address: string;
       derivationPath: string;
-      expectedAmount: bigint;
+      expectedAmount: string;
     }[]
   > {
     const addresses = await this.prisma.redemptionAddress.findMany({
@@ -320,7 +320,7 @@ export class HdWalletService implements OnModuleInit {
       chainId: addr.chainId,
       address: addr.address,
       derivationPath: addr.derivationPath,
-      expectedAmount: BigInt(addr.expectedAmount.toString()),
+      expectedAmount: addr.expectedAmount.toString(),
     }));
   }
 

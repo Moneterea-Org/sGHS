@@ -57,9 +57,15 @@ export const createMintFormSchema = (minAmount: number, maxAmount: number) =>
       .refine(
         (val) => {
           const num = parseFloat(val);
+          if (maxAmount <= 0) return false; // no capacity today
           return num >= minAmount && num <= maxAmount;
         },
-        { message: `Amount must be between ${minAmount.toLocaleString()} GHS and ${maxAmount.toLocaleString()} GHS` }
+        {
+          message:
+            maxAmount <= 0
+              ? "Daily mint limit reached. Try again after the daily reset."
+              : `Amount must be between ${minAmount.toLocaleString()} GHS and ${maxAmount.toLocaleString()} GHS`,
+        }
       ),
     chainId: z.string().min(1, "Please select a blockchain network"),
     walletId: z.string().min(1, "Please select a wallet"),

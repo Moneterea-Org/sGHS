@@ -89,8 +89,8 @@ export default function FooterOne() {
                   token designed to enable fast, low-cost, and programmable GHS-denominated 
                   payments while safeguarding Ghana's monetary sovereignty in the digital era.
                 </p>
-                <a href="mailto:info@sghs.so">
-                  <span>Email:</span> info@sghs.so
+                <a href="mailto:info@moneterea.com">
+                  <span>Email:</span> info@moneterea.com
                 </a>
               </div>
             </div>

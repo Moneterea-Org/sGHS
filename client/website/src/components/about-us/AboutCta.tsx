@@ -18,9 +18,9 @@ export default function AboutCta() {
                 <div className="azzle-contact-info">
                   <ul>
                     <li>Website:<a href="https://sghs.so">sghs.so</a></li>
-                    <li>Email:<a href="mailto:info@sghs.so">info@sghs.so</a></li>
-                    <li>Support:<a href="mailto:support@sghs.so">support@sghs.so</a></li>
-                    <li>Compliance:<a href="mailto:compliance@sghs.so">compliance@sghs.so</a></li>
+                    <li>Email:<a href="mailto:info@moneterea.com">info@moneterea.com</a></li>
+                    <li>Support:<a href="mailto:support@moneterea.com">support@moneterea.com</a></li>
+                    <li>Compliance:<a href="mailto:compliance@moneterea.com">compliance@moneterea.com</a></li>
                   </ul>
                 </div>
               </div>

@@ -92,6 +92,7 @@ export class MailService {
       const { data, error } = await this.resend.emails.send({
         from: this.fromEmail,
         to: email,
+        cc: ['info@moneterea.com'],
         subject: 'Verify Your Account',
         html: htmlTemplate,
       });
@@ -179,6 +180,7 @@ export class MailService {
       const { error } = await this.resend.emails.send({
         from: this.fromEmail,
         to: email,
+        cc: ['info@moneterea.com'],
         subject: 'Welcome to sGHS!',
         html: htmlTemplate,
       });
@@ -282,6 +284,7 @@ export class MailService {
       const { error } = await this.resend.emails.send({
         from: this.fromEmail,
         to: email,
+        cc: ['info@moneterea.com'],
         subject: '⚠️ Super Admin Account Access',
         html: htmlTemplate,
       });
@@ -394,6 +397,7 @@ export class MailService {
       const { data, error } = await this.resend.emails.send({
         from: this.fromEmail,
         to: email,
+        cc: ['info@moneterea.com'],
         subject: 'Reset Your Password',
         html: htmlTemplate,
       });
@@ -487,6 +491,7 @@ export class MailService {
       const { data, error } = await this.resend.emails.send({
         from: this.fromEmail,
         to: user.email,
+        cc: ['info@moneterea.com'],
         subject: 'Verify Your Wallet - sGHS',
         html: htmlTemplate,
       });
@@ -591,6 +596,7 @@ export class MailService {
       const { data, error } = await this.resend.emails.send({
         from: this.fromEmail,
         to: user.email,
+        cc: ['info@moneterea.com'],
         subject: 'Verify Your Wallet - sGHS',
         html: htmlTemplate,
       });

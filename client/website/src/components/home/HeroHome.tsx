@@ -35,9 +35,12 @@ export default function HeroHomeOne() {
         <div className="azzle-hero-content1">
           <h1 data-aos="fade-left" data-aos-delay="500">The Stable Ghana Cedis (sGHS)</h1>
           <p data-aos="zoom-in" data-aos-delay="700">A Ghana cedi-pegged, fiat-collateralized token designed to enable fast, low-cost, and programmable GHS-denominated payments for individuals and businesses across Ghana and the Ghanaian diaspora.</p>
-          <div className="azzle-hero-button mt-50">
+          <div className="azzle-hero-button mt-50 d-flex gap-3 flex-wrap">
             <Link className="azzle-default-btn" data-aos="fade-up" data-aos-delay="900" href="/contact-us" data-text="Get Started">
               <span className="button-wraper">Get Started</span>
+            </Link>
+            <Link className="azzle-default-btn azzle-border-btn" data-aos="fade-up" data-aos-delay="900" href="https://app.sghs.so/auth/register" data-text="Create Account" target="_blank" rel="noopener noreferrer">
+              <span className="button-wraper">Create Account</span>
             </Link>
           </div>
         </div>

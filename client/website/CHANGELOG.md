@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Contact page with sGHS-specific contact information
 - Footer navigation with sGHS resources
 - All components updated to use sGHS messaging and branding
+- Added 
 
 ### Technical Improvements
 

@@ -335,3 +335,4 @@ The sGHS platform aims to:
 **Building Ghana's Digital Future with sGHS! 🇬🇭**
 
 *Empowering individuals, businesses, and developers with a stable, programmable, and compliant digital representation of the Ghana Cedi.*
+# sGHS
